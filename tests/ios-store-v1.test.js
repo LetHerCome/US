@@ -33,6 +33,16 @@ test('icone: predefinita e premi Sintonia dagli strati APPROVED, come il launche
     assert.equal(icon.operation, 'ANDROID_ADAPTIVE_VISIBLE_1024_OPAQUE');
     assert.equal(sha(icon.path), icon.sha256, `${icon.path} cambiata a mano: rigenerala con scripts/build-ios-brand-assets.py`);
     for (const [source, hash] of Object.entries(icon.sources)) {
+      // The default icon (28/11/2026) is the Android launcher foreground v3: a
+      // derivative whose own source must be APPROVED and unchanged.
+      if (source.startsWith('android/')) {
+        const brand = JSON.parse(read('android/brand-assets-manifest.json').replace(/^﻿/, ''));
+        const derived = brand.derivatives.find((d) => d.path === source);
+        assert.equal(derived?.sha256, hash, `${source}: hash diverso dal manifest Android`);
+        assert.equal(sha(source), hash, `${source} cambiato`);
+        for (const origin of derived.sources) assert.equal(approved.get(origin)?.status, 'APPROVED', `${origin} non è APPROVED`);
+        continue;
+      }
       const entry = approved.get(source);
       assert.equal(entry?.status, 'APPROVED', `${source} non è APPROVED`);
       assert.equal(entry.immutable, true);
@@ -48,15 +58,15 @@ test('icone: predefinita e premi Sintonia dagli strati APPROVED, come il launche
   // The same layers as the Android reward icons (us_launcher_fg_*/bg_* come from these sources).
   const sources = icons.flatMap((icon) => Object.keys(icon.sources)).sort();
   assert.deepEqual(sources, [
+    'android/app/src/main/res/drawable-nodpi/us_adaptive_foreground_v3.png',
     'assets/source/brand/app-icon/us-launcher-background-neon-v1.png',
     'assets/source/brand/app-icon/us-launcher-background-notte-v1.png',
     'assets/source/brand/app-icon/us-launcher-background-oro-v1.png',
     'assets/source/brand/app-icon/us-launcher-symbol-neon-v1.png',
     'assets/source/brand/app-icon/us-launcher-symbol-notte-v1.png',
-    'assets/source/brand/app-icon/us-launcher-symbol-oro-v1.png',
-    'assets/source/brand/app-icon/us-launcher-symbol-v2.png'
+    'assets/source/brand/app-icon/us-launcher-symbol-oro-v1.png'
   ]);
-  // Android 1.4 shows the frameless logo on white (04/11/2026).
+  // Android shows the framed symbol on white (25/11/2026), the iPhone too (28/11).
   assert.match(read('android/app/src/main/res/values/colors.xml'), /<color name="ic_launcher_background">#FFFFFF<\/color>/);
   assert.equal(icons[0].background, '#FFFFFF');
 });
