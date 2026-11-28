@@ -665,7 +665,7 @@
 #moments .ricordi-bacheca[hidden]{display:none}
 /* La vostra bacheca (founder 25/11/2026, tavola «US · La vostra bacheca»): an endless corkboard
    kept by US, moved with the fingers; the red string is the road of your story (bacheca.js). */
-#moments .ricordi-bacheca{position:relative;margin:0 -12px;height:calc(100dvh - var(--us-safe-top) - var(--us-nav-height) - var(--us-safe-bottom) - 190px);min-height:420px}
+#moments .ricordi-bacheca{position:relative;margin:0 -12px;height:calc(100dvh - var(--us-safe-top) - var(--us-nav-height) - var(--us-safe-bottom) - 250px);min-height:260px}
 #moments .ub-view{position:absolute;inset:0;overflow:hidden;touch-action:none;cursor:grab;border-radius:22px;background:#2e1f18;perspective:1100px;outline:none;user-select:none;-webkit-user-select:none}
 #moments .ub-view:focus-visible{box-shadow:0 0 0 2px var(--us-pg)}
 #moments .ub-tilt{position:absolute;inset:0;transform-style:preserve-3d;transform-origin:50% 40%;transition:transform .3s ease}
