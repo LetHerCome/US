@@ -98,7 +98,10 @@ async function noiRender({ snapshot, fail = false } = {}) {
   return { node, opened, click: (target) => node('usNoiV2').emit('click', { target: { closest: (sel) => (sel.split(',').some((s) => target.matches(s.trim())) ? target : null) } }) };
 }
 const pad = (n) => String(n).padStart(2, '0');
-const now = new Date();
+// Today is the Europe/Rome day, as Noi decides it (noi-v2.js): the machine's own clock
+// (UTC on the CI) gave the day before between 23 and midnight UTC, and the test failed.
+const [ry, rm, rd] = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Rome', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()).split('-').map(Number);
+const now = new Date(ry, rm - 1, rd, 12);
 const ymd = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const todayIso = ymd(now);
 
