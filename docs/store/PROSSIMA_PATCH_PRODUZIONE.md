@@ -2,6 +2,16 @@
 
 ## Dopo la 1.6.0 (in raccolta)
 
+### Icona nuova anche su iPhone (28/11)
+
+**Stato:** ramo `claude/icona-iphone` da staging (`c1e23d1d`), verso il ramo fisso di staging. Richiesta del founder il 28/11: «la devi mettere anche nell'apk e nel file ios».
+
+**Cosa cambia:** l'iPhone mostra la stessa icona di Android 1.6.0, cioè il simbolo con la cornice su bianco, con la cornice sul bordo dell'icona (scelta del 25/11). Prima aveva ancora il logo senza cornice del 04/11. `scripts/build-ios-brand-assets.py` ricava `AppIcon-1024.png` da `us_adaptive_foreground_v3` (il derivato Android del simbolo approvato `us-symbol-master-v1`). Le icone a scelta Notte, Oro e Neon e la splash non cambiano. Su Android l'icona è già nell'AAB 1.6.0.
+
+**Serve una build TestFlight nuova** (1.6.1): l'icona di iOS sta nel pacchetto dell'app, il sito non basta. Niente SQL, niente Edge.
+
+**Test:** `tests/ios-native-baseline.test.js` e `tests/ios-store-v1.test.js` ora seguono la catena simbolo approvato → derivato Android v3 → icona iOS.
+
 ### Tre ritocchi visti nelle schermate per Play (28/11)
 
 **Stato:** ramo `claude/ritocchi-1-6-0` da staging (`5c927d8e`, = main dopo la 1.6.0), verso il ramo fisso di staging. Difetti trovati dalla chat Produzione facendo le schermate per Play (app vera nel browser, 360×640 @3x); il founder: «Sì, passali». Solo stile e un calcolo di altezza, niente server.

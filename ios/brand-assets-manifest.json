@@ -10,10 +10,10 @@
   "derivatives": [
     {
       "path": "ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png",
-      "sha256": "c16b5eb78fa25add7b963232e31c5a2a1579c874a1ce5a073c00e9855f0f77bc",
+      "sha256": "3f027117705c0e77db56c32afb69dacf63592228a1ae3a9ba490a9bde66e5831",
       "operation": "ANDROID_ADAPTIVE_VISIBLE_1024_OPAQUE",
       "sources": {
-        "assets/source/brand/app-icon/us-launcher-symbol-v2.png": "a75c69e23a4e5cf94a6ad06f4b2ae126d8499b281e0a7010f511077427715e4a"
+        "android/app/src/main/res/drawable-nodpi/us_adaptive_foreground_v3.png": "e0630e86f1e9fde99726fe98cd84cd3c74df9e2c1f8229307fe6724e1ac94458"
       },
       "background": "#FFFFFF"
     },

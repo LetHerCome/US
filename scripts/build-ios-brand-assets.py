@@ -2,8 +2,11 @@
 """Deterministic iOS brand derivatives from APPROVED US brand assets.
 
 iOS Store V1 (05/11/2026): the iPhone shows the same icons as Android 1.4.
-- AppIcon: the launcher icon of 04/11/2026, the frameless logo
-  (us-launcher-symbol-v2) on white.
+- AppIcon: the launcher icon of 25/11/2026, as on Android 1.6.0: the framed
+  symbol on white with the frame on the edge of the icon (founder: «voglio il
+  quadrato al confine dell'icona»), from the Android adaptive foreground
+  us_adaptive_foreground_v3 (itself derived from the approved
+  us-symbol-master-v1). Founder, 28/11/2026: the same icon on the iPhone.
 - AppIcon-Night / AppIcon-Gold / AppIcon-Neon: the Sintonia reward icons,
   the approved background and logo layers of each.
 - Launch symbol: BYTE_COPY of the approved Android splash symbol.
@@ -31,6 +34,7 @@ ASSET_MANIFEST = json.loads((ROOT / 'assets' / 'ASSET_MANIFEST.json').read_text(
 ANDROID_MANIFEST = json.loads((ROOT / 'android' / 'brand-assets-manifest.json').read_text(encoding='utf-8-sig'))
 
 CATALOG = 'ios/App/App/Assets.xcassets'
+ANDROID_LAUNCHER_V3 = 'android/app/src/main/res/drawable-nodpi/us_adaptive_foreground_v3.png'
 ANDROID_SPLASH = 'android/app/src/main/res/drawable-nodpi/us_splash_symbol.png'
 SPLASH_OUT = f'{CATALOG}/Splash.imageset/us-launch-symbol@3x.png'
 ICON_OPERATION = 'ANDROID_ADAPTIVE_VISIBLE_1024_OPAQUE'
@@ -39,7 +43,7 @@ APP_ICON = 'assets/source/brand/app-icon'
 
 # (asset catalog set, background: approved file or a colour, approved logo layer)
 ICONS = [
-    ('AppIcon', WHITE, f'{APP_ICON}/us-launcher-symbol-v2.png'),
+    ('AppIcon', WHITE, ANDROID_LAUNCHER_V3),
     ('AppIcon-Night', f'{APP_ICON}/us-launcher-background-notte-v1.png', f'{APP_ICON}/us-launcher-symbol-notte-v1.png'),
     ('AppIcon-Gold', f'{APP_ICON}/us-launcher-background-oro-v1.png', f'{APP_ICON}/us-launcher-symbol-oro-v1.png'),
     ('AppIcon-Neon', f'{APP_ICON}/us-launcher-background-neon-v1.png', f'{APP_ICON}/us-launcher-symbol-neon-v1.png'),
@@ -99,7 +103,10 @@ def main():
     for name, background, foreground in ICONS:
         sources = [foreground] + ([] if background == WHITE else [background])
         for relative in sources:
-            assert_approved(relative)
+            if relative.startswith('android/'):
+                assert_android_derivative(relative)
+            else:
+                assert_approved(relative)
         build_icon(name, background, foreground)
         entry = {
             'path': icon_file(name),
