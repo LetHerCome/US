@@ -1,5 +1,16 @@
 # Prossima patch in produzione
 
+## Dopo la 1.6.0 (in raccolta)
+
+### Tre ritocchi visti nelle schermate per Play (28/11)
+
+**Stato:** ramo `claude/ritocchi-1-6-0` da staging (`5c927d8e`, = main dopo la 1.6.0), verso il ramo fisso di staging. Difetti trovati dalla chat Produzione facendo le schermate per Play (app vera nel browser, 360×640 @3x); il founder: «Sì, passali». Solo stile e un calcolo di altezza, niente server.
+
+**Cosa cambia:**
+- **Oggi:** il titolo del countdown («giorni · Il nostro viaggio…») e la didascalia della foto non hanno più il rettangolo scuro dietro le parole. Tagliavano la loro ombra sfocata insieme al testo troppo lungo; ora l'ombra ha spazio dentro il riquadro, i «…» restano e niente si sposta. In Notte e in Giorno.
+- **Ricordi › Bacheca:** su schermi bassi (360×640) «Adesso», «Tutta la storia» e la mappa piccola finivano sotto la barra in basso. Ora la bacheca finisce sempre sopra la barra e il cuore, dovunque cominci nella pagina, anche ruotando il telefono.
+- **Play Us:** la «×» per chiudere è al centro del suo cerchio (ora è l'icona a un tono, non una lettera). Nel riepilogo, a 640 px di altezza «Avanti» resta visibile in fondo invece di essere tagliato finché non si scorre.
+
 ## Patch 1.6.0: il redesign, i personaggi e Play Us (28/11/2026)
 
 **Stato:** ramo `release/1.6.0` da `main` (`ad778f78`) con dentro tutto staging (`1e5eb72a`, PR fino alla #330), su GitHub con la PR #331 verso `main`, non unita. «Sì, prepariamo» del founder il 28/11. Niente ancora in produzione: SQL, funzioni, sito, AAB e TestFlight aspettano ciascuno il suo via in chat.

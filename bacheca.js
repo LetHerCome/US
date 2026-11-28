@@ -232,9 +232,21 @@
         + `<div class="ub-room-bar"><p class="ub-room-say" aria-live="polite">${chosen ? esc(`Al posto di «${titleOf(chosen)}» va «${room.title}». I suoi post-it restano col ricordo.`) : 'Tocca una cosa non fissata.'}</p>`
         + `<div class="ub-room-acts"><button type="button" class="ub-room-cancel" data-ub-room="cancel">Annulla</button><button type="button" class="primary ub-room-go" data-ub-room="go"${chosen ? '' : ' disabled'}>Stacca e appendi</button></div></div>`;
     }
+    // 1.6.0, seen on the Play shots (28/11/2026): on short screens (360x640) «Adesso»,
+    // «Tutta la storia» and the small map ended under the bar. The board now ends above
+    // the bar and the heart that rises from it, wherever the page starts it.
+    function fitHeight() {
+      const el = box();
+      if (!el || el.hidden || typeof el.getBoundingClientRect !== 'function') return;
+      const nav = d.querySelector('.us-nav')?.getBoundingClientRect?.();
+      const bar = nav && nav.height ? nav.top : (w.innerHeight || 640) - 76;
+      const top = el.getBoundingClientRect().top + (w.scrollY || 0);
+      el.style.height = `${Math.max(260, Math.round(bar - top - 34))}px`;
+    }
     function draw({ keep = false } = {}) {
       const el = box();
       if (!el) return;
+      fitHeight();
       const pins = data?.pins || [];
       nodes = layout(pins);
       const b = bounds(nodes);
@@ -678,6 +690,8 @@
     });
     // Ready for the bubble at the start of the day, and fresh when the couple changes.
     w.addEventListener?.('us-identity-change', () => { data = null; room = null; if (me()) setTimeout(() => { load().catch(() => {}); }, 1200); });
+    // A rotated phone, the keyboard closing: the board keeps ending above the bar.
+    w.addEventListener?.('resize', () => { if (boardOpen()) { fitHeight(); apply(false); } });
     api.show = async () => { if (data) draw(); await load(); draw(); };
     api.refresh = async () => { await load(); if (boardOpen()) draw({ keep: true }); };
     api.news = news;
