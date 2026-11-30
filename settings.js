@@ -419,7 +419,7 @@ function vociKindsToggles(ricorda){
 }
 function preferenceToggle(key,label,checked){
   return `<button type="button" class="us-settings2-toggle-row" data-pref="${key}" aria-pressed="${checked?'true':'false'}">
-    <span><b>${label}</b><small>${key==='think'?'Quando la tua persona ti pensa':key==='today'?'Quando arriva e quando le risposte sono pronte':key==='bond'?'Il lunedì la nuova, il sabato un promemoria':key==='left_for_you'?'Quando la tua persona ti lascia qualcosa':key==='games'?'Quando tocca a te':key==='lavagna'?'Quando la tua persona disegna, ti lascia un post-it o scrive sulla bacheca':key==='ricorda'?'Compleanni, un anno fa, la bacheca: al massimo uno al giorno':'Mesiversario, anniversario ed eventi'}</small></span>
+    <span><b>${label}</b><small>${key==='think'?'Quando la tua persona ti pensa':key==='today'?'Quando arriva e quando le risposte sono pronte':key==='bond'?'Quando la tua persona segna un\'idea fatta insieme':key==='left_for_you'?'Quando la tua persona ti lascia qualcosa':key==='games'?'Quando tocca a te':key==='lavagna'?'Quando la tua persona disegna, ti lascia un post-it o scrive sulla bacheca':key==='ricorda'?'Compleanni, un anno fa, la bacheca: al massimo uno al giorno':'Mesiversario, anniversario ed eventi'}</small></span>
     <i class="${checked?'on':''}"><u></u></i>
   </button>`;
 }
@@ -657,7 +657,7 @@ async function notificationsModal(){
     <div class="us-settings2-toggle-list">
       ${preferenceToggle('think','Ti penso',p.think!==false)}
       ${preferenceToggle('today','Domanda di oggi',p.today!==false)}
-      ${preferenceToggle('bond','La sfida della settimana',p.bond!==false)}
+      ${preferenceToggle('bond','Idee di Noi',p.bond!==false)}
       ${preferenceToggle('relationship','Ricorrenze',p.relationship!==false)}
       ${preferenceToggle('left_for_you','Lasciato per te',p.left_for_you!==false)}
       ${preferenceToggle('games','Gioca',p.games!==false)}

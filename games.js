@@ -1342,11 +1342,12 @@ function partnerAnswerText(item) {
   return item.answer_kind === 'choice' ? (item.options || [])[Number(item.partner_answer_index)] ?? '—' : item.partner_answer_text ?? '—';
 }
 
-// The mockup's waiting step: the two circles still apart, who we wait for,
-// then the two buttons. Your own sealed answers stay readable below them.
+// The mockup's waiting step: the two of you (the characters, not the circles
+// of Due colori: founder, 30/11/2026), who we wait for, then the two buttons.
+// Your own sealed answers stay readable below them.
 const waitingName = () => knownPartner() || 'la tua persona';
 function waitArt(line) {
-  return `<div class="us-gv2-wait">${VENN}<b>Aspettiamo ${esc(waitingName())}…</b><small>${esc(line)}</small></div>`;
+  return `<div class="us-gv2-wait">${duo(64) || VENN}<b>Aspettiamo ${esc(waitingName())}…</b><small>${esc(line)}</small></div>`;
 }
 const waitActions = () => `<div class="us-gv2-actions"><button type="button" class="ghost" data-gv2-action="back">Torna a Gioca</button><button type="button" class="primary" data-gv2-action="refresh">${icon('arrows-clockwise')}<span>Aggiorna</span></button></div>`;
 // Your own sealed answers stay one tap away, folded under the mockup's buttons.
