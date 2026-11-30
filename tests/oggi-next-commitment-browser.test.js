@@ -16,7 +16,10 @@ test('a commitment for tomorrow added in Noi is Oggi\'s next one, refreshed afte
   const tomorrow=await page.evaluate(()=>{const d=new Date();d.setDate(d.getDate()+1);return d.toLocaleDateString('en-CA');});
   // Noi -> tomorrow -> Aggiungi a questo giorno -> "Cena da Marco", 21:00 -> Salva impegno.
   await page.locator('.nav button:has-text("Noi")').first().tap();await page.waitForTimeout(900);
-  await page.locator(`[data-noi-day="${tomorrow}"]`).first().tap();
+  // The last day of a month (it failed on 30/11/2026): tomorrow is in the next month, one arrow away.
+  const day=`[data-noi-day="${tomorrow}"]`;
+  if(!await page.locator(day).count()){await page.locator('#usNoiV2Next').tap();await page.waitForSelector(day);}
+  await page.locator(day).first().tap();
   // Noi, Fase A (24/11/2026): the day opens its sheet, whose «Aggiungi a questo giorno» is the visible add.
   await page.locator('.us-noi-v2-add-day[data-noi-add]').first().tap();
   await page.waitForSelector('#usCalendarTitleInput',{state:'visible'});
