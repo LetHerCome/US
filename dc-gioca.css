@@ -519,7 +519,7 @@ body.us-gv2-sheet-open{overflow:hidden}
 .lvx{position:relative;width:292px;height:236px;margin:0 0 6px}
 .lvx>*{position:absolute}
 .lvx-num{left:0;right:0;top:0;display:grid;place-items:center;pointer-events:none}
-.lvx-odo{display:block;height:1em;overflow:hidden;font:400 72px/1 var(--us-font-display);font-variation-settings:"SOFT" 100,"WONK" 1;font-style:italic;color:var(--us-noi)}
+.lvx-odo{display:block;height:1em;overflow:hidden;padding:0 .08em;-webkit-mask-image:linear-gradient(transparent,#000 22%,#000 80%,transparent);mask-image:linear-gradient(transparent,#000 22%,#000 80%,transparent);font:400 72px/1 var(--us-font-display);font-variation-settings:"SOFT" 100,"WONK" 1;font-style:italic;color:var(--us-noi)}
 .lvx-odo i{display:block;height:1em;font-style:inherit;text-align:center}
 .lvx-shadow{left:50%;bottom:4px;width:232px;height:18px;margin-left:-116px;border-radius:50%;background:rgba(0,0,0,.3);filter:blur(6px)}
 .lvx-one{bottom:10px;width:124px;transform-origin:50% 100%}
