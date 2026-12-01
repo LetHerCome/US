@@ -177,6 +177,11 @@ body.us-gv2-sheet-open{overflow:hidden}
 /* waiting: two circles, still apart */
 #quiz .us-gv2-wait{display:grid;justify-items:center;gap:6px;padding:26px 10px;text-align:center}
 #quiz .us-gv2-wait .us-gv2-venn{margin-bottom:6px}
+#quiz .us-gv2-wait .us-gv2-duo{display:flex;align-items:flex-end;margin-bottom:8px}
+#quiz .us-gv2-wait .us-gv2-duo>span{display:block}
+#quiz .us-gv2-wait .us-gv2-duo .us-char{display:block;height:auto;overflow:visible}
+#quiz .us-gv2-wait .us-gv2-duo .is-tu{transform:rotate(7deg);transform-origin:50% 100%}
+#quiz .us-gv2-wait .us-gv2-duo .is-pa{margin-left:-6px;transform:rotate(-7deg);transform-origin:50% 100%}
 #quiz .us-gv2-wait b{font:400 23px/1.5 var(--us-font-display);color:var(--us-color-text)}
 #quiz .us-gv2-wait small{max-width:30ch;font-size:12.5px;line-height:1.5;color:var(--us-color-text-3)}
 #quiz .us-gv2-venn{position:relative;display:block;width:120px;height:74px}
@@ -498,8 +503,8 @@ body.us-gv2-sheet-open{overflow:hidden}
 #usProgressionUnlock .us-progression-unlock-status{margin:0;min-height:0;font-size:13px}
 #usProgressionUnlock .us-progression-unlock-status:empty{display:none}
 
-/* ---------- Level-up Momento "Orbita" (sintonia.js levelMoment; progression.js drives the beats) ---------- */
-.us-level-moment{position:fixed;inset:0;z-index:10125;display:grid;place-items:center;padding:max(24px,var(--us-safe-top)) max(24px,var(--us-safe-right)) max(24px,var(--us-safe-bottom)) max(24px,var(--us-safe-left));overflow-y:auto;background:radial-gradient(120% 70% at 50% 0%,color-mix(in srgb,var(--us-noi) 52%,var(--us-color-bg)),var(--us-color-bg) 64%);color:var(--us-color-text);text-align:center}
+/* ---------- Level-up Momento: the two characters jump together (progression.js showLevelMoment drives the beats) ---------- */
+.us-level-moment{position:fixed;inset:0;z-index:10125;display:grid;place-items:center;padding:max(24px,var(--us-safe-top)) max(24px,var(--us-safe-right)) max(24px,var(--us-safe-bottom)) max(24px,var(--us-safe-left));overflow-y:auto;background:radial-gradient(80% 46% at 22% 0%,color-mix(in srgb,var(--us-tu) 34%,transparent),transparent 72%),radial-gradient(80% 46% at 78% 0%,color-mix(in srgb,var(--us-partner) 34%,transparent),transparent 72%),var(--us-color-bg);color:var(--us-color-text);text-align:center}
 /* core.js .moment>div: as wide as its widest line, at most 320 px (the button takes that width). */
 .us-level-moment-body{display:grid;justify-items:center;gap:8px;max-width:320px}
 .us-level-moment-kicker{font:700 11px/1.5 var(--us-font-ui);letter-spacing:.14em;text-transform:uppercase;color:var(--us-noi)}
@@ -511,26 +516,27 @@ body.us-gv2-sheet-open{overflow:hidden}
 .us-level-moment-actions{display:grid;gap:8px;width:100%;margin-top:14px}
 .us-level-moment-actions .primary{display:inline-flex;align-items:center;justify-content:center;width:100%;min-height:52px;padding:0 18px;border:0;border-radius:999px;background:var(--us-tu);color:var(--us-inchiostro);font:700 16px/1.2 var(--us-font-ui);box-shadow:none}
 .us-level-moment-actions .primary:focus-visible{outline:2px solid var(--us-latte);outline-offset:3px}
-.lvx{position:relative;display:grid;place-items:center;width:200px;height:200px;margin:6px 0 10px}
-.lvx svg{position:relative;width:200px;height:200px;overflow:visible}
-.lvx-track{fill:none;stroke:color-mix(in srgb,var(--us-latte) 12%,transparent);stroke-width:4}
-.lvx-ring{fill:none;stroke:var(--us-noi);stroke-width:4;stroke-linecap:round;stroke-dasharray:100 100;stroke-dashoffset:14;transform:rotate(-90deg);transform-origin:110px 110px;filter:drop-shadow(0 0 6px color-mix(in srgb,var(--us-noi) 70%,transparent))}
-.lvx-orbit{transform-origin:110px 110px}
-.lvx-a{fill:var(--us-rosa)}
-.lvx-b{fill:var(--us-lilla);mix-blend-mode:screen}
-.lvx-a,.lvx-b,.lvx-noi,.lvx-wave,.lvx-dot{transform-box:fill-box;transform-origin:center}
-.lvx-noi{fill:var(--us-noi);opacity:0}
-.lvx-wave{fill:none;stroke:var(--us-noi);stroke-width:6;opacity:0}
-.lvx-dot{opacity:0}
-.lvx-dot.is-a{fill:var(--us-rosa)}
-.lvx-dot.is-b{fill:var(--us-lilla)}
-.lvx-wash{position:absolute;left:50%;top:50%;width:40px;height:40px;margin:-20px 0 0 -20px;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--us-noi) 80%,transparent),transparent 70%);opacity:0;pointer-events:none}
-.lvx-num{position:absolute;inset:0;display:grid;place-items:center;opacity:0;pointer-events:none}
-.lvx-odo{display:block;height:1em;overflow:hidden;font:400 62px/1 var(--us-font-display);font-variation-settings:"SOFT" 100,"WONK" 1;color:var(--us-inchiostro)}
-.lvx-odo i{display:block;height:1em;font-style:normal;text-align:center}
-.lvx.is-done .lvx-ring,.lvx.is-done .lvx-track,.lvx.is-done .lvx-orbit{opacity:0}
-.lvx.is-done .lvx-noi,.lvx.is-done .lvx-num{opacity:1}
+.lvx{position:relative;width:292px;height:236px;margin:0 0 6px}
+.lvx>*{position:absolute}
+.lvx-num{left:0;right:0;top:0;display:grid;place-items:center;pointer-events:none}
+.lvx-odo{display:block;height:1em;overflow:hidden;padding:0 .08em;-webkit-mask-image:linear-gradient(transparent,#000 22%,#000 80%,transparent);mask-image:linear-gradient(transparent,#000 22%,#000 80%,transparent);font:400 72px/1 var(--us-font-display);font-variation-settings:"SOFT" 100,"WONK" 1;font-style:italic;color:var(--us-noi)}
+.lvx-odo i{display:block;height:1em;font-style:inherit;text-align:center}
+.lvx-shadow{left:50%;bottom:4px;width:232px;height:18px;margin-left:-116px;border-radius:50%;background:rgba(0,0,0,.3);filter:blur(6px)}
+.lvx-one{bottom:10px;width:124px;transform-origin:50% 100%}
+.lvx-one.is-a{left:calc(50% - 126px)}
+.lvx-one.is-b{right:calc(50% - 126px)}
+.lvx-hop{display:block;transform-origin:50% 100%}
+.lvx-one .us-char{display:block;overflow:visible}
+.lvx-burst{left:50%;top:124px;width:0;height:0;pointer-events:none}
+.lvx-dot{position:absolute;left:-4px;top:-2px;width:8px;height:4px;border-radius:1px;opacity:0}
+.lvx-dot.is-a{background:var(--us-tu)}
+.lvx-dot.is-b{background:var(--us-partner)}
+.lvx-dot:nth-child(3n){width:6px;height:6px;border-radius:50%}
+.lvx-wash{left:50%;top:124px;width:40px;height:40px;margin:-20px 0 0 -20px;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--us-noi) 80%,transparent),transparent 70%);opacity:0;pointer-events:none}
+.lvx.is-solo{height:110px}
+.lvx.is-solo .lvx-num{top:16px}
 .lvx.is-done .lvx-odo i{translate:0 -100%}
+:root[data-us-luce="giorno"] .lvx-shadow{background:rgba(60,30,20,.18)}
 /* the reduced-motion fade the Gioca panels use */
 
 /* ---------- 360px and large text ---------- */
@@ -541,8 +547,7 @@ body.us-gv2-sheet-open{overflow:hidden}
 }
 @media (max-height:640px){
   #usProgressionUnlock .us-progression-unlock-preview{width:120px;height:160px}
-  .lvx,.lvx svg{width:160px;height:160px}
-  .lvx-odo{font-size:50px}
+  .lvx{height:184px;transform:scale(.84);margin:-16px 0 -10px}
 }
 
 /* ---------- Reduced motion: fades or nothing ---------- */

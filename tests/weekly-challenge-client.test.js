@@ -190,15 +190,23 @@ test('the old missions are gone from the app; «Le vostre idee» stays', () => {
   for (const name of ['function hydrateNoiIdeas', 'function markNoiIdeaLived', 'function addNoiIdeaMemory']) assert.ok(app.includes(name), name);
 });
 
-test('Impostazioni › Notifiche: the challenge\'s switch, «Come vi vedete» speaks of the challenge, English for every new text', () => {
+// The challenge is gone (1.6.0). Since 30/11/2026 its switch is the one of the
+// ideas of Noi (quest_confirmed, the bond key, send-web-push) and «Vi vedete
+// spesso?» speaks of the next meeting in Noi (noi-v2.js renderMeet reads it).
+test('Impostazioni › Notifiche: the bond switch is the ideas of Noi, «Come vi vedete» speaks of Noi, English for every text', () => {
   const settings = read('settings.js');
-  assert.match(settings, /preferenceToggle\('bond','La sfida della settimana',p\.bond!==false\)/);
-  assert.match(settings, /key==='bond'\?'Il lunedì la nuova, il sabato un promemoria'/);
+  assert.match(settings, /preferenceToggle\('bond','Idee di Noi',p\.bond!==false\)/);
+  assert.match(settings, /key==='bond'\?'Quando la tua persona segna un\\'idea fatta insieme'/);
+  assert.doesNotMatch(settings, /'La sfida della settimana'/);
   const index = read('index.html');
-  assert.match(index, /Ci serve solo per scegliere la sfida giusta per voi\./);
-  assert.match(index, /<small>Serve per la sfida della settimana<\/small>/);
+  assert.doesNotMatch(index, /sfida giusta|Serve per la sfida della settimana/);
+  assert.match(index, /Ci serve solo per mostrarvi in Noi il prossimo incontro\./);
+  assert.match(index, /<small>Serve per il prossimo incontro in Noi<\/small>/);
   const en = require('../i18n-en.js');
   const dict = en.EN || en;
+  for (const key of ['Idee di Noi', "Quando la tua persona segna un'idea fatta insieme", 'Ci serve solo per mostrarvi in Noi il prossimo incontro.', 'Serve per il prossimo incontro in Noi']) {
+    assert.ok(Object.prototype.hasOwnProperty.call(dict, key), `i18n-en: ${key}`);
+  }
   for (const key of ['LA SFIDA DELLA SETTIMANA', '{n} punti', 'Scade domenica alle 23:59 · mancano {n} giorni', 'Scade domenica alle 23:59 · manca 1 giorno', 'Scade stasera alle 23:59', 'Chiudi con una foto', 'Cambia · {n}',
     '{n} settimane di fila.', '1 settimana di fila.', 'Con questa, 100 punti in più.', 'Ancora {n} per 100 punti in più.', 'Ogni 4 settimane di fila, 100 punti in più.',
     'Fatta da {name}, {day}', 'Fatta da te, {day}', '+{n} punti a tutti e due · salvata nei Ricordi e nel calendario', 'A distanza', 'Aggiungi la tua', 'In attesa di {name}',

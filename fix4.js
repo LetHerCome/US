@@ -31,24 +31,73 @@
     document.body.classList.toggle('us-update-visible', Boolean(updateBar && !updateBar.hidden));
   }
 
+  // The fields that bring up the keyboard (a checkbox or a range does not).
+  const TYPING_FIELD = 'textarea,select,[contenteditable="true"],input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="file"]):not([type="color"]):not([type="image"])';
+  const isTypingField = (el) => Boolean(el?.matches?.(TYPING_FIELD));
+  // La tastiera (30/11/2026). The Android app (Capacitor 8 pads the WebView
+  // over the keyboard) and the iPhone app (@capacitor/keyboard, resize
+  // "native") shrink the whole page with the keyboard, innerHeight too; a
+  // browser shrinks only the visible part. So the keyboard is measured
+  // against the tallest page seen at this width with a field in focus (the
+  // whole page whenever nothing is in focus), never against innerHeight.
+  let fullHeight = 0;
+  let fullWidth = 0;
+  // The native keyboard says it before it moves (keyboardWillShow/Hide):
+  // its height, 0 once it goes; -1 without the plugin (browser, older apps).
+  let nativeKeyboard = -1;
+
+  function setKeyboardOpen(next) {
+    if (next === keyboardOpen) return;
+    keyboardOpen = next;
+    document.body.classList.toggle('us-keyboard-open', keyboardOpen);
+  }
+
   function setViewportHeight() {
     const viewport = window.visualViewport;
     const height = Math.max(320, Math.round(viewport?.height || window.innerHeight || document.documentElement.clientHeight));
     document.documentElement.style.setProperty('--us-viewport-height', `${height}px`);
     // iOS pans the visible area down over the page to show the field being typed in.
     document.documentElement.style.setProperty('--us-viewport-top', `${Math.max(0, Math.round(viewport?.offsetTop || 0))}px`);
-    const focused = document.activeElement?.matches?.('input,textarea,select,[contenteditable="true"]');
-    const reference = Math.max(window.innerHeight || height, document.documentElement.clientHeight || height);
-    const nextKeyboardOpen = Boolean(focused && reference - height > 120);
-    if (nextKeyboardOpen !== keyboardOpen) {
-      keyboardOpen = nextKeyboardOpen;
-      document.body.classList.toggle('us-keyboard-open', keyboardOpen);
-    }
+    const focused = isTypingField(document.activeElement);
+    const page = Math.max(window.innerHeight || height, document.documentElement.clientHeight || height, height);
+    const width = Math.round(window.innerWidth || document.documentElement.clientWidth || 0);
+    if (width !== fullWidth) { fullWidth = width; fullHeight = 0; }
+    fullHeight = focused ? Math.max(fullHeight, page) : page;
+    setKeyboardOpen(Boolean(focused && nativeKeyboard !== 0 && (nativeKeyboard > 0 || fullHeight - height > 120)));
+  }
+
+  // iPhone app only. The keyboard plugin hides the bar with «Fine» over the
+  // keys, so a tap outside the fields puts the keyboard away, as in the
+  // iPhone's own apps (a tap on a button or a field keeps it; a scroll is no
+  // tap). The keyboard takes the colours of Giorno or Notte, not the phone's.
+  function setupNativeKeyboard() {
+    const platform = window.UsPlatform;
+    if (platform?.platformName !== 'ios' || !platform.isPluginAvailable?.('Keyboard')) return;
+    const keyboard = platform.getNativePlugin?.('Keyboard');
+    const paintKeyboard = () => {
+      try { keyboard?.setStyle?.({ style: document.documentElement.dataset.usLuce === 'giorno' ? 'LIGHT' : 'DARK' })?.catch?.(() => {}); } catch (_) {}
+    };
+    paintKeyboard();
+    try { new MutationObserver(paintKeyboard).observe(document.documentElement, { attributes: true, attributeFilter: ['data-us-luce'] }); } catch (_) {}
+    const KEEPS_KEYBOARD = `${TYPING_FIELD},label,button,a,summary,[role="button"],[role="option"],[role="switch"],[role="tab"]`;
+    let down = null;
+    document.addEventListener('pointerdown', (event) => {
+      down = keyboardOpen && event.isPrimary !== false ? { x: event.clientX, y: event.clientY } : null;
+    }, true);
+    document.addEventListener('pointerup', (event) => {
+      const start = down;
+      down = null;
+      if (!start || !keyboardOpen || Math.hypot(event.clientX - start.x, event.clientY - start.y) > 10) return;
+      if (event.target?.closest?.(KEEPS_KEYBOARD)) return;
+      const active = document.activeElement;
+      if (isTypingField(active)) active.blur();
+    }, true);
+    document.addEventListener('pointercancel', () => { down = null; }, true);
   }
 
   function keepFocusedControlVisible() {
     const active = document.activeElement;
-    if (!active?.matches?.('input,textarea,select,[contenteditable="true"]')) return;
+    if (!isTypingField(active)) return;
     const viewportBottom = window.visualViewport?.height || window.innerHeight;
     const rect = active.getBoundingClientRect();
     if (rect.bottom > viewportBottom - 18 || rect.top < 8) {
@@ -309,6 +358,15 @@
   window.visualViewport?.addEventListener('scroll', setViewportHeight, { passive: true });
   document.addEventListener('focusin', () => setTimeout(() => { setViewportHeight(); keepFocusedControlVisible(); }, 220));
   document.addEventListener('focusout', () => setTimeout(setViewportHeight, 120));
+  // The native keyboard (@capacitor/keyboard sends these on window): the bar
+  // and the floating pills leave as the keyboard starts to rise, not after.
+  window.addEventListener('keyboardWillShow', (event) => {
+    nativeKeyboard = Math.max(0, Math.round(Number(event?.keyboardHeight) || 0));
+    setViewportHeight();
+  });
+  window.addEventListener('keyboardDidShow', () => { setViewportHeight(); keepFocusedControlVisible(); });
+  window.addEventListener('keyboardWillHide', () => { nativeKeyboard = 0; setViewportHeight(); });
+  setupNativeKeyboard();
   document.addEventListener('click', preventRapidDoubleTap, true);
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) {

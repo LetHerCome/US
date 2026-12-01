@@ -21,6 +21,10 @@
     },
     "PushNotifications": {
       "presentationOptions": []
+    },
+    "Keyboard": {
+      "resize": "native",
+      "autoBackdropColor": "dom"
     }
   }
 }

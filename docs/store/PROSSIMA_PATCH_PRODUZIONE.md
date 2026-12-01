@@ -2,6 +2,28 @@
 
 ## Dopo la 1.6.0 (in raccolta)
 
+### Nuovo livello coi personaggi e tastiera più pulita (30/11)
+
+**Stato:** ramo `claude/level-up-keyboard-mobile-dd3055` da staging (`3c6f0d29`), verso il ramo fisso di staging. Richiesta del founder il 30/11: l'aumento di livello era ancora col disegno vecchio («ci devi mettere gli omini, i personaggi, no i cerchi»), controllare il resto, migliorare l'apertura della tastiera su Android e soprattutto su iPhone.
+
+**Cosa cambia nel sito:**
+- **Nuovo livello:** via i due cerchi che giravano e si fondevano in «Noi». Ora i vostri due personaggi entrano dai lati, saltano insieme con la festa, partono i coriandoli nei vostri due colori e il numero del livello gira sopra di loro. Sopra il titolo «Il vostro angolo», non più «Nuovo livello di Sintonia»; lo sfondo prende i vostri due colori. Di giorno e di notte; col movimento ridotto si vede subito la festa.
+- **Gioca, «Aspettiamo…»:** al posto dei due cerchi i due personaggi.
+- **Profilo:** la notifica che si chiamava ancora «La sfida della settimana» ora è «Idee di Noi» (è quella che arriva quando l'altra persona segna un'idea fatta insieme); «Vi vedete spesso?» dice che serve per il prossimo incontro in Noi, non più per la sfida.
+- **L'isola in alto (01/12, founder: «non è centrata» su iPhone):** quando si apre, i due personaggi e la scritta sono un blocco centrato, con lo stesso spazio ai due lati qualunque cosa ci sia scritto («Il vostro angolo», «Eccoti, Bea», in inglese). Prima stavano a 18 px dal bordo sinistro e il vuoto finiva tutto a destra. Il «×N» dei cuoricini, la punta del fumetto e il punto dove arrivano i cuoricini seguono il blocco.
+- **Tastiera, tutti e due i telefoni:** l'app capiva che la tastiera era aperta confrontando con l'altezza della pagina, ma nelle app Android e iPhone anche quella si restringe con la tastiera, quindi non se ne accorgeva mai: la barra col cuore restava sopra la tastiera. Ora confronta con la pagina intera vista prima, e coi segnali del plugin la barra se ne va mentre la tastiera sale.
+
+**Cosa cambia nelle app (serve un AAB e una build TestFlight nuovi, 1.6.1):** il plugin ufficiale `@capacitor/keyboard` 8.0.6.
+- **iPhone:** la pagina si accorcia insieme alla tastiera invece di essere spinta in su (finiscono la pagina che scivolava sotto i fogli e i salti); dietro i tasti il colore della pagina invece del bianco; tastiera chiara di Giorno e scura di Notte; via la barra «‹ › Fine» sopra i tasti, e un tocco fuori dai campi chiude la tastiera.
+- **Android:** gli avvisi «la tastiera sta per aprirsi/chiudersi» prima che si muova. La WebView la ridimensionava già Capacitor 8.
+- Il sito nuovo funziona anche con le app vecchie, senza il plugin: lì vale solo il confronto con la pagina intera.
+
+Niente SQL, niente Edge.
+
+**Test:** `tests/livello-tastiera-browser.test.js` (nuovo: il livello coi personaggi; la tastiera vista quando tutta la pagina si restringe, che col codice di prima fallisce, e gli eventi del plugin; l'isola aperta centrata, anche con «Eccoti», coi cuoricini e la punta del fumetto al loro posto: anche questo fallisce col codice di prima); `ios-native-baseline` (configurazione e file nativi del plugin), `weekly-challenge-client` e `us-human-ui-02` aggiornati.
+
+**Da provare sui telefoni:** tastiera in un foglio (domanda di oggi, Lasciato per te, post-it) su Android e su iPhone (Bea, TestFlight): la barra sparisce, il campo resta sopra i tasti, il tocco fuori chiude.
+
 ### Icona nuova anche su iPhone (28/11)
 
 **Stato:** ramo `claude/icona-iphone` da staging (`c1e23d1d`), verso il ramo fisso di staging. Richiesta del founder il 28/11: «la devi mettere anche nell'apk e nel file ios».

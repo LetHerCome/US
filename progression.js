@@ -650,26 +650,43 @@ function looksStartingLevels(from, level) {
 }
 // sintonia.js levelMoment, inside the shared Momento (core.js momento):
 // "Livello 6", "Intesa rara. Il prossimo arriva a 950 punti.", "Un premio
-// sbloccato", Scoprilo. The beats: 1 the Sintonia ring closes, 2 the two
-// colours orbit closer, 3 they merge into Noi, 4 the number rolls.
+// sbloccato", Scoprilo. Redesign definitivo (founder, 30/11/2026: «ci devi
+// mettere gli omini, i personaggi, no i cerchi»): the two characters of the
+// couple, not the two circles of Due colori. The beats: 1 they come in from
+// the sides, you on the left as in the island, 2 they jump together with a
+// party, 3 confetti in your two colours, 4 the number rolls over their heads.
+// Without the characters (personaggi.js missing) only the number shows.
+function levelDuo() {
+  const P = window.UsPersonaggi;
+  if (typeof P?.character !== 'function') return null;
+  const mine = typeof P.myRole === 'function' ? P.myRole() : 'francesco';
+  const roles = [mine, mine === 'beatrice' ? 'francesco' : 'beatrice'];
+  const draw = (reaction) => roles.map((role) => P.character(role, { size: 124, reaction }));
+  try { return { calm: draw(''), party: draw('festa') }; } catch (_) { return null; }
+}
 function showLevelMoment({ from, level, unlocks, fromPct = 0.86 }) {
   const rank = rankTitle(level);
   const info = levelInfo(Number(state?.total_xp) || 0);
   const need = info && info.level === level ? info.needed
     : typeof window.bondLevelStart === 'function' ? window.bondLevelStart(level + 1) - window.bondLevelStart(level) : 0;
-  const dots = Array.from({ length: 12 }, (_, i) => `<circle class="lvx-dot ${i % 2 ? 'is-b' : 'is-a'}" cx="110" cy="110" r="${i % 3 ? 2.6 : 3.6}"/>`).join('');
+  const dots = Array.from({ length: 14 }, (_, i) => `<i class="lvx-dot ${i % 2 ? 'is-b' : 'is-a'}"></i>`).join('');
   const chip = unlocks.length === 1 ? 'Un premio sbloccato' : unlocks.length > 1 ? `${unlocks.length} premi sbloccati` : '';
   const looks = looksStartingLevels(from, level);
   const lookChip = looks.length ? `${looks.join(', ')} nel guardaroba` : '';
   const action = unlocks.length === 1 ? 'Scoprilo' : unlocks.length > 1 ? 'Scoprili' : looks.length ? 'Prova il look' : 'Chiudi';
+  const duo = levelDuo();
+  const reduced = reducedMotion();
+  const still = reduced || typeof document.body.animate !== 'function';
+  // Still (reduced motion): straight to the party.
+  const faces = duo ? (still ? duo.party : duo.calm) : null;
   const root = document.createElement('div');
   root.className = 'us-level-moment';
   root.setAttribute('role', 'dialog');
   root.setAttribute('aria-modal', 'true');
   root.setAttribute('aria-labelledby', 'usLevelMomentTitle');
   root.innerHTML = `<div class="us-level-moment-body">
-    <div class="lvx" aria-hidden="true"><span class="lvx-wash"></span><svg viewBox="0 0 220 220" focusable="false"><circle class="lvx-track" cx="110" cy="110" r="100"/><circle class="lvx-ring" cx="110" cy="110" r="100" pathLength="100"/><circle class="lvx-wave" cx="110" cy="110" r="64"/><g class="lvx-orbit"><circle class="lvx-a" cx="72" cy="110" r="34"/><circle class="lvx-b" cx="148" cy="110" r="34"/></g><circle class="lvx-noi" cx="110" cy="110" r="64"/>${dots}</svg><span class="lvx-num"><span class="lvx-odo"><i>${Math.max(1, from)}</i><i>${level}</i></span></span></div>
-    <span class="us-level-moment-kicker">Nuovo livello di Sintonia</span>
+    <div class="lvx${duo ? '' : ' is-solo'}" aria-hidden="true"><span class="lvx-wash"></span><span class="lvx-num"><span class="lvx-odo"><i>${Math.max(1, from)}</i><i>${level}</i></span></span>${faces ? `<span class="lvx-shadow"></span><span class="lvx-one is-a"><span class="lvx-hop">${faces[0]}</span></span><span class="lvx-one is-b"><span class="lvx-hop">${faces[1]}</span></span>` : ''}<span class="lvx-burst">${dots}</span></div>
+    <span class="us-level-moment-kicker">Il vostro angolo</span>
     <h2 id="usLevelMomentTitle">Livello <em>${level}</em></h2>
     <p>${esc(rank ? `${rank}. Il prossimo arriva a ${fmt(need)} punti.` : `Il prossimo arriva a ${fmt(need)} punti.`)}</p>
     ${chip ? `<span class="us-level-moment-chip"><i></i>${esc(chip)}</span>` : ''}
@@ -678,7 +695,6 @@ function showLevelMoment({ from, level, unlocks, fromPct = 0.86 }) {
   </div>`;
   document.body.appendChild(root);
   levelMomentOpen = true;
-  const reduced = reducedMotion();
   const visual = root.querySelector('.lvx');
   // From system Back the rewards come a moment later, once navigation.js has
   // finished unwinding history, so that same Back cannot also close them.
@@ -706,45 +722,59 @@ function showLevelMoment({ from, level, unlocks, fromPct = 0.86 }) {
   // S10 — system Back (navigation.js) does what the button does.
   levelMomentClose = close;
   const focusLater = (ms) => setTimeout(() => root.querySelector('[data-us-level-go]')?.focus?.({ preventScroll: true }), ms);
-  if (reduced || typeof root.animate !== 'function') {
+  if (still) {
     visual.classList.add('is-done');
     if (!reduced) root.classList.add('is-static');
     window.UsFeedback?.success?.();
     focusLater(0);
     return;
   }
-  const R1 = fromPct < 1 ? 780 : 420;
-  const M0 = R1 + 640;
-  const HOLD = M0 + 480;
+  // The card's bar already full (fromPct 1): the two arrive a little sooner.
+  const IN = fromPct < 1 ? 420 : 260;
+  const JUMP = IN + 760;
+  const HOLD = JUMP + 560;
   const fill = { fill: 'both' };
-  const inEase = 'cubic-bezier(.5,0,.9,.45)';
   const q = (selector) => visual.querySelector(selector);
   root.animate([{ clipPath: 'circle(0% at 50% 0%)' }, { clipPath: 'circle(150% at 50% 0%)' }], { duration: 700, easing: EASE.io });
   // As the mockup's Momento: every child rises 14px in 500ms, the visual at
-  // 380ms, the words after the hold, 80ms apart (the visual counts as the first).
+  // once, the words after the hold, 80ms apart (the visual counts as the first).
   Array.from(root.querySelectorAll('.us-level-moment-body > *')).forEach((el, i) => {
-    el.animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 500, delay: el === visual ? 380 : HOLD + i * 80, easing: EASE.out, fill: 'backwards' });
+    if (el === visual) return;
+    el.animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 500, delay: HOLD + i * 80, easing: EASE.out, fill: 'backwards' });
   });
-  const ring = q('.lvx-ring');
-  ring.animate([{ strokeDashoffset: 100 - fromPct * 100 }, { strokeDashoffset: 0 }], { duration: Math.max(1, R1 - 260), delay: 260, easing: EASE.io, ...fill });
-  q('.lvx-orbit').animate([{ transform: 'rotate(0deg)' }, { transform: 'rotate(540deg)' }], { duration: 640, delay: R1, easing: inEase, ...fill });
-  q('.lvx-a').animate([{ transform: 'translate(0px,0px) scale(1)', opacity: 1 }, { transform: 'translate(38px,0px) scale(.72)', opacity: 1, offset: 0.92 }, { transform: 'translate(38px,0px) scale(.72)', opacity: 0 }], { duration: 780, delay: R1, easing: inEase, ...fill });
-  q('.lvx-b').animate([{ transform: 'translate(0px,0px) scale(1)', opacity: 1 }, { transform: 'translate(-38px,0px) scale(.72)', opacity: 1, offset: 0.92 }, { transform: 'translate(-38px,0px) scale(.72)', opacity: 0 }], { duration: 780, delay: R1, easing: inEase, ...fill });
-  ring.animate([{ opacity: 1, strokeWidth: 4 }, { opacity: 0, strokeWidth: 16 }], { duration: 420, delay: M0, easing: EASE.out, ...fill });
-  q('.lvx-track').animate([{ opacity: 1 }, { opacity: 0 }], { duration: 420, delay: M0, ...fill });
-  q('.lvx-noi').animate([{ opacity: 0, transform: 'scale(.4)' }, { opacity: 1, transform: 'scale(1.12)', offset: 0.55 }, { opacity: 1, transform: 'scale(1)' }], { duration: 640, delay: M0, easing: EASE.out, ...fill });
-  q('.lvx-wave').animate([{ opacity: 0.85, transform: 'scale(.9)', strokeWidth: 8 }, { opacity: 0, transform: 'scale(2.5)', strokeWidth: 1 }], { duration: 820, delay: M0, easing: EASE.out, fill: 'forwards' });
-  q('.lvx-wash').animate([{ opacity: 0.55, transform: 'scale(0)' }, { opacity: 0, transform: 'scale(24)' }], { duration: 900, delay: M0, easing: EASE.out, fill: 'backwards' });
+  const a = q('.lvx-one.is-a');
+  const b = q('.lvx-one.is-b');
+  if (a && b) {
+    // 1 — in from the sides, a hop each, the other one a beat later.
+    a.animate([{ opacity: 0, transform: 'translateX(-150px) rotate(-14deg)' }, { opacity: 1, transform: 'translateX(-50px) translateY(-26px) rotate(-6deg)', offset: 0.5 }, { opacity: 1, transform: 'none' }], { duration: 640, delay: IN, easing: EASE.out, ...fill });
+    b.animate([{ opacity: 0, transform: 'translateX(150px) rotate(14deg)' }, { opacity: 1, transform: 'translateX(50px) translateY(-26px) rotate(6deg)', offset: 0.5 }, { opacity: 1, transform: 'none' }], { duration: 640, delay: IN + 90, easing: EASE.out, ...fill });
+    q('.lvx-shadow')?.animate([{ opacity: 0, transform: 'scaleX(.4)' }, { opacity: 1, transform: 'none' }], { duration: 520, delay: IN + 120, easing: EASE.out, ...fill });
+    // 2 — the jump together; at the top they change face: the party.
+    const jump = [{ transform: 'none' }, { transform: 'translateY(-34px) scale(1.04)', offset: 0.42 }, { transform: 'translateY(0) scale(1.06,.92)', offset: 0.78 }, { transform: 'none' }];
+    const hopA = a.querySelector('.lvx-hop'), hopB = b.querySelector('.lvx-hop');
+    hopA.animate(jump, { duration: 620, delay: JUMP, easing: 'ease-out' });
+    hopB.animate(jump, { duration: 620, delay: JUMP + 40, easing: 'ease-out' });
+    q('.lvx-shadow')?.animate([{ transform: 'none' }, { transform: 'scaleX(.7)', opacity: 0.6, offset: 0.42 }, { transform: 'none' }], { duration: 620, delay: JUMP });
+    setTimeout(() => {
+      if (!root.isConnected || !duo) return;
+      hopA.innerHTML = duo.party[0];
+      hopB.innerHTML = duo.party[1];
+    }, JUMP + 200);
+  }
+  // 3 — the confetti in your two colours, from between the two.
+  q('.lvx-wash').animate([{ opacity: 0.5, transform: 'scale(0)' }, { opacity: 0, transform: 'scale(22)' }], { duration: 900, delay: JUMP + 160, easing: EASE.out, fill: 'backwards' });
   Array.from(visual.querySelectorAll('.lvx-dot')).forEach((dot, i) => {
-    const a = (i / 12) * Math.PI * 2 + 0.25;
-    const r = 80 + ((i * 37) % 28);
-    dot.animate([{ opacity: 1, transform: 'translate(0px,0px) scale(1)' }, { opacity: 0, transform: `translate(${(Math.cos(a) * r).toFixed(1)}px,${(Math.sin(a) * r).toFixed(1)}px) scale(.4)` }], { duration: 820, delay: M0 + 40, easing: EASE.out, fill: 'forwards' });
+    const angle = Math.PI + (i / 13) * Math.PI + (i % 2 ? 0.12 : -0.12);
+    const r = 92 + ((i * 37) % 46);
+    const x = (Math.cos(angle) * r).toFixed(1), y = (Math.sin(angle) * r * 0.9).toFixed(1);
+    dot.animate([{ opacity: 1, transform: 'translate(0px,0px) rotate(0deg) scale(1)' }, { opacity: 1, transform: `translate(${x}px,${y}px) rotate(${180 + i * 40}deg) scale(1)`, offset: 0.6 }, { opacity: 0, transform: `translate(${x}px,${(Number(y) + 40).toFixed(1)}px) rotate(${260 + i * 40}deg) scale(.6)` }], { duration: 1100, delay: JUMP + 180 + (i % 3) * 30, easing: EASE.out, fill: 'forwards' });
   });
-  q('.lvx-num').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, delay: M0 + 120, ...fill });
+  // 4 — the number over their heads, rolling from the old level to the new.
+  q('.lvx-num').animate([{ opacity: 0, transform: 'translateY(10px) scale(.8)' }, { opacity: 1, transform: 'none' }], { duration: 420, delay: IN + 300, easing: EASE.spring, ...fill });
   Array.from(visual.querySelectorAll('.lvx-odo i')).forEach((el) => {
-    el.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(-100%)' }], { duration: 420, delay: M0 + 260, easing: EASE.spring, ...fill });
+    el.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(-100%)' }], { duration: 460, delay: JUMP + 220, easing: EASE.spring, ...fill });
   });
-  setTimeout(() => { if (root.isConnected) window.UsFeedback?.success?.(); }, M0);
+  setTimeout(() => { if (root.isConnected) window.UsFeedback?.success?.(); }, JUMP + 200);
   focusLater(HOLD + 300);
 }
 
