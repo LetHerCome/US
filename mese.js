@@ -393,6 +393,7 @@
           <div class="pk-head"><small>${per.gold ? 'Il vostro anno' : 'Il vostro mese'}</small><b>${per.titleHTML}</b>${whoLine}</div>
           <div class="pack${per.gold ? ' gold' : ''}">
             <div class="body"><div class="crest"><div class="medal"><svg class="ring" viewBox="0 0 100 100" aria-hidden="true"><defs><path id="umPackRing" d="M50 50 m-41 0 a41 41 0 1 1 82 0 a41 41 0 1 1 -82 0"/></defs><circle cx="50" cy="50" r="47" fill="none" stroke="currentColor" stroke-width=".8"/><circle cx="50" cy="50" r="35" fill="none" stroke="currentColor" stroke-width=".5"/><text font-family="Figtree, sans-serif" font-size="7" font-weight="800" fill="currentColor"><textPath href="#umPackRing" textLength="252" lengthAdjust="spacing">${esc(per.ring)}</textPath></text></svg><span class="logo"></span><span class="peek-l">${w.UsPersonaggi?.character?.(me, { size: 40 }) || ''}</span><span class="peek-r">${w.UsPersonaggi?.character?.(other, { size: 40 }) || ''}</span></div><b class="month-t" style="font-size:${fit(per.short, 36, 9, 24)}px">${esc(per.short)}</b><span class="meta-t">${per.gold ? `Le ${esc(total)} carte più belle` : `${cardsHTML(total)} · 1 rara`}</span></div></div>
+            <div class="lid" aria-hidden="true"><span class="lid-rest"><i></i></span><span class="lid-flap"><i></i></span></div>
             <div class="strip" data-um="strip" role="slider" tabindex="0" aria-label="Strappa per aprire" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div><span class="cut"></span>
           </div>
           <p class="hint-swipe"><span class="finger"></span>Trascina il dito lungo la linea</p>
@@ -446,7 +447,9 @@
     rpc('apri_pacchetto_v1', { p_pack: state.pack.id }).then(() => { state.pack.opened = true; }).catch((e) => console.warn('[US Mese] open', e));
     const calm = reduced();
     for (const sel of ['.hint-swipe', '.pk-open', '.cut']) { const x = l.querySelector(sel); if (x) x.style.opacity = '0'; }
-    const a = strip.animate?.([{ transform: 'translateY(-5px) rotate(-5deg)' }, { transform: 'translate(150px, -140px) rotate(30deg)', opacity: 0 }], { duration: calm ? 1 : 520, easing: 'cubic-bezier(.3,.6,.2,1)', fill: 'forwards' });
+    // The whole strip, torn off, flies away (the lid: the flap and the last bit on the right).
+    const a = pack.querySelector('.lid')?.animate?.([{ transform: 'none' }, { transform: 'translate(150px, -140px) rotate(30deg)', opacity: 0 }], { duration: calm ? 1 : 520, easing: 'cubic-bezier(.3,.6,.2,1)', fill: 'forwards' });
+    strip.style.pointerEvents = 'none';
     await a?.finished?.catch?.(() => {});
     const b = pack.querySelector('.body').animate?.([{ transform: 'none' }, { transform: 'translateY(60px) scale(.96)', opacity: 0 }], { duration: calm ? 1 : 420, easing: 'cubic-bezier(.5,0,.75,0)', fill: 'forwards' });
     l.querySelector('[data-um-part="pile"]').hidden = false;
