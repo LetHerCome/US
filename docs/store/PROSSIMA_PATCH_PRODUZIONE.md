@@ -2,6 +2,20 @@
 
 ## Dopo la 1.6.0 (in raccolta)
 
+### Intro e busta del mese su Android (01/12)
+
+**Stato:** ramo `claude/intro-carte-mese` da staging (`d252b9f9`). Richiesta del founder il 01/12, guardando l'app su Android: nell'intro il tasto della bolla «esce fuori e non è ben centrato»; la busta delle carte «non si taglia bene».
+
+**Cosa cambia nel sito:**
+- **Intro:** con tutte le tappe i puntini da soli erano larghi circa 180 px, e su un telefono da 360 px il tasto (Andiamo, Avanti, Fine) usciva dalla bolla fino a 35 px. Ora i puntini stanno su una riga loro, centrati, e sotto ci sono «Salta» a sinistra e il tasto a destra, dentro la bolla su qualunque telefono.
+- **Busta del mese:** il taglio era una riga dritta e la striscia si alzava tutta insieme, ruotando sull'angolo destro, compresa la parte non ancora strappata (a destra restava un buco). Ora il bordo è strappato a dentini, a riposo la busta è intera senza fili, e la striscia si piega solo fin dove è arrivato il dito, mentre il resto rimane attaccato. A strappo finito vola via intera, come prima.
+
+Solo sito: niente SQL, niente Edge, niente app nuove.
+
+**Test:** `tests/intro-busta-android-browser.test.js` (nuovo, a 360 px: tasti dentro la bolla e puntini centrati; busta coi dentini, piega solo della parte strappata). Tutti e due falliscono col codice di prima.
+
+**Da provare sui telefoni:** l'intro (Profilo › Rivedi l'intro) e lo strappo di una busta su un Android stretto.
+
 ### Nuovo livello coi personaggi e tastiera più pulita (30/11)
 
 **Stato:** ramo `claude/level-up-keyboard-mobile-dd3055` da staging (`3c6f0d29`), verso il ramo fisso di staging. Richiesta del founder il 30/11: l'aumento di livello era ancora col disegno vecchio («ci devi mettere gli omini, i personaggi, no i cerchi»), controllare il resto, migliorare l'apertura della tastiera su Android e soprattutto su iPhone.

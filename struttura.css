@@ -429,13 +429,17 @@ html.us-intro-open .app *,html.us-intro-open .app *::before,html.us-intro-open .
 .us-intro-bubble::after{content:"";position:absolute;left:calc(var(--us-intro-tail,40px) - max(16px,var(--us-safe-left,0px)));bottom:-7px;width:16px;height:16px;border-radius:3px;background:inherit;transform:rotate(45deg)}
 .us-intro-bubble.is-up::after{bottom:auto;top:-7px}
 .us-intro-say{margin:0;font:600 15.5px/1.4 var(--us-font-ui,'Figtree',sans-serif);text-wrap:pretty}
-.us-intro-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px}
-.us-intro-dots{display:flex;gap:5px}
+/* The foot (01/12/2026, founder on Android: the button «esce fuori e non è ben centrato»): with
+   all the stops the dots alone are ~180 px, so they get their own row, centred, and under them
+   Salta and the button, inside the bubble on any phone. */
+.us-intro-foot{display:flex;flex-direction:column;align-items:stretch;gap:10px;margin-top:12px}
+.us-intro-dots{display:flex;justify-content:center;flex-wrap:wrap;gap:5px}
 .us-intro-dots i{width:7px;height:7px;border-radius:4px;background:#dccfd3;transition:width .25s}
 .us-intro-dots i.is-on{width:18px;background:#b8432f}
-.us-intro-btns{display:flex;align-items:center;gap:6px}
-.us-intro-skip{min-height:44px;padding:0 10px;border:0;background:none;color:#8a7a80;font:600 14px/1 var(--us-font-ui,'Figtree',sans-serif)}
-.us-intro-next{min-height:44px;padding:0 20px;border:0;border-radius:999px;background:#b8432f;color:#fff;font:700 15px/1 var(--us-font-ui,'Figtree',sans-serif)}
+.us-intro-btns{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.us-intro-btns>.us-intro-next:only-child,.us-intro-skip[hidden]+.us-intro-next{margin-left:auto}
+.us-intro-skip{min-height:44px;margin-left:-10px;padding:0 10px;border:0;background:none;color:#8a7a80;font:600 14px/1 var(--us-font-ui,'Figtree',sans-serif)}
+.us-intro-next{min-height:44px;display:inline-flex;align-items:center;justify-content:center;min-width:112px;padding:0 20px;border:0;border-radius:999px;background:#b8432f;color:#fff;font:700 15px/1 var(--us-font-ui,'Figtree',sans-serif)}
 .us-intro button:focus-visible{outline:2px solid #a98bff;outline-offset:2px}
 .us-intro-other{position:absolute;right:max(16px,var(--us-safe-right,0px));display:flex;align-items:flex-end;gap:8px;opacity:0;transform:translateY(40px);transition:opacity .3s,transform .5s cubic-bezier(.3,1.4,.4,1);pointer-events:none}
 .us-intro-other.is-on{opacity:1;transform:none}
