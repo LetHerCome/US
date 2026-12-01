@@ -447,8 +447,19 @@
   // it closes after 6 s. It opens by itself once, the first time, and again
   // when you reach a new level (with a party). Not for a phone without the
   // couple yet: then it is only the symbol.
-  const ISOLA_MS = 6000, PEEK_MS = 4200, ISOLA_OPEN_W = 232, ISOLA_WINDOW_LEFT = 18;
+  // struttura.css: the two's window takes ISOLA_DUO_W in the row (72 px, 4 px of air each side
+  // left out), then the gap, then the words.
+  const ISOLA_MS = 6000, PEEK_MS = 4200, ISOLA_DUO_W = 64, ISOLA_GAP = 8, ISOLA_GROUP_W = 177;
   const isola = () => d?.getElementById('usIsola');
+  // The two and the words are one block centred in the island (01/12/2026): its width,
+  // on the bar as --us-isola-group-w, places the «×N» and the bubble's tail (struttura.css).
+  function measureIsola(button = isola()) {
+    const win = button?.querySelector?.('[data-us-isola-duo]'), words = button?.querySelector?.('.us-isola-words');
+    const width = ISOLA_DUO_W + ISOLA_GAP + (words?.offsetWidth || 0);
+    if (!win?.offsetWidth || !words?.offsetWidth) return ISOLA_GROUP_W;
+    button.closest?.('.top')?.style?.setProperty?.('--us-isola-group-w', `${width}px`);
+    return width;
+  }
   let isolaTimer = 0, receiving = null, hopAt = 0;
   const paired = () => Boolean(w.usProfile?.couple_id) && ['francesco', 'beatrice'].every((role) => profiles().some((p) => p?.role === role));
   const levelNow = () => Number(w.USProgression?.getState?.()?.level) || 0;
@@ -461,6 +472,7 @@
     const level = levelNow();
     const words = button.querySelector('[data-us-isola-level]');
     if (words) words.textContent = level ? `Livello ${level} · tocca qui` : 'Tocca qui';
+    measureIsola(button);
     labelIsola();
     const duo = button.querySelector('[data-us-isola-duo]');
     const mine = myRole(), duoRoles = [mine, mine === 'beatrice' ? 'francesco' : 'beatrice'];
@@ -482,6 +494,8 @@
     if (open && !paired()) open = false;
     // Painted closed first, then opened: the characters rise from below.
     if (open && !was) { paintIsola({ reaction }); void button.offsetWidth; }
+    // Measured again at each opening: the fonts or the English words may have come since.
+    if (open) measureIsola(button);
     button.setAttribute('aria-expanded', String(open));
     if (top?.dataset) { if (open) top.dataset.usIsola = 'open'; else delete top.dataset.usIsola; }
     if (open) { labelIsola(); isolaTimer = setTimeout(() => setIsola(false), ms); }
@@ -517,15 +531,13 @@
     const at = isolaInVista({ open: Boolean(receiving) });
     if (!at) return null;
     // The other person, measured when the island is open and drawn; otherwise their place
-    // in the open island (struttura.css: min(232 px, 100vw − 100) wide, the window 72 px
-    // wide 18 px in, two characters of 38 px overlapping by 12, centred in it and in the
-    // bar's height since 28/11/2026): 4 + 26 + 19 px in.
+    // in the block centred in the island (struttura.css since 01/12/2026: the window 72 px
+    // first, two characters of 38 px overlapping by 12, the block starting with the first
+    // one): 26 + 19 px in from the block's left.
     const them = at.button?.getAttribute?.('aria-expanded') === 'true' ? at.button.querySelectorAll?.('[data-us-isola-duo] .us-char')?.[1] : null;
     const r = them?.getBoundingClientRect?.();
     if (r && r.width && r.height) return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) };
-    const vw = d.documentElement?.clientWidth || w.innerWidth || 0;
-    const open = Math.min(ISOLA_OPEN_W, vw ? vw - 100 : ISOLA_OPEN_W);
-    return { x: Math.round(at.x - open / 2 + ISOLA_WINDOW_LEFT + 4 + 26 + 19), y: Math.round(at.y - 2) };
+    return { x: Math.round(at.x - measureIsola(at.button) / 2 + 26 + 19), y: Math.round(at.y - 2) };
   }
   // Free for a moment of its own: there to see, no hearts arriving, no bubble, not in Impostazioni.
   function isolaLibera(options) {
@@ -571,7 +583,7 @@
   let eccotiWas = null;
   function endEccoti() {
     const b = isola()?.querySelector('.us-isola-words b');
-    if (eccotiWas !== null && b) b.textContent = eccotiWas;
+    if (eccotiWas !== null && b) { b.textContent = eccotiWas; measureIsola(); }
     eccotiWas = null;
   }
   const nameOf = (role) => String(profileOf(role)?.display_name || (role === myRole() ? w.usProfile?.display_name : '') || '').replace(/\s+/g, ' ').trim().slice(0, 40);
@@ -586,6 +598,7 @@
     if (b) {
       eccotiWas = b.textContent;
       b.textContent = typeof w.usT === 'function' ? w.usT('Eccoti, {name}', { name }) : `Eccoti, ${name}`;
+      measureIsola(button);
     }
     if (reducedMotion()) return true;
     button.animate?.(squeeze('1.08', 0.4), { duration: 460, easing: 'cubic-bezier(.22,1.45,.36,1)' });

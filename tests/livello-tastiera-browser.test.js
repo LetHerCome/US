@@ -95,3 +95,42 @@ test('the keyboard is seen when the whole page shrinks, and the native events co
     await h.close();
   }
 });
+
+// 01/12/2026 (founder: the island «non è centrata» on iPhone): the two and the
+// words are one block centred in the open island, whatever the words say; the
+// hearts' landing point and the bubble's tail follow them.
+test('the open island centres the two and the words, «Eccoti» too; hearts and tail follow', async (t) => {
+  const h = await start();
+  if (!h) return t.skip('Playwright unavailable');
+  try {
+    const { page, ctx, errors } = await pageFor(h, { width: 375, height: 812, reduced: true });
+    await page.waitForFunction(() => window.usProfile?.couple_id && window.USProgression?.getState?.()?.level && window.UsAngolo, null, { timeout: 30000 });
+    const measure = () => page.evaluate(() => {
+      const R = (e) => e.getBoundingClientRect(), island = R(document.getElementById('usIsola'));
+      const chars = [...document.querySelectorAll('#usIsola [data-us-isola-duo] .us-char')].map(R);
+      const words = R(document.querySelector('#usIsola .us-isola-words'));
+      return { left: chars[0].left - island.left, right: island.right - words.right, them: Math.round(chars[1].left + chars[1].width / 2), centre: (island.left + island.right) / 2, vw: innerWidth };
+    });
+    await page.evaluate(() => window.UsAngolo.isola(false));
+    await page.evaluate(() => window.UsAngolo.isola(true));
+    let m = await measure();
+    assert.equal(m.centre, m.vw / 2, 'the island in the middle of the bar');
+    assert.ok(Math.abs(m.left - m.right) <= 1, `as much room each side: ${m.left} and ${m.right}`);
+    // Where the hearts land when the island is not drawn yet: on the other person.
+    const fallback = await page.evaluate(() => { const b = document.getElementById('usIsola'); b.setAttribute('aria-expanded', 'false'); const at = window.UsAngolo.cuoriVerso(); b.setAttribute('aria-expanded', 'true'); return at; });
+    assert.equal(fallback.x, m.them);
+    await page.evaluate(() => window.UsAngolo.isola(false));
+    assert.equal(await page.evaluate(() => window.UsAngolo.eccoti()), true);
+    m = await measure();
+    assert.ok(Math.abs(m.left - m.right) <= 1, `«Eccoti, Francesco» centred too: ${m.left} and ${m.right}`);
+    await page.evaluate(() => window.UsAngolo.isola(false));
+    assert.equal(await page.evaluate(() => window.UsAngolo.parla({ text: 'Una prova', speaker: 'me' })), true);
+    const tail = await page.evaluate(() => { const b = document.querySelector('#usFumetto .us-fumetto-body'); return b.getBoundingClientRect().left + parseFloat(getComputedStyle(b, '::before').left) + 8; });
+    const me = await page.evaluate(() => { const r = document.querySelector('#usIsola [data-us-isola-duo] .us-char').getBoundingClientRect(); return r.left + r.width / 2; });
+    assert.ok(Math.abs(tail - me) <= 3, `the tail under your character: ${tail} and ${me}`);
+    assert.deepEqual(errors, []);
+    await ctx.close();
+  } finally {
+    await h.close();
+  }
+});
