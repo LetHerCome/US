@@ -4,6 +4,7 @@ import webpush from "npm:web-push@3.6.7";
 import { vapidSubject } from "../_shared/web-push-vapid.mjs";
 import { nativeTransport } from "../_shared/native-push-env.ts";
 import { supabaseSecretKey } from "../_shared/supabase-secret.ts";
+import { sameSecret } from "../_shared/same-secret.mjs";
 import { ricordaCatchUp, ricordaSlot, romeHour, runRicordaPushJob } from "../_shared/us-ricorda-push-core.mjs";
 
 // Avvisi di US vi ricorda (27/11/2026). Called every hour by cron
@@ -21,7 +22,7 @@ Deno.serve(async (req: Request) => {
     const admin = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
     const supplied = req.headers.get("x-us-cron-key") || "";
     const { data: expected, error: keyError } = await admin.rpc("get_internal_ricorda_push_cron_key");
-    if (keyError || !expected || supplied !== expected) return new Response("Unauthorized", { status: 401 });
+    if (keyError || !expected || !(await sameSecret(supplied, expected))) return new Response("Unauthorized", { status: 401 });
     const body = await req.json().catch(() => ({}));
     const force = typeof body?.force === "string" ? body.force : undefined;
     const hour = romeHour(new Date());

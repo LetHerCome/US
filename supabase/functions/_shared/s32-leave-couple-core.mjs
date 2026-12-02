@@ -99,7 +99,7 @@ export async function finishCoupleDeparture({ uid, couple, storage, rpc, log = n
 
 // notifyPartnerLeft (optional, 27/11/2026): async ({client, coupleId, partnerIds})
 // after the DB step, so the phones of who stays clear the partner from the widgets.
-export async function handleLeaveCouple({ method, origin, authorization, readBody, env, nowSeconds, createClient, log = noop, notifyPartnerLeft = null }) {
+export async function handleLeaveCouple({ method, origin, authorization, readBody, env, nowSeconds, createClient, log = noop, notifyPartnerLeft = /** @type {any} */ (null) }) {
   if (!isLeaveEnabled(env)) return { status: 503, body: { error: 'leave_disabled' } };
   if (!isOriginAllowed(origin, env?.US_ALLOWED_ORIGINS)) return { status: 403, body: { error: 'origin_denied' } };
   if (method === 'OPTIONS') return { status: 204, body: null };

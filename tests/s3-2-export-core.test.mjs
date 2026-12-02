@@ -30,8 +30,8 @@ const expectBlocked=(fn,match)=>assert.throws(fn,e=>e instanceof Error&&
   (typeof match==='string'?e.code===match:true));
 const read=(file)=>fs.readFileSync(new URL(file,import.meta.url),'utf8');
 
-test('strict owner-only export contains 17 domains without partner secrets',()=>{
-  assert.equal(EXPORT_DOMAINS.length,17);
+test('strict owner-only export contains 18 domains without partner secrets',()=>{
+  assert.equal(EXPORT_DOMAINS.length,18);
   const data=baseData();
   data.moments[0].caption='Own lovely memory';
   data.moments[0].storage_path=forbiddenSecret;
@@ -55,6 +55,24 @@ test('strict owner-only export contains 17 domains without partner secrets',()=>
   assert.doesNotMatch(str,/DELIBERATELY_PRIVATE_TOKEN_VALUE|service_role|password_hash|refresh_token=|session_token=/i);
   assert.ok(exportData.exclusions.includes('media_binary_and_download_urls'));
   assert.ok(exportData.exclusions.includes('partner_authored_or_unreviewed_shared_content'));
+});
+
+// Giro dei problemi (02/12/2026): the bacheca post-its the person wrote and
+// every notification switch, ricorda and lavagna included.
+test('bacheca post-its and every notification switch are exported',()=>{
+  const byName=Object.fromEntries(EXPORT_DOMAINS.map(d=>[d.table,d]));
+  assert.deepEqual(byName.us_bacheca_notes.fields,['id','couple_id','author_id','ref_key','body','created_at','updated_at']);
+  assert.equal(byName.us_bacheca_notes.owner,'author_id');
+  assert.equal(byName.us_bacheca_notes.tenant,true);
+  for(const key of ['lavagna','ricorda'])assert.ok(byName.notification_preferences.fields.includes(key),key);
+  const data=baseData();
+  data.us_bacheca_notes[0].body='Il mio post-it';
+  data.notification_preferences[0].ricorda=false;
+  const out=generate(data);
+  assert.equal(out.data.us_bacheca_notes[0].body,'Il mio post-it');
+  assert.equal(out.data.notification_preferences[0].ricorda,false);
+  const other=baseData();other.us_bacheca_notes[0].author_id=partnerId;
+  expectBlocked(()=>generate(other),'export_owner_mismatch');
 });
 
 test('throws on any unexpected other-couple record, not partial export',()=>{
