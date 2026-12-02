@@ -7,6 +7,7 @@
 <meta name="color-scheme" content="dark"/>
 <!-- Aspetto (24/11/2026): Giorno or Notte before the first paint (aspetto.js keeps it in step). -->
 <script>(function(){try{var c=localStorage.getItem("us:aspetto:v1");var d=window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches;var l=c==="giorno"||c==="notte"?c:(d?"notte":"giorno");document.documentElement.dataset.usLuce=l;if(l==="giorno"){document.querySelector('meta[name="theme-color"]').setAttribute("content","#f3ece1");document.querySelector('meta[name="color-scheme"]').setAttribute("content","light");}}catch(e){document.documentElement.dataset.usLuce="notte";}})();</script>
+<script>/* Giro 02/12: Android WebView older than 92-93 (minSdk 26) has no Array/String .at, crypto.randomUUID, Object.hasOwn (seen in client_errors). */(function(){function at(n){n=Math.trunc(n)||0;if(n<0)n+=this.length;return n<0||n>=this.length?undefined:this[n];}[Array.prototype,String.prototype].forEach(function(p){if(!p.at)Object.defineProperty(p,"at",{value:at,writable:true,configurable:true});});if(!Object.hasOwn)Object.defineProperty(Object,"hasOwn",{value:function(o,k){return Object.prototype.hasOwnProperty.call(o,k);},writable:true,configurable:true});var c=window.crypto;if(c&&c.getRandomValues&&typeof c.randomUUID!=="function"){try{c.randomUUID=function(){var b=c.getRandomValues(new Uint8Array(16)),h=[],i;b[6]=b[6]&15|64;b[8]=b[8]&63|128;for(i=0;i<16;i++)h.push((b[i]+256).toString(16).slice(1));h=h.join("");return h.slice(0,8)+"-"+h.slice(8,12)+"-"+h.slice(12,16)+"-"+h.slice(16,20)+"-"+h.slice(20);};}catch(e){}}})();</script>
 <meta name="us-build" content="us-rilascio-20261128-110"/>
 <!-- Game V2 production rollout -->
 <link rel="manifest" href="/manifest.webmanifest?v=us-rilascio-20261128-110"/>
@@ -454,7 +455,7 @@ html.us-launch-play .us-launch-intro{display:block}
 
 <div class="auth-overlay" id="authOverlay">
   <div class="auth-card" role="region" aria-label="Accesso a US">
-    <div class="us-auth-brand" aria-hidden="true"><svg class="us-duo-mark" viewBox="0 0 58 36" focusable="false"><circle class="us-duo-a" cx="20" cy="18" r="15"/><circle class="us-duo-b" cx="38" cy="18" r="15"/><path class="us-duo-n" d="M29 6a15 15 0 0 1 0 24 15 15 0 0 1 0-24z"/></svg></div>
+    <div class="us-auth-brand" aria-hidden="true"><img class="us-auth-symbol" src="/assets/derived/runtime/us-symbol-256-v1.png" alt="" width="40" height="40" decoding="async"></div>
     <div class="auth-logo us-brand-symbol" aria-label="US"><img class="us-brand-symbol-art" src="/assets/derived/runtime/us-symbol-256-v1.png" alt="" aria-hidden="true"></div>
     <div class="us-auth-context" aria-label="Il vostro spazio privato"><span>Voi</span><span aria-hidden="true">♡</span><span>due</span></div>
 
@@ -464,7 +465,7 @@ html.us-launch-play .us-launch-intro{display:block}
       <div class="us-tour-view" role="region" aria-roledescription="carosello" aria-label="Come funziona US">
         <div class="us-tour-track" id="usTourTrack" tabindex="0">
           <section class="us-tour-slide" role="group" aria-roledescription="scheda" aria-label="1 di 3">
-            <div class="us-tour-vis us-tour-duo" aria-hidden="true"><svg viewBox="0 0 240 180" focusable="false"><circle class="t1-w" cx="120" cy="96" r="70"/><path class="t1-h" transform="translate(111.4 18) scale(1)" d="M8.6 14.4S0 9.8 0 4.6C0 1.9 2 0 4.4 0c1.8 0 3.4 1 4.2 2.6C9.4 1 11 0 12.8 0c2.4 0 4.4 1.9 4.4 4.6 0 5.2-8.6 9.8-8.6 9.8z"/></svg><span class="us-tour-char" data-tour-char="a" data-size="84" style="left:31%;top:60%"></span><span class="us-tour-char" data-tour-char="b" data-size="84" style="left:69%;top:60%"></span></div>
+            <div class="us-tour-vis us-tour-duo" aria-hidden="true"><svg viewBox="0 0 240 180" focusable="false"><circle class="t1-w" cx="120" cy="96" r="70"/><path class="t1-h" transform="translate(111.4 18) scale(1)" d="M8.6 14.4S0 9.8 0 4.6C0 1.9 2 0 4.4 0c1.8 0 3.4 1 4.2 2.6C9.4 1 11 0 12.8 0c2.4 0 4.4 1.9 4.4 4.6 0 5.2-8.6 9.8-8.6 9.8z"/></svg><span class="us-tour-char" data-tour-char="a" data-size="112" style="left:25%;top:62%"></span><span class="us-tour-char" data-tour-char="b" data-size="112" style="left:75%;top:62%"></span></div>
             <h2>Un posto solo <em>per voi due</em></h2>
             <p class="us-auth-lede">La domanda di oggi, i vostri Ricordi, qualche gioco. E un Ti penso quando l’altra persona ti manca.</p>
           </section>
@@ -493,6 +494,7 @@ html.us-launch-play .us-launch-intro{display:block}
 
     <div class="auth-step active" id="authLogin">
       <div class="tiny">US · SPAZIO PRIVATO</div>
+      <span class="us-auth-chars" data-us-auth-chars="duo" aria-hidden="true"></span>
       <h2>Eccoti <em>di nuovo</em></h2>
       <p class="us-auth-lede">Accedi con la tua email e password.</p>
 
@@ -512,6 +514,7 @@ html.us-launch-play .us-launch-intro{display:block}
     </div>
     <form class="auth-step us-public-auth-form" id="usSignup" aria-labelledby="usSignupHeading">
       <div class="tiny">US · INIZIA DA QUI</div>
+      <span class="us-auth-chars" data-us-auth-chars="saluta" aria-hidden="true"></span>
       <h2 id="usSignupHeading">Crea il tuo <em>account</em></h2>
       <p class="us-auth-lede">Un account a testa. Dopo la verifica potrai creare il vostro spazio o accettare un invito.</p>
       <label class="us-auth-field" for="usSignupEmail"><span>Email</span><input id="usSignupEmail" type="email" inputmode="email" autocomplete="email" maxlength="254" placeholder="tua@email.com" required></label>
@@ -570,6 +573,7 @@ html.us-launch-play .us-launch-intro{display:block}
       <h2 id="mc3Title" tabindex="-1">Il vostro US, da qui</h2>
       <p class="us-auth-lede" id="mc3Copy"></p>
       <form id="mc3Me" hidden novalidate>
+        <div class="us-ob-me" aria-hidden="true"><span class="us-ob-me-char" id="mc3MeChar"></span><span class="us-ob-me-name" id="mc3MeName">Tu</span></div>
         <label class="us-auth-field" for="mc3Name"><span>Il tuo nome</span><input id="mc3Name" autocomplete="given-name" autocapitalize="words" required></label>
         <fieldset class="us-ob-bday" aria-describedby="mc3BirthHelp">
           <legend>Il tuo compleanno · facoltativo</legend>
@@ -582,8 +586,8 @@ html.us-launch-play .us-launch-intro{display:block}
         <button type="submit" class="primary us-auth-primary" id="mc3MeNext">Continua</button>
       </form>
       <div id="mc3Choice" class="mc3-actions us-ob-pick">
-        <button type="button" id="mc3ChooseCreate" class="us-ob-pick-card"><svg class="us-duo-mark" viewBox="0 0 58 36" aria-hidden="true" focusable="false"><circle class="us-duo-a" cx="20" cy="18" r="15"/><circle class="us-duo-b" cx="38" cy="18" r="15"/><path class="us-duo-n" d="M29 6a15 15 0 0 1 0 24 15 15 0 0 1 0-24z"/></svg><span class="us-ob-pick-copy"><b>Crea il nostro spazio</b><small>Inizi tu, poi inviti la tua persona</small></span></button>
-        <button type="button" id="mc3ChooseJoin" class="us-ob-pick-card" data-us-enter="with-prev"><span class="us-ob-pick-icon" aria-hidden="true"></span><span class="us-ob-pick-copy"><b>Ho un codice d’invito</b><small>La tua persona ha già creato lo spazio</small></span></button>
+        <button type="button" id="mc3ChooseCreate" class="us-ob-pick-card"><span class="us-ob-pick-vis" data-us-pick="create" aria-hidden="true"></span><span class="us-ob-pick-row"><span class="us-ob-pick-copy"><b>Crea il nostro spazio</b><small>Inizi tu, poi inviti la tua persona</small></span><span class="us-ob-pick-go" aria-hidden="true"></span></span></button>
+        <button type="button" id="mc3ChooseJoin" class="us-ob-pick-card" data-us-enter="with-prev"><span class="us-ob-pick-vis" data-us-pick="join" aria-hidden="true"><span class="us-ob-pick-icon"></span></span><span class="us-ob-pick-row"><span class="us-ob-pick-copy"><b>Ho un codice d’invito</b><small>La tua persona ha già creato lo spazio</small></span><span class="us-ob-pick-go" aria-hidden="true"></span></span></button>
         <button type="button" id="mc3BackMe" class="mc3-back us-auth-link us-auth-foot">Indietro</button>
       </div>
       <form id="mc3Create" hidden>
@@ -662,7 +666,7 @@ html.us-launch-play .us-launch-intro{display:block}
      an email and password sign-in on a new phone). Opens only once US is unlocked and paired. -->
 <div class="us-setup" id="usDeviceSetup" role="dialog" aria-modal="true" aria-labelledby="usSetupTitle" hidden>
   <div class="us-setup-card">
-    <div class="us-auth-brand" aria-hidden="true"><svg class="us-duo-mark" viewBox="0 0 58 36" focusable="false"><circle class="us-duo-a" cx="20" cy="18" r="15"/><circle class="us-duo-b" cx="38" cy="18" r="15"/><path class="us-duo-n" d="M29 6a15 15 0 0 1 0 24 15 15 0 0 1 0-24z"/></svg></div>
+    <div class="us-auth-brand" aria-hidden="true"><img class="us-auth-symbol" src="/assets/derived/runtime/us-symbol-256-v1.png" alt="" width="40" height="40" decoding="async"></div>
     <p class="tiny" id="usSetupKicker"></p>
     <div class="us-ob-progress" id="usSetupProgress" aria-hidden="true"><i></i></div>
     <div class="us-setup-body" id="usSetupBody">

@@ -2,6 +2,87 @@
 
 ## Dopo la 1.6.0 (in raccolta)
 
+### Il primo accesso col redesign, di notte e di giorno (02/12)
+
+**Stato:** ramo `redesign/primo-accesso`, sopra `fix/titolo-crea-account` (che porta con sé), verso il ramo fisso di staging. Tavola «US · Primo accesso col redesign» (https://claude.ai/artifact/Cvd9eZjadoNAetStiYvcwV), approvata dal founder il 02/12: «Approvo».
+
+**Cosa cambia nel sito:**
+- **Via i due cerchi:** in alto, nell'accesso e nella preparazione del telefono, c'è il simbolo US approvato (`us-symbol-256-v1.png`, nessun disegno nuovo). Anche la scheda «Crea il nostro spazio» non ha più i due cerchi.
+- **I personaggi a ogni passo:** nel giro il tuo saluta e quello dell'altra persona ha il cuore negli occhi, più grandi e su un pavimento; in «Eccoti di nuovo» ci siete voi due in alto a destra, in «Crea il tuo account» il tuo che saluta (al posto della scritta piccola); in Tu il tuo personaggio col nome che scrivi; in «Il vostro US» le due schede mostrano te accanto al posto vuoto e la chiave con chi ti ha invitato, con una freccia.
+- **Di notte:** il tasto principale prende la sfumatura dei vostri due colori (prima di sceglierli rosa e lilla), come nel resto del redesign; dietro, una luce tenue dei due colori. La barra dei passi è in quattro pezzi, dal tuo colore verso quello dell'altra persona.
+- **Di giorno:** tasti e barra in ceralacca, campi sul foglio, il posto vuoto dell'altra persona disegnato in inchiostro (prima quasi non si vedeva), i colori di «Chi sei in US?» nei loro toni di giorno, i menu del compleanno chiari.
+- **Testi:** titoli a 38 px (36 nei passi, 34 «Crea il tuo account»), le parole in corsivo dello stesso colore del titolo; le etichette dei campi in parole normali, non più in maiuscolo; la casella dei 18 anni in un riquadro.
+
+Restano come prima: l'ordine dei passi e i numeri «1 di 4», «2 di 4» del codice, i link «Indietro» ed «Esci» in basso, la preparazione del telefono e l'intro dopo «Entra in US».
+
+Niente SQL, niente Edge, niente build delle app.
+
+**Test:** `tests/primo-accesso-redesign.test.js` (simbolo al posto dei due cerchi, personaggi alla porta, tasto con la sfumatura di notte e ceralacca di giorno); in `tests/dc-primo-first-run-browser.test.js` il titolo dell'account ora è 34 px da 375 px in su.
+
+### «Crea il tuo account» su una riga, e i campi del primo accesso chiari di giorno (02/12)
+
+**Stato:** ramo `fix/titolo-crea-account`, sopra `fix/primo-accesso-giorno` (#339), verso il ramo fisso di staging. Punto 14 del giro dei problemi; il founder il 02/12: «sistemiamo il titolo e crea il tuo account».
+
+**Cosa cambia nel sito:**
+- **Titolo:** sui telefoni da 375–390 px (e a 320) «Crea il tuo account» non ci stava su una riga per pochi pixel e andava a capo a metà («Crea il / tuo account»). Ora solo questo titolo si rimpicciolisce quel tanto che basta per restare su una riga (42,7 px a 390); da 412 px in su resta a 44 px, e i limiti per gli schermi piccoli e bassi valgono ancora.
+- **Campi in Giorno:** col primo accesso di giorno (#339) i campi, i menu a tendina (compleanno, «Insieme dal») e la casella «Ho almeno 18 anni» erano ancora disegnati scuri dal telefono, perché `dc-primo.css` gli scriveva `color-scheme:dark`. In Giorno ora sono chiari e la casella si spunta in ceralacca. Di notte non cambia niente.
+
+Niente SQL, niente Edge, niente build delle app.
+
+**Test:** in `tests/dc-primo-first-run-browser.test.js` il titolo su una riga a 320, 375, 390 e 412 px, a 44 px dove ci sta (col codice di prima fallisce); `tests/primo-accesso-giorno-browser.test.js` controlla che in Giorno campi e casella siano chiari e di notte scuri.
+
+### Il primo accesso segue il tema del telefono (02/12)
+
+**Stato:** ramo `fix/primo-accesso-giorno` da staging (`cef129d4`), verso il ramo fisso di staging. Punto 11 del giro dei problemi; il founder il 02/12: «sistemiamo il primo accesso scuro».
+
+**Cosa cambia nel sito:** col telefono in tema chiaro (Aspetto «Automatico», quello di partenza) i primi passi restavano scuri, perché `giorno.css` gli imponeva i colori della notte «finché non avranno un loro disegno di giorno». Ora seguono Giorno come il resto dell'app: il giro iniziale coi personaggi, l'accesso, Tu, Voi, Chi sei in US?, l'attesa del partner col codice, la preparazione del telefono e il blocco col dito sono su carta, con l'inchiostro e i bottoni in ceralacca. Col telefono scuro non cambia niente. Le foto a schermo intero e la fotocamera restano scure, come la galleria del telefono. Niente SQL, niente Edge, niente build delle app.
+
+**Provato:** un giro automatico delle 16 schermate del primo accesso in Giorno (giro, accesso, Tu con errore, Voi, crea, unisciti, Chi sei, attesa con e senza codice, preparazione colore/distanza/pronto, «Ora siete in due»), con le schermate e il contrasto di ogni testo misurato: nessun testo sotto la soglia. Il blocco col dito non l'ho visto dal vivo.
+
+**Test:** `tests/primo-accesso-giorno-browser.test.js` (nuovo: col telefono chiaro il giro è su carta col titolo in inchiostro, col telefono scuro resta notte; col codice di prima fallisce); `tests/aspetto-giorno-notte.test.js` aggiornato.
+
+### Il fumetto di US non copre più il countdown (02/12)
+
+**Stato:** ramo `fix/fumetto-countdown` da staging (`3d6dd121`), verso il ramo fisso di staging. Punto 8 del giro dei problemi, scelto dal founder il 02/12 («Fumetto sul countdown»).
+
+**Cosa cambia nel sito:** in Oggi il fumetto di «US vi ricorda» esce dall'isola proprio dove sta il countdown, e lo copriva tutto a 360 px e per metà a 390 px. Ora, finché il fumetto è aperto, il countdown scende sotto il fumetto se c'è spazio prima della colonna in basso (didascalia, Come stai, domanda di oggi); sui telefoni più piccoli (320 px) non c'è spazio e il countdown si fa da parte sfumando. Quando il fumetto si chiude torna al suo posto. Col movimento ridotto si sposta senza animazione. Niente SQL, niente Edge, niente build delle app.
+
+**Test:** `tests/fumetto-countdown-browser.test.js` (nuovo: 360×640 e 390×844 il countdown sotto il fumetto e sopra la colonna, 320×568 sfumato, poi di nuovo al suo posto; col codice di prima fallisce).
+
+### Giro dei problemi del 02/12: correzioni
+
+**Stato:** ramo `claude/giro-problemi-36b3e9` da staging (`742eb9a4`). Elenco e prove in `docs/audit/2026-12-02-giro-problemi.md`. Ci sono due commit: `ad288742` per il server e il successivo per il sito. **Su staging dal 02/12** (via del founder): PR #337 unita (`3d6dd121`), migrazione `20261202114552_giro_problemi_server` applicata (run 46887696150), Edge `us-ricorda-push-worker` e `invite-reminder-job` pubblicate (run 46890962634).
+
+**Cosa cambia nel sito:**
+- **Android con WebView vecchia** (visto in produzione: 7 errori di una persona): piccoli rimedi caricati per primi (`crypto.randomUUID`, `Array/String.prototype.at`, `Object.hasOwn`). Sui telefoni con Android 8–11 mai aggiornati tornano countdown, bacheca, ricerca di Ricordi e foto.
+- **Attesa del partner in Notte:** il fumetto sotto i personaggi aveva il testo crema su crema, sembrava vuoto. Ora si legge. All'arrivo il titolo non ha più il rettangolo bianco del focus.
+- **Inglese:** Play Us è tutta tradotta, compresa la scritta «love you» disegnata sulla foto. Tradotti anche «Va bene ›» del fumetto, «For Bea» in Lasciato per te e i nomi degli adesivi per il lettore di schermo. Il test della traduzione ora controlla anche play-us, cosa-di-oggi, lavagna e think-reward.
+- **Oggi senza rete:** con il banner «Sei offline» il fumetto di US non gli finisce sopra.
+- **Noi in inglese su schermo stretto:** «The board» resta su una riga e nel calendario c'è «54 mo.» invece di «54 month» tagliato.
+- **Aree di tocco:** i link Termini e Privacy sono più alti, la scelta della carta del post-it è a 40 px.
+- **Senza rete all'avvio:** quando la rete torna, la schermata d'errore riprova da sola, senza bisogno di toccare Riprova.
+- **Gioca:** la home dei giochi si ricarica ogni 45 s solo con Gioca aperto. Altrove al massimo ogni 4 minuti (prima erano ~80 chiamate all'ora per telefono).
+- **Play Us:** se l'invio fallisce, la risposta lampo e «Pronti» tornano toccabili. Si vede un messaggio se si mandano troppi inviti.
+- **Lavagna:** un errore imprevisto in un salvataggio non blocca più quelli dopo.
+- **Sito/PWA:** il service worker tiene una copia di supabase-js da jsDelivr, così l'app parte anche senza rete con la cache del browser svuotata.
+- Non si spedisce più un'immagine sorgente da 556 KB che il client non usa.
+
+**Cosa cambia nel server (migrazione `20261202114552_giro_problemi_server.sql` + 2 Edge):**
+- Play Us: durante la tappa non si vedono più le mosse del partner, quindi non si può copiare. Le risposte lampo si vedono solo dopo aver risposto o a tempo scaduto. Il punteggio del labirinto si scrive una volta sola, al massimo 3000. Al massimo 6 inviti all'ora per coppia.
+- `apri_pacchetto_v1` dà punti solo se il pacchetto ha almeno una carta.
+- «Scarica i miei dati» comprende anche i post-it della bacheca, le mosse di Play Us e i silenziamenti di «US vi ricorda».
+- `search_path = ''` sulle due funzioni delle preferenze delle notifiche.
+- `us-ricorda-push-worker` e `invite-reminder-job` confrontano la chiave del cron a tempo costante.
+- Tipi corretti per il controllo Deno di `delete-account` e `native-push-env` (non provato in locale: qui Deno non c'è).
+
+**Ordine:** prima la migrazione, poi il sito, poi le due Edge. Il sito nuovo funziona anche col server vecchio. Con il sito vecchio e il server nuovo Play Us regge lo stesso, perché ogni mossa tocca la sessione e l'altro telefono si aggiorna, ma la risposta lampo del partner compare solo alla mossa successiva.
+
+**Non cambiato di proposito:** gli strumenti della lavagna restano a 34 px di larghezza sotto i 360 px (l'altezza è già 44); «Allow public access» di Realtime va controllato a mano nel dashboard.
+
+**Test:** `tests/giro-problemi-server-db.test.js` e `tests/same-secret.test.mjs` sono nuovi. Aggiornati export, bilanciamento, catalogo e `i18n-coverage`.
+
+**Da provare sui telefoni:** una partita di Play Us a due su staging; il fumetto d'attesa in Notte; un Android vecchio (WebView sotto la 92) per countdown e bacheca.
+
 ### Intro e busta del mese su Android (01/12)
 
 **Stato:** ramo `claude/intro-carte-mese` da staging (`d252b9f9`). Richiesta del founder il 01/12, guardando l'app su Android: nell'intro il tasto della bolla «esce fuori e non è ben centrato»; la busta delle carte «non si taglia bene».

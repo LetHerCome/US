@@ -446,6 +446,8 @@ html.us-intro-open .app *,html.us-intro-open .app *::before,html.us-intro-open .
 .us-intro-other svg{display:block;width:56px;height:auto;overflow:visible}
 .us-intro-other-say{max-width:170px;margin:0 0 30px;padding:9px 12px;border-radius:16px 16px 4px 16px;background:#efe6ff;color:#2a2040;font:600 13.5px/1.3 var(--us-font-ui,'Figtree',sans-serif)}
 html.us-intro-open .us-fumetto{visibility:hidden}
+/* Giro 02/12: the status pill (offline, update) sits where the bubble opens; the bubble waits under it, as during the intro. */
+html:has(#appStatusBar:not([hidden])) .us-fumetto{visibility:hidden}
 /* Crea il tuo personaggio (27/11/2026): the shapes and the colours in the bubble, on its paper. */
 .us-intro-maker{margin-top:10px}
 .us-intro-maker[hidden]{display:none}

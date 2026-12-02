@@ -649,6 +649,45 @@
     try{return draw({shape,color},{size:DUO_SIZE,reaction});}catch(_e){return '';}
   }
   const defaultShape=side=>side==='a'?'palla':'quadrato';
+  // Primo accesso col redesign (02/12/2026, tavola «US · Primo accesso col
+  // redesign», approved): the characters at the door. The two of you on the
+  // sign-in, yours waving on the sign-up, yours over your name in Tu, and on
+  // the two cards of «Il vostro US» (you beside an empty place; the person who
+  // invited you). Before the couple exists: rosa you, lilla the other one.
+  function doorChar(color,{shape='palla',size=DUO_SIZE,reaction=''}={}){
+    const draw=globalThis.UsPersonaggi?.character;
+    if(typeof draw!=='function')return '';
+    try{return draw({shape,color},{size,reaction});}catch(_e){return '';}
+  }
+  function paintAuthChars(root){
+    root?.querySelectorAll?.('[data-us-auth-chars]').forEach(host=>{
+      if(host.firstChild)return;
+      host.innerHTML=host.dataset.usAuthChars==='saluta'
+        ?doorChar('var(--us-rosa)',{size:66,reaction:'saluta'})
+        :doorChar('var(--us-rosa)',{size:52})+doorChar('var(--us-lilla)',{shape:'quadrato',size:52});
+    });
+  }
+  function paintMeName(){
+    const input=document.getElementById('mc3Name'),tag=document.getElementById('mc3MeName');
+    if(tag)tag.textContent=(input?.value||'').trim().slice(0,40)||'Tu';
+  }
+  function paintDoorStep(view){
+    if(typeof document!=='object')return;
+    if(view==='me'){
+      const host=document.getElementById('mc3MeChar');
+      if(host&&!host.firstChild)host.innerHTML=doorChar('var(--us-tu)',{size:110});
+      paintMeName();
+    }
+    if(view==='choice'){
+      const create=document.querySelector('[data-us-pick="create"]'),join=document.querySelector('[data-us-pick="join"]');
+      if(create&&!create.firstChild)create.innerHTML=doorChar('var(--us-tu)',{size:88})+(globalThis.UsPersonaggi?.slot?.('quadrato',88,true)||'');
+      if(join&&!join.querySelector('.us-char'))join.insertAdjacentHTML('beforeend',doorChar('var(--us-partner)',{shape:'quadrato',size:88}));
+    }
+  }
+  if(typeof document==='object'){
+    const paintDoor=()=>paintAuthChars(document);
+    if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',paintDoor,{once:true});else paintDoor();
+  }
   function drawVenn(host,{kind,role,partner,shape='',partnerShape=''}){
     const mine=role==='beatrice'?'b':'a',other=mine==='a'?'b':'a';
     const known=r=>globalThis.UsPersonaggi?.shapeOf?.(r);
@@ -726,7 +765,7 @@
     const whose=()=>{let n='';try{n=globalThis.UsIdentity?.current?.()?.partnerName||'';}catch(_){n='';}return n&&n!=='La tua persona'?`è di ${n}`:'è della tua persona';};
     const escapeAttr=v=>String(v??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
     const paint=()=>{
-      host.innerHTML=colors.choices(profiles,profile.id).map(c=>`<button type="button" class="us-ob-swatch${c.mine?' is-on':''}" data-colour="${c.id}" aria-pressed="${c.mine}" aria-label="${escapeAttr(c.taken?`${c.name}, ${whose()}`:c.name)}"${c.taken?' disabled':''}><i style="background:${c.hex}"></i></button>`).join('');
+      host.innerHTML=colors.choices(profiles,profile.id).map(c=>`<button type="button" class="us-ob-swatch${c.mine?' is-on':''}" data-colour="${c.id}" aria-pressed="${c.mine}" aria-label="${escapeAttr(c.taken?`${c.name}, ${whose()}`:c.name)}"${c.taken?' disabled':''}><i style="background:${(globalThis.document?.documentElement?.dataset?.usLuce==='giorno'&&colors.PALETTE_GIORNO?.[c.id])||c.hex}"></i></button>`).join('');
       host.hidden=false;
     };
     host.onclick=async event=>{
@@ -785,7 +824,7 @@
   // side by side, a Ti penso flying from one to the other, then in festa
   // inside the Sintonia ring. Drawn by personaggi.js, no network.
   const TOUR_CHAR={a:{shape:'palla',color:'var(--us-rosa)'},b:{shape:'quadrato',color:'var(--us-lilla)'}};
-  const TOUR_REACTION=[['',''],['','cuore'],['festa','festa']];
+  const TOUR_REACTION=[['saluta','cuore'],['','cuore'],['festa','festa']];
   function paintTourDuos(root){
     const draw=window.UsPersonaggi?.character;
     if(typeof draw!=='function')return;
@@ -1440,6 +1479,7 @@
       node('mc3ColorCopy').textContent=view==='color'?copy:'';
       node('mc3Me').hidden=view!=='me';node('mc3Choice').hidden=view!=='choice';node('mc3Create').hidden=view!=='create';node('mc3Join').hidden=view!=='join';
       node('mc3Color').hidden=view!=='color';node('mc3Waiting').hidden=view!=='waiting';node('mc3Retry').hidden=state.kind!==ERROR;
+      paintDoorStep(view);
       const status=node('mc3Status');
       // An error stays with the screen it belongs to: moving to another step dismisses it.
       if(!state.message)dismissed='';
@@ -1591,6 +1631,7 @@
       };
       Promise.all(runs.map(run=>run.finished)).then(done,done);
     };
+    node('mc3Name')?.addEventListener?.('input',paintMeName);
     node('mc3Me').addEventListener('submit',event=>{
       event.preventDefault();
       const name=node('mc3Name').value,check=birthdayCheck(daySelect.value,monthSelect.value);
@@ -1658,6 +1699,8 @@
       if(document.hidden){controller.suspend();clearForms();}
       else if(controller.state.kind!== 'SIGNED_OUT'&&controller.state.kind!=='PAIRED')resume();
     });
+    // Giro 02/12: opened without network, the check waited for a tap on Riprova; when the network comes back it tries again by itself.
+    window.addEventListener('online',()=>{if(!document.hidden&&controller.state.kind===ERROR&&!controller.state.busy)run(()=>controller.refresh());});
     window.addEventListener('us-app-lock-change',event=>{if(event.detail?.locked){controller.suspend();clearForms();}else resume();});
     window.addEventListener('pagehide',()=>{controller.suspend();clearForms();});
     // Once the sign-in closes (the setup or the app took the screen), the kept step goes.

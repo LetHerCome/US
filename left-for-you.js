@@ -759,7 +759,8 @@
     const audioRecord = document.getElementById('leftForYouComposerAudioRecord');
     if (title) title.textContent = `Lascia qualcosa ${toPartner()}`;
     const kicker = document.getElementById('leftForYouComposerKicker');
-    if (kicker) kicker.textContent = knownPartnerName() ? `Per ${knownPartnerName()}` : 'Per voi due';
+    // A bare «Per {name}» pattern would catch every untranslated «Per …» text: the kicker picks its language here (02/12/2026).
+    if (kicker) kicker.textContent = knownPartnerName() ? `${window.UsI18n?.locale === 'en' ? 'For' : 'Per'} ${knownPartnerName()}` : 'Per voi due';
     const label = document.querySelector('label[for="leftForYouComposerText"]');
     if (label) label.textContent = knownPartnerName() ? `${knownPartnerName()},` : 'Il tuo messaggio';
     const sign = document.getElementById('leftForYouComposerSign');

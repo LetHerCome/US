@@ -146,10 +146,12 @@
   const readLocal = () => { try { return JSON.parse(w.localStorage.getItem(KEY()) || '{}') || {}; } catch (_) { return {}; } };
   const writeLocal = (v) => { try { w.localStorage.setItem(KEY(), JSON.stringify(v)); } catch (_) {} };
 
+  let readAt = 0;
   async function refresh() {
     const client = db();
     if (!client || !uid()) return state;
     if (loading) return loading;
+    readAt = Date.now();
     loading = (async () => {
       try {
         const { data, error } = await client.rpc('get_plus_v2');
@@ -610,7 +612,12 @@
   w.addEventListener?.('us:status-reply', noteGesture);
   w.addEventListener?.('us-auth-resolved', () => { state = null; refresh(); });
   w.addEventListener?.('us-identity-change', () => refresh());
-  d.addEventListener('visibilitychange', () => { if (d.visibilityState === 'visible') refresh(); });
+  // Back in the app: read again only after a real absence (a minute), like Oggi; a quick trip rereads nothing.
+  let hiddenAt = 0;
+  d.addEventListener('visibilitychange', () => {
+    if (d.visibilityState === 'hidden') { hiddenAt = Date.now(); return; }
+    if (hiddenAt && Date.now() - hiddenAt > 60000 && Date.now() - readAt > 60000) refresh();
+  });
   // Indietro: navigation.js (livello «plus») chiama closeSheet.
 
   return Object.freeze({ ...pure, refresh, current, mode, active, quota, counter, atLimit, row, beforeDeleteAccount, openSheet, openScreen, openArchive, closeSheet, offer, handleError, noteGesture, paintSettingsRow });

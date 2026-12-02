@@ -348,10 +348,9 @@ export function classifyApnsError(status, body) {
 const tokenCache = new Map();
 
 /**
- * @param config  nativePushConfig(...) result
- * @param fetch   fetch implementation
- * @param crypto  WebCrypto (globalThis.crypto)
- * @param now     () => ms
+ * config: nativePushConfig(...) result; fetch: fetch implementation;
+ * crypto: WebCrypto (globalThis.crypto); now: () => ms.
+ * @param {{ config?: any, fetch?: typeof globalThis.fetch, crypto?: any, now?: () => number }} [options]
  */
 export function createNativeTransport({ config, fetch: fetchImpl = globalThis.fetch, crypto = globalThis.crypto, now = () => Date.now() } = {}) {
   const fcm = config?.fcm || null;

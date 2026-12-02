@@ -32,6 +32,8 @@
   const toastMsg = (t) => { try { (w.toast || (() => {}))(t); } catch (_) {} };
   const reduced = () => Boolean(w.UsUiFoundation?.isReducedMotion?.() || w.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
 
+  // Giro 02/12: the server shows the other's quick answer only once you answered or the time is up; one refresh fetches it.
+  let quickPeek = '';
   let today = null, session = null, offset = 0, partnerOnline = false, partnerSeenAt = 0;
   let live = null, couple = null, ticker = 0, lastAdvance = 0, refreshTimer = 0, view = null, maze = null, herLive = 0, lastSent = {}, dismissedInvite = '', busy = false, minimized = '', presenceReady = false;
   const now = () => Date.now() + offset;
@@ -299,7 +301,8 @@
     const mine = move(me(), 1, 'answer', k), hers = move(partnerId(), 1, 'answer', k);
     const reveal = (mine && hers) || inQ >= Q_ANSWER_MS;
     const card = root().querySelector('[data-play-q]');
-    const sig = `${k}:${mine?.payload?.i ?? '-'}:${hers ? 'h' : '-'}:${reveal ? 'r' : '-'}`;
+    if (inQ >= Q_ANSWER_MS + 1100 && hers && hers.payload?.i === undefined && quickPeek !== `${s.id}:${k}`) { quickPeek = `${s.id}:${k}`; scheduleRefresh(); }
+    const sig = `${k}:${mine?.payload?.i ?? '-'}:${hers ? (hers.payload?.i ?? 'h') : '-'}:${reveal ? 'r' : '-'}`;
     if (card && card.dataset.sig !== sig) {
       card.dataset.sig = sig;
       card.innerHTML = `<span class="us-play-k">Domanda ${k + 1} di 3</span><h3>${esc(item.q)}</h3><div class="us-play-opts">${(item.o || []).map((o, i) => {
@@ -348,6 +351,8 @@
 
   // ---------------------------------------------------------------- 3 · retouch the other's photo
   const STICKERS = ['me', 'her', 'heart', 'star'];
+  // Giro 02/12: each sticker its own name for screen readers (all four were «Adesivo»).
+  const STICKER_NAMES = { me: 'Adesivo: il tuo personaggio', her: 'Adesivo: il suo personaggio', heart: 'Adesivo: cuore', star: 'Adesivo: stella' };
   function stickerSvg(k, size) {
     if (k === 'heart') return `<svg viewBox="-12 -12 24 24" width="${size}" height="${size}"><path d="M0 8 C-12 -1 -9 -11 0 -4 C9 -11 12 -1 0 8Z" fill="#ff5a7a" stroke="#2a1220" stroke-width="1.6"/></svg>`;
     if (k === 'star') return `<svg viewBox="-12 -12 24 24" width="${size}" height="${size}"><path d="M0 -10 L3 -3 L10 -3 L4.5 1.5 L6.5 9 L0 4.5 L-6.5 9 L-4.5 1.5 L-10 -3 L-3 -3Z" fill="#f3d27a" stroke="#2a1220" stroke-width="1.4"/></svg>`;
@@ -366,13 +371,13 @@
     body.innerHTML = `<p class="us-play-lead">La foto di ${esc(partnerName())}. Ritoccala: la vedrà solo alla fine.</p>
       <div class="us-play-canvas"><canvas width="720" height="720" data-play-canvas aria-label="La foto da ritoccare"></canvas></div>
       <div class="us-play-tools"><button type="button" data-tool="st" aria-pressed="true">Adesivi</button><button type="button" data-tool="pen" aria-pressed="false">Pennarello</button><button type="button" data-tool="txt" aria-pressed="false">Scritta</button><span></span><button type="button" class="is-done" data-play="edit-done">Fatto</button></div>
-      <div class="us-play-stickers" data-play-stickers>${STICKERS.map((k, i) => `<button type="button" data-st="${k}" aria-pressed="${i === 2}" aria-label="Adesivo">${stickerSvg(k, 34)}</button>`).join('')}</div>
-      <div class="us-play-row" data-play-word hidden><input type="text" maxlength="24" placeholder="Scrivi e tocca la foto" value="ti amo" aria-label="La scritta"></div>
+      <div class="us-play-stickers" data-play-stickers>${STICKERS.map((k, i) => `<button type="button" data-st="${k}" aria-pressed="${i === 2}" aria-label="${STICKER_NAMES[k] || 'Adesivo'}">${stickerSvg(k, 34)}</button>`).join('')}</div>
+      <div class="us-play-row" data-play-word hidden><input type="text" maxlength="24" placeholder="Scrivi e tocca la foto" value="${esc(w.usT ? w.usT('ti amo') : 'ti amo')}" aria-label="La scritta"></div>
       <p class="us-play-doneline" data-play-doneline></p>`;
     const cv = body.querySelector('[data-play-canvas]'), g = cv.getContext('2d');
     g.fillStyle = '#2b1a29'; g.fillRect(0, 0, 720, 720);
     photoToEdit().then((url) => {
-      if (!url) { g.fillStyle = '#f7efe9'; g.font = '600 34px Figtree, sans-serif'; g.textAlign = 'center'; g.fillText(`Disegna qualcosa per ${partnerName()} ♡`, 360, 370); return; }
+      if (!url) { g.fillStyle = '#f7efe9'; g.font = '600 34px Figtree, sans-serif'; g.textAlign = 'center'; g.fillText(w.usT ? w.usT('Disegna qualcosa per {name} ♡', { name: partnerName() }) : `Disegna qualcosa per ${partnerName()} ♡`, 360, 370); return; }
       const im = new Image(); im.crossOrigin = 'anonymous';
       im.onload = () => { const k = Math.max(720 / im.width, 720 / im.height); g.drawImage(im, (720 - im.width * k) / 2, (720 - im.height * k) / 2, im.width * k, im.height * k); };
       im.src = url;
@@ -542,7 +547,7 @@
     if (!t) return;
     const act = t.dataset.play;
     if (t.dataset.playDir) { const [dx, dy] = t.dataset.playDir.split(',').map(Number); maze?.setDir(dx, dy); return; }
-    if (t.dataset.playAnswer !== undefined) { t.disabled = true; feedback('tap'); await send(1, 'answer', Number(t.dataset.slot), { i: Number(t.dataset.playAnswer) }); updateQuick(); return; }
+    if (t.dataset.playAnswer !== undefined) { t.disabled = true; feedback('tap'); if (!(await send(1, 'answer', Number(t.dataset.slot), { i: Number(t.dataset.playAnswer) }))) t.disabled = false; updateQuick(); return; }
     if (t.dataset.playGuessSelf !== undefined) { guessDraft[`${session.id}:${t.dataset.slot}`] = Number(t.dataset.playGuessSelf); feedback('tap'); updateGuess(); return; }
     if (t.dataset.playGuessGuess !== undefined) { const slot = Number(t.dataset.slot); feedback('tap'); await send(4, 'guess', slot, { self: guessDraft[`${session.id}:${slot}`], guess: Number(t.dataset.playGuessGuess) }); root().querySelector('[data-play-guess]').dataset.sig = ''; updateGuess(); return; }
     if (t.dataset.playGesture) { if (await send(5, 'gesture', 0, { g: t.dataset.playGesture })) { toastMsg('Mandato ✓'); feedback('success'); done(5); } return; }
@@ -569,7 +574,7 @@
       else if (act === 'close') close();
       else if (act === 'skip-photo') { if (await send(2, 'photo', 0, { skipped: true })) done(2); }
       else if (act === 'edit-done') await saveEdit();
-      else if (act === 'ready') { t.disabled = true; await done(7); }
+      else if (act === 'ready') { t.disabled = true; await done(7); if (!lastSent[`${session?.id}:7:ready:0`]) t.disabled = false; }
       else if (act === 'voice') { const path = root().querySelector('.us-play-body')?.dataset.voice; const url = path ? await w.usGetSignedUrl?.(path) : ''; if (url) new Audio(url).play().catch(() => {}); }
     } catch (error) {
       const msg = error?.message || '';
@@ -578,6 +583,7 @@
         : /game open/.test(msg) ? 'C’è già una partita aperta.'
         : /partner missing/.test(msg) ? 'Play Us si gioca in due: invita prima la tua persona.'
         : /invite closed/.test(msg) ? 'L’invito non c’è più.'
+        : /too many invites/.test(msg) ? 'Troppi inviti di fila: riprova tra un po’.'
         : /not enough content/.test(msg) ? 'Le domande non sono pronte. Riprova più tardi.'
         : 'Non riesco adesso. Riprova.');
       scheduleRefresh();
