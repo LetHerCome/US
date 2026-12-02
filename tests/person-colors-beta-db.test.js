@@ -1,7 +1,8 @@
 // Colori gratis in beta (founder, 29/10/2026): while US Plus is not on sale,
-// everyone picks a colour, also at the first opening. One switch,
-// app_flags.plus_on_sale, ends it the day Plus goes on sale: from then on
-// changing colour needs Plus again, and a colour already chosen stays.
+// everyone picks a colour, also at the first opening. Since plus_limiti_v1
+// (02/12/2026) it ends when the quotas start: Plus on sale on Android and iOS
+// and plus_quotas_on. From then on changing colour needs Plus again, and a
+// colour already chosen stays.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -12,7 +13,7 @@ const DIR = path.join(__dirname, '../supabase/migrations');
 const FILE = fs.readdirSync(DIR).find((f) => /_colors_free_in_beta\.sql$/.test(f));
 const setColor = (user, color) => h.as(db, user, 'select public.set_my_color($1) r', [color]);
 const plus = (user) => h.as(db, user, 'select public.get_couple_plus() r');
-const onSale = (on) => db.query(`update public.app_flags set enabled = $1, updated_at = now() where key = 'plus_on_sale'`, [on]);
+const onSale = (on) => db.query(`update public.app_flags set enabled = $1, updated_at = now() where key in ('plus_on_sale_android', 'plus_on_sale_ios', 'plus_quotas_on')`, [on]);
 
 let db;
 test.beforeEach(async () => { db = await h.database(); });
