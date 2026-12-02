@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="{{lang}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>{{title}}</title>
+<meta name="description" content="{{sub}}">
+<meta name="theme-color" content="#140c14" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f3ece1" media="(prefers-color-scheme: light)">
+<meta property="og:title" content="{{title}}">
+<meta property="og:description" content="{{sub}}">
+<meta property="og:image" content="https://www.uscouple.app/icon-512.png">
+<link rel="alternate" hreflang="en" href="https://www.uscouple.app/">
+<link rel="alternate" hreflang="it" href="https://www.uscouple.app/it">
+<link rel="alternate" hreflang="x-default" href="https://www.uscouple.app/">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" sizes="32x32">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preload" href="/fonts/Fraunces-Soft-Roman.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/sito.css?v={{v}}">
+</head>
+<body>
+<main class="hero" id="hero">
+  <img class="logo" data-keep src="/us.png" alt="US" width="64" height="64">
+  <div class="copy">
+    <div class="words" data-keep>
+      <h1>{{t1}} <em>{{t2}}</em></h1>
+      <p class="sub">{{sub}}</p>
+    </div>
+    <div class="stores" data-keep>{{stores}}</div>
+  </div>
+  <p class="hint" aria-hidden="true" data-mouse="{{hintMouse}}" data-touch="{{hintTouch}}" data-after-mouse="{{afterMouse}}" data-after-touch="{{afterTouch}}">{{hintMouse}}</p>
+  <div class="trail" aria-hidden="true">{{characters}}</div>
+</main>
+<footer class="foot">
+  <img src="/us.png" alt="" width="24" height="24">
+  <span class="copyr">© 2026 US</span>
+  <nav aria-label="US">{{links}}</nav>
+  <div class="langs" role="group" aria-label="{{langLabel}}"><a href="/?lingua=en" hreflang="en" lang="en"{{enCurrent}}>EN</a><a href="/?lingua=it" hreflang="it" lang="it"{{itCurrent}}>IT</a></div>
+</footer>
+<script src="/sito.js?v={{v}}" defer></script>
+</body>
+</html>
