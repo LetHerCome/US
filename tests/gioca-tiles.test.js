@@ -116,16 +116,29 @@ test('Gioca hub: three tokens say how many rounds are left today', async () => {
   assert.match(tokens(html), /role="img" aria-label="2 gettoni su 3"/);
   assert.match(tokens(html), /<b>Ancora 2 su 3 oggi<\/b><small>Ogni partita nuova usa un gettone<\/small>/);
   assert.deepEqual(lit(html), [true, true, false]);
-  assert.doesNotMatch(html, /data-gv2-action="plus-soon"/, 'no Plus row while rounds are left');
+  assert.doesNotMatch(html, /data-us-plus-open/, 'no Plus row while rounds are left');
 });
 
 test('Gioca hub: at zero the tokens say tomorrow, when, and Plus is coming', async () => {
   const spent = day({ used: 3, free_used: 3, per_voi_used: 3, free_available: false, per_voi_available: false });
-  const html = await hub(homeOf({ allowance: spent }), { UsPlusSoon: { open() {} } }).html();
+  const UsPlus = { row: (text, reason) => `<button type="button" class="us-plus-row" data-us-plus-open="${reason}">${text} · in arrivo</button>` };
+  const html = await hub(homeOf({ allowance: spent }), { UsPlus }).html();
   assert.match(tokens(html), /aria-label="Nessun gettone rimasto"/);
   assert.match(tokens(html), /<b>Domani altre 3<\/b><small>tra (poco|\d+ (ore|ora|minuti|minuto)[^<]*)<\/small>/);
   assert.deepEqual(lit(html), [false, false, false]);
-  assert.match(tokens(html), /<b>Partite illimitate con US Plus<\/b><small>In arrivo<\/small><\/span><button type="button" data-us-feedback="tap" data-gv2-action="plus-soon">Avvisami<\/button>/);
+  assert.match(tokens(html), /<button type="button" class="us-plus-row" data-us-plus-open="gioca">Con US Plus giocate quanto volete · in arrivo<\/button>/);
+});
+
+test('Gioca hub with US Plus: no tokens and no row; the server’s invisible cap still says tomorrow', async () => {
+  // The server keeps the legacy keys at 3 for the installed 1.6 (plus_limiti_v1).
+  const plus = day({ plus: true, used: 3, free_used: 3, day_used: 7, free_available: true, per_voi_available: true });
+  const UsPlus = { row: () => '<button class="us-plus-row"></button>' };
+  const html = await hub(homeOf({ allowance: plus }), { UsPlus }).html();
+  assert.match(tokens(html), /<b>Giocate quanto volete<\/b><small>con US Plus<\/small>/);
+  assert.deepEqual(lit(html), []);
+  assert.doesNotMatch(html, /us-plus-row/);
+  const capped = day({ plus: true, used: 3, free_used: 3, day_used: 30, free_available: false, per_voi_available: false });
+  assert.match(tokens(await hub(homeOf({ allowance: capped }), { UsPlus }).html()), /<b>Per oggi basta così<\/b>/);
 });
 
 test('Gioca hub: an older one-a-day server still reads well', async () => {

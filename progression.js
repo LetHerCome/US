@@ -926,7 +926,7 @@ function tileMarkup({ attrs, cls = '', on, locked, level, free, title, art, plus
   const plusOnly = plus && !(Number(level) > 1);
   const status = on ? 'In uso' : locked ? (plusOnly ? 'Con US Plus' : plus ? `Livello ${level} · US Plus` : `Livello ${level}`) : free ? 'Incluso' : 'Sbloccato';
   const label = `${title}${locked ? (plusOnly ? ', si sblocca con US Plus' : `, si sblocca al livello ${level}${plus ? ' con US Plus' : ''}`) : on ? ', in uso' : ''}`;
-  return `<button type="button" class="us-progression-reward${cls ? ` ${cls}` : ''} ${locked ? 'is-locked' : 'is-unlocked'}${on ? ' is-equipped' : ''}" ${attrs}${locked ? ` data-locked="true" data-level="${esc(level)}"` : ''} aria-pressed="${on ? 'true' : 'false'}" aria-label="${esc(label)}"><span class="us-progression-reward-preview" aria-hidden="true">${art}</span><span class="us-progression-reward-copy"><b>${esc(title)}</b><small>${esc(status)}</small></span></button>`;
+  return `<button type="button" class="us-progression-reward${cls ? ` ${cls}` : ''} ${locked ? 'is-locked' : 'is-unlocked'}${on ? ' is-equipped' : ''}" ${attrs}${locked ? ` data-locked="true" data-level="${esc(level)}"${plusOnly ? ' data-plus-only="true"' : ''}` : ''} aria-pressed="${on ? 'true' : 'false'}" aria-label="${esc(label)}"><span class="us-progression-reward-preview" aria-hidden="true">${art}</span><span class="us-progression-reward-copy"><b>${esc(title)}</b><small>${esc(status)}</small></span></button>`;
 }
 function rewardTile(reward) {
   return tileMarkup({
@@ -1437,6 +1437,11 @@ $('usProgressionRewards')?.addEventListener('click', async (event) => {
   const title = tileTitle(tile);
   // Locked (the mockup's .rw.is-locked: a real button that presses, its
   // label says the level): when it arrives, and a small shake.
+  // US Plus (02/12/2026): an extra that needs Plus alone opens the Plus sheet.
+  if (data.locked === 'true' && data.plusOnly === 'true' && window.UsPlus?.openSheet) {
+    window.UsPlus.openSheet('icone');
+    return;
+  }
   if (data.locked === 'true') {
     window.toast?.(`Si sblocca al livello ${data.level || ''} di Sintonia`, { quiet: true, icon: 'lock' });
     if (canAnimate(tile)) tile.animate([{ translate: '0 0' }, { translate: '-5px 0' }, { translate: '5px 0' }, { translate: '-3px 0' }, { translate: '0 0' }], { duration: 320 });

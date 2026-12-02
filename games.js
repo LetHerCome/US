@@ -211,7 +211,15 @@ function perVoiCopy() {
 // reads that state and never decides it. 'families' still names what was
 // played this week.
 const allowance = () => home?.allowance || null;
-const freeLeft = () => { const a = allowance(); return a ? Math.max(0, a.free_limit - a.free_used) : 1; };
+// US Plus (02/12/2026): with Plus the server keeps the legacy keys at 3 for the
+// installed 1.6 and says plus:true; free_available alone tells if one more
+// round opens (an invisible cap of 30 a day).
+const freeLeft = () => {
+  const a = allowance();
+  if (!a) return 1;
+  if (a.plus) return a.free_available === false ? 0 : 1;
+  return Math.max(0, a.free_limit - a.free_used);
+};
 const playedThisWeek = (family) => allowance()?.families?.[family] || null;
 const EXHAUSTED = 'Nuove partite domani.';
 // Redesign definitivo, fase 6 (D11, founder 23/11/2026): the day's rounds are
@@ -251,13 +259,20 @@ const TOKEN_HEART = icon('heart-straight-fill');
 function tokensCard() {
   const a = allowance();
   if (!a) return '';
+  if (a.plus) {
+    // Plus: no tokens and no row, the games do not end (tavola, «Righe»).
+    const open = a.free_available !== false;
+    return `<section class="us-gv2-tokens" id="usGv2Tokens" data-gv2-plus="true" data-gv2-left="${open ? 1 : 0}" data-s aria-label="Le partite di oggi">
+    <div class="us-gv2-tokens-row"><span class="us-gv2-tokens-copy" role="status"><b>${open ? 'Giocate quanto volete' : 'Per oggi basta così'}</b><small>${esc(open ? 'con US Plus' : resetLine(a.resets_on))}</small></span></div>${weekRow()}
+  </section>`;
+  }
   const limit = Math.max(1, Number(a.free_limit) || 1);
   const left = Math.min(limit, freeLeft());
   const tokens = Array.from({ length: limit }, (_, i) => (i < left ? `<span class="us-gv2-token is-on" data-gv2-token>${TOKEN_HEART}</span>` : '<span class="us-gv2-token"></span>')).join('');
   const aria = left ? `${left} ${left === 1 ? 'gettone' : 'gettoni'} su ${limit}` : 'Nessun gettone rimasto';
   const title = left ? `Ancora ${left} su ${limit} oggi` : (limit === 1 ? 'Domani un’altra partita' : `Domani altre ${limit}`);
   const line = left ? 'Ogni partita nuova usa un gettone' : resetLine(a.resets_on);
-  const plus = !left && window.UsPlusSoon?.open ? '<div class="us-gv2-tokens-plus"><span class="us-gv2-tokens-copy"><b>Partite illimitate con US Plus</b><small>In arrivo</small></span><button type="button" data-us-feedback="tap" data-gv2-action="plus-soon">Avvisami</button></div>' : '';
+  const plus = !left ? (window.UsPlus?.row?.('Con US Plus giocate quanto volete', 'gioca') || '') : '';
   return `<section class="us-gv2-tokens" id="usGv2Tokens" data-gv2-left="${left}" data-s aria-label="Le partite di oggi">
     <div class="us-gv2-tokens-row"><span class="us-gv2-token-row" role="img" aria-label="${esc(aria)}">${tokens}</span><span class="us-gv2-tokens-copy" role="status"><b>${esc(title)}</b>${line ? `<small>${esc(line)}</small>` : ''}</span></div>${weekRow()}${plus}
   </section>`;
@@ -319,7 +334,11 @@ function paintTokens() {
 // is still the authority.
 function settleToken(state) {
   const a = allowance();
-  if (a && state?.resumed === false) {
+  if (a && state?.resumed === false && a.plus) {
+    // Plus: nothing to count here; the next read of the hub says if the cap is near.
+    a.open_count = (Number(a.open_count) || 0) + 1;
+    if (state.game_family) a.families = { ...(a.families || {}), [state.game_family]: { session_id: state.id, completed: false } };
+  } else if (a && state?.resumed === false) {
     const used = (Number(a.free_used) || 0) + 1;
     const limit = Number(a.free_limit) || 1;
     Object.assign(a, { free_used: used, used, per_voi_used: used, free_available: used < limit, per_voi_available: used < limit, open_count: (Number(a.open_count) || 0) + 1 });
@@ -977,6 +996,7 @@ async function chooseSwipe(from) {
   const played = playedThisWeek('swipe');
   if (allowance() && !freeLeft()) {
     if (played?.completed) return openSession(played.session_id);
+    if (window.UsPlus?.offer?.('gioca')) return undefined;
     return toast(EXHAUSTED);
   }
   if (canSpend()) flyToken(from);
@@ -990,6 +1010,7 @@ async function chooseMode(family, from) {
   const played = playedThisWeek(family);
   if (allowance() && !freeLeft()) {
     if (played?.completed) return openSession(played.session_id);
+    if (window.UsPlus?.offer?.('gioca')) return undefined;
     return toast(EXHAUSTED);
   }
   if (canSpend()) flyToken(from);
@@ -1626,7 +1647,7 @@ function onClick(event) {
   if (button.dataset.gv2Slide && button.dataset.gv2Active === 'false' && event.detail !== 0) { centerSlide(button); return; }
   const action = button.dataset.gv2Action;
   if (action === 'per-voi') openPerVoi(button);
-  else if (action === 'plus-join') joinPlusWaitlist(button);
+  else if (action === 'plus-join') (window.UsPlus?.openSheet ? window.UsPlus.openSheet('vetrina') : joinPlusWaitlist(button));
   else if (action === 'swipe') chooseSwipe(button);
   else if (button.dataset.gv2SwipeChoice != null) commitSwipeChoice(Number(button.dataset.gv2SwipeChoice), 'tap');
   else if (action === 'weekly-create') renderWeeklyForm();
@@ -1643,7 +1664,7 @@ function onClick(event) {
     Promise.resolve(refresh()).catch(() => {}).finally(() => { if (button.isConnected) { button.disabled = false; if (text) text.textContent = before; } });
   }
   else if (action === 'retry') load();
-  else if (action === 'plus-soon') window.UsPlusSoon?.open?.({ from: 'gioca' });
+  else if (action === 'plus-soon') (window.UsPlus?.openSheet ? window.UsPlus.openSheet('gioca') : window.UsPlusSoon?.open?.({ from: 'gioca' }));
   else if (button.dataset.gv2Family) chooseMode(button.dataset.gv2Family, button);
   else if (button.dataset.gv2Session) openSession(button.dataset.gv2Session);
 }

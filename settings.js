@@ -338,7 +338,7 @@ async function plusSoonModal(){
     finally{leave.disabled=false;}
   });
 }
-window.UsPlusSoon={open:()=>plusSoonModal()};
+window.UsPlusSoon={open:()=>(window.UsPlus?.openScreen?window.UsPlus.openScreen():plusSoonModal())};
 function personColorModal(){
   const profiles=settingsSnapshot?.profiles||[],meId=window.usProfile?.id;
   const me=profiles.find(p=>p.id===meId),partner=profiles.find(p=>p.id!==meId)?.display_name||'la tua persona';
@@ -1125,7 +1125,8 @@ async function action(name){
   // Which sheet is open: dc-settings.css gives each one the mockup's blocks.
   const overlay=$('usSettingsOverlay');if(overlay?.dataset&&name!=='app-lock')overlay.dataset.usSettingsSheet=name;
   if(name==='relationship-date')return relationshipDateModal();
-  if(name==='plus')return plusSoonModal();
+  // US Plus (02/12/2026): its own screen (plus.js); the old sheet only without it.
+  if(name==='plus')return window.UsPlus?.openScreen?window.UsPlus.openScreen():plusSoonModal();
   if(name==='together-mode')return window.UsDistance?.open?.();
   if(name==='status-form')return window.UsMemberStatus?.open?.('form');
   if(name==='person-color'){if(!settingsSnapshot?.colorsOpen)return personColorLockedModal();return personColorModal();}

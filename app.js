@@ -3801,6 +3801,9 @@ async function uploadMoment(){
   const source=pendingMomentSource;
   const place=window.UsRicordiPlace?.normalize?.(pendingMomentPlace)||null;
   const total=1+extras.length;
+  // US Plus (02/12/2026): 40 photos per couple once Plus is on sale; say it
+  // before uploading (the server checks again).
+  if(window.UsPlus?.atLimit?.('foto')){if(!window.UsPlus.offer?.('foto'))toast('Avete 40 foto: con US Plus non c’è limite');return;}
   btn.disabled=true;btn.textContent='Ottimizzo…';momentUpBar('optimize');
   try{
     const [compressed,thumbnail]=await compressImageVariants(file,[{maxDimension:1920,quality:.82},{maxDimension:720,quality:.72}]);
@@ -3856,12 +3859,14 @@ async function uploadMoment(){
     }
     window.UsFeedback?.success?.();
     resetMomentComposer();
+    window.UsPlus?.noteGesture?.();
+    window.UsPlus?.refresh?.();
     // La sfida della settimana: its own line (points, or who is missing) instead of ours.
     const challengeNote=source?.kind==='challenge'&&!failed?window.UsWeeklyChallenge?.takeNote?.():'';
     toast(challengeNote||(failed?`Ricordo aggiunto. ${failed} foto non sono entrate: riprova dall’album`:total>1?`Ricordo aggiunto con ${total} foto ♡`:'Ricordo aggiunto ♡'));
     await hydrateMoments();
     if(!homePhotoPath)await hydrateHomePhoto(true);
-  }catch(err){console.warn(err);window.UsFeedback?.error?.();toast(err?.message==='SOURCE_TOO_LARGE'?'Foto troppo grande: massimo 20 MB':'Caricamento non riuscito');}
+  }catch(err){console.warn(err);window.UsFeedback?.error?.();if(window.UsPlus?.handleError?.(err,{reason:'foto'}))return;toast(err?.message==='SOURCE_TOO_LARGE'?'Foto troppo grande: massimo 20 MB':'Caricamento non riuscito');}
   finally{btn.disabled=false;btn.textContent='Salva ricordo';momentUpBar('done');}
 }
 window.uploadMoment=uploadMoment;
