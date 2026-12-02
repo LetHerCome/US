@@ -110,3 +110,24 @@ test('the build: two pages, our twelve characters, stores coming soon, no app', 
   assert.match(it, /href="https:\/\/www\.uscouple\.app\/termini"/);
   assert.match(it, /href="\/\?lingua=it"[^>]*aria-current="true"/);
 });
+
+test('www keeps the invite, the legal pages and the app links; the web app moves to app.uscouple.app', () => {
+  // Built by the test above (node --test runs a file's tests in order).
+  for (const page of ['invito.html', 'invito.js', 'elimina-account.html', 'elimina-account.js', 'account-deletion.js', 'legal.css',
+    'privacy.html', 'privacy-en.html', 'termini.html', 'termini-en.html']) {
+    assert.ok(fs.existsSync(path.join(PUB, page)), page);
+  }
+  for (const file of ['.well-known/assetlinks.json', '.well-known/apple-app-site-association']) {
+    assert.equal(fs.readFileSync(path.join(PUB, file), 'utf8'), fs.readFileSync(path.join(ROOT, file), 'utf8'), file);
+  }
+  assert.match(fs.readFileSync(path.join(PUB, 'invito.html'), 'utf8'), /id="openWeb" href="https:\/\/app\.uscouple\.app\/"/);
+  assert.match(fs.readFileSync(path.join(PUB, 'invito.js'), 'utf8'), /\$\('openWeb'\)\.href=`https:\/\/app\.uscouple\.app\/#invito=\$\{code\}`/);
+  const worker = fs.readFileSync(path.join(PUB, 'service-worker.js'), 'utf8');
+  assert.match(worker, /caches\.delete/);
+  assert.match(worker, /registration\.unregister\(\)/);
+  const headers = fs.readFileSync(path.join(PUB, '_headers'), 'utf8');
+  assert.match(headers, /\/\.well-known\/apple-app-site-association\n  Content-Type: application\/json/);
+  assert.match(headers, /\/service-worker\.js\n  Cache-Control: no-cache, no-store, must-revalidate/);
+  // The app shell itself is not on www any more.
+  for (const gone of ['app.js', 'index.html.app', 'manifest.webmanifest', 'version.json']) assert.ok(!fs.existsSync(path.join(PUB, gone)), gone);
+});

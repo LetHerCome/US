@@ -74,6 +74,27 @@ export function characterSvgs() {
   });
 }
 
+// The web app moved from www to its own address (founder, 02/12/2026).
+export const WEB_APP = 'https://app.uscouple.app';
+export const PUBLIC_PAGES = [
+  'invito.html', 'invito.js',
+  'elimina-account.html', 'elimina-account.js', 'account-deletion.js',
+  'legal.css', 'privacy.html', 'privacy-en.html', 'termini.html', 'termini-en.html',
+  '.well-known/assetlinks.json', '.well-known/apple-app-site-association',
+];
+const WEB_APP_LINKS = [
+  ['invito.html', 'id="openWeb" href="/"', `id="openWeb" href="${WEB_APP}/"`],
+  ['invito.js', "$('openWeb').href=`/#invito=${code}`", `$('openWeb').href=\`${WEB_APP}/#invito=\${code}\``],
+];
+export const RETIRE_WORKER = `// www.uscouple.app is the site now; the web app lives on ${WEB_APP}.
+self.addEventListener('install', () => self.skipWaiting());
+self.addEventListener('activate', (event) => event.waitUntil((async () => {
+  for (const key of await caches.keys()) await caches.delete(key);
+  await self.registration.unregister();
+  for (const client of await self.clients.matchAll({ type: 'window' })) client.navigate(client.url);
+})()));
+`;
+
 const esc = (v) => String(v).replace(/[&<>"]/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[m]));
 const APPLE = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 7.5c-1.6-1.3-4.8-1.2-6.2 1.3-1.6 2.9-.3 7.6 1.8 9.8 1 1 2 1.3 3 .8.9-.4 1.9-.4 2.8 0 1 .5 2 .2 3-.8 2.1-2.2 3.4-6.9 1.8-9.8-1.4-2.5-4.6-2.6-6.2-1.3Z"/><path d="M12 7.5c0-2.2 1.2-3.8 3.2-4.3"/></svg>';
 const PLAY = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.8v16.4c0 .6.7 1 1.2.7l13.2-8.2c.5-.3.5-1 0-1.3L7.2 3.1C6.7 2.8 6 3.2 6 3.8Z"/></svg>';
@@ -135,6 +156,25 @@ async function build() {
     ['icon-512.png', 'icon-512.png'],
   ];
   for (const [from, to] of copies) await cp(path.join(ROOT, from), path.join(PUB, to));
+
+  // The pages that stay on www.uscouple.app with the site: the invite that
+  // opens the apps, the legal pages the stores point to, account deletion,
+  // and the files with which the site vouches for the Android and iPhone apps.
+  for (const page of PUBLIC_PAGES) {
+    await mkdir(path.dirname(path.join(PUB, page)), { recursive: true });
+    await cp(path.join(ROOT, page), path.join(PUB, page));
+  }
+  // «Usa US dal browser» on the invite goes to the web app's own address.
+  for (const [file, from, to] of WEB_APP_LINKS) {
+    const target = path.join(PUB, file);
+    const source = await readFile(target, 'utf8');
+    if (source.split(from).length !== 2) throw new Error(`build-sito: expected one ${from} in ${file}`);
+    await writeFile(target, source.replace(from, to));
+  }
+  // Whoever had the old web app installed on www has its service worker: this
+  // one replaces it, empties its caches, unregisters and reloads the page.
+  await writeFile(path.join(PUB, 'service-worker.js'), RETIRE_WORKER);
+
   await writeFile(path.join(PUB, '_headers'), [
     '/*',
     '  X-Content-Type-Options: nosniff',
@@ -143,6 +183,17 @@ async function build() {
     '',
     '/fonts/*',
     '  Cache-Control: public, max-age=31536000, immutable',
+    '',
+    '/service-worker.js',
+    '  Cache-Control: no-cache, no-store, must-revalidate',
+    '',
+    '/.well-known/assetlinks.json',
+    '  Content-Type: application/json',
+    '  Cache-Control: no-cache',
+    '',
+    '/.well-known/apple-app-site-association',
+    '  Content-Type: application/json',
+    '  Cache-Control: no-cache',
     '',
   ].join('\n'));
   await cp(path.join(SRC, 'functions'), path.join(OUT, 'functions'), { recursive: true });
