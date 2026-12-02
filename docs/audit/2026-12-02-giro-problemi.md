@@ -171,7 +171,7 @@ Su richiesta di Francesco («fixa tutto») ci sono due commit locali: `ad288742`
 | 11 | sistemato dopo (02/12, ramo `fix/primo-accesso-giorno`) | il founder ha scelto che il primo accesso segua il tema del telefono: via l'eccezione «i primi passi restano notte» in `giorno.css`; `tests/primo-accesso-giorno-browser.test.js` |
 | 12 | sistemato in parte | link Termini e Privacy con area di 44 px; la casella era già dentro un'etichetta toccabile |
 | 13 | falso allarme | il build nativo toglie già la riga (`build-capacitor-web.mjs`, test `native-web-staging`) |
-| 14 | non toccato | a 44 px il titolo va a capo per scelta di stile |
+| 14 | sistemato dopo (02/12, ramo `fix/titolo-crea-account`) | il titolo si rimpicciolisce quel tanto che basta per stare su una riga, 44 px da 412 in su; test in `dc-primo-first-run-browser` |
 | 15 | sistemato | polling ogni 45 s solo con Gioca aperto, altrove al massimo ogni 4 minuti |
 | 16 | sistemato | `onboarding.js`: all'evento `online`, se la schermata è in errore, riprova da sola |
 | 17 | sistemato | `play-us.js`: il pulsante torna attivo se l'invio fallisce |

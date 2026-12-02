@@ -164,6 +164,10 @@ html .auth-overlay .auth-card h2,
 html .auth-overlay #usOnboarding h2,
 html .auth-overlay .us-ob-step h2,
 .us-setup h2{font-size:40px}
+/* «Crea il tuo account» is ~7.95em wide: on 375-390 px phones (and 320) it missed one
+   line by a few pixels and balance split it in half (giro dei problemi 02/12/2026,
+   punto 14). It shrinks just enough to stay on one line; the caps below still apply. */
+html .auth-overlay .auth-card #usSignupHeading{font-size:min(44px,calc((100vw - 44px) / 8.1))}
 html .auth-overlay .auth-card h2 em,
 .us-setup h2 em{font-style:italic;color:var(--us-tu)}
 html .auth-overlay .auth-card h2:focus{outline:none}
@@ -972,6 +976,7 @@ html .auth-overlay #mc3Waiting #mc3TodaySave[hidden]{display:none}
 /* ---------- Small and short screens ---------- */
 @media (max-width:360px){
   html .auth-overlay .auth-card h2{font-size:38px}
+  html .auth-overlay .auth-card #usSignupHeading{font-size:min(38px,calc((100vw - 44px) / 8.1))}
   html .auth-overlay #usOnboarding h2,
   .us-setup h2,
   html .auth-overlay .us-tour-slide h2{font-size:35px}
@@ -979,6 +984,7 @@ html .auth-overlay #mc3Waiting #mc3TodaySave[hidden]{display:none}
 }
 @media (max-height:640px){
   html .auth-overlay .auth-card h2{font-size:36px}
+  html .auth-overlay .auth-card #usSignupHeading{font-size:min(36px,calc((100vw - 44px) / 8.1))}
   html .auth-overlay #usOnboarding h2,
   .us-setup h2,
   html .auth-overlay .us-tour-slide h2{font-size:32px}

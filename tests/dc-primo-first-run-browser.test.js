@@ -329,3 +329,20 @@ test('1.0 F5: on Android "Tutto pronto" offers the Ti penso widget once the laun
     for(const x of [creator,partner]){assert.deepEqual(x.errors,[]);await x.ctx.close();}
   }finally{await h.close();}
 });
+
+// Giro dei problemi 02/12/2026, punto 14: «Crea il tuo account» missed one line by a
+// few pixels on 375-390 px phones (and 320) and balance split it in half.
+test('sign-up title on one line on common phones, 44 px where it fits',async t=>{
+  const h=await start();if(!h)return t.skip('Playwright unavailable');const b=backend();
+  try{
+    for(const [width,height,full] of [[320,568,false],[375,812,false],[390,844,false],[412,915,true]]){
+      const {page,ctx,errors}=await pageFor(h,b,{signedOut:true,releaseSignup:true,width,height});
+      await visible(page,'usTour');await page.click('#usTourSkip');await visible(page,'authLogin');
+      await page.click('#usShowSignup');await visible(page,'usSignupHeading');
+      const m=await page.evaluate(()=>{const el=document.getElementById('usSignupHeading');const r=document.createRange();r.selectNodeContents(el);return {lines:new Set([...r.getClientRects()].map(x=>Math.round(x.top))).size,font:parseFloat(getComputedStyle(el).fontSize)};});
+      assert.equal(m.lines,1,`${width}px: one line`);
+      if(full)assert.equal(m.font,44,`${width}px: the full 44 px`);
+      assert.deepEqual(errors,[]);await ctx.close();
+    }
+  }finally{await h.close();}
+});
