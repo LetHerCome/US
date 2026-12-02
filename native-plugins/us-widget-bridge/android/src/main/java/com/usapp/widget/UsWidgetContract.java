@@ -31,8 +31,8 @@ final class UsWidgetContract {
     private static final Pattern PAPER = Pattern.compile("^(yellow|pink|blue|green)$");
     // I personaggi (personaggi.js SHAPES, LOOK_HEAD, LOOK_FACE).
     static final Pattern SHAPE = Pattern.compile("^(palla|quadrato|triangolo|goccia|nuvola)$");
-    static final Pattern HEAD = Pattern.compile("^(cappello|fiocco|cuffie|corona|coroncina|festa|cento)$");
-    static final Pattern FACE = Pattern.compile("^(occhiali|sole|sciarpina|gala|macchinetta)$");
+    static final Pattern HEAD = Pattern.compile("^(cappello|fiocco|cuffie|corona|coroncina|festa|cento|natale)$");
+    static final Pattern FACE = Pattern.compile("^(occhiali|sole|sciarpina|gala|macchinetta|sciarpa_natale)$");
 
     private UsWidgetContract() {}
 

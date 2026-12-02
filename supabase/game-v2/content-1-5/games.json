@@ -67,7 +67,7 @@
      "options_en":["So, how’s work going?","So, when’s the wedding?","Are you eating enough?","Bought a house yet?"]},
     {"id":"ridete-105","tema":"natale","plus":false,"mechanic":"reciprocal","answer_kind":"choice","depth":1,"topic":"natale_addobbo_noi","cooldown_class":"light",
      "question_text":"Se fossimo un addobbo di Natale, quale saremmo?",
-     "options":["Una pallina che brilla","Le lucine sempre accese","Il puntale storto","Un presepe con un dinosauro"],
+     "options":["Una pallina che luccica","Le lucine sempre accese","Il puntale storto","Un presepe con un dinosauro"],
      "question_text_en":"If we were a Christmas decoration, which one would we be?",
      "options_en":["A shiny bauble","Fairy lights always on","The wonky tree topper","A nativity scene with a dinosaur"]},
 

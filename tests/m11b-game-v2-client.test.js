@@ -346,7 +346,9 @@ test('M11B client: static contract — one Gioca surface, Phosphor icons, no leg
   const artTo = games.indexOf('\n', games.indexOf('const gameArt = '));
   assert.ok(artFrom > 0 && artTo > artFrom, 'the mockup art lives in one place');
   const art = games.slice(artFrom, artTo);
-  assert.deepEqual([...art.matchAll(/^  ([a-z_]+): '/gm)].map((m) => m[1]).sort(), ['confrontatevi', 'per_voi', 'quanto_mi_conosci', 'ridete', 'rivivete', 'scopritevi', 'swipe']);
+  assert.deepEqual([...art.matchAll(/^  ([a-z_]+): '/gm)].map((m) => m[1]).sort(),
+  // Natale (02/12/2026): la scheda delle feste has its own drawing in the two colours.
+  ['confrontatevi', 'natale', 'per_voi', 'quanto_mi_conosci', 'ridete', 'rivivete', 'scopritevi', 'swipe']);
   assert.doesNotMatch(games.slice(0, artFrom) + games.slice(artTo) + read('games.css'), /<svg|<path/, 'no other hand-drawn icons');
 });
 

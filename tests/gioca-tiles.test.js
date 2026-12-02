@@ -32,7 +32,7 @@ function hub(homeState, extraWindow = {}) {
 
 const weekly = { week_start: '2026-09-28', next_unlock: '2026-10-05', assigned_role: 'francesco', next_role: 'beatrice', my_turn: false, created: false, created_by_me: false, partner_left_question: false, my_question: null };
 const homeOf = (over = {}) => ({ my_role: 'francesco', partner_role: 'beatrice', weekly, per_voi: { state: 'idle' }, open_rounds: [], recent: [], ...over });
-const allowance = (over = {}) => ({ week_start: '2026-09-28', resets_on: '2026-10-05', per_voi_used: 0, per_voi_limit: 1, free_used: 0, free_limit: 2, used: 0, limit: 3, per_voi_available: true, free_available: true, open_count: 0, open_limit: 3, families: {}, ...over });
+const allowance = (over = {}) => ({ day: '2026-09-29', week_start: '2026-09-28', resets_on: '2026-10-05', per_voi_used: 0, per_voi_limit: 1, free_used: 0, free_limit: 2, used: 0, limit: 3, per_voi_available: true, free_available: true, open_count: 0, open_limit: 3, families: {}, ...over });
 
 test('Gioca tiles: a fresh week is six cards of icon, name, kind of moment and "Disponibile"', async () => {
   const html = await hub(homeOf({ allowance: allowance() })).html();
@@ -86,7 +86,7 @@ test('Gioca hub: a spent day locks unplayed tiles until tomorrow', async () => {
 test('Gioca hub: Per voi is the first tile, its line the server\'s state', async () => {
   const expectations = { idle: ['5 domande scelte per voi', 'ready'], pending: ['Beatrice ha iniziato', 'ready'], waiting: ['Aspetti Beatrice', 'played'], reveal_ready: ['Risposte pronte ♡', 'ready'], in_progress: ['A metà', 'ready'] };
   for (const [state, [line, chip]] of Object.entries(expectations)) {
-    const html = await hub(homeOf({ per_voi: { state, session_id: 's' } })).html();
+    const html = await hub(homeOf({ allowance: allowance(), per_voi: { state, session_id: 's' } })).html();
     const tile = html.match(/<button[^>]*data-gv2-action="per-voi"[\s\S]*?<\/button>/)?.[0] || '';
     assert.ok(html.indexOf(tile) < html.indexOf('data-gv2-family='), `${state}: first`);
     assert.match(tile, new RegExp(`data-gv2-chip="${chip}"[\\s\\S]*data-gv2-state="${state}"[\\s\\S]*<b>Per voi</b><small>${line}</small>`), state);

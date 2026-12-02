@@ -92,7 +92,10 @@
     "20261202120823_plus_limiti_v1.sql",
     "20261202124251_plus_quote_nuove.sql",
     "20261202130503_plus_archivio_domande.sql",
-    "20261202140725_plus_acquisti.sql"
+    "20261202140725_plus_acquisti.sql",
+    "20261202153759_natale_stagioni.sql",
+    "20261202153802_contenuti_natale.sql",
+    "20261202153806_guardaroba_natale.sql"
   ],
   "forward_migrations": [
     "20261004110718_f2c_edge_cron_source_of_truth.sql",
@@ -180,7 +183,10 @@
     "20261202120823_plus_limiti_v1.sql",
     "20261202124251_plus_quote_nuove.sql",
     "20261202130503_plus_archivio_domande.sql",
-    "20261202140725_plus_acquisti.sql"
+    "20261202140725_plus_acquisti.sql",
+    "20261202153759_natale_stagioni.sql",
+    "20261202153802_contenuti_natale.sql",
+    "20261202153806_guardaroba_natale.sql"
   ],
   "counts": {
     "repo_files": 47,

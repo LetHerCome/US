@@ -17,9 +17,15 @@ const FAMILIES = [
   // 1.0: E se…? is no longer offered (its questions live in Confrontatevi);
   // the entry stays so old rounds still open with their name and icon.
   { id: 'e_se', name: 'E se…?', icon: 'signpost', kind: 'Scenari, futuri, possibilità', retired: true },
+  // Natale (founder, 02/12/2026; tavola «Natale in US» approvata): a card of
+  // its own in the giostra from 1 December to 6 January (Europe/Rome), never a
+  // tile of «Tutti i giochi». Its round mixes the families like Per voi with
+  // the Natale questions only (start_game_round('natale'), migration
+  // 20261202153759_natale_stagioni), free for everyone, one game of the day.
+  { id: 'natale', name: 'Natale', icon: 'sparkle', kind: 'Le domande delle feste', seasonal: ['12-01', '01-06'] },
 ];
 const FAMILY = Object.fromEntries(FAMILIES.map((f) => [f.id, f]));
-const OFFERED = FAMILIES.filter((f) => !f.retired);
+const OFFERED = FAMILIES.filter((f) => !f.retired && !f.seasonal);
 const PER_VOI = { id: 'per_voi', name: 'Per voi', icon: 'sparkle' };
 const SWIPE = { id: 'swipe', name: 'Questo o quello', icon: 'cards-three' };
 const byId = (id) => document.getElementById(id);
@@ -43,8 +49,17 @@ const GAME_ART = Object.freeze({
   confrontatevi: '<path class="f-tu s-tu" d="M12 5h16a7 7 0 0 1 7 7v6a7 7 0 0 1-7 7h-9l-6 5v-5.3A7 7 0 0 1 5 18v-6a7 7 0 0 1 7-7Z" stroke-width="2.2" stroke-linejoin="round"/><path class="f-pa s-pa" d="M36 21h-14a7 7 0 0 0-7 7v5a7 7 0 0 0 7 7h8l6 5v-5.3A7 7 0 0 0 43 33v-5a7 7 0 0 0-7-7Z" stroke-width="2.2" stroke-linejoin="round"/><circle class="f-ink" cx="25" cy="30.5" r="1.7"/><circle class="f-ink" cx="33" cy="30.5" r="1.7"/>',
   ridete: '<circle class="f-tu s-tu" cx="24" cy="25" r="17" stroke-width="2.2"/><path class="s-ink" d="M14 21q3.5-4 7 0M27 21q3.5-4 7 0" fill="none" stroke-width="2.2" stroke-linecap="round"/><path class="f-bocca s-ink" d="M16 27h16a8 8 0 0 1-16 0Z" stroke-width="2" stroke-linejoin="round"/>',
   quanto_mi_conosci: '<rect class="f-pa s-pa" x="5" y="14" width="30" height="30" rx="10" stroke-width="2.2"/><circle class="f-ink" cx="15" cy="29" r="2"/><circle class="f-ink" cx="25" cy="29" r="2"/><circle class="f-tu s-tu" cx="37" cy="12" r="9.5" stroke-width="2.2"/><path class="s-ink" d="M34.3 10.3a2.8 2.8 0 1 1 3.9 2.6c-.7.3-1.1.8-1.1 1.6" fill="none" stroke-width="2" stroke-linecap="round"/><circle class="f-ink" cx="37.1" cy="17.2" r="1.2"/>',
+  natale: '<path class="f-pa s-pa" d="M24 7 L36 22 H30 L39 34 H9 L18 22 H12 Z" stroke-width="2.2" stroke-linejoin="round"/><rect class="f-carta s-pa" x="21" y="34" width="6" height="7" rx="1.5" stroke-width="2"/><circle class="f-tu s-tu" cx="20" cy="28" r="2.6" stroke-width="1.4"/><circle class="f-tu s-tu" cx="28.5" cy="20" r="2.2" stroke-width="1.4"/><circle class="f-tu s-tu" cx="31" cy="30" r="2.4" stroke-width="1.4"/><path class="f-tu s-tu" d="M24 1.5l1.6 3.1 3.4.5-2.5 2.4.6 3.4-3.1-1.6-3.1 1.6.6-3.4-2.5-2.4 3.4-.5Z" stroke-width="1.2" stroke-linejoin="round"/>',
   rivivete: '<g transform="rotate(-6 24 26)"><rect class="f-carta s-carta" x="8" y="7" width="32" height="37" rx="3" stroke-width="2"/><rect class="f-pa" x="12" y="11" width="24" height="22" rx="1.5"/><circle class="f-tu s-tu" cx="19" cy="27" r="6" stroke-width="1.6"/><circle class="f-ink" cx="17.2" cy="27" r="1.1"/><circle class="f-ink" cx="20.8" cy="27" r="1.1"/></g><rect class="f-tu" x="17" y="2.5" width="14" height="6" opacity=".85" transform="rotate(-9 24 5)"/>',
 });
+// A seasonal card lives only inside its window (month-day of the Rome day, the
+// server's day when known; the window may cross the new year).
+function inSeason(f, day) {
+  const md = String(day || '').slice(5);
+  const [from, to] = f?.seasonal || [];
+  if (!from || !md) return false;
+  return from <= to ? md >= from && md <= to : md >= from || md <= to;
+}
 const gameArt = (id) => `<svg class="us-gv2-art" viewBox="0 0 48 48" focusable="false">${GAME_ART[id] || ''}</svg>`;
 const uuid = () => window.crypto.randomUUID();
 const romeDayOf = (at) => { try { const t = new Date(at); return Number.isFinite(t.getTime()) ? t.toLocaleDateString('en-CA', { timeZone: 'Europe/Rome' }) : ''; } catch (_) { return ''; } };
@@ -532,6 +547,7 @@ const GAME_DESC = Object.freeze({
   quanto_mi_conosci: 'Uno risponde su di sé, l’altro prova a indovinare. Poi si scambia.',
   rivivete: 'Domande sui vostri momenti, per ricordarli in due.',
   swipe: 'Una carta, due scelte: trascinala da una parte. Alla fine vedete dove coincidete.',
+  natale: 'Un po’ di tutti i giochi, solo con le domande delle feste: ricordi, risate e quello che vi augurate.',
 });
 const GAME_META = Object.freeze({ swipe: '8 carte · 2 min' });
 const TOKEN_MINI = `<span class="us-gv2-costo" aria-hidden="true"><i>${icon('heart-straight-fill')}</i>1</span>`;
@@ -693,9 +709,12 @@ function renderHub() {
  // With the day's rounds spent nothing can start: today's order stays.
  const G=insieme(),mood=moods(),lead=G&&!spent?G.moodLead(mood.mine,mood.theirs):'';
  const cards={per_voi:perVoi,[pick.id]:today,swipe};
+ // Natale: first in the giostra in its season (the tavola of 02/12/2026).
+ const xmas=FAMILY.natale,xmasOn=inSeason(xmas,allowance()?.day||romeDayOf(new Date()));
+ if(xmasOn)cards.natale=gameCard({id:'natale',name:xmas.name,kind:xmas.kind,status:tileStatus(xmas),big:true,badge:'Fino al 6 gennaio',extraClass:' is-natale'});
  const moodId=G?.MOOD_GAME?.[lead];
  if(moodId&&!cards[moodId]){const f=FAMILY[moodId];cards[moodId]=gameCard({id:f.id,name:f.name,kind:f.kind,status:tileStatus(f),big:true,badge:G.MOOD_BADGE[lead],extraClass:' is-umore'});}
- const order=G?G.giostraOrder(['per_voi',pick.id,'swipe'],lead):['per_voi',pick.id,'swipe'];
+ const order=(xmasOn?['natale']:[]).concat(G?G.giostraOrder(['per_voi',pick.id,'swipe'],lead):['per_voi',pick.id,'swipe']);
  // Tutti i giochi: each game on its own card, with its last time and how often
  // you answered the same, once the server knows.
  const fam=(id)=>intesaData?.families?.[id]||null;
@@ -948,13 +967,14 @@ async function startRound(family, from) {
     console.warn('[US Gioca] start', error);
     paintTokens();
     const msg = error?.message || '';
-    if (/weekly per voi played|weekly allowance exhausted|too many open rounds/.test(msg)) startRequestIds.delete(family);
+    if (/weekly per voi played|weekly allowance exhausted|too many open rounds|out of season/.test(msg)) startRequestIds.delete(family);
     // The server keeps the old "weekly" error names for installed clients;
     // the budget they speak of is the day's games.
     toast(/not enough content/.test(msg) ? 'Non ci sono ancora abbastanza domande per questo gioco.'
       : /weekly per voi played/.test(msg) ? 'Per oggi avete giocato. Domani un’altra partita.'
       : /weekly allowance exhausted/.test(msg) ? EXHAUSTED
       : /too many open rounds/.test(msg) ? 'Prima finite uno dei giochi in corso.'
+      : /out of season/.test(msg) ? 'Le domande di Natale tornano il 1° dicembre.'
       : 'Non riesco ad aprire la partita. Riprova.');
     load();
   } finally { busy = false; opening(from, false); }

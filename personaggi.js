@@ -35,9 +35,26 @@
   // Il guardaroba (founder, 20–21/11/2026): one thing on the head, one on the
   // face or at the neck. Drawn here so what is already worn shows; choosing
   // it comes back with «Il vostro angolo» (Fase 4).
-  const LOOK_HEAD = Object.freeze(['cappello', 'fiocco', 'cuffie', 'corona', 'coroncina', 'festa', 'cento']);
-  const LOOK_FACE = Object.freeze(['occhiali', 'sole', 'sciarpina', 'gala', 'macchinetta']);
-  const LOOK_NAMES = Object.freeze({ cappello: 'Cappello', fiocco: 'Fiocco', cuffie: 'Cuffie', corona: 'Corona', coroncina: 'Coroncina', festa: 'Cappello da festa', cento: 'Fascia dei 100', occhiali: 'Occhiali', sole: 'Occhiali da sole', sciarpina: 'Sciarpina', gala: 'Gala', macchinetta: 'Macchinetta' });
+  const LOOK_HEAD = Object.freeze(['cappello', 'fiocco', 'cuffie', 'corona', 'coroncina', 'festa', 'cento', 'natale']);
+  const LOOK_FACE = Object.freeze(['occhiali', 'sole', 'sciarpina', 'gala', 'macchinetta', 'sciarpa_natale']);
+  const LOOK_NAMES = Object.freeze({ cappello: 'Cappello', fiocco: 'Fiocco', cuffie: 'Cuffie', corona: 'Corona', coroncina: 'Coroncina', festa: 'Cappello da festa', cento: 'Fascia dei 100', natale: 'Cappello di Natale', occhiali: 'Occhiali', sole: 'Occhiali da sole', sciarpina: 'Sciarpina', gala: 'Gala', macchinetta: 'Macchinetta', sciarpa_natale: 'Sciarpa di Natale' });
+  // Natale (founder, 02/12/2026; tavola «Natale in US» approvata): the hat and
+  // the scarf of Natale are for everyone, free, from 20 December to 6 January
+  // (Europe/Rome, every year; the server's season «natale_guardaroba», migration
+  // 20261202153806_guardaroba_natale). Out of it they are not in the wardrobe
+  // and nobody wears them: the app stops drawing them the same day, a nightly
+  // job takes them off the profiles.
+  const LOOK_SEASON = Object.freeze({ natale: ['12-20', '01-06'], sciarpa_natale: ['12-20', '01-06'] });
+  const romeMonthDay = (at) => {
+    const t = at ? new Date(at) : new Date();
+    try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Rome', month: '2-digit', day: '2-digit' }).format(t).replace('/', '-'); } catch (_) { return `${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`; }
+  };
+  function lookInSeason(item, at) {
+    const s = LOOK_SEASON[item];
+    if (!s) return true;
+    const md = romeMonthDay(at);
+    return s[0] <= s[1] ? md >= s[0] && md <= s[1] : md >= s[0] || md <= s[1];
+  }
   // The Sintonia level of each accessory: the wardrobe sits on the one ladder,
   // a reward per level (il grande bilanciamento, 28/11/2026), the same the
   // server checks (migration 20261128104932_bilanciamento_v1), and the real moments.
@@ -75,9 +92,23 @@
       case 'coroncina': { const k = w0 + 6, pts = [-1, -0.5, 0, 0.5, 1].map((t) => [x + t * k, y + 2 - (1 - t * t) * 8]), cols = ['#FF9FB5', '#FFE07A', '#FFFFFF', '#FFE07A', '#FF9FB5']; const flower = (fx, fy2, c, rr) => [0, 1, 2, 3, 4].map((i) => { const an = (i * 72 - 90) * Math.PI / 180; return `<path d="${ell(fx + Math.cos(an) * rr * 0.62, fy2 + Math.sin(an) * rr * 0.62, rr * 0.5, rr * 0.5)}" fill="${c}" stroke="${INK}" stroke-width="1.4"/>`; }).join('') + `<path d="${ell(fx, fy2, rr * 0.34, rr * 0.34)}" fill="#F2B33D" stroke="${INK}" stroke-width="1.2"/>`; return `<g class="us-acc-sway" style="transform-origin:${x}px ${y + 14}px"><path d="M${pts[0][0]} ${pts[0][1]} Q${x} ${y - 11} ${pts[4][0]} ${pts[4][1]}" fill="none" stroke="#5E9E6E" stroke-width="3.2" stroke-linecap="round"/>` + [[-0.75, 1], [0.25, -1], [0.8, 1]].map(([t, sg]) => `<path d="M${x + t * k} ${y - 3 - (1 - t * t) * 6} q${4 * sg} -6 ${9 * sg} -3 q${-4 * sg} 5 ${-9 * sg} 3 Z" fill="#7DBE86" stroke="${INK}" stroke-width="1.2"/>`).join('') + pts.map(([px, py], i) => flower(px, py, cols[i], i === 2 ? 7.5 : 6.5)).join('') + '</g>'; }
       case 'festa': { const k = Math.max(w0 * 0.75, 9); return `<g transform="rotate(-12 ${x} ${y})">` + lp(`M${x - k} ${y + 3} L${x} ${y - 25} L${x + k} ${y + 3} Z`, '#A98BFF') + `<path d="M${x - k * 0.62} ${y - 6} L${x + k * 0.35} ${y - 2} M${x - k * 0.3} ${y - 15} L${x + k * 0.15} ${y - 13}" stroke="#FFE07A" stroke-width="2.6" stroke-linecap="round"/>` + lp(ell(x, y - 26, 4, 4), '#FF5A7A') + '</g>'; }
       case 'cento': { const k = Math.max(w0, 13) + 3, arc = `M${x - k} ${y + 3} Q${x} ${y - 7} ${x + k} ${y + 3}`; return `<path d="${arc}" fill="none" stroke="${INK}" stroke-width="6.5" stroke-linecap="round"/><path d="${arc}" fill="none" stroke="#F3D27A" stroke-width="3" stroke-linecap="round"/>` + lp(ell(x, y - 7, 10, 8), '#FFFDF9', 2.2) + `<text x="${x}" y="${y - 4.3}" text-anchor="middle" font-family="Figtree,sans-serif" font-weight="800" font-size="8.5" fill="${INK}">100</text>`; }
+      // Natale, version A of the tavola: the red tip falls to the side, white band and pompom.
+      case 'natale': { const k = Math.max(w0, 12); return lp(`M${x - k - 2} ${y + 1} C${x - k} ${y - 20} ${x + 2} ${y - 30} ${x + k + 10} ${y - 20} Q${x + k + 13} ${y - 17} ${x + k + 11} ${y - 13} Q${x + k + 4} ${y - 15} ${x + k * 0.55} ${y - 12} Q${x + k + 3} ${y - 6} ${x + k + 2} ${y + 1} Z`, '#E8484A') + `<path d="M${x - k * 0.2} ${y - 18} Q${x + k * 0.5} ${y - 19} ${x + k + 6} ${y - 17}" fill="none" stroke="#C23A3E" stroke-width="2" stroke-linecap="round"/>` + lp(`M${x - k - 5} ${y - 3} Q${x} ${y - 8} ${x + k + 5} ${y - 3} Q${x + k + 9} ${y + 2} ${x + k + 5} ${y + 7} Q${x} ${y + 3} ${x - k - 5} ${y + 7} Q${x - k - 9} ${y + 2} ${x - k - 5} ${y - 3} Z`, '#FFFDF9') + lp(ell(x + k + 12, y - 15, 5.5, 5.5), '#FFFDF9'); }
       case 'occhiali': return lp(`${ell(a, fy, 10, 9)} ${ell(b, fy, 10, 9)}`, 'rgba(190,225,255,.3)', 2.8) + `<path d="M${a + 10} ${fy - 1} Q50 ${fy - 5} ${b - 10} ${fy - 1}" fill="none" stroke="${INK}" stroke-width="2.8" stroke-linecap="round"/><path d="M${a - 5} ${fy - 3} l4 -3 M${b - 5} ${fy - 3} l4 -3" stroke="rgba(255,255,255,.85)" stroke-width="1.8" stroke-linecap="round"/>`;
       case 'sole': return lp(`M${a - 10} ${fy - 6} H${a + 9} Q${a + 9} ${fy + 8} ${a - 1} ${fy + 8} Q${a - 10} ${fy + 8} ${a - 10} ${fy - 6} Z M${b - 9} ${fy - 6} H${b + 10} Q${b + 10} ${fy + 8} ${b + 1} ${fy + 8} Q${b - 9} ${fy + 8} ${b - 9} ${fy - 6} Z M${a + 9} ${fy - 3} H${b - 9}`, '#231E2C') + `<path d="M${a - 6} ${fy - 2} l4 -2.5 M${b - 5} ${fy - 2} l4 -2.5" stroke="rgba(255,255,255,.7)" stroke-width="1.6" stroke-linecap="round"/>`;
       case 'sciarpina': { scarfClips(); const id = `usc-${shape}`; return `<g clip-path="url(#${id})"><path d="M0 ${neck - 7} Q50 ${neck + 3} 110 ${neck - 7} V${neck + 5} Q50 ${neck + 15} 0 ${neck + 5} Z" fill="#E8604C" stroke="${INK}" stroke-width="2.4"/><path d="M6 ${neck} Q50 ${neck + 9} 104 ${neck}" fill="none" stroke="#FFE07A" stroke-width="2.2" stroke-dasharray="5 5"/></g>` + lp(`M60 ${neck + 4} q6 2 8 9 l-3 14 q-4 2 -7 0 l1 -13 Z`, '#E8604C', 2.2) + lp(`M57 ${neck + 5} q-2 7 -8 18 q3 3 7 1 l5 -16 Z`, '#D9503D', 2.2) + lp(ell(59, neck + 4, 5, 4), '#F07A62', 2.2); }
+      // The knitted scarf of Natale (tavola, the second scarf): a thick ribbed band
+      // clipped to the body, a white stripe, a knot and two striped tails with fringe.
+      case 'sciarpa_natale': {
+        scarfClips();
+        const n = fy + 18, kx = 62, ky = n + 3, RED = '#E8484A', DARK = '#C23A3E', WHITE = '#FFFDF9';
+        const ribs = Array.from({ length: 13 }, (_, i) => { const rx = 4 + i * 8; return `M${rx} ${n - 6 + 9 * (1 - ((rx - 50) / 55) ** 2)} v11`; }).join(' ');
+        const fringe = (x1, y1, x2, y2) => `<path d="${[0, 1, 2, 3].map((i) => `M${x1 + (x2 - x1) * i / 3} ${y1 + (y2 - y1) * i / 3} l0.6 4`).join('')}" stroke="${INK}" stroke-width="1.8" stroke-linecap="round"/>`;
+        return `<g clip-path="url(#usc-${shape})">${lp(`M0 ${n - 7} Q50 ${n + 3} 110 ${n - 7} V${n + 5} Q50 ${n + 15} 0 ${n + 5} Z`, RED, 2.4)}<path d="${ribs}" stroke="${DARK}" stroke-width="1.6" stroke-linecap="round" opacity=".8"/><path d="M0 ${n - 1} Q50 ${n + 9} 110 ${n - 1}" fill="none" stroke="${WHITE}" stroke-width="3"/></g>`
+          + lp(`M${kx + 3} ${ky + 1} Q${kx + 8} ${ky + 7} ${kx + 11} ${ky + 14} L${kx + 19} ${ky + 11} Q${kx + 14} ${ky + 5} ${kx + 9} ${ky - 1} Z`, RED, 2.4) + `<path d="M${kx + 8} ${ky + 6} l6 -3.5 M${kx + 10} ${ky + 10} l6 -3.5" stroke="${WHITE}" stroke-width="2.2" stroke-linecap="round"/>` + fringe(kx + 11, ky + 14, kx + 19, ky + 11)
+          + lp(`M${kx - 3} ${ky + 2} Q${kx - 6} ${ky + 7} ${kx - 4} ${ky + 14} L${kx + 5} ${ky + 15} Q${kx + 4} ${ky + 7} ${kx + 5} ${ky + 3} Z`, RED, 2.4) + `<path d="M${kx - 5} ${ky + 7} h9 M${kx - 5} ${ky + 11} h9" stroke="${WHITE}" stroke-width="2.2" stroke-linecap="round"/>` + fringe(kx - 4, ky + 15, kx + 5, ky + 15)
+          + lp(ell(kx, ky + 1, 6, 5), DARK, 2.4);
+      }
       case 'gala': { const g = neck + 2; return lp(`M38 ${g - 6} L50 ${g + 4} L44 ${g + 10} Z`, '#FFFDF9', 2) + lp(`M62 ${g - 6} L50 ${g + 4} L56 ${g + 10} Z`, '#FFFDF9', 2) + lp(`M50 ${g + 2} L33 ${g - 8} Q30 ${g + 2} 33 ${g + 12} Z M50 ${g + 2} L67 ${g - 8} Q70 ${g + 2} 67 ${g + 12} Z`, '#2B2433', 2.4) + lp(ell(50, g + 2, 4.6, 4.2), '#4A3F57', 2.2) + `<path d="M36 ${g - 3} l5 3" stroke="rgba(255,255,255,.55)" stroke-width="1.6" stroke-linecap="round"/>` + spark(66, g - 8, 5, 'us-acc-glint'); }
       case 'macchinetta': { const m = neck - 2; return `<path d="M42 ${m - 4} L${l + 10} ${fy + 12} M58 ${m - 4} L${r - 10} ${fy + 12}" stroke="${INK}" stroke-width="2.2" stroke-linecap="round" opacity=".85"/>` + lp(`M39 ${m - 6} H61 Q63 ${m - 6} 63 ${m - 4} V${m + 8} Q63 ${m + 10} 61 ${m + 10} H39 Q37 ${m + 10} 37 ${m + 8} V${m - 4} Q37 ${m - 6} 39 ${m - 6} Z`, '#FFFDF9', 2.2) + lp(ell(50, m + 2, 4.6, 4.6), '#3A3446', 1.8) + lp(ell(58, m - 2.5, 1.6, 1.6), '#FF5A7A', 1); }
       default: return '';
@@ -122,7 +153,8 @@
   }
   function lookOf(role) {
     const p = profileOf(role);
-    return { head: LOOK_HEAD.includes(p?.character_head) ? p.character_head : null, face: LOOK_FACE.includes(p?.character_face) ? p.character_face : null };
+    const worn = (list, item) => (list.includes(item) && lookInSeason(item) ? item : null);
+    return { head: worn(LOOK_HEAD, p?.character_head), face: worn(LOOK_FACE, p?.character_face) };
   }
   // The person's colour: the token their role paints (person-colors.js puts a
   // chosen colour on it), and its name from the palette.
@@ -336,6 +368,7 @@
     const out = new Set();
     const level = coupleLevel();
     for (const [item, need] of Object.entries(LOOK_LEVELS)) if (level >= need) out.add(item);
+    for (const item of Object.keys(LOOK_SEASON)) if (lookInSeason(item)) out.add(item);
     return out;
   }
   function refreshLookUnlocks() {
@@ -390,8 +423,8 @@
     }
     return `<h3 class="us-look-title">Il tuo guardaroba</h3>`
       + `<div class="us-look-row"><b>La forma</b><div class="us-look-chips">${Object.keys(SHAPES).map(shapeChip).join('')}</div></div>`
-      + `<div class="us-look-row"><b>In testa</b><div class="us-look-chips">${[null, ...LOOK_HEAD].map((k) => chip('head', k)).join('')}</div></div>`
-      + `<div class="us-look-row"><b>Sul viso o al collo</b><div class="us-look-chips">${[null, ...LOOK_FACE].map((k) => chip('face', k)).join('')}</div></div>`
+      + `<div class="us-look-row"><b>In testa</b><div class="us-look-chips">${[null, ...LOOK_HEAD.filter((k) => lookInSeason(k))].map((k) => chip('head', k)).join('')}</div></div>`
+      + `<div class="us-look-row"><b>Sul viso o al collo</b><div class="us-look-chips">${[null, ...LOOK_FACE.filter((k) => lookInSeason(k))].map((k) => chip('face', k)).join('')}</div></div>`
       + nextRow;
   }
   function paintWardrobe() {
@@ -832,5 +865,5 @@
     w.UsAngolo = Object.freeze({ open: openAngolo, close: closeAngolo, tab: showTab, isola: setIsola, parla, cuoriVerso, riceviCuori, cuoriArrivo, accogli, eccoti });
   }
 
-  return Object.freeze({ SHAPES: Object.keys(SHAPES), SHAPE_NAMES, THING, thingSvg, LOOK_HEAD, LOOK_FACE, LOOK_NAMES, LOOK_LEVELS, LOOK_MOMENTS, character, slot, shapeOf, lookOf, colorName, myRole, reactionOf, unlockedLook, paintMe, paintDuo, paintWardrobe });
+  return Object.freeze({ SHAPES: Object.keys(SHAPES), SHAPE_NAMES, THING, thingSvg, LOOK_HEAD, LOOK_FACE, LOOK_NAMES, LOOK_LEVELS, LOOK_MOMENTS, LOOK_SEASON, lookInSeason, character, slot, shapeOf, lookOf, colorName, myRole, reactionOf, unlockedLook, paintMe, paintDuo, paintWardrobe });
 });

@@ -325,6 +325,18 @@ final class UsCharacterShapes {
                 out.add(text("100", (float) x, (float) (y - 4.3), 8.5f, INK, true));
                 return;
             }
+            case "natale": {
+                // Natale (02/12/2026): the red tip falls to the side, white band and pompom.
+                double k = Math.max(w0, 12);
+                lp(out, "M" + n(x - k - 2) + " " + n(y + 1) + " C" + n(x - k) + " " + n(y - 20) + " " + n(x + 2) + " " + n(y - 30) + " " + n(x + k + 10) + " " + n(y - 20)
+                    + " Q" + n(x + k + 13) + " " + n(y - 17) + " " + n(x + k + 11) + " " + n(y - 13) + " Q" + n(x + k + 4) + " " + n(y - 15) + " " + n(x + k * 0.55) + " " + n(y - 12)
+                    + " Q" + n(x + k + 3) + " " + n(y - 6) + " " + n(x + k + 2) + " " + n(y + 1) + " Z", 0xFFE8484A, 2.6f);
+                add(out, "M" + n(x - k * 0.2) + " " + n(y - 18) + " Q" + n(x + k * 0.5) + " " + n(y - 19) + " " + n(x + k + 6) + " " + n(y - 17), NONE, 0xFFC23A3E, 2f, true);
+                lp(out, "M" + n(x - k - 5) + " " + n(y - 3) + " Q" + n(x) + " " + n(y - 8) + " " + n(x + k + 5) + " " + n(y - 3) + " Q" + n(x + k + 9) + " " + n(y + 2) + " " + n(x + k + 5) + " " + n(y + 7)
+                    + " Q" + n(x) + " " + n(y + 3) + " " + n(x - k - 5) + " " + n(y + 7) + " Q" + n(x - k - 9) + " " + n(y + 2) + " " + n(x - k - 5) + " " + n(y - 3) + " Z", 0xFFFFFDF9, 2.6f);
+                lp(out, ell(x + k + 12, y - 15, 5.5, 5.5), 0xFFFFFDF9, 2.6f);
+                return;
+            }
             case "occhiali":
                 lp(out, ell(a, fy, 10, 9) + " " + ell(b, fy, 10, 9), rgba(190, 225, 255, .3), 2.8f);
                 add(out, "M" + n(a + 10) + " " + n(fy - 1) + " Q50 " + n(fy - 5) + " " + n(b - 10) + " " + n(fy - 1), NONE, INK, 2.8f, true);
@@ -347,6 +359,28 @@ final class UsCharacterShapes {
                 lp(out, ell(59, neck + 4, 5, 4), 0xFFF07A62, 2.2f);
                 return;
             }
+            case "sciarpa_natale": {
+                // Natale (02/12/2026): the knitted scarf, ribbed band inside the body, knot and two striped tails with fringe.
+                double nk = fy + 18, kx = 62, ky = nk + 3;
+                int red = 0xFFE8484A, dark = 0xFFC23A3E, white = 0xFFFFFDF9;
+                Op band = lp(out, "M0 " + n(nk - 7) + " Q50 " + n(nk + 3) + " 110 " + n(nk - 7) + " V" + n(nk + 5) + " Q50 " + n(nk + 15) + " 0 " + n(nk + 5) + " Z", red, 2.4f);
+                band.clip = s.body;
+                StringBuilder ribs = new StringBuilder();
+                for (int i = 0; i < 13; i++) { double rx = 4 + i * 8, t = (rx - 50) / 55; ribs.append(i == 0 ? "" : " ").append("M").append(n(rx)).append(" ").append(n(nk - 6 + 9 * (1 - t * t))).append(" v11"); }
+                Op rib = add(out, ribs.toString(), NONE, dark, 1.6f, true);
+                rib.alpha = .8f;
+                rib.clip = s.body;
+                Op stripe = add(out, "M0 " + n(nk - 1) + " Q50 " + n(nk + 9) + " 110 " + n(nk - 1), NONE, white, 3f, false);
+                stripe.clip = s.body;
+                lp(out, "M" + n(kx + 3) + " " + n(ky + 1) + " Q" + n(kx + 8) + " " + n(ky + 7) + " " + n(kx + 11) + " " + n(ky + 14) + " L" + n(kx + 19) + " " + n(ky + 11) + " Q" + n(kx + 14) + " " + n(ky + 5) + " " + n(kx + 9) + " " + n(ky - 1) + " Z", red, 2.4f);
+                add(out, "M" + n(kx + 8) + " " + n(ky + 6) + " l6 -3.5 M" + n(kx + 10) + " " + n(ky + 10) + " l6 -3.5", NONE, white, 2.2f, true);
+                fringe(out, kx + 11, ky + 14, kx + 19, ky + 11);
+                lp(out, "M" + n(kx - 3) + " " + n(ky + 2) + " Q" + n(kx - 6) + " " + n(ky + 7) + " " + n(kx - 4) + " " + n(ky + 14) + " L" + n(kx + 5) + " " + n(ky + 15) + " Q" + n(kx + 4) + " " + n(ky + 7) + " " + n(kx + 5) + " " + n(ky + 3) + " Z", red, 2.4f);
+                add(out, "M" + n(kx - 5) + " " + n(ky + 7) + " h9 M" + n(kx - 5) + " " + n(ky + 11) + " h9", NONE, white, 2.2f, true);
+                fringe(out, kx - 4, ky + 15, kx + 5, ky + 15);
+                lp(out, ell(kx, ky + 1, 6, 5), dark, 2.4f);
+                return;
+            }
             case "gala": {
                 double g = neck + 2;
                 lp(out, "M38 " + n(g - 6) + " L50 " + n(g + 4) + " L44 " + n(g + 10) + " Z", 0xFFFFFDF9, 2f);
@@ -367,6 +401,13 @@ final class UsCharacterShapes {
             }
             default:
         }
+    }
+
+    /** Four short threads from (x1, y1) to (x2, y2): the fringe of the Natale scarf. */
+    private static void fringe(List<Op> out, double x1, double y1, double x2, double y2) {
+        StringBuilder d = new StringBuilder();
+        for (int i = 0; i <= 3; i++) d.append("M").append(n(x1 + (x2 - x1) * i / 3)).append(" ").append(n(y1 + (y2 - y1) * i / 3)).append(" l0.6 4");
+        add(out, d.toString(), NONE, INK, 1.8f, true);
     }
 
     private static void note(List<Op> out, double nx, double ny) {
