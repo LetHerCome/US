@@ -1658,6 +1658,8 @@
       if(document.hidden){controller.suspend();clearForms();}
       else if(controller.state.kind!== 'SIGNED_OUT'&&controller.state.kind!=='PAIRED')resume();
     });
+    // Giro 02/12: opened without network, the check waited for a tap on Riprova; when the network comes back it tries again by itself.
+    window.addEventListener('online',()=>{if(!document.hidden&&controller.state.kind===ERROR&&!controller.state.busy)run(()=>controller.refresh());});
     window.addEventListener('us-app-lock-change',event=>{if(event.detail?.locked){controller.suspend();clearForms();}else resume();});
     window.addEventListener('pagehide',()=>{controller.suspend();clearForms();});
     // Once the sign-in closes (the setup or the app took the screen), the kept step goes.

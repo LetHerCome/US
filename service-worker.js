@@ -3,6 +3,8 @@ const SHELL_CACHE_PREFIX = "us-shell-";
 const LEGACY_SHELL_CACHE_PREFIX = "us-shell-static-runtime-";
 const CACHE_NAME = `${SHELL_CACHE_PREFIX}${BUILD_ID}`;
 const MEDIA_CACHE_NAME = "us-private-media-v1";
+const VENDOR_CACHE_NAME = "us-vendor-v1";
+const US_VENDOR_SUPABASE = /^\/npm\/@supabase\/supabase-js@\d+\.\d+\.\d+\/dist\/umd\/supabase(?:\.min)?\.js$/;
 const versioned = (path) => `${path}?v=${encodeURIComponent(BUILD_ID)}`;
 
 const APP_SHELL = [
@@ -572,6 +574,33 @@ self.addEventListener("fetch", (event) => {
       const cache = await caches.open(MEDIA_CACHE_NAME);
       return (await cache.match(usMediaCacheRequest(path))) ||
         new Response("", { status: 404, headers: { "Cache-Control": "no-store" } });
+    })());
+    return;
+  }
+
+  // Giro 02/12: supabase-js comes from jsDelivr with a pinned version and SRI.
+  // Without a copy here, a cleared browser cache (iOS does it to PWAs) plus no
+  // network meant no app at all. The exact pinned file is kept in its own cache
+  // (it survives new builds); the bytes are the same, so SRI still holds.
+  if (url.origin === "https://cdn.jsdelivr.net" && US_VENDOR_SUPABASE.test(url.pathname)) {
+    event.respondWith((async () => {
+      let cache = null;
+      try {
+        cache = await caches.open(VENDOR_CACHE_NAME);
+        const hit = await cache.match(request.url, { ignoreVary: true });
+        if (hit) return hit;
+      } catch (_) { cache = null; }
+      const response = await fetch(request);
+      if (cache && response.ok && response.type === "cors") {
+        const copy = response.clone();
+        event.waitUntil((async () => {
+          try {
+            await cache.put(request.url, copy);
+            for (const old of await cache.keys()) if (old.url !== request.url) await cache.delete(old);
+          } catch (_) { /* only an optimization */ }
+        })());
+      }
+      return response;
     })());
     return;
   }

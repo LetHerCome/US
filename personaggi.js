@@ -681,7 +681,7 @@
     if (isola()?.getAttribute('aria-expanded') !== 'true') return false;
     f.querySelector('[data-us-fumetto-text]').textContent = text;
     const hint = f.querySelector('[data-us-fumetto-cta]');
-    if (hint) { hint.textContent = cta ? `${cta} ›` : ''; hint.hidden = !cta; }
+    if (hint) { hint.textContent = cta ? `${w.usT ? w.usT(cta) : cta} ›` : ''; hint.hidden = !cta; }
     f.dataset.speaker = speaker === 'both' ? 'both' : 'me';
     fumettoTap = typeof onTap === 'function' ? onTap : null;
     fumettoHold = typeof onHold === 'function' ? onHold : null;

@@ -152,6 +152,38 @@ Gravità: **blocca** = qualcuno non riesce a usare una funzione; **brutto** = si
   - 60 indici mai usati (info);
   - 39 tabelle private con RLS senza regole (voluto: nessun accesso dal client).
 
+## Correzioni del 02/12 (stesso ramo)
+
+Su richiesta di Francesco («fixa tutto») ci sono due commit locali: `ad288742` per il server e il successivo per il sito. Niente push, niente migrazioni applicate.
+
+| # | Esito | Come |
+|---|---|---|
+| 1 | sistemato | polyfill inline in `index.html`, subito dopo lo script di Aspetto: `crypto.randomUUID`, `Array/String.prototype.at`, `Object.hasOwn` |
+| 2 | sistemato | `dc-primo.css`: `.auth-card p.us-ob-wait-say`. Rimisurato in Notte: testo `rgb(36,26,32)` su `rgb(251,244,238)` |
+| 3 | sistemato | ~45 voci in `i18n-en.js`; `usT()` per il canvas di Play Us e per la CTA del fumetto; «For {nome}» in `left-for-you.js`; i 4 file in `FILES` del test. Nel giro in inglese restano in italiano solo i titoli dei countdown di prova («Il nostro viaggio»), che sono dati dell'utente |
+| 4 | sistemato (server) | migrazione `20261202114552_giro_problemi_server.sql`: mosse del partner nascoste nella tappa in corso, `select` solo delle proprie mosse, punteggio scritto una volta sola fino a 3000. Il client rilegge lo stato quando scade il tempo della domanda lampo |
+| 5 | sistemato, non provato | JSDoc in `native-push-transport.mjs` e cast in `delete-account`; qui Deno non c'è, il controllo va rilanciato in CI |
+| 6 | sistemato in un altro modo | il service worker tiene supabase-js da jsDelivr in `us-vendor-v1` (cache-first, una sola versione, solo risposte CORS ok). Provato: dopo una visita, con la cache HTTP svuotata e senza rete, `window.supabase` c'è |
+| 7 | sistemato | `#mc3Title:focus{outline:none}` (il titolo prende il focus solo per il lettore di schermo) |
+| 8 | non sistemato | ho provato ad abbassare il countdown mentre il fumetto è aperto, ma a 320 px finiva sopra la domanda del giorno e due test di Oggi diventavano rossi. Va deciso dove far comparire il fumetto (sotto l'isola o al posto della data, per esempio) |
+| 9 | sistemato | col banner offline visibile il fumetto è nascosto (`struttura.css`) |
+| 10 | sistemato | «The board» su una riga, i pulsanti vanno sotto se serve; nel calendario «54 mo.» |
+| 11 | non toccato | primo accesso sempre scuro: decide il founder |
+| 12 | sistemato in parte | link Termini e Privacy con area di 44 px; la casella era già dentro un'etichetta toccabile |
+| 13 | falso allarme | il build nativo toglie già la riga (`build-capacitor-web.mjs`, test `native-web-staging`) |
+| 14 | non toccato | a 44 px il titolo va a capo per scelta di stile |
+| 15 | sistemato | polling ogni 45 s solo con Gioca aperto, altrove al massimo ogni 4 minuti |
+| 16 | sistemato | `onboarding.js`: all'evento `online`, se la schermata è in errore, riprova da sola |
+| 17 | sistemato | `play-us.js`: il pulsante torna attivo se l'invio fallisce |
+| 18 | sistemato | `.catch` sulle due catene di salvataggio |
+| 19 | sistemato | un nome per adesivo |
+| 20 | sistemato in parte | carta del post-it a 40 px; gli strumenti della lavagna restano larghi 34 px sotto i 360 px (alti già 44, non c'è spazio) |
+| 21–25 | sistemati (server) | nella stessa migrazione e in `_shared/same-secret.mjs`; limite di 6 inviti all'ora con messaggio nel client |
+| 26 | da controllare a mano | dashboard Realtime di staging e produzione |
+| 27 | sistemato | l'immagine da 556 KB è in `UNSHIPPED_ASSETS` |
+
+**Da fare con il via di Francesco:** applicare la migrazione su staging, ridistribuire `us-ricorda-push-worker` e `invite-reminder-job`, unire il ramo in staging, rilanciare il controllo Deno, giocare una partita di Play Us a due.
+
 ## Cosa non ho potuto provare
 
 - La tastiera vera e le aree sicure: servono un telefono o l'emulatore. Il comportamento nel browser (barra che sparisce, campo sopra) è coperto da `livello-tastiera-browser`, verde.

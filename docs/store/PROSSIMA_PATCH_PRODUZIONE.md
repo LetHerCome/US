@@ -2,6 +2,40 @@
 
 ## Dopo la 1.6.0 (in raccolta)
 
+### Giro dei problemi del 02/12: correzioni
+
+**Stato:** ramo `claude/giro-problemi-36b3e9` da staging (`742eb9a4`). Elenco e prove in `docs/audit/2026-12-02-giro-problemi.md`. Ci sono due commit: `ad288742` per il server e il successivo per il sito. Non è ancora su staging.
+
+**Cosa cambia nel sito:**
+- **Android con WebView vecchia** (visto in produzione: 7 errori di una persona): piccoli rimedi caricati per primi (`crypto.randomUUID`, `Array/String.prototype.at`, `Object.hasOwn`). Sui telefoni con Android 8–11 mai aggiornati tornano countdown, bacheca, ricerca di Ricordi e foto.
+- **Attesa del partner in Notte:** il fumetto sotto i personaggi aveva il testo crema su crema, sembrava vuoto. Ora si legge. All'arrivo il titolo non ha più il rettangolo bianco del focus.
+- **Inglese:** Play Us è tutta tradotta, compresa la scritta «love you» disegnata sulla foto. Tradotti anche «Va bene ›» del fumetto, «For Bea» in Lasciato per te e i nomi degli adesivi per il lettore di schermo. Il test della traduzione ora controlla anche play-us, cosa-di-oggi, lavagna e think-reward.
+- **Oggi senza rete:** con il banner «Sei offline» il fumetto di US non gli finisce sopra.
+- **Noi in inglese su schermo stretto:** «The board» resta su una riga e nel calendario c'è «54 mo.» invece di «54 month» tagliato.
+- **Aree di tocco:** i link Termini e Privacy sono più alti, la scelta della carta del post-it è a 40 px.
+- **Senza rete all'avvio:** quando la rete torna, la schermata d'errore riprova da sola, senza bisogno di toccare Riprova.
+- **Gioca:** la home dei giochi si ricarica ogni 45 s solo con Gioca aperto. Altrove al massimo ogni 4 minuti (prima erano ~80 chiamate all'ora per telefono).
+- **Play Us:** se l'invio fallisce, la risposta lampo e «Pronti» tornano toccabili. Si vede un messaggio se si mandano troppi inviti.
+- **Lavagna:** un errore imprevisto in un salvataggio non blocca più quelli dopo.
+- **Sito/PWA:** il service worker tiene una copia di supabase-js da jsDelivr, così l'app parte anche senza rete con la cache del browser svuotata.
+- Non si spedisce più un'immagine sorgente da 556 KB che il client non usa.
+
+**Cosa cambia nel server (migrazione `20261202114552_giro_problemi_server.sql` + 2 Edge):**
+- Play Us: durante la tappa non si vedono più le mosse del partner, quindi non si può copiare. Le risposte lampo si vedono solo dopo aver risposto o a tempo scaduto. Il punteggio del labirinto si scrive una volta sola, al massimo 3000. Al massimo 6 inviti all'ora per coppia.
+- `apri_pacchetto_v1` dà punti solo se il pacchetto ha almeno una carta.
+- «Scarica i miei dati» comprende anche i post-it della bacheca, le mosse di Play Us e i silenziamenti di «US vi ricorda».
+- `search_path = ''` sulle due funzioni delle preferenze delle notifiche.
+- `us-ricorda-push-worker` e `invite-reminder-job` confrontano la chiave del cron a tempo costante.
+- Tipi corretti per il controllo Deno di `delete-account` e `native-push-env` (non provato in locale: qui Deno non c'è).
+
+**Ordine:** prima la migrazione, poi il sito, poi le due Edge. Il sito nuovo funziona anche col server vecchio. Con il sito vecchio e il server nuovo Play Us regge lo stesso, perché ogni mossa tocca la sessione e l'altro telefono si aggiorna, ma la risposta lampo del partner compare solo alla mossa successiva.
+
+**Non cambiato di proposito:** il fumetto di US copre ancora il countdown in Oggi (spostare il countdown lo faceva finire sulla domanda del giorno, serve decidere dove mettere il fumetto); il primo accesso resta scuro anche col telefono in Giorno (lo decide il founder); il titolo «Crea il tuo account» va a capo per scelta di stile; gli strumenti della lavagna restano a 34 px di larghezza sotto i 360 px (l'altezza è già 44); «Allow public access» di Realtime va controllato a mano nel dashboard.
+
+**Test:** `tests/giro-problemi-server-db.test.js` e `tests/same-secret.test.mjs` sono nuovi. Aggiornati export, bilanciamento, catalogo e `i18n-coverage`.
+
+**Da provare sui telefoni:** una partita di Play Us a due su staging; il fumetto d'attesa in Notte; un Android vecchio (WebView sotto la 92) per countdown e bacheca.
+
 ### Intro e busta del mese su Android (01/12)
 
 **Stato:** ramo `claude/intro-carte-mese` da staging (`d252b9f9`). Richiesta del founder il 01/12, guardando l'app su Android: nell'intro il tasto della bolla «esce fuori e non è ben centrato»; la busta delle carte «non si taglia bene».

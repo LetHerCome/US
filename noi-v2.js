@@ -226,6 +226,8 @@ function cellLabel(item){
   if(item.days)return `${item.days} giorni`;
   if(item.months===0)return 'Inizio';
   if(item.months%12===0){const years=item.months/12;return years===1?'1 anno':`${years} anni`;}
+  // Giro 02/12: «54 months» does not fit a 360 px square; English says «54 mo.».
+  if(typeof window!=='undefined'&&window.UsI18n?.locale==='en'&&item.months>1)return `${item.months} mo.`;
   return item.months===1?'1 mese':`${item.months} mesi`;
 }
 // Only the weeks this month actually spans: 4–6 rows, never an empty sixth row.
