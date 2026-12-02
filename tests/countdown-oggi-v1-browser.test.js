@@ -1,5 +1,7 @@
 const test=require('node:test');const assert=require('node:assert/strict');
-const {start,pageFor}=require('./helpers/countdown-browser');
+const helper=require('./helpers/countdown-browser');const {start}=helper;
+// The countdown is measured where it sits: US vi ricorda (9-21) would open its bubble and move it (punto 8 del giro, 02/12/2026).
+const pageFor=(h,o={})=>helper.pageFor(h,{ricordaHour:3,...o});
 const fs=require('node:fs');const path=require('node:path');
 const output=process.env.COUNTDOWN_SCREENSHOTS;
 test('countdown and daily question never overlap at base viewports, all styles and both time formats',async t=>{

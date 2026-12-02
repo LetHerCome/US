@@ -672,6 +672,34 @@
     f.removeAttribute('data-open');
     f.hidden = true;
     fumettoTap = null; fumettoHold = null;
+    spazioFumetto(false);
+  }
+  // Il fumetto non copre il countdown (giro dei problemi 02/12/2026, punto 8): on
+  // Oggi the bubble hangs under the island, right where the countdown sits. While
+  // it is open the countdown goes down below it, if it fits above the bottom
+  // column (caption, Come stai, Domanda di oggi); if it does not (small phones) it
+  // steps aside, faded, and comes back when the bubble closes. Measured on the
+  // bubble's layout box, not its rect: it is still growing out of the island.
+  function spazioFumetto(open) {
+    const cd = d?.getElementById('usCountdownDisplay');
+    if (!cd) return;
+    delete cd.dataset.usFumetto;
+    cd.style.removeProperty('--us-fumetto-push');
+    const f = fumetto();
+    if (!open || !f || cd.hidden || !d.getElementById('home')?.classList.contains('active')) return;
+    const box = cd.getBoundingClientRect();
+    const parent = f.offsetParent?.getBoundingClientRect?.();
+    if (!box.height || !parent) return;
+    const below = parent.top + f.offsetTop + f.offsetHeight + 10;
+    const push = Math.ceil(below - box.top);
+    if (push <= 0) return;
+    const dock = [...(d.getElementById('usOggiDock')?.children || [])]
+      .map((el) => el.getBoundingClientRect()).filter((r) => r.height > 0).map((r) => r.top);
+    const floor = (dock.length ? Math.min(...dock) : w.innerHeight) - 10;
+    if (box.bottom + push <= floor) {
+      cd.style.setProperty('--us-fumetto-push', `${push}px`);
+      cd.dataset.usFumetto = 'giu';
+    } else cd.dataset.usFumetto = 'via';
   }
   function parla({ text, speaker = 'me', cta = '', reaction, onTap, onHold, ms = 8000 } = {}) {
     const f = fumetto();
@@ -688,6 +716,7 @@
     f.hidden = false;
     void f.offsetWidth;
     f.setAttribute('data-open', '');
+    spazioFumetto(true);
     return true;
   }
   function tapIsola() {

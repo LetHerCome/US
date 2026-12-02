@@ -3,7 +3,9 @@
 // date (both modes) -> Salva e mostra, against a save that applies the rules of
 // save_countdown_oggi_v1 (supabase/migrations/20261004231911_countdown_oggi_v1.sql).
 const test=require('node:test');const assert=require('node:assert/strict');
-const {start,pageFor}=require('./helpers/countdown-browser');
+const helper=require('./helpers/countdown-browser');const {start}=helper;
+// The countdown is measured where it sits: US vi ricorda (9-21) would open its bubble and move it (punto 8 del giro, 02/12/2026).
+const pageFor=(h,o={})=>helper.pageFor(h,{ricordaHour:3,...o});
 
 // In-page mirror of the server checks the editor's payload must pass.
 function strictSave(){

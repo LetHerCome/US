@@ -23,11 +23,13 @@ const qaFixture=({style,mode,unlocked,missing,started,active})=>{
   }};
   localStorage.clear();sessionStorage.clear();
  };
-async function pageFor(h,{width=390,height=844,reduced=false,style='editorial',mode='days',unlocked=true,missing=false,started='2022-06-23',active='custom'}={}){
+async function pageFor(h,{width=390,height=844,reduced=false,style='editorial',mode='days',unlocked=true,missing=false,started='2022-06-23',active='custom',ricordaHour}={}){
  const ctx=await h.browser.newContext({locale:'it-IT',viewport:{width,height},isMobile:width<800,hasTouch:true,timezoneId:'Europe/Rome',serviceWorkers:'block',reducedMotion:reduced?'reduce':'no-preference'});
  const page=await ctx.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.route('**/*',route=>{const u=route.request().url();if(u.startsWith(h.base))return route.continue();if(/supabase-js/.test(u))return route.fulfill({contentType:'text/javascript',body:FAKE_SUPABASE});return route.abort();});
  await page.addInitScript(qaFixture,{style,mode,unlocked,missing,started,active});
+ // US vi ricorda speaks by itself 9-21 (Rome): a test that measures Oggi can fix its clock outside that window.
+ if(ricordaHour!==undefined)await page.addInitScript(hour=>{window.__usRicordaNow={day:new Date().toLocaleString('en-CA',{timeZone:'Europe/Rome'}).slice(0,10),hour};},ricordaHour);
  await page.goto(h.base+'/?us-dev=1',{waitUntil:'load'});
  await page.waitForFunction(()=>window.usProfile&&window.USCountdown?.open);
  await page.waitForTimeout(1700);
