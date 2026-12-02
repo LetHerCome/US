@@ -148,7 +148,8 @@ test('Play Us gives 25 for the first game of the day, 0 after; its memory is not
 });
 
 test('Il vostro mese: +20 the first time the couple opens the pack of a month', async () => {
-  const pack = (kind, start) => q("insert into public.us_mese_pacchi(couple_id, kind, period_start) values ($1, $2, $3::date) returning id", [h.A, kind, start]).then((r) => r[0].id);
+  // A pack with a card: an empty month gives nothing (giro dei problemi 02/12, giro_problemi_server).
+  const pack = (kind, start) => q("insert into public.us_mese_pacchi(couple_id, kind, period_start, cards) values ($1, $2, $3::date, '[{\"kind\":\"ricordo\"}]') returning id", [h.A, kind, start]).then((r) => r[0].id);
   const october = await pack('mese', '2026-10-01');
   assert.equal((await h.as(db, h.F, 'select public.apri_pacchetto_v1($1) r', [october])).opened, true);
   assert.equal(await xp(), 20);

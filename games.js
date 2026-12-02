@@ -1725,5 +1725,14 @@ document.addEventListener('visibilitychange', () => {
   if (window.UsForeground?.shortAway?.()) return;
   (window.usAfterForeground || ((task) => task()))(() => refresh(), 1400);
 });
-setInterval(() => { if (!document.hidden && window.usProfile) refresh(); }, 45000);
+// Giro 02/12: every 45 s only with Gioca on screen; elsewhere the badge waits
+// up to 4 minutes (about 15 calls an hour instead of 80 per open phone).
+let lastPoll = Date.now();
+setInterval(() => {
+  if (document.hidden || !window.usProfile) return;
+  const onGioca = byId('quiz')?.classList.contains('active');
+  if (!onGioca && Date.now() - lastPoll < 240000) return;
+  lastPoll = Date.now();
+  refresh();
+}, 45000);
 })();

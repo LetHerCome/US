@@ -304,7 +304,7 @@ html .auth-overlay .auth-card .us-auth-consent input{
   cursor:pointer;
 }
 html .auth-overlay .us-auth-consent input:focus-visible{outline:2px solid var(--us-noi);outline-offset:2px}
-html .auth-overlay .us-auth-consent a{color:var(--us-color-text);text-decoration:none}
+html .auth-overlay .us-auth-consent a{color:var(--us-color-text);text-decoration:none;padding:12px 2px;margin:-12px -2px}/* giro 02/12: a 40+ px tap area around the two links, same layout */
 html .auth-overlay .us-auth-consent a[href]{text-decoration:underline;text-underline-offset:3px}
 
 /* .link: 14px 600 underlined, 40px in the flow, a 44px target. */
@@ -1122,5 +1122,5 @@ html .auth-overlay #usOnboarding .us-ob-shapes button.us-ob-shape,html .auth-ove
 .us-tour-vis .us-tour-char svg{width:100%;height:auto}
 
 /* L'intro col tuo personaggio (26/11/2026): while you wait alone, your character says one line. */
-.us-ob-wait-say{position:relative;max-width:280px;margin:6px auto 4px;padding:10px 14px;border-radius:16px;background:#fbf4ee;color:#241a20;font:600 14px/1.38 var(--us-font-ui,'Figtree',sans-serif);text-align:center}
+.us-ob-wait-say,.auth-card p.us-ob-wait-say{position:relative;max-width:280px;margin:6px auto 4px;padding:10px 14px;border-radius:16px;background:#fbf4ee;color:#241a20;font:600 14px/1.38 var(--us-font-ui,'Figtree',sans-serif);text-align:center}
 .us-ob-wait-say::before{content:"";position:absolute;left:50%;top:-6px;width:12px;height:12px;margin-left:-6px;border-radius:2px;background:inherit;transform:rotate(45deg)}

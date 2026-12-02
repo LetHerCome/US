@@ -40,13 +40,18 @@ const definitions = [
  ['shared_messages','sender_id','id,couple_id,sender_id,recipient_id,kind,title,body,unlock_at,opened_at,created_at',true],
  ['left_for_you','sender_id','id,couple_id,sender_id,recipient_id,kind,body,media_path,created_at',true],
  ['stories','author_id','id,couple_id,author_id,media_path,caption,duration_seconds,created_at,expires_at',true],
- ['notification_preferences','user_id','user_id,think,today,bond,relationship,left_for_you,games,updated_at',false],
+ ['notification_preferences','user_id','user_id,think,today,bond,relationship,left_for_you,games,lavagna,ricorda,updated_at',false],
  // Batteria del partner (31/10/2026): the last level this person reported.
  ['couple_batteries','user_id','user_id,couple_id,level,charging,updated_at',true],
  // Come stai (02/11/2026): the state this person chose and how its words are said.
  ['member_status','user_id','user_id,couple_id,status,form,set_at,expires_at,updated_at,reply_gesture,reply_at,reply_sent_at',true],
  // Lavagna V1 (03/11/2026): the strokes this person drew on the couple's board.
  ['lavagna_strokes','author_id','id,couple_id,author_id,tool,color,width,points,created_at',true],
+ // Bacheca (27/11/2026): the post-its this person wrote on the couple's things.
+ ['us_bacheca_notes','author_id','id,couple_id,author_id,ref_key,body,created_at,updated_at',true],
+ // Not here, but in the operator export (public.s32_export_user_data): Play Us
+ // moves and the «US vi ricorda» mutes have no single uuid key for the keyset
+ // paging of this prototype (s3-2-export-paging.mjs).
 ];
 export const EXPORT_DOMAINS = Object.freeze(definitions.map(([table,owner,cols,tenant])=>{
  const fields=Object.freeze(cols.split(','));

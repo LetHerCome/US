@@ -277,7 +277,7 @@ function install(w){
         if(await save(s)==='retry')return;
         outbox.shift();
       }
-    });
+    }).catch((error)=>console.warn('[US Lavagna] save',error)); // giro 02/12: one error must not stop every later stroke
     return saveChain;
   }
   async function save(s){
@@ -333,7 +333,7 @@ function install(w){
       const {data,error}=await client.rpc('lavagna_undo');
       if(error)console.warn('[US Lavagna] undo',error);
       if(error||data!==mine.id)load({force:true});
-    });
+    }).catch((error)=>console.warn('[US Lavagna] undo',error));
   }
   async function clearAll(){
     const ok=await (w.UsUiFoundation?.confirm?.({kicker:'Lavagna',title:'Pulire la lavagna?',body:'Il disegno sparisce per tutti e due.',confirmLabel:'Pulisci',tone:'danger'})??Promise.resolve(w.confirm?.('Pulire la lavagna?')));
