@@ -2,6 +2,16 @@
 
 ## Dopo la 1.6.0 (in raccolta)
 
+### Il primo accesso segue il tema del telefono (02/12)
+
+**Stato:** ramo `fix/primo-accesso-giorno` da staging (`cef129d4`), verso il ramo fisso di staging. Punto 11 del giro dei problemi; il founder il 02/12: «sistemiamo il primo accesso scuro».
+
+**Cosa cambia nel sito:** col telefono in tema chiaro (Aspetto «Automatico», quello di partenza) i primi passi restavano scuri, perché `giorno.css` gli imponeva i colori della notte «finché non avranno un loro disegno di giorno». Ora seguono Giorno come il resto dell'app: il giro iniziale coi personaggi, l'accesso, Tu, Voi, Chi sei in US?, l'attesa del partner col codice, la preparazione del telefono e il blocco col dito sono su carta, con l'inchiostro e i bottoni in ceralacca. Col telefono scuro non cambia niente. Le foto a schermo intero e la fotocamera restano scure, come la galleria del telefono. Niente SQL, niente Edge, niente build delle app.
+
+**Provato:** un giro automatico delle 16 schermate del primo accesso in Giorno (giro, accesso, Tu con errore, Voi, crea, unisciti, Chi sei, attesa con e senza codice, preparazione colore/distanza/pronto, «Ora siete in due»), con le schermate e il contrasto di ogni testo misurato: nessun testo sotto la soglia. Il blocco col dito non l'ho visto dal vivo.
+
+**Test:** `tests/primo-accesso-giorno-browser.test.js` (nuovo: col telefono chiaro il giro è su carta col titolo in inchiostro, col telefono scuro resta notte; col codice di prima fallisce); `tests/aspetto-giorno-notte.test.js` aggiornato.
+
 ### Il fumetto di US non copre più il countdown (02/12)
 
 **Stato:** ramo `fix/fumetto-countdown` da staging (`3d6dd121`), verso il ramo fisso di staging. Punto 8 del giro dei problemi, scelto dal founder il 02/12 («Fumetto sul countdown»).
@@ -38,7 +48,7 @@
 
 **Ordine:** prima la migrazione, poi il sito, poi le due Edge. Il sito nuovo funziona anche col server vecchio. Con il sito vecchio e il server nuovo Play Us regge lo stesso, perché ogni mossa tocca la sessione e l'altro telefono si aggiorna, ma la risposta lampo del partner compare solo alla mossa successiva.
 
-**Non cambiato di proposito:** il primo accesso resta scuro anche col telefono in Giorno (lo decide il founder); il titolo «Crea il tuo account» va a capo per scelta di stile; gli strumenti della lavagna restano a 34 px di larghezza sotto i 360 px (l'altezza è già 44); «Allow public access» di Realtime va controllato a mano nel dashboard.
+**Non cambiato di proposito:** il titolo «Crea il tuo account» va a capo per scelta di stile; gli strumenti della lavagna restano a 34 px di larghezza sotto i 360 px (l'altezza è già 44); «Allow public access» di Realtime va controllato a mano nel dashboard.
 
 **Test:** `tests/giro-problemi-server-db.test.js` e `tests/same-secret.test.mjs` sono nuovi. Aggiornati export, bilanciamento, catalogo e `i18n-coverage`.
 

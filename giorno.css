@@ -61,12 +61,12 @@
 /* colori.css paints html with the night: the day wins by specificity. */
 :root[data-us-luce="giorno"],:root[data-us-luce="giorno"] body{background:#f3ece1!important}
 
-/* ---------- The first steps stay night (for now) ----------
-   Sign-in, setup, the tour with the characters, the waiting room and the
-   fingerprint lock have their own approved night drawing: under Giorno
-   they keep the night's tokens until they get a day pass of their own.
-   The photo viewers and the camera stay dark too, as a phone's gallery. */
-:root[data-us-luce="giorno"] :is(.auth-overlay,.us-setup,.us-tour,#usOnboarding,.us-app-lock,#mc3Waiting,#usAlbumOverlay,#momentViewer,#leftForYouCameraOverlay,#usStoryViewer,.us-story-viewer){
+/* ---------- The photo viewers and the camera stay night ----------
+   As a phone's gallery. The first steps (sign-in, the tour, Tu/Voi, the
+   waiting room, the phone setup, the fingerprint lock) stayed night too
+   until 02/12/2026: now they follow Giorno like the rest (founder, after
+   the giro dei problemi, punto 11), with their day pass further down. */
+:root[data-us-luce="giorno"] :is(#usAlbumOverlay,#momentViewer,#leftForYouCameraOverlay,#usStoryViewer,.us-story-viewer){
   color-scheme:dark;
   --us-latte:#f7efe9;--us-inchiostro:#1a1020;
   --us-rosa:#ff7c96!important;--us-lilla:#a98bff!important;
