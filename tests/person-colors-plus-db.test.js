@@ -21,7 +21,7 @@ const colorOf = async (id) => (await db.query('select person_color from public.p
 let db;
 // These tests describe US with Plus on sale; in beta the colour is free for
 // everyone (person-colors-beta-db.test.js, founder 29/10/2026).
-test.beforeEach(async () => { db = await h.database(); await db.query(`update public.app_flags set enabled = true where key = 'plus_on_sale'`); });
+test.beforeEach(async () => { db = await h.database(); await db.query(`update public.app_flags set enabled = true where key in ('plus_on_sale_android', 'plus_on_sale_ios', 'plus_quotas_on')`); });
 test.afterEach(async () => { await db?.close(); db = null; });
 
 test('migration exists and is listed in the cutoff', () => {

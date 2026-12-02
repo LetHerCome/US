@@ -27,8 +27,8 @@ enum UsCharacterShapes {
     }
 
     static let shapes = ["palla", "quadrato", "triangolo", "goccia", "nuvola"]
-    static let heads = ["cappello", "fiocco", "cuffie", "corona", "coroncina", "festa", "cento"]
-    static let faces = ["occhiali", "sole", "sciarpina", "gala", "macchinetta"]
+    static let heads = ["cappello", "fiocco", "cuffie", "corona", "coroncina", "festa", "cento", "natale", "capodanno"]
+    static let faces = ["occhiali", "sole", "sciarpina", "gala", "macchinetta", "sciarpa_natale"]
 
     /// The shape for a role when the person chose none (personaggi.js shapeOf).
     static func shapeOr(_ shape: String, partnerRole: Bool) -> String {
@@ -315,6 +315,41 @@ enum UsCharacterShapes {
             add(&out, arc, 0, 0xFFF3_D27A, 3, true)
             lp(&out, ell(x, y - 7, 10, 8), 0xFFFF_FDF9, 2.2)
             out.append(text("100", x, y - 4.3, 8.5, ink, true))
+        case "natale":
+            // Natale (02/12/2026): the red tip falls to the side, white band and pompom.
+            let k = max(w0, 12)
+            lp(&out, "M\(n(x - k - 2)) \(n(y + 1)) C\(n(x - k)) \(n(y - 20)) \(n(x + 2)) \(n(y - 30)) \(n(x + k + 10)) \(n(y - 20))"
+                + " Q\(n(x + k + 13)) \(n(y - 17)) \(n(x + k + 11)) \(n(y - 13)) Q\(n(x + k + 4)) \(n(y - 15)) \(n(x + k * 0.55)) \(n(y - 12))"
+                + " Q\(n(x + k + 3)) \(n(y - 6)) \(n(x + k + 2)) \(n(y + 1)) Z", 0xFFE8_484A, 2.6)
+            add(&out, "M\(n(x - k * 0.2)) \(n(y - 18)) Q\(n(x + k * 0.5)) \(n(y - 19)) \(n(x + k + 6)) \(n(y - 17))", 0, 0xFFC2_3A3E, 2, true)
+            lp(&out, "M\(n(x - k - 5)) \(n(y - 3)) Q\(n(x)) \(n(y - 8)) \(n(x + k + 5)) \(n(y - 3)) Q\(n(x + k + 9)) \(n(y + 2)) \(n(x + k + 5)) \(n(y + 7))"
+                + " Q\(n(x)) \(n(y + 3)) \(n(x - k - 5)) \(n(y + 7)) Q\(n(x - k - 9)) \(n(y + 2)) \(n(x - k - 5)) \(n(y - 3)) Z", 0xFFFF_FDF9, 2.6)
+            lp(&out, ell(x + k + 12, y - 15, 5.5, 5.5), 0xFFFF_FDF9, 2.6)
+        case "capodanno":
+            // Capodanno (02/12/2026, «Mezzanotte»): blue-night cone, gold stars, gold fringe, tinsel pompom.
+            let k = max(w0 * 0.85, 11), t = y - 30
+            let start = out.count
+            lp(&out, "M\(n(x - k)) \(n(y + 3)) Q\(n(x - k * 0.45)) \(n(y - 12)) \(n(x)) \(n(t)) Q\(n(x + k * 0.45)) \(n(y - 12)) \(n(x + k)) \(n(y + 3)) Z", 0xFF3A_3392, 2.6)
+            add(&out, "M\(n(x - k * 0.55)) \(n(y - 1)) Q\(n(x - k * 0.3)) \(n(y - 13)) \(n(x - 1.5)) \(n(t + 5))", 0, rgba(255, 255, 255, 0.28), 2.2, true)
+            for st in [(-0.38, -5.0, 3.6), (0.34, -11.0, 3.1), (-0.08, -18.0, 2.8)] {
+                add(&out, sparkD(x + st.0 * k, y + st.1, st.2), 0xFFFF_E07A, 0, 0, false)
+            }
+            add(&out, ell(x + k * 0.1, y - 3, 1.1, 1.1) + " " + ell(x - k * 0.25, y - 12, 1, 1) + " " + ell(x + k * 0.22, y - 19, 0.9, 0.9), 0xFFFF_E07A, 0, 0, false)
+            lp(&out, "M\(n(x - k - 2)) \(n(y)) Q\(n(x)) \(n(y + 5)) \(n(x + k + 2)) \(n(y)) L\(n(x + k + 2.5)) \(n(y + 5)) Q\(n(x)) \(n(y + 10)) \(n(x - k - 2.5)) \(n(y + 5)) Z", 0xFFF3_D27A, 2.2)
+            let fr = (-3...3).map { (i: Int) -> String in
+                let u = Double(i) / 3
+                return "M\(n(x + u * (k + 1))) \(n(y + 7.5 + (1 - u * u) * 2.4)) l\(n(u * 0.6)) 3"
+            }.joined(separator: " ")
+            add(&out, fr, 0, ink, 1.6, true)
+            let cols: [UInt32] = [0xFFFF_E07A, 0xFFFF_FFFF, 0xFFFF_E07A, 0xFFFF_9FB5, 0xFFFF_E07A, 0xFFFF_FFFF, 0xFFFF_E07A]
+            let strands = (0..<cols.count).map { (i: Int) -> String in
+                let an = Double(-90 + (i - 3) * 30) * Double.pi / 180, len = i % 2 == 1 ? 6.0 : 7.5
+                return "M\(n(x)) \(n(t - 1)) L\(n(x + cos(an) * len)) \(n(t - 1 + sin(an) * len))"
+            }
+            for d in strands { add(&out, d, 0, ink, 4, true) }
+            for (i, d) in strands.enumerated() { add(&out, d, 0, cols[i], 2, true) }
+            lp(&out, ell(x, t - 1, 3.2, 3.2), 0xFFFF_E07A, 1.6)
+            for i in start..<out.count { out[i].rotate = -12; out[i].rx = x; out[i].ry = y }
         case "occhiali":
             lp(&out, ell(a, fy, 10, 9) + " " + ell(b, fy, 10, 9), rgba(190, 225, 255, 0.3), 2.8)
             add(&out, "M\(n(a + 10)) \(n(fy - 1)) Q50 \(n(fy - 5)) \(n(b - 10)) \(n(fy - 1))", 0, ink, 2.8, true)
@@ -336,6 +371,29 @@ enum UsCharacterShapes {
             lp(&out, "M60 \(n(neck + 4)) q6 2 8 9 l-3 14 q-4 2 -7 0 l1 -13 Z", 0xFFE8_604C, 2.2)
             lp(&out, "M57 \(n(neck + 5)) q-2 7 -8 18 q3 3 7 1 l5 -16 Z", 0xFFD9_503D, 2.2)
             lp(&out, ell(59, neck + 4, 5, 4), 0xFFF0_7A62, 2.2)
+        case "sciarpa_natale":
+            // Natale (02/12/2026): the knitted scarf, ribbed band inside the body, knot and two striped tails with fringe.
+            let nk = fy + 18, kx = 62.0, ky = nk + 3
+            let red: UInt32 = 0xFFE8_484A, dark: UInt32 = 0xFFC2_3A3E, white: UInt32 = 0xFFFF_FDF9
+            var band = Op()
+            band.d = "M0 \(n(nk - 7)) Q50 \(n(nk + 3)) 110 \(n(nk - 7)) V\(n(nk + 5)) Q50 \(n(nk + 15)) 0 \(n(nk + 5)) Z"
+            band.fill = red; band.stroke = ink; band.width = 2.4; band.round = true; band.clip = s.body
+            out.append(band)
+            var rib = Op()
+            rib.d = (0..<13).map { i -> String in let rx = 4 + Double(i) * 8, t = (rx - 50) / 55; return "M\(n(rx)) \(n(nk - 6 + 9 * (1 - t * t))) v11" }.joined(separator: " ")
+            rib.stroke = dark; rib.width = 1.6; rib.round = true; rib.alpha = 0.8; rib.clip = s.body
+            out.append(rib)
+            var stripe = Op()
+            stripe.d = "M0 \(n(nk - 1)) Q50 \(n(nk + 9)) 110 \(n(nk - 1))"
+            stripe.stroke = white; stripe.width = 3; stripe.clip = s.body
+            out.append(stripe)
+            lp(&out, "M\(n(kx + 3)) \(n(ky + 1)) Q\(n(kx + 8)) \(n(ky + 7)) \(n(kx + 11)) \(n(ky + 14)) L\(n(kx + 19)) \(n(ky + 11)) Q\(n(kx + 14)) \(n(ky + 5)) \(n(kx + 9)) \(n(ky - 1)) Z", red, 2.4)
+            add(&out, "M\(n(kx + 8)) \(n(ky + 6)) l6 -3.5 M\(n(kx + 10)) \(n(ky + 10)) l6 -3.5", 0, white, 2.2, true)
+            fringe(&out, kx + 11, ky + 14, kx + 19, ky + 11)
+            lp(&out, "M\(n(kx - 3)) \(n(ky + 2)) Q\(n(kx - 6)) \(n(ky + 7)) \(n(kx - 4)) \(n(ky + 14)) L\(n(kx + 5)) \(n(ky + 15)) Q\(n(kx + 4)) \(n(ky + 7)) \(n(kx + 5)) \(n(ky + 3)) Z", red, 2.4)
+            add(&out, "M\(n(kx - 5)) \(n(ky + 7)) h9 M\(n(kx - 5)) \(n(ky + 11)) h9", 0, white, 2.2, true)
+            fringe(&out, kx - 4, ky + 15, kx + 5, ky + 15)
+            lp(&out, ell(kx, ky + 1, 6, 5), dark, 2.4)
         case "gala":
             let g = neck + 2
             lp(&out, "M38 \(n(g - 6)) L50 \(n(g + 4)) L44 \(n(g + 10)) Z", 0xFFFF_FDF9, 2)
@@ -357,6 +415,12 @@ enum UsCharacterShapes {
         }
     }
 
+    /// Four short threads from (x1, y1) to (x2, y2): the fringe of the Natale scarf.
+    private static func fringe(_ out: inout [Op], _ x1: Double, _ y1: Double, _ x2: Double, _ y2: Double) {
+        let d = (0...3).map { i -> String in let t = Double(i) / 3; return "M\(n(x1 + (x2 - x1) * t)) \(n(y1 + (y2 - y1) * t)) l0.6 4" }.joined()
+        add(&out, d, 0, ink, 1.8, true)
+    }
+
     private static func note(_ out: inout [Op], _ nx: Double, _ ny: Double) {
         add(&out, "M\(n(nx)) \(n(ny)) v-11 l7 -2 v10", 0, ink, 1.8, true)
         add(&out, ell(nx - 2, ny, 2.6, 2.1) + " " + ell(nx + 5, ny - 2, 2.6, 2.1), ink, 0, 0, false)
@@ -367,6 +431,12 @@ enum UsCharacterShapes {
     /// An ellipse as personaggi.js writes it (two arcs).
     static func ell(_ x: Double, _ y: Double, _ rx: Double, _ ry: Double) -> String {
         "M\(n(x - rx)) \(n(y)) a\(n(rx)) \(n(ry)) 0 1 0 \(n(2 * rx)) 0 a\(n(rx)) \(n(ry)) 0 1 0 \(n(-2 * rx)) 0 Z"
+    }
+
+    /// personaggi.js spark: the four-point star, as path data.
+    static func sparkD(_ sx: Double, _ sy: Double, _ r: Double) -> String {
+        "M\(n(sx)) \(n(sy - r)) L\(n(sx + r * 0.28)) \(n(sy - r * 0.28)) L\(n(sx + r)) \(n(sy)) L\(n(sx + r * 0.28)) \(n(sy + r * 0.28))"
+            + " L\(n(sx)) \(n(sy + r)) L\(n(sx - r * 0.28)) \(n(sy + r * 0.28)) L\(n(sx - r)) \(n(sy)) L\(n(sx - r * 0.28)) \(n(sy - r * 0.28)) Z"
     }
 
     static func n(_ v: Double) -> String {

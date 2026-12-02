@@ -94,3 +94,8 @@ verify_jwt = false
 # `us-ricorda-push-hourly` (or by hand on staging), authenticated by x-us-cron-key.
 [functions.us-ricorda-push-worker]
 verify_jwt = false
+
+# US Plus (02/12/2026). Called only by RevenueCat, authenticated by the
+# Authorization header REVENUECAT_WEBHOOK_AUTH (Edge secret).
+[functions.plus-webhook]
+verify_jwt = false

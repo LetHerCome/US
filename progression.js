@@ -72,6 +72,9 @@ function emptyDevicePreferences() {
 function lookEntitled(category, id, rewards) {
   const look = window.USOggiLook?.find?.(SLOTS[category].look, id);
   if (!look) return false;
+  // A look of the feste (Fuochi): until feste.js has asked the server, a
+  // choice already on this phone is kept; then only while the effect is on.
+  if (look.festa) return !window.UsFeste?.ready?.() || Boolean(window.UsFeste.effectOn(look.festa));
   if (!look.reward) return true;
   return rewards.some((item) => item.id === look.reward && item.unlocked);
 }
@@ -272,7 +275,7 @@ const ITEM_COLOR = Object.freeze({
   theme: { rose: '#C56EBE', midnight: '#968CFF', film: '#F0A65A', blue_hour: '#5B7CF0', graphite: '#C9C3D4' },
   accent: { orchidea: '#D98BE0', cherry: '#F0566C', champagne: '#E6C78E', ice: '#9FD2FF' },
   oggi_theme: { golden: '#F3B76E', seasonal: '#E0A050' },
-  oggi_effect: { hearts: '#FF7C96', petals: '#FF8BA8', dandelions: '#F4EEE6', snow: '#CFE3FF', leaves: '#D27A3E', shooting: '#A98BFF', lanterns: '#F3B76E', memories: '#FFE2D6' },
+  oggi_effect: { hearts: '#FF7C96', petals: '#FF8BA8', dandelions: '#F4EEE6', snow: '#CFE3FF', leaves: '#D27A3E', shooting: '#A98BFF', lanterns: '#F3B76E', memories: '#FFE2D6', fireworks: '#FFD66B' },
   effect: { pulse: '#FF7C96', constellation: '#A98BFF', duo: '#D98BE0' },
   countdown: { aurora: '#FFD98A', orbit: '#F6E7C8', chrome: '#E0605A' }
 });
@@ -926,7 +929,7 @@ function tileMarkup({ attrs, cls = '', on, locked, level, free, title, art, plus
   const plusOnly = plus && !(Number(level) > 1);
   const status = on ? 'In uso' : locked ? (plusOnly ? 'Con US Plus' : plus ? `Livello ${level} · US Plus` : `Livello ${level}`) : free ? 'Incluso' : 'Sbloccato';
   const label = `${title}${locked ? (plusOnly ? ', si sblocca con US Plus' : `, si sblocca al livello ${level}${plus ? ' con US Plus' : ''}`) : on ? ', in uso' : ''}`;
-  return `<button type="button" class="us-progression-reward${cls ? ` ${cls}` : ''} ${locked ? 'is-locked' : 'is-unlocked'}${on ? ' is-equipped' : ''}" ${attrs}${locked ? ` data-locked="true" data-level="${esc(level)}"` : ''} aria-pressed="${on ? 'true' : 'false'}" aria-label="${esc(label)}"><span class="us-progression-reward-preview" aria-hidden="true">${art}</span><span class="us-progression-reward-copy"><b>${esc(title)}</b><small>${esc(status)}</small></span></button>`;
+  return `<button type="button" class="us-progression-reward${cls ? ` ${cls}` : ''} ${locked ? 'is-locked' : 'is-unlocked'}${on ? ' is-equipped' : ''}" ${attrs}${locked ? ` data-locked="true" data-level="${esc(level)}"${plusOnly ? ' data-plus-only="true"' : ''}` : ''} aria-pressed="${on ? 'true' : 'false'}" aria-label="${esc(label)}"><span class="us-progression-reward-preview" aria-hidden="true">${art}</span><span class="us-progression-reward-copy"><b>${esc(title)}</b><small>${esc(status)}</small></span></button>`;
 }
 function rewardTile(reward) {
   return tileMarkup({
@@ -1437,6 +1440,11 @@ $('usProgressionRewards')?.addEventListener('click', async (event) => {
   const title = tileTitle(tile);
   // Locked (the mockup's .rw.is-locked: a real button that presses, its
   // label says the level): when it arrives, and a small shake.
+  // US Plus (02/12/2026): an extra that needs Plus alone opens the Plus sheet.
+  if (data.locked === 'true' && data.plusOnly === 'true' && window.UsPlus?.openSheet) {
+    window.UsPlus.openSheet('icone');
+    return;
+  }
   if (data.locked === 'true') {
     window.toast?.(`Si sblocca al livello ${data.level || ''} di Sintonia`, { quiet: true, icon: 'lock' });
     if (canAnimate(tile)) tile.animate([{ translate: '0 0' }, { translate: '-5px 0' }, { translate: '5px 0' }, { translate: '-3px 0' }, { translate: '0 0' }], { duration: 320 });

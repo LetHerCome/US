@@ -1,0 +1,11 @@
+{
+  "family": "swipe",
+  "new": [
+    {"id":"swipe-143","tema":"natale","plus":false,"topic":"natale_pandoro_o_panettone","question_text":"Pandoro o panettone?","options":["Pandoro","Panettone"],"question_text_en":"Pandoro or panettone?","options_en":["Pandoro","Panettone"]},
+    {"id":"swipe-144","tema":"natale","plus":false,"topic":"natale_luci_bianche_o_colorate","question_text":"Luci bianche o colorate?","options":["Bianche","Colorate"],"question_text_en":"White lights or coloured ones?","options_en":["White","Coloured"]},
+    {"id":"swipe-145","tema":"natale","plus":false,"topic":"natale_cenone_o_pranzo","question_text":"Cenone della vigilia o pranzo di Natale?","options":["Cenone","Pranzo"],"question_text_en":"Christmas Eve dinner or Christmas lunch?","options_en":["Eve dinner","Christmas lunch"]},
+    {"id":"swipe-146","tema":"natale","plus":false,"topic":"natale_regali_quando","question_text":"Regali aperti a mezzanotte o la mattina?","options":["A mezzanotte","La mattina"],"question_text_en":"Presents opened at midnight or in the morning?","options_en":["At midnight","In the morning"]},
+    {"id":"swipe-147","tema":"natale","plus":false,"topic":"natale_neve_o_caldo","question_text":"Natale con la neve o al caldo?","options":["Con la neve","Al caldo"],"question_text_en":"Christmas in the snow or somewhere warm?","options_en":["In the snow","Somewhere warm"]},
+    {"id":"swipe-148","tema":"natale","plus":false,"topic":"natale_albero_o_presepe","question_text":"Albero o presepe?","options":["Albero","Presepe"],"question_text_en":"Tree or nativity scene?","options_en":["Tree","Nativity scene"]}
+  ]
+}

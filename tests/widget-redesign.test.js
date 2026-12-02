@@ -25,8 +25,8 @@ test('the characters are the app\'s: the same five bodies, the same things to we
     assert.ok(shapes.includes(`"${body}"`), `${name}: the same body as personaggi.js`);
   }
   const contract = read(`${JAVA}/UsWidgetContract.java`);
-  const head = app.match(/const LOOK_HEAD = Object\.freeze\(\[([^\]]+)\]\)/)[1].match(/'([a-z]+)'/g).map((s) => s.slice(1, -1));
-  const face = app.match(/const LOOK_FACE = Object\.freeze\(\[([^\]]+)\]\)/)[1].match(/'([a-z]+)'/g).map((s) => s.slice(1, -1));
+  const head = app.match(/const LOOK_HEAD = Object\.freeze\(\[([^\]]+)\]\)/)[1].match(/'([a-z_]+)'/g).map((s) => s.slice(1, -1));
+  const face = app.match(/const LOOK_FACE = Object\.freeze\(\[([^\]]+)\]\)/)[1].match(/'([a-z_]+)'/g).map((s) => s.slice(1, -1));
   assert.ok(contract.includes(`Pattern.compile("^(${head.join('|')})$")`), 'heads');
   assert.ok(contract.includes(`Pattern.compile("^(${face.join('|')})$")`), 'faces');
   for (const item of [...head, ...face]) assert.match(shapes, new RegExp(`case "${item}":`), item);
@@ -154,7 +154,7 @@ test('the bridge hands the characters and the second post-it to the phone, check
   const java = read(`${JAVA}/UsWidgetContract.java`), js = read('platform.js');
   for (const name of ['SHAPE', 'HEAD', 'FACE']) {
     const list = java.split(`static final Pattern ${name} = Pattern.compile("^(`)[1].split(')$")')[0];
-    assert.ok(/^[a-z|]+$/.test(list), `${name} read from UsWidgetContract.java`);
+    assert.ok(/^[a-z_|]+$/.test(list), `${name} read from UsWidgetContract.java`);
     assert.ok(js.includes(`const CHARACTER_${name} = /^(${list})$/;`), `${name} as in UsWidgetContract.java`);
   }
   // Nothing written: an empty character and an empty second note.

@@ -78,6 +78,7 @@
 <link rel="stylesheet" href="/dc-ricordi.css?v=us-rilascio-20261128-110"/>
 <link rel="stylesheet" href="/dc-gioca.css?v=us-rilascio-20261128-110"/>
 <link rel="stylesheet" href="/play-us.css?v=us-rilascio-20261128-110" media="print" onload="this.media='all'"/>
+<link rel="stylesheet" href="/plus.css?v=us-rilascio-20261128-110" media="print" onload="this.media='all'"/>
 <link rel="stylesheet" href="/dc-popup.css?v=us-rilascio-20261128-110"/>
 <link rel="stylesheet" href="/dc-primo.css?v=us-rilascio-20261128-110"/>
 <link rel="stylesheet" href="/dc-settings.css?v=us-rilascio-20261128-110"/>
@@ -809,6 +810,8 @@ html.us-launch-play .us-launch-intro{display:block}
             <button type="button" data-sintonia-go="memory" data-tone="noi"><span class="us-angolo-cresci-mark" aria-hidden="true"><span class="us-icon" data-us-icon="camera"></span></span><span><b>Ricordi e Ti penso</b><small>Conta il primo gesto di ogni giorno</small></span><em>Un ricordo</em></button>
             <button type="button" data-sintonia-go="ideas" data-tone="carta"><span class="us-angolo-cresci-mark" aria-hidden="true"><span class="us-icon" data-us-icon="list-bullets"></span></span><span><b>Le vostre idee</b><small>Contano quelle che fate davvero</small></span><em>Apri</em></button>
           </section>
+          <!-- Le feste (02/12/2026): the crests with the year, kept for ever (feste.js). -->
+          <section class="us-angolo-stemmi" id="usAngoloStemmi" aria-labelledby="usAngoloStemmiTitle" hidden></section>
         </div>
         <section class="us-angolo-look us-angolo-panel" id="usAngoloLook" role="tabpanel" aria-labelledby="usAngoloTabLook" aria-label="Il tuo guardaroba" data-angolo-panel="look" hidden></section>
         <div class="us-angolo-panel" id="usAngoloPremi" role="tabpanel" aria-labelledby="usAngoloTabPremi" data-angolo-panel="premi" data-angolo-slot="premi" hidden></div>
@@ -922,6 +925,8 @@ html.us-launch-play .us-launch-intro{display:block}
         <div id="todayReveal" class="hidden"></div>
         <div id="todayKeep" class="today-keep" data-us-daily-keepsake aria-live="polite" hidden></div>
       </div>
+      <!-- US Plus (02/12/2026): the questions of the days before (plus.js, get_question_archive_v1). -->
+      <button type="button" class="us-plus-archive-entry" data-us-plus-archive><span><b>Le domande dei giorni passati</b><small>Le risposte, e quelle perse, con US Plus</small></span><i>PLUS</i></button>
       <p id="todaySyncStatus" class="today-sync-status" role="status" hidden></p>
       <button type="button" id="todayRetryBtn" onclick="hydrateToday()" hidden>Riprova</button>
       <div class="push-settings-row" id="pushSettingsRow" hidden>
@@ -973,6 +978,7 @@ html.us-launch-play .us-launch-intro{display:block}
           <span class="moment-picker-empty"><span class="moment-add-icon"><span class="us-icon" data-us-icon="plus" aria-hidden="true"></span></span><span class="moment-picker-copy"><b>Aggiungi un ricordo</b></span></span>
           <span id="momentPreview" class="moment-preview"><img id="momentPreviewImg" alt="Anteprima ricordo"><span class="moment-change-chip">Cambia foto</span></span>
         </button>
+        <div class="ricordi-plus" id="ricordiPlusLine" hidden></div>
         <div class="moment-extra" id="momentExtra" hidden><div class="moment-extra-row" id="momentExtraRow"></div><p class="moment-extra-count" id="momentExtraCount"></p></div>
         <div class="moment-details">
           <label class="moment-field-label" for="momentCaption">Nota · facoltativa</label>
@@ -1222,12 +1228,12 @@ html.us-launch-play .us-launch-intro{display:block}
           <span class="us-setting-value" id="usStatusFormValue">…</span><i class="us-setting-chevron" aria-hidden="true"><span class="us-icon" data-us-icon="caret-right" aria-hidden="true"></span></i>
         </button>
         </div>
-        <!-- US Plus, in arrivo (13/11/2026): what it will unlock and «Avvisami»; nothing to buy yet (settings.js). -->
+        <!-- US Plus (02/12/2026): the one fixed entry; plus.js paints the line and opens its screen. -->
         <div class="us-settings2-label" data-s>US PLUS</div>
         <div class="us-settings2-group" data-s>
         <button type="button" class="us-setting-row us-settings2-row" data-us-setting="plus">
           <span class="us-settings2-icon" aria-hidden="true"><span class="us-icon" data-us-icon="sparkle"></span></span>
-          <span class="us-setting-main"><b>US Plus</b><small>Partite illimitate e altro, per tutti e due</small></span>
+          <span class="us-setting-main"><b>US Plus</b><small>In arrivo a gennaio · avvisatemi</small></span>
           <span class="us-setting-value">In arrivo</span><i class="us-setting-chevron" aria-hidden="true"><span class="us-icon" data-us-icon="caret-right" aria-hidden="true"></span></i>
         </button>
         </div>
@@ -1575,6 +1581,7 @@ html.us-launch-play .us-launch-intro{display:block}
         </details>
       </div>
       <div class="left-for-you-actions left-for-you-composer-actions"><button type="button" id="leftForYouComposerSend" disabled>Lascia per la tua persona</button></div>
+      <p class="us-plus-counter" id="leftForYouPlusCounter" hidden></p>
       <div class="left-for-you-status" id="leftForYouComposerStatus" role="status" aria-live="polite"></div><button type="button" class="ghost left-for-you-composer-settings" id="leftForYouComposerSettings" hidden>Apri le impostazioni</button>
       <button type="button" class="us-conservati-entry left-for-you-kept" data-conservati-entry aria-label="Apri Conservati" hidden>
         <span class="us-conservati-entry-mark" aria-hidden="true"><span class="us-icon" data-us-icon="sparkle" aria-hidden="true"></span></span>
@@ -1801,7 +1808,10 @@ html.us-launch-play .us-launch-intro{display:block}
 <script defer src="/calendar.js?v=us-rilascio-20261128-110"></script>
 <script defer src="/noi-v2.js?v=us-rilascio-20261128-110"></script>
 <script defer src="/oggi-fx.js?v=us-rilascio-20261128-110"></script>
+<script defer src="/feste.js?v=us-rilascio-20261128-110"></script>
 <script defer src="/intro.js?v=us-rilascio-20261128-110"></script>
+<script defer src="/plus.js?v=us-rilascio-20261128-110"></script>
+<script defer src="/plus-purchase.js?v=us-rilascio-20261128-110"></script>
 <script defer src="/think-reward.js?v=us-rilascio-20261128-110"></script>
 <script defer src="/oggi-look.js?v=us-rilascio-20261128-110"></script>
 <script defer src="/navigation.js?v=us-rilascio-20261128-110"></script>

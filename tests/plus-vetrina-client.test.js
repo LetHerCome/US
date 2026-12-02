@@ -15,7 +15,7 @@ test('Gioca: the Plus tile, its sheet and the waitlist', () => {
   assert.match(src, /Sbloccabili con US Plus/);
   // 28/11/2026 (founder): only how many and of which themes, never the questions themselves.
   assert.doesNotMatch(src, /showPlusPreview|plus-preview/);
-  assert.match(src, /function plusThemes\(items\)/);
+  assert.match(src, /function plusThemes\(items, packKey = ''\)/);
   assert.match(src, /piccante: 'Piccante', desideri: 'Desideri'/);
   assert.match(src, /data-gv2-action="plus-join">Avvisatemi quando arriva/);
   assert.match(src, /sb\.rpc\('plus_waitlist', \{ join: true \}\)/);

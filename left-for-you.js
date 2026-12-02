@@ -887,6 +887,31 @@
     if (kind) setComposerKind(kind);
   }
 
+  // US Plus (02/12/2026): words stay free; 10 things a month with a photo, a
+  // voice note, a video or music. The counter shows from 7 (tavola, «Righe»);
+  // the server decides, and blocks only once Plus is on sale.
+  const PLUS_MEDIA = new Set(['photo', 'audio', 'video', 'music']);
+  function paintPlusCounter() {
+    const el = document.getElementById('leftForYouPlusCounter');
+    if (!el) return;
+    const text = window.UsPlus?.counter?.('lasciato') || '';
+    el.textContent = text;
+    el.hidden = !text;
+  }
+  function plusStop(error) {
+    setComposerStatus('Questo mese hai lasciato 10 cose con foto, voce, video o musica. Le parole restano libere.', 'error');
+    if (error) window.UsPlus?.handleError?.(error, { reason: 'lasciato', quiet: true });
+    else window.UsPlus?.offer?.('lasciato');
+  }
+  const plusHost = typeof window !== 'undefined' ? window : null;
+  plusHost?.addEventListener?.('us:plus-changed', paintPlusCounter);
+  plusHost?.addEventListener?.('us:plus-alt', (event) => {
+    if (event?.detail?.reason !== 'lasciato') return;
+    setComposerKind('text');
+    setComposerStatus('');
+    updateComposerValidity();
+  });
+
   function openComposer(options) {
     const overlay = document.getElementById('leftForYouComposerOverlay');
     if (!overlay) return;
@@ -895,6 +920,8 @@
     announceOpened();
     refreshLastOutcome();
     setComposerStatus('');
+    paintPlusCounter();
+    window.UsPlus?.refresh?.();
     setPartnerAwareComposerLabels();
     updateComposerValidity();
     // The composer must be ready to send: make sure the recipient profile is known.
@@ -2056,11 +2083,15 @@
       setComposerStatus('Completa il contenuto prima di lasciarlo.', 'error');
       return;
     }
+    // Over the month's quota: say it before uploading anything (the server checks again).
+    if (PLUS_MEDIA.has(kind) && window.UsPlus?.atLimit?.('lasciato')) { plusStop(); return; }
     setComposerBusy(true);
     setComposerStatus('');
+    let uploaded = '';
     try {
       if (kind === 'photo' || kind === 'audio' || kind === 'video') {
         mediaPath = await uploadComposerMedia(file, kind);
+        uploaded = mediaPath;
       }
       const { data: inserted, error } = await client.from('left_for_you').insert({
         couple_id: me.couple_id,
@@ -2072,6 +2103,8 @@
       }).select('id').single();
       if (error) throw error;
       if (inserted?.id) window.sendWebPushEvent?.('left_for_you', inserted.id).catch?.(() => {});
+      window.UsPlus?.noteGesture?.();
+      if (PLUS_MEDIA.has(kind)) window.UsPlus?.refresh?.();
       setComposerStatus(`Lasciato per ${personName} ♡`, 'success');
       carryAway();
       resetComposerInputs();
@@ -2079,6 +2112,12 @@
       setTimeout(() => { if (!composer.sending) closeComposer(); }, 1100);
     } catch (error) {
       console.warn('[US Left for You] send', error);
+      if (window.UsPlus?.quotaFromError?.(error)) {
+        // Refused by the quota: the uploaded file goes too, nothing stays half sent.
+        if (uploaded) client.storage.from('us-media').remove([uploaded]).catch?.(() => {});
+        plusStop(error);
+        return;
+      }
       setComposerStatus(`Non riesco a lasciarlo ${toPartner()} ora. Riprova, è ancora qui.`, 'error');
     } finally {
       setComposerBusy(false);

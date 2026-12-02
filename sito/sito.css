@@ -1,0 +1,92 @@
+/* Il sito vetrina di US (www.uscouple.app), tavola approvata il 02/12/2026.
+   Notte by default, Giorno when the phone or computer is in light mode. */
+@font-face{font-family:"Fraunces";src:url("/fonts/Fraunces-Soft-Roman.woff2") format("woff2");font-style:normal;font-weight:100 900;font-display:swap}
+@font-face{font-family:"Fraunces";src:url("/fonts/Fraunces-Soft-Italic.woff2") format("woff2");font-style:italic;font-weight:100 900;font-display:swap}
+@font-face{font-family:"Figtree";src:url("/fonts/Figtree-Latin.woff2") format("woff2");font-weight:300 900;font-display:swap}
+
+:root{
+  color-scheme:dark;
+  --bg:#140c14;--fg:#f7efe9;--fg2:rgba(247,239,233,.72);--fg3:rgba(247,239,233,.45);
+  --btn:#1d1119;--line:rgba(247,239,233,.16);--foot:#0d080d;--on:#f7efe9;--onfg:#140c14;--on2:rgba(20,12,20,.6);
+  --rosa:#ff7c96;--lilla:#a98bff;--menta:#6fd6c8;--pesca:#ff9f6e;--blu:#6f9bff;--salvia:#8fd49b;--prugna:#c98bd6;--perla:#e8e1f0;
+  --size:220px;
+}
+@media (prefers-color-scheme: light){
+  :root{
+    color-scheme:light;
+    --bg:#f3ece1;--fg:#231b1d;--fg2:#6b5f5a;--fg3:#7d706a;
+    --btn:#fffdf8;--line:rgba(35,27,29,.16);--foot:#ebe2d4;--on:#231b1d;--onfg:#fbf7f0;--on2:rgba(251,247,240,.7);
+    --rosa:#e7a1ab;--lilla:#ab9ddb;--menta:#8ac6ba;--pesca:#e9ab80;--blu:#8faad6;--salvia:#a2c29c;--prugna:#bb93bf;--perla:#ddd5de;
+  }
+}
+
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--fg)}
+body{font-family:Figtree,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+a{color:var(--fg2);text-decoration:none}
+a:hover{color:var(--fg)}
+a:focus-visible{outline:2px solid var(--fg);outline-offset:3px;border-radius:6px}
+
+.hero{position:relative;min-height:100vh;min-height:100svh;overflow:hidden;display:flex;flex-direction:column;align-items:center;padding:0 24px;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+.logo{display:block;width:64px;height:64px;margin-top:36px;position:relative;z-index:100000}
+.copy{margin:auto 0;padding:48px 0 72px;display:flex;flex-direction:column;align-items:center;position:relative;z-index:100000}
+h1{margin:0;font-family:Fraunces,Georgia,serif;font-weight:400;font-size:clamp(48px,7.5vw,96px);line-height:1;letter-spacing:-.02em;text-align:center}
+h1 em{display:block;font-style:italic}
+.sub{margin:22px 0 0;font-size:19px;line-height:1.5;color:var(--fg2);text-align:center}
+.stores{display:flex;gap:14px;margin-top:34px}
+.hint{position:absolute;bottom:20px;left:0;right:0;margin:0;text-align:center;font-size:13px;color:var(--fg3);z-index:100000;pointer-events:none}
+
+/* The store buttons: «Coming soon» until both apps are out, then a link. */
+.st{position:relative;overflow:hidden;display:flex;align-items:center;gap:12px;min-height:60px;padding:0 24px 0 20px;border-radius:999px;background:var(--btn);border:1px solid var(--line);color:var(--fg);transition:transform .25s cubic-bezier(.34,1.56,.64,1)}
+.st svg{flex:none}
+.st span{display:flex;flex-direction:column;line-height:1.15;text-align:left}
+.st small{font-size:12px;color:var(--fg2)}
+.st b{font-size:18px;font-weight:700}
+.st::after{content:"";position:absolute;top:0;bottom:0;left:-60%;width:40%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.3),transparent);transform:skewX(-18deg);transition:left .7s ease;pointer-events:none}
+.st:hover{color:var(--fg);transform:translateY(-3px)}
+.st:hover::after{left:130%}
+.st[aria-disabled="true"]{cursor:default}
+
+/* The trail: our characters follow the mouse (or each tap), never on the words. */
+.trail{position:absolute;inset:0;pointer-events:none}
+.tr{position:absolute;left:0;top:0;width:var(--size);margin:calc(var(--size) * -.48) 0 0 calc(var(--size) * -.5);opacity:0;filter:blur(10px);transform:rotate(var(--r,0deg)) scale(.85);transition:opacity .8s ease,filter .8s ease,transform .8s ease}
+.tr.on{opacity:1;filter:blur(var(--b,0px));transform:rotate(var(--r)) scale(var(--s));transition:filter .5s ease}
+.tr.on.a{animation:popa .5s cubic-bezier(.34,1.56,.64,1)}
+.tr.on.b{animation:popb .5s cubic-bezier(.34,1.56,.64,1)}
+@keyframes popa{from{opacity:0;transform:rotate(var(--r)) scale(.35)}}
+@keyframes popb{from{opacity:0;transform:rotate(var(--r)) scale(.35)}}
+.tr svg{display:block;width:100%;height:auto}
+
+.foot{min-height:72px;background:var(--foot);border-top:1px solid var(--line);padding:0 40px;display:flex;align-items:center;gap:24px;font-size:13px}
+.foot img{display:block;width:24px;height:24px}
+.copyr{color:var(--fg3)}
+.foot nav{flex:1;display:flex;justify-content:center;flex-wrap:wrap;gap:8px 22px}
+.langs{display:flex;gap:2px;padding:3px;border-radius:999px;border:1px solid var(--line);font-size:12px;font-weight:700}
+.langs a{padding:5px 10px;border-radius:999px}
+.langs a[aria-current]{background:var(--on);color:var(--onfg)}
+
+@media (max-width:719px){
+  :root{--size:200px}
+  .hero{padding:0 20px}
+  .logo{width:48px;height:48px;margin-top:28px}
+  .copy{position:static;margin:0;padding:0;flex:1;width:100%;justify-content:center;padding-bottom:150px}
+  .words{position:relative;z-index:100000}
+  h1{font-size:clamp(40px,12.8vw,54px);line-height:1.02}
+  h1 em{display:inline}
+  .sub{margin-top:16px;font-size:16px}
+  .stores{position:absolute;left:16px;right:16px;bottom:max(24px,env(safe-area-inset-bottom));margin:0;gap:10px;z-index:100000}
+  .st{flex:1;justify-content:center;gap:10px;min-height:58px;padding:0 12px}
+  .st:first-child{background:var(--on);color:var(--onfg);border-color:transparent}
+  .st:first-child small{color:var(--on2)}
+  .st small{font-size:11px}
+  .st b{font-size:16px}
+  .hint{bottom:calc(max(24px,env(safe-area-inset-bottom)) + 80px)}
+  .foot{flex-direction:column;justify-content:center;gap:14px;padding:28px 20px calc(28px + env(safe-area-inset-bottom));text-align:center}
+}
+
+@media (prefers-reduced-motion: reduce){
+  .tr,.tr.on{transition:opacity .3s ease}
+  .tr.on.a,.tr.on.b{animation:none}
+  .st,.st::after{transition:none}
+  .st:hover{transform:none}
+}

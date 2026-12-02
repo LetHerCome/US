@@ -96,6 +96,22 @@
   });
 
   // ---------------------------------------------------------------- the card in Gioca
+  // US Plus (02/12/2026): one game a day, three with Plus (the server's limit).
+  // The row only where the day ends, never during the game (tavola, «Righe»).
+  const dayLimit = () => Math.max(1, Number(today?.limit) || 1);
+  const dayLeft = () => Math.max(0, dayLimit() - (Number(today?.spent_today) || 0));
+  const plusDay = () => dayLimit() > 1;
+  function dayLabel() {
+    if (!plusDay()) return today?.can_invite ? '1 partita oggi' : 'Giocata oggi';
+    const left = dayLeft();
+    return left === dayLimit() ? `${left} partite oggi` : left ? `Ancora ${left} oggi` : 'Giocate oggi';
+  }
+  function nextLine() {
+    if (!plusDay()) return 'Domani un’altra partita.';
+    const left = dayLeft();
+    return left ? `Ancora ${left} oggi.` : 'Domani altre tre.';
+  }
+  const plusRow = () => (plusDay() ? '' : (w.UsPlus?.row?.('Con US Plus tre al giorno', 'play_us') || ''));
   function paintCard() {
     const slot = d.getElementById('usPlayUsCard');
     if (!slot) return;
@@ -107,11 +123,11 @@
     if (s?.status === 'invited' && mine) { line = `Invito mandato: ${name} ha 3 minuti per accettare.`; action = '<button type="button" class="us-play-btn is-ghost" data-play="open">Vedi l’invito</button>'; }
     else if (s?.status === 'invited') { line = `${esc(PN())} ti sfida a Play Us!`; action = '<button type="button" class="us-play-btn" data-play="accept">Accetta la sfida</button>'; }
     else if (s?.status === 'playing') { line = 'La vostra partita è in corso.'; action = '<button type="button" class="us-play-btn" data-play="open">Rientra</button>'; }
-    else if (!today.can_invite) { line = 'Avete già giocato oggi. Domani un’altra partita.'; action = '<small class="us-play-plus">Con US Plus potrete giocarne di più</small>'; }
+    else if (!today.can_invite) { line = plusDay() ? 'Per oggi avete giocato tutte e tre. Domani altre tre.' : 'Avete già giocato oggi. Domani un’altra partita.'; action = plusRow(); }
     // The green dot only once presence works (the couple's private channel); never a guess.
     const dot = !presenceReady ? '<span></span>' : partnerOnline ? `<span class="us-play-online"><i></i>${esc(PN())} è nell’app</span>` : `<span class="us-play-online is-off">${esc(PN())} non è nell’app ora</span>`;
     slot.innerHTML = `<section class="us-play-card" aria-labelledby="usPlayUsTitle">
-      <div class="us-play-card-top">${dot}<span class="us-play-day">${today.can_invite ? '1 partita oggi' : 'Giocata oggi'}</span></div>
+      <div class="us-play-card-top">${dot}<span class="us-play-day">${esc(dayLabel())}</span></div>
       <h3 id="usPlayUsTitle">Play Us</h3>
       <p>${line}</p>
       <div class="us-play-duo" aria-hidden="true">${character(myRole(), 58)}${character(otherRole(), 54)}</div>
@@ -520,7 +536,7 @@
         <p>${r.intesa ?? 0} su 3 uguali · sfida ${mine}–${hers}</p></section>
       ${pegnoHtml}
       ${Number(r.xp) > 0 ? `<p class="us-play-center-line"><b>+${Number(r.xp)}</b> punti per il vostro livello${s.moment_id ? ' · salvato in Ricordi' : ''}</p>` : s.moment_id ? '<p class="us-play-center-line">Salvato in Ricordi</p>' : ''}
-      <p class="us-play-sub us-play-center-line">Domani un’altra partita.<br><small>Con US Plus potrete giocarne di più</small></p>
+      <p class="us-play-sub us-play-center-line">${esc(nextLine())}</p>${plusRow()}
       <button type="button" class="us-play-btn is-ghost" data-play="close">Torna a Gioca</button>`;
     if (pegno || !winner) feedback('success');
   }

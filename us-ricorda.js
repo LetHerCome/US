@@ -10,6 +10,9 @@
 // «Come sta» too (Come stai che conta, 27/11/2026, D9/D17): the other person
 // giù, non sta bene or nervoso for two hours (member-status.js lineFor), once
 // per state; its sheet offers a Ti penso or the gesture of their state.
+// «Guardaroba» too (Natale, 02/12/2026, tavola «Natale in US»): once a
+// season, from 20 December, your character says the hat is in the wardrobe
+// and the bubble opens it.
 (function (root, factory) {
   const api = factory();
   if (typeof module === 'object' && module.exports) module.exports = api;
@@ -19,7 +22,7 @@
 
   // The kinds «Non dirmelo più» switches off, as Profilo › Notifiche names them (one switch each).
   const KIND_NAMES = Object.freeze({ compleanno: 'I compleanni', anniversario: 'Gli anniversari', mesiversario: 'I mesiversari', giorni: 'I giorni insieme', un_anno_fa: 'Un anno fa, oggi', traguardo: 'I traguardi', conoscervi: 'Le domande per conoscervi', ti_aspetta: 'Quando tocca a te', primi_passi: 'La prima settimana', bacheca: 'La bacheca', come_sta: 'Quando la tua persona non sta bene' });
-  const PRIORITY = Object.freeze({ presentazione: 0, compleanno: 1, anniversario: 1, come_sta: 1.5, ti_aspetta: 2, primi_passi: 2, bacheca: 2.5, un_anno_fa: 3, mesiversario: 4, giorni: 4, traguardo: 4, conoscervi: 5 });
+  const PRIORITY = Object.freeze({ presentazione: 0, compleanno: 1, anniversario: 1, come_sta: 1.5, ti_aspetta: 2, primi_passi: 2, bacheca: 2.5, guardaroba: 2.2, un_anno_fa: 3, mesiversario: 4, giorni: 4, traguardo: 4, conoscervi: 5 });
   const hash = (s) => { let h = 2166136261; for (const c of String(s || '')) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0; return h; };
   const pick = (list, key) => list[hash(key) % list.length];
   // The date in the app's language (UsI18n.tag), with or without the year.
@@ -82,6 +85,7 @@
         if (v.status === 'nervoso') return [v.form === 'm' ? `${P} è nervoso da ${h} ore. Un pensiero?` : v.form === 'f' ? `${P} è nervosa da ${h} ore. Un pensiero?` : `${P} ha i nervi tesi da ${h} ore. Un pensiero?`];
         return [`${P} è giù da ${h} ore. Un pensiero?`];
       }
+      case 'guardaroba': return ['C’è un cappello nuovo nel guardaroba.'];
       case 'ti_aspetta':
         if (v.what === 'game') return [`${P} ha giocato e aspetta te.`, `C'è una partita che ti aspetta: tocca a te.`, `${P} ha fatto la sua mossa. Tocca a te.`];
         return [`${P} ha già risposto alla domanda di oggi. Tocca a te.`, `La risposta di ${p} c'è già: manca la tua.`, `${P} ti aspetta sulla domanda di oggi.`];
@@ -103,6 +107,7 @@
       case 'un_anno_fa': return { label: `Mandalo a ${partner}`, go: v.source === 'moment' && v.path ? 'lfy-photo' : 'lfy', text: `Ti ricordi? ${v.place || v.title || ''}${v.date ? ` · ${longDate(v.date)}` : ''} ♡`.replace('?  ·', '?') };
       case 'traguardo': return { label: 'Apri Ricordi', go: 'moments' };
       case 'bacheca': return { label: 'Apri la bacheca', go: 'bacheca' };
+      case 'guardaroba': return { label: 'Apri il guardaroba', go: 'look' };
       case 'primi_passi': {
         const step = { domanda: { label: 'Rispondi', go: 'daily' }, ricordo: { label: 'Metti una foto', go: 'compose' }, gioco: { label: 'Gioca', go: 'games' }, postit: { label: 'Apri Noi', go: 'noi' }, tipenso: { label: 'Provalo', go: 'think' }, compleanni: { label: 'Aggiungi il tuo', go: 'birthday', name: v.name } }[v.step];
         return step || { label: 'Va bene', go: 'close' };
@@ -120,12 +125,13 @@
     return b.slot !== 'sera' || hour >= 17;
   }
   // The line of the moment: the introduction first, then the strongest.
-  function choose({ server, tocca, introduced, mutedKinds, bacheca = null, comeSta = null }) {
+  function choose({ server, tocca, introduced, mutedKinds, bacheca = null, comeSta = null, stagione = null }) {
     const list = [];
     if (!introduced) list.push({ kind: 'presentazione', ref_key: 'presentazione', speaker: 'both', slot: 'mattina', vars: {} });
     if (server) list.push(server);
     if (bacheca && !mutedKinds.has('bacheca')) list.push(bacheca);
     if (comeSta && !mutedKinds.has('come_sta')) list.push(comeSta);
+    if (stagione) list.push(stagione);
     if (tocca && !mutedKinds.has('ti_aspetta')) list.push({ kind: 'ti_aspetta', ref_key: `ti_aspetta:${tocca}`, speaker: 'me', slot: 'mattina', vars: { what: tocca } });
     return list.sort((a, b) => (PRIORITY[a.kind] ?? 9) - (PRIORITY[b.kind] ?? 9))[0] || null;
   }
@@ -141,6 +147,16 @@
     const SAID = () => `us:ricorda:v1:${me()}`;
     const INTRO = () => `us:ricorda:intro:v1:${me()}`;
     const COMESTA = () => `us:ricorda:comesta:v1:${me()}`;
+    const STAGIONE = () => `us:ricorda:guardaroba:v1:${me()}`;
+    // The Natale hat once a season (the season of 2026 runs into January 2027),
+    // and once more for the Capodanno hat, from 27 December.
+    const seasonLine = (day) => {
+      const at = `${day}T12:00:00Z`;
+      if (!w.UsPersonaggi?.lookInSeason?.('natale', at)) return null;
+      const year = Number(day.slice(0, 4)) - (day.slice(5, 7) === '12' ? 0 : 1);
+      const ref = w.UsPersonaggi?.lookInSeason?.('capodanno', at) ? `guardaroba:capodanno:${year}` : `guardaroba:${year}`;
+      return store(STAGIONE()) === ref ? null : { kind: 'guardaroba', ref_key: ref, speaker: 'me', slot: 'mattina', vars: {} };
+    };
     let server = null, muted = false, mutedKinds = new Set(), loadedDay = '', loading = null, tocca = '', current = null;
 
     async function load({ force = false } = {}) {
@@ -182,17 +198,18 @@
         let comeSta = null;
         try { comeSta = w.UsMemberStatus?.ricordaLine?.() || null; } catch (_) { comeSta = null; }
         if (comeSta && store(COMESTA()) === comeSta.ref_key) comeSta = null;
-        const b = choose({ server: server && !server.seen ? server : null, tocca, introduced: Boolean(store(INTRO())), mutedKinds, bacheca: w.UsBacheca?.news?.() || null, comeSta });
+        const b = choose({ server: server && !server.seen ? server : null, tocca, introduced: Boolean(store(INTRO())), mutedKinds, bacheca: w.UsBacheca?.news?.() || null, comeSta, stagione: seasonLine(day) });
         if (!b || !inWindow(b, hour)) return;
         const text = sentence(b, partnerName());
         if (!text) return;
         // The board's news opens the board itself; the others open the line's sheet.
-        const ok = w.UsAngolo.parla({ text, speaker: b.speaker, cta: action(b, partnerName()).label, onTap: () => (b.kind === 'bacheca' ? run(b) : openSheet(b)), onHold: () => askMute(b) });
+        const ok = w.UsAngolo.parla({ text, speaker: b.speaker, cta: action(b, partnerName()).label, onTap: () => (b.kind === 'bacheca' || b.kind === 'guardaroba' ? run(b) : openSheet(b)), onHold: () => askMute(b) });
         if (!ok) return;
         current = b;
         store(SAID(), JSON.stringify({ day, kind: b.kind, ref: b.ref_key, id: b.id || null }));
         if (b.kind === 'presentazione') store(INTRO(), '1');
         if (b.kind === 'come_sta') store(COMESTA(), b.ref_key);
+        if (b.kind === 'guardaroba') store(STAGIONE(), b.ref_key);
         if (b.kind === 'bacheca') w.UsBacheca?.markSeen?.();
         if (b.id) db()?.rpc('mark_my_battuta_v1', { p_id: b.id, p_action: 'seen' }).then(() => {}, () => {});
         paintVoi();
@@ -279,11 +296,13 @@
         case 'noi': w.go?.('bond', { nav: true }); break;
         case 'think': w.go?.('home', { nav: true }); setTimeout(() => d.getElementById('thinkButton')?.focus?.({ preventScroll: true }), 120); break;
         case 'bacheca': w.go?.('moments', { nav: true }); setTimeout(() => w.UsRicordiPlace?.setView?.('board'), 80); break;
+        case 'look': w.UsAngolo?.open?.('look'); break;
         default: break;
       }
     }
     async function askMute(b) {
-      if (!b || b.kind === 'presentazione') return;
+      // The hat's line comes once a season and has no switch of its own.
+      if (!b || b.kind === 'presentazione' || b.kind === 'guardaroba') return;
       const ok = await w.UsUiFoundation?.confirm?.({ title: 'Non dirmelo più?', body: 'Non ti diremo più cose di questo tipo. Puoi riaccenderle da Profilo › Notifiche.', confirmLabel: 'Non dirmelo più', cancelLabel: 'Annulla' });
       if (!ok) return;
       // Muted only once the server keeps it: otherwise it says so and nothing changes.
