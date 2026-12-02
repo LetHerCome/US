@@ -325,6 +325,40 @@ final class UsCharacterShapes {
                 out.add(text("100", (float) x, (float) (y - 4.3), 8.5f, INK, true));
                 return;
             }
+            case "natale": {
+                // Natale (02/12/2026): the red tip falls to the side, white band and pompom.
+                double k = Math.max(w0, 12);
+                lp(out, "M" + n(x - k - 2) + " " + n(y + 1) + " C" + n(x - k) + " " + n(y - 20) + " " + n(x + 2) + " " + n(y - 30) + " " + n(x + k + 10) + " " + n(y - 20)
+                    + " Q" + n(x + k + 13) + " " + n(y - 17) + " " + n(x + k + 11) + " " + n(y - 13) + " Q" + n(x + k + 4) + " " + n(y - 15) + " " + n(x + k * 0.55) + " " + n(y - 12)
+                    + " Q" + n(x + k + 3) + " " + n(y - 6) + " " + n(x + k + 2) + " " + n(y + 1) + " Z", 0xFFE8484A, 2.6f);
+                add(out, "M" + n(x - k * 0.2) + " " + n(y - 18) + " Q" + n(x + k * 0.5) + " " + n(y - 19) + " " + n(x + k + 6) + " " + n(y - 17), NONE, 0xFFC23A3E, 2f, true);
+                lp(out, "M" + n(x - k - 5) + " " + n(y - 3) + " Q" + n(x) + " " + n(y - 8) + " " + n(x + k + 5) + " " + n(y - 3) + " Q" + n(x + k + 9) + " " + n(y + 2) + " " + n(x + k + 5) + " " + n(y + 7)
+                    + " Q" + n(x) + " " + n(y + 3) + " " + n(x - k - 5) + " " + n(y + 7) + " Q" + n(x - k - 9) + " " + n(y + 2) + " " + n(x - k - 5) + " " + n(y - 3) + " Z", 0xFFFFFDF9, 2.6f);
+                lp(out, ell(x + k + 12, y - 15, 5.5, 5.5), 0xFFFFFDF9, 2.6f);
+                return;
+            }
+            case "capodanno": {
+                // Capodanno (02/12/2026, «Mezzanotte»): blue-night cone, gold stars, gold fringe, tinsel pompom.
+                double k = Math.max(w0 * 0.85, 11), t = y - 30;
+                int from = out.size();
+                lp(out, "M" + n(x - k) + " " + n(y + 3) + " Q" + n(x - k * 0.45) + " " + n(y - 12) + " " + n(x) + " " + n(t) + " Q" + n(x + k * 0.45) + " " + n(y - 12) + " " + n(x + k) + " " + n(y + 3) + " Z", 0xFF3A3392, 2.6f);
+                add(out, "M" + n(x - k * 0.55) + " " + n(y - 1) + " Q" + n(x - k * 0.3) + " " + n(y - 13) + " " + n(x - 1.5) + " " + n(t + 5), NONE, rgba(255, 255, 255, .28), 2.2f, true);
+                double[][] stars = { { -0.38, -5, 3.6 }, { 0.34, -11, 3.1 }, { -0.08, -18, 2.8 } };
+                for (double[] st : stars) add(out, sparkD(x + st[0] * k, y + st[1], st[2]), 0xFFFFE07A, NONE, 0f, false);
+                add(out, ell(x + k * 0.1, y - 3, 1.1, 1.1) + " " + ell(x - k * 0.25, y - 12, 1, 1) + " " + ell(x + k * 0.22, y - 19, 0.9, 0.9), 0xFFFFE07A, NONE, 0f, false);
+                lp(out, "M" + n(x - k - 2) + " " + n(y) + " Q" + n(x) + " " + n(y + 5) + " " + n(x + k + 2) + " " + n(y) + " L" + n(x + k + 2.5) + " " + n(y + 5) + " Q" + n(x) + " " + n(y + 10) + " " + n(x - k - 2.5) + " " + n(y + 5) + " Z", 0xFFF3D27A, 2.2f);
+                StringBuilder fr = new StringBuilder();
+                for (int i = -3; i <= 3; i++) { double u = i / 3.0; fr.append(fr.length() > 0 ? " " : "").append("M").append(n(x + u * (k + 1))).append(" ").append(n(y + 7.5 + (1 - u * u) * 2.4)).append(" l").append(n(u * 0.6)).append(" 3"); }
+                add(out, fr.toString(), NONE, INK, 1.6f, true);
+                int[] cols = { 0xFFFFE07A, 0xFFFFFFFF, 0xFFFFE07A, 0xFFFF9FB5, 0xFFFFE07A, 0xFFFFFFFF, 0xFFFFE07A };
+                String[] strands = new String[cols.length];
+                for (int i = 0; i < cols.length; i++) { double an = Math.toRadians(-90 + (i - 3) * 30), len = i % 2 == 1 ? 6 : 7.5; strands[i] = "M" + n(x) + " " + n(t - 1) + " L" + n(x + Math.cos(an) * len) + " " + n(t - 1 + Math.sin(an) * len); }
+                for (String d : strands) add(out, d, NONE, INK, 4f, true);
+                for (int i = 0; i < cols.length; i++) add(out, strands[i], NONE, cols[i], 2f, true);
+                lp(out, ell(x, t - 1, 3.2, 3.2), 0xFFFFE07A, 1.6f);
+                for (int i = from; i < out.size(); i++) { Op op = out.get(i); op.rotate = -12; op.rx = (float) x; op.ry = (float) y; }
+                return;
+            }
             case "occhiali":
                 lp(out, ell(a, fy, 10, 9) + " " + ell(b, fy, 10, 9), rgba(190, 225, 255, .3), 2.8f);
                 add(out, "M" + n(a + 10) + " " + n(fy - 1) + " Q50 " + n(fy - 5) + " " + n(b - 10) + " " + n(fy - 1), NONE, INK, 2.8f, true);
@@ -345,6 +379,28 @@ final class UsCharacterShapes {
                 lp(out, "M60 " + n(neck + 4) + " q6 2 8 9 l-3 14 q-4 2 -7 0 l1 -13 Z", 0xFFE8604C, 2.2f);
                 lp(out, "M57 " + n(neck + 5) + " q-2 7 -8 18 q3 3 7 1 l5 -16 Z", 0xFFD9503D, 2.2f);
                 lp(out, ell(59, neck + 4, 5, 4), 0xFFF07A62, 2.2f);
+                return;
+            }
+            case "sciarpa_natale": {
+                // Natale (02/12/2026): the knitted scarf, ribbed band inside the body, knot and two striped tails with fringe.
+                double nk = fy + 18, kx = 62, ky = nk + 3;
+                int red = 0xFFE8484A, dark = 0xFFC23A3E, white = 0xFFFFFDF9;
+                Op band = lp(out, "M0 " + n(nk - 7) + " Q50 " + n(nk + 3) + " 110 " + n(nk - 7) + " V" + n(nk + 5) + " Q50 " + n(nk + 15) + " 0 " + n(nk + 5) + " Z", red, 2.4f);
+                band.clip = s.body;
+                StringBuilder ribs = new StringBuilder();
+                for (int i = 0; i < 13; i++) { double rx = 4 + i * 8, t = (rx - 50) / 55; ribs.append(i == 0 ? "" : " ").append("M").append(n(rx)).append(" ").append(n(nk - 6 + 9 * (1 - t * t))).append(" v11"); }
+                Op rib = add(out, ribs.toString(), NONE, dark, 1.6f, true);
+                rib.alpha = .8f;
+                rib.clip = s.body;
+                Op stripe = add(out, "M0 " + n(nk - 1) + " Q50 " + n(nk + 9) + " 110 " + n(nk - 1), NONE, white, 3f, false);
+                stripe.clip = s.body;
+                lp(out, "M" + n(kx + 3) + " " + n(ky + 1) + " Q" + n(kx + 8) + " " + n(ky + 7) + " " + n(kx + 11) + " " + n(ky + 14) + " L" + n(kx + 19) + " " + n(ky + 11) + " Q" + n(kx + 14) + " " + n(ky + 5) + " " + n(kx + 9) + " " + n(ky - 1) + " Z", red, 2.4f);
+                add(out, "M" + n(kx + 8) + " " + n(ky + 6) + " l6 -3.5 M" + n(kx + 10) + " " + n(ky + 10) + " l6 -3.5", NONE, white, 2.2f, true);
+                fringe(out, kx + 11, ky + 14, kx + 19, ky + 11);
+                lp(out, "M" + n(kx - 3) + " " + n(ky + 2) + " Q" + n(kx - 6) + " " + n(ky + 7) + " " + n(kx - 4) + " " + n(ky + 14) + " L" + n(kx + 5) + " " + n(ky + 15) + " Q" + n(kx + 4) + " " + n(ky + 7) + " " + n(kx + 5) + " " + n(ky + 3) + " Z", red, 2.4f);
+                add(out, "M" + n(kx - 5) + " " + n(ky + 7) + " h9 M" + n(kx - 5) + " " + n(ky + 11) + " h9", NONE, white, 2.2f, true);
+                fringe(out, kx - 4, ky + 15, kx + 5, ky + 15);
+                lp(out, ell(kx, ky + 1, 6, 5), dark, 2.4f);
                 return;
             }
             case "gala": {
@@ -369,6 +425,13 @@ final class UsCharacterShapes {
         }
     }
 
+    /** Four short threads from (x1, y1) to (x2, y2): the fringe of the Natale scarf. */
+    private static void fringe(List<Op> out, double x1, double y1, double x2, double y2) {
+        StringBuilder d = new StringBuilder();
+        for (int i = 0; i <= 3; i++) d.append("M").append(n(x1 + (x2 - x1) * i / 3)).append(" ").append(n(y1 + (y2 - y1) * i / 3)).append(" l0.6 4");
+        add(out, d.toString(), NONE, INK, 1.8f, true);
+    }
+
     private static void note(List<Op> out, double nx, double ny) {
         add(out, "M" + n(nx) + " " + n(ny) + " v-11 l7 -2 v10", NONE, INK, 1.8f, true);
         add(out, ell(nx - 2, ny, 2.6, 2.1) + " " + ell(nx + 5, ny - 2, 2.6, 2.1), INK, NONE, 0, false);
@@ -379,6 +442,12 @@ final class UsCharacterShapes {
     /** An ellipse as personaggi.js writes it (two arcs). */
     static String ell(double x, double y, double rx, double ry) {
         return "M" + n(x - rx) + " " + n(y) + " a" + n(rx) + " " + n(ry) + " 0 1 0 " + n(2 * rx) + " 0 a" + n(rx) + " " + n(ry) + " 0 1 0 " + n(-2 * rx) + " 0 Z";
+    }
+
+    /** personaggi.js spark: the four-point star, as path data. */
+    static String sparkD(double sx, double sy, double r) {
+        return "M" + n(sx) + " " + n(sy - r) + " L" + n(sx + r * 0.28) + " " + n(sy - r * 0.28) + " L" + n(sx + r) + " " + n(sy) + " L" + n(sx + r * 0.28) + " " + n(sy + r * 0.28)
+            + " L" + n(sx) + " " + n(sy + r) + " L" + n(sx - r * 0.28) + " " + n(sy + r * 0.28) + " L" + n(sx - r) + " " + n(sy) + " L" + n(sx - r * 0.28) + " " + n(sy - r * 0.28) + " Z";
     }
 
     static String n(double v) {

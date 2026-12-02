@@ -16,6 +16,7 @@ dependencies {
     implementation project(':capacitor-push-notifications')
     implementation project(':capacitor-share')
     implementation project(':capawesome-capacitor-app-update')
+    implementation project(':revenuecat-purchases-capacitor')
     implementation project(':us-app-icon')
     implementation project(':us-app-lock')
     implementation project(':us-google-signin')

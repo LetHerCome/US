@@ -332,6 +332,13 @@ const layers=[
     find:()=>document.querySelector('.us-level-moment'),
     open:el=>Boolean(el?.isConnected),
     close:()=>window.USProgression?.closeLevelMoment?.()
+  },
+  {
+    // US Plus (02/12/2026): the sheet or the Settings screen, over everything.
+    name:'plus',
+    find:()=>document.getElementById('usPlusSheet'),
+    open:el=>el?.classList.contains('open'),
+    close:()=>window.UsPlus?.closeSheet?.()
   }
 ];
 

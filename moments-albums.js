@@ -281,17 +281,21 @@ async function saveAlbumPhoto(){
   if(albumUploadBusy||!pendingFile||!currentAlbum||!window.usProfile)return;
   const save=document.getElementById('usAlbumSave');
   const caption=document.getElementById('usAlbumCaption')?.value.trim()||'';
+  // US Plus (02/12/2026): 40 photos per couple once Plus is on sale.
+  if(window.UsPlus?.atLimit?.('foto')){if(!window.UsPlus.offer?.('foto'))toast('Avete 40 foto: con US Plus non c’è limite');return;}
   albumUploadBusy=true;if(save){save.disabled=true;save.textContent='Ottimizzo…';}
   try{
     const maxPosition=albumRows.reduce((max,row)=>Math.max(max,Number(row.position)||0),0);
     await uploadAlbumPhoto(currentAlbum.id,pendingFile,{caption,position:maxPosition+1,onStage:()=>{if(save)save.textContent='Carico…';}});
     resetComposer();
+    window.UsPlus?.refresh?.();
     toast('Foto aggiunta al ricordo');
     selectNewestAlbumPhoto=true;
     await loadAlbum(currentAlbum.id);
     await decorateMomentCards();
   }catch(error){
     console.warn('[US Albums] upload',error);
+    if(window.UsPlus?.handleError?.(error,{reason:'foto'}))return;
     toast(error?.message==='SOURCE_TOO_LARGE'?'Foto troppo grande: massimo 20 MB':'Non riesco ad aggiungere la foto');
   }finally{
     albumUploadBusy=false;if(save){save.disabled=false;save.textContent='Aggiungi al ricordo';}

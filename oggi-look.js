@@ -34,7 +34,10 @@ const EFFECTS = Object.freeze([
   { id: 'leaves', name: 'Foglie', step: 'Natura', note: 'Foglie d’acero e d’autunno che ondeggiano, si posano e svaniscono.', reward: 'oggi_effect_leaves', level: 16 },
   { id: 'shooting', name: 'Stelle cadenti', step: 'Vostri', note: 'Un cielo che brilla piano e ogni tanto una scia nei vostri colori.', reward: 'oggi_effect_shooting', level: 19 },
   { id: 'lanterns', name: 'Lanterne', step: 'Vostri', note: 'Lanterne di carta che salgono, ognuna con la luce di uno di voi due.', reward: 'oggi_effect_lanterns', level: 22 },
-  { id: 'memories', name: 'Ricordi in volo', step: 'Vostri', kicker: 'Il più vostro', note: 'Piccole polaroid delle vostre foto galleggiano dietro il conto, col nastro di chi le ha aggiunte.', reward: 'oggi_effect_memories', level: 26 }
+  { id: 'memories', name: 'Ricordi in volo', step: 'Vostri', kicker: 'Il più vostro', note: 'Piccole polaroid delle vostre foto galleggiano dietro il conto, col nastro di chi le ha aggiunte.', reward: 'oggi_effect_memories', level: 26 },
+  // Le feste (tavola «Buon anno nuovo», approvata il 02/12/2026): it comes with
+  // the Capodanno crest and lasts to 6 January; feste.js says when it is on.
+  { id: 'fireworks', name: 'Fuochi', step: 'Feste', kicker: 'Fino al 6 gennaio', note: 'Fuochi d’artificio nei vostri due colori e in oro; ogni tanto scrivono l’anno nuovo.', reward: null, festa: 'fuochi' }
 ]);
 // What the finger does in Foto a fuoco, said once in the preview.
 const TOUCH = Object.freeze({
@@ -45,7 +48,8 @@ const TOUCH = Object.freeze({
   leaves: 'Tocca: le foglie vicine saltano e ruzzolano.',
   shooting: 'Tocca: parte una stella. Scorri: la lanci tu.',
   lanterns: 'Tocca: una lanterna parte dal dito. Scorri: fai vento.',
-  memories: 'Tocca una polaroid: si apre quel ricordo. Scorri: le lanci.'
+  memories: 'Tocca una polaroid: si apre quel ricordo. Scorri: le lanci.',
+  fireworks: 'Tocca: parte un fuoco fino al dito. Scorri: ne lanci tre.'
 });
 const CATALOG = { theme: THEMES, effect: EFFECTS };
 const DEFAULTS = { theme: 'original', effect: 'none' };
@@ -64,6 +68,7 @@ function rewardFor(look) {
 function status(slot, id) {
   const look = find(slot, id);
   if (!look) return { state: 'unavailable' };
+  if (look.festa) return window.UsFeste?.effectOn?.(look.festa) ? { state: 'included', festa: true } : { state: 'unavailable' };
   if (!look.reward) return { state: 'included' };
   const reward = rewardFor(look);
   if (!reward) return { state: 'unavailable' };
@@ -364,6 +369,7 @@ function chip(slot, look) {
   const s = status(slot, look.id);
   if (current) return `<em class="us-look-chip is-current">${icon('check')}In uso</em>`;
   if (s.state === 'locked') return `<em class="us-look-chip is-locked">${icon('lock-simple')}Livello ${s.level}${s.plus ? ' · US Plus' : ''}</em>`;
+  if (s.festa) return '<em class="us-look-chip">Fino al 6 gennaio</em>';
   if (s.state === 'included') return '<em class="us-look-chip">Incluso</em>';
   return '<em class="us-look-chip">Sbloccato</em>';
 }

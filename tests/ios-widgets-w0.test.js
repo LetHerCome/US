@@ -194,7 +194,7 @@ test('Personaggi su iPhone: gli stessi corpi e accessori di personaggi.js e di A
     assert.ok(swift.includes(`body: "${body}"`), `${name} su iPhone`);
     assert.ok(java.includes(`"${body}"`), `${name} su Android`);
   }
-  for (const item of ['cappello', 'fiocco', 'cuffie', 'corona', 'coroncina', 'festa', 'cento', 'occhiali', 'sole', 'sciarpina', 'gala', 'macchinetta']) {
+  for (const item of ['cappello', 'fiocco', 'cuffie', 'corona', 'coroncina', 'festa', 'cento', 'occhiali', 'sole', 'sciarpina', 'gala', 'macchinetta', 'natale', 'sciarpa_natale']) {
     assert.match(swift, new RegExp(`case "${item}":`), item);
   }
   assert.match(swift, /static let ink: UInt32 = 0xFF14_120E/);

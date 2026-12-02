@@ -225,12 +225,15 @@
         + (picked ? '<span class="ub-check" aria-hidden="true"></span>' : '')
         + '</button>';
     }
+    // US Plus (02/12/2026): the end of the road says Plus is coming; the row in
+    // «fai spazio» opens the sheet (tavola, «Righe»).
+    const plusEnd = () => (w.UsPlus?.mode?.() === 'sale' ? 'Con US Plus la bacheca non finisce' : 'Con US Plus la bacheca non finisce · in arrivo');
     function roomMarkup(count, limit) {
       if (!room) return '';
       const chosen = (data?.pins || []).find((p) => p.id === room.pick);
       return `<div class="ub-room-head" role="status" tabindex="-1"><b>La bacheca è piena · ${count} di ${limit}</b><span translate="no">${esc(`Tocca cosa staccare per appendere «${room.title}»`)}</span><small>Le cose fissate restano: prima toglile dalle fissate.</small></div>`
         + `<div class="ub-room-bar"><p class="ub-room-say" aria-live="polite">${chosen ? esc(`Al posto di «${titleOf(chosen)}» va «${room.title}». I suoi post-it restano col ricordo.`) : 'Tocca una cosa non fissata.'}</p>`
-        + `<div class="ub-room-acts"><button type="button" class="ub-room-cancel" data-ub-room="cancel">Annulla</button><button type="button" class="primary ub-room-go" data-ub-room="go"${chosen ? '' : ' disabled'}>Stacca e appendi</button></div></div>`;
+        + `<div class="ub-room-acts"><button type="button" class="ub-room-cancel" data-ub-room="cancel">Annulla</button><button type="button" class="primary ub-room-go" data-ub-room="go"${chosen ? '' : ' disabled'}>Stacca e appendi</button></div>${w.UsPlus?.row?.('Con US Plus la bacheca non finisce', 'bacheca') || ''}</div>`;
     }
     // 1.6.0, seen on the Play shots (28/11/2026): on short screens (360x640) «Adesso»,
     // «Tutta la storia» and the small map ended under the bar. The board now ends above
@@ -271,7 +274,7 @@
         + yearMarks(nodes).map((m) => `<span class="ub-year" style="left:${m.x.toFixed(0)}px" aria-hidden="true">${esc(m.year)}</span>`).join('')
         + `<svg class="ub-road" width="${(b.x1 + STEP).toFixed(0)}" height="${b.y1.toFixed(0)}" aria-hidden="true" focusable="false"><path d="${roadPath(nodes)}"/></svg>`
         + nodes.map(itemMarkup).join('')
-        + (data?.plus ? '' : `<div class="ub-end" style="left:${endX.toFixed(0)}px;top:${ROWS[nodes.length % 2]}px">${full ? '<b>Bacheca piena</b><span>Con US Plus la strada continua senza limite</span>' : `<b>Ancora ${limit - pins.length} ${limit - pins.length === 1 ? 'posto' : 'posti'}</b><span>Con US Plus la strada continua senza limite</span>`}</div>`)
+        + (data?.plus ? '' : `<div class="ub-end" style="left:${endX.toFixed(0)}px;top:${ROWS[nodes.length % 2]}px">${full ? '<b>Bacheca piena</b><span>${esc(plusEnd())}</span>' : `<b>Ancora ${limit - pins.length} ${limit - pins.length === 1 ? 'posto' : 'posti'}</b><span>${esc(plusEnd())}</span>`}</div>`)
         + '</div></div></div>'
         + `<div class="ub-controls"><button type="button" class="ub-now" data-ub-now>Adesso</button><button type="button" class="ub-all" data-ub-all>Tutta la storia</button></div>`
         + `<span class="ub-count">${esc(count)}</span>`

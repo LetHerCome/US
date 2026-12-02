@@ -242,8 +242,8 @@ export function apnsRequest(notification, nowMs = Date.now()) {
 export const WIDGET_SIGNAL_VERSION = '3';
 export const WIDGET_SIGNAL_LOOK = Object.freeze({
   shape: /^(palla|quadrato|triangolo|goccia|nuvola)$/,
-  head: /^(cappello|fiocco|cuffie|corona|coroncina|festa|cento)$/,
-  face: /^(occhiali|sole|sciarpina|gala|macchinetta)$/,
+  head: /^(cappello|fiocco|cuffie|corona|coroncina|festa|cento|natale|capodanno)$/,
+  face: /^(occhiali|sole|sciarpina|gala|macchinetta|sciarpa_natale)$/,
   color: /^#[0-9a-f]{6}$/,
   day: /^#[0-9a-f]{6}$/,
 });
