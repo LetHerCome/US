@@ -168,7 +168,7 @@ Su richiesta di Francesco («fixa tutto») ci sono due commit locali: `ad288742`
 | 8 | sistemato dopo (02/12, ramo `fix/fumetto-countdown`) | finché il fumetto è aperto il countdown scende sotto di esso se c'è spazio sopra la colonna in basso, altrimenti (320 px) si fa da parte sfumando; `tests/fumetto-countdown-browser.test.js` |
 | 9 | sistemato | col banner offline visibile il fumetto è nascosto (`struttura.css`) |
 | 10 | sistemato | «The board» su una riga, i pulsanti vanno sotto se serve; nel calendario «54 mo.» |
-| 11 | non toccato | primo accesso sempre scuro: decide il founder |
+| 11 | sistemato dopo (02/12, ramo `fix/primo-accesso-giorno`) | il founder ha scelto che il primo accesso segua il tema del telefono: via l'eccezione «i primi passi restano notte» in `giorno.css`; `tests/primo-accesso-giorno-browser.test.js` |
 | 12 | sistemato in parte | link Termini e Privacy con area di 44 px; la casella era già dentro un'etichetta toccabile |
 | 13 | falso allarme | il build nativo toglie già la riga (`build-capacitor-web.mjs`, test `native-web-staging`) |
 | 14 | non toccato | a 44 px il titolo va a capo per scelta di stile |
