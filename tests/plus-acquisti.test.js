@@ -15,14 +15,15 @@ const PROD = 'https://iiakdfsxpywdkxravqjh.supabase.co';
 const STAGING = 'https://dugmhngrfkuieeletatb.supabase.co';
 
 test('la chiave dell’SDK dipende dal progetto e dalla piattaforma; vuota resta tutto spento', () => {
-  const keys = { iiakdfsxpywdkxravqjh: { android: 'goog_ProdAndroidKey123', ios: 'appl_ProdIosKey12345' }, dugmhngrfkuieeletatb: { android: 'goog_StagingKey12345', ios: '' } };
+  const keys = { production: { android: 'goog_ProdAndroidKey123', ios: 'appl_ProdIosKey12345' }, staging: { android: 'goog_StagingKey12345', ios: '' } };
   assert.equal(Purchase.keyFor(PROD, 'android', keys), 'goog_ProdAndroidKey123');
   assert.equal(Purchase.keyFor(PROD, 'ios', keys), 'appl_ProdIosKey12345');
   assert.equal(Purchase.keyFor(STAGING, 'android', keys), 'goog_StagingKey12345');
   assert.equal(Purchase.keyFor(STAGING, 'ios', keys), '');
   assert.equal(Purchase.keyFor('https://altro.example.com', 'android', keys), '');
-  assert.equal(Purchase.keyFor(PROD, 'android', { iiakdfsxpywdkxravqjh: { android: 'sk_secret_never' } }), '', 'mai una chiave segreta');
+  assert.equal(Purchase.keyFor(PROD, 'android', { production: { android: 'sk_secret_never' } }), '', 'mai una chiave segreta');
   assert.equal(Purchase.keyFor(PROD, 'android'), '', 'nel repo le chiavi sono vuote fino al passo F8');
+  assert.doesNotMatch(read('plus-purchase.js'), /dugmhngrfkuieeletatb/, 'il bundle Play non porta il progetto di staging');
 });
 
 test('i due pacchetti dell’offerta corrente, col prezzo dello store', () => {

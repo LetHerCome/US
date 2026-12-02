@@ -18,10 +18,13 @@
 })(typeof window !== 'undefined' ? window : null, function (w) {
   'use strict';
 
-  // Progetto Supabase → piattaforma → chiave pubblica dell'SDK RevenueCat.
+  // Ambiente → piattaforma → chiave pubblica dell'SDK RevenueCat. Produzione è
+  // il progetto Supabase di produzione; ogni altro progetto (US-STAGING) usa le
+  // chiavi di staging, così il bundle Play non porta l'id di staging.
+  const PRODUCTION_REF = 'iiakdfsxpywdkxravqjh';
   const KEYS = Object.freeze({
-    iiakdfsxpywdkxravqjh: Object.freeze({ android: '', ios: '' }), // produzione
-    dugmhngrfkuieeletatb: Object.freeze({ android: '', ios: '' }), // US-STAGING
+    production: Object.freeze({ android: '', ios: '' }),
+    staging: Object.freeze({ android: '', ios: '' }),
   });
   const PUBLIC_KEY = /^(goog|appl)_[A-Za-z0-9]{10,80}$/;
 
@@ -29,7 +32,8 @@
 
   const projectRef = (url) => (String(url || '').match(/^https:\/\/([a-z0-9]{20})\.supabase\.co/) || [])[1] || '';
   function keyFor(url, platform, keys = KEYS) {
-    const k = keys[projectRef(url)]?.[platform] || '';
+    const ref = projectRef(url);
+    const k = (ref ? keys[ref === PRODUCTION_REF ? 'production' : 'staging'] : null)?.[platform] || '';
     return PUBLIC_KEY.test(k) ? k : '';
   }
   // The two packages of the current offering, with the store's price text.
