@@ -2,6 +2,19 @@
 
 ## Dopo la 1.6.0 (in raccolta)
 
+### La web app su app.uscouple.app (02/12)
+
+**Stato:** ramo `fix/app-uscouple` da staging (`d94d7d89`). Il 02/12 sera, col via del founder, www.uscouple.app è diventato il sito vetrina (ramo `sito/vetrina`, progetto Pages `us-sito`) e la web app è passata su `https://app.uscouple.app` (progetto `us`), con Site URL, Redirect URLs e il segreto `US_ALLOWED_ORIGINS` di Supabase produzione già cambiati. Questa patch adatta il codice dell'app al nuovo indirizzo.
+
+**Cosa cambia:**
+- **Inviti dalla web app:** `onboarding.js` conta `https://app.uscouple.app` fra gli indirizzi di produzione, quindi chi invita dal browser manda di nuovo il link `www.uscouple.app/invito#…`, quello che apre le app (oggi, senza patch, il link è `app.uscouple.app/invito#…`: funziona ma apre la pagina web). Anche i link già mandati con app.uscouple.app vengono riconosciuti.
+- **Eliminare l'account e lasciare la coppia:** `https://app.uscouple.app` fra le origini ammesse in `s32-account-deletion-core.mjs` (oggi lo fa già il segreto; serve la pubblicazione delle Edge `delete-account` e `leave-couple`).
+- **Ricerche:** la web app ha `robots noindex`; il `canonical` resta www, dove c'è il sito.
+
+Niente SQL. Edge da pubblicare: `delete-account`, `leave-couple` e `account-deletion-worker`, che usano lo stesso elenco di origini. Le app native non cambiano.
+
+**Test:** `tests/domain-uscouple.test.js` (inviti da app.uscouple.app verso www, link riconosciuti, origini del server) e `tests/link-preview-meta.test.js` (noindex).
+
 ### Il primo accesso col redesign, di notte e di giorno (02/12)
 
 **Stato:** ramo `redesign/primo-accesso`, sopra `fix/titolo-crea-account` (che porta con sé), verso il ramo fisso di staging. Tavola «US · Primo accesso col redesign» (https://claude.ai/artifact/Cvd9eZjadoNAetStiYvcwV), approvata dal founder il 02/12: «Approvo».

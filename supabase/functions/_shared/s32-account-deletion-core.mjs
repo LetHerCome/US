@@ -32,6 +32,7 @@ export const BAN_DURATION = '876000h';
 export const DEFAULT_ALLOWED_ORIGINS = Object.freeze([
   'https://www.uscouple.app', // production site (30/10/2026)
   'https://uscouple.app',
+  'https://app.uscouple.app', // the web app since 02/12/2026 (www is the site)
   'https://us-a33.pages.dev', // production Cloudflare Pages
   'https://localhost',        // Capacitor Android (default androidScheme https)
   'capacitor://localhost',    // Capacitor iOS
