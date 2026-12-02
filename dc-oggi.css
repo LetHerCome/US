@@ -41,6 +41,11 @@
 #home #homeHero :is(.us-oggi-dock,.us-countdown-display,.us-countdown-entry){transition:opacity .45s var(--dc-e-out)}
 #home #homeHero.us-oggi-focus .home-photo-shade{opacity:.25}
 #home #homeHero.us-oggi-focus :is(.us-oggi-dock,.us-countdown-display,.us-countdown-entry){opacity:0!important;pointer-events:none!important}
+/* US vi ricorda: while the bubble under the island is open the countdown goes down below it, or steps aside (personaggi.js spazioFumetto). */
+#home #homeHero .us-countdown-display{transition:opacity .45s var(--dc-e-out),translate .45s var(--dc-e-out)}
+#home #homeHero .us-countdown-display[data-us-fumetto="giu"]{translate:0 var(--us-fumetto-push,0px)}
+#home #homeHero .us-countdown-display[data-us-fumetto="via"]{opacity:0;pointer-events:none}
+@media (prefers-reduced-motion:reduce){#home #homeHero .us-countdown-display{transition:none}}
 body:has(#homeHero.us-oggi-focus) .app>.top.us-premium-top{opacity:0;pointer-events:none}
 /* The bar steps down out of the photo (mockup .screen.is-focus .nav, 450 ms io). */
 body:has(#home.active):not(.us-keyboard-open) .nav.us-nav{transition:translate .45s var(--dc-e-io,cubic-bezier(.7,0,.2,1))}

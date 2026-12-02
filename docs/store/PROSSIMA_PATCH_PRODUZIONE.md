@@ -2,9 +2,17 @@
 
 ## Dopo la 1.6.0 (in raccolta)
 
+### Il fumetto di US non copre più il countdown (02/12)
+
+**Stato:** ramo `fix/fumetto-countdown` da staging (`3d6dd121`), verso il ramo fisso di staging. Punto 8 del giro dei problemi, scelto dal founder il 02/12 («Fumetto sul countdown»).
+
+**Cosa cambia nel sito:** in Oggi il fumetto di «US vi ricorda» esce dall'isola proprio dove sta il countdown, e lo copriva tutto a 360 px e per metà a 390 px. Ora, finché il fumetto è aperto, il countdown scende sotto il fumetto se c'è spazio prima della colonna in basso (didascalia, Come stai, domanda di oggi); sui telefoni più piccoli (320 px) non c'è spazio e il countdown si fa da parte sfumando. Quando il fumetto si chiude torna al suo posto. Col movimento ridotto si sposta senza animazione. Niente SQL, niente Edge, niente build delle app.
+
+**Test:** `tests/fumetto-countdown-browser.test.js` (nuovo: 360×640 e 390×844 il countdown sotto il fumetto e sopra la colonna, 320×568 sfumato, poi di nuovo al suo posto; col codice di prima fallisce).
+
 ### Giro dei problemi del 02/12: correzioni
 
-**Stato:** ramo `claude/giro-problemi-36b3e9` da staging (`742eb9a4`). Elenco e prove in `docs/audit/2026-12-02-giro-problemi.md`. Ci sono due commit: `ad288742` per il server e il successivo per il sito. Non è ancora su staging.
+**Stato:** ramo `claude/giro-problemi-36b3e9` da staging (`742eb9a4`). Elenco e prove in `docs/audit/2026-12-02-giro-problemi.md`. Ci sono due commit: `ad288742` per il server e il successivo per il sito. **Su staging dal 02/12** (via del founder): PR #337 unita (`3d6dd121`), migrazione `20261202114552_giro_problemi_server` applicata (run 46887696150), Edge `us-ricorda-push-worker` e `invite-reminder-job` pubblicate (run 46890962634).
 
 **Cosa cambia nel sito:**
 - **Android con WebView vecchia** (visto in produzione: 7 errori di una persona): piccoli rimedi caricati per primi (`crypto.randomUUID`, `Array/String.prototype.at`, `Object.hasOwn`). Sui telefoni con Android 8–11 mai aggiornati tornano countdown, bacheca, ricerca di Ricordi e foto.
@@ -30,7 +38,7 @@
 
 **Ordine:** prima la migrazione, poi il sito, poi le due Edge. Il sito nuovo funziona anche col server vecchio. Con il sito vecchio e il server nuovo Play Us regge lo stesso, perché ogni mossa tocca la sessione e l'altro telefono si aggiorna, ma la risposta lampo del partner compare solo alla mossa successiva.
 
-**Non cambiato di proposito:** il fumetto di US copre ancora il countdown in Oggi (spostare il countdown lo faceva finire sulla domanda del giorno, serve decidere dove mettere il fumetto); il primo accesso resta scuro anche col telefono in Giorno (lo decide il founder); il titolo «Crea il tuo account» va a capo per scelta di stile; gli strumenti della lavagna restano a 34 px di larghezza sotto i 360 px (l'altezza è già 44); «Allow public access» di Realtime va controllato a mano nel dashboard.
+**Non cambiato di proposito:** il primo accesso resta scuro anche col telefono in Giorno (lo decide il founder); il titolo «Crea il tuo account» va a capo per scelta di stile; gli strumenti della lavagna restano a 34 px di larghezza sotto i 360 px (l'altezza è già 44); «Allow public access» di Realtime va controllato a mano nel dashboard.
 
 **Test:** `tests/giro-problemi-server-db.test.js` e `tests/same-secret.test.mjs` sono nuovi. Aggiornati export, bilanciamento, catalogo e `i18n-coverage`.
 

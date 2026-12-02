@@ -165,7 +165,7 @@ Su richiesta di Francesco («fixa tutto») ci sono due commit locali: `ad288742`
 | 5 | sistemato, non provato | JSDoc in `native-push-transport.mjs` e cast in `delete-account`; qui Deno non c'è, il controllo va rilanciato in CI |
 | 6 | sistemato in un altro modo | il service worker tiene supabase-js da jsDelivr in `us-vendor-v1` (cache-first, una sola versione, solo risposte CORS ok). Provato: dopo una visita, con la cache HTTP svuotata e senza rete, `window.supabase` c'è |
 | 7 | sistemato | `#mc3Title:focus{outline:none}` (il titolo prende il focus solo per il lettore di schermo) |
-| 8 | non sistemato | ho provato ad abbassare il countdown mentre il fumetto è aperto, ma a 320 px finiva sopra la domanda del giorno e due test di Oggi diventavano rossi. Va deciso dove far comparire il fumetto (sotto l'isola o al posto della data, per esempio) |
+| 8 | sistemato dopo (02/12, ramo `fix/fumetto-countdown`) | finché il fumetto è aperto il countdown scende sotto di esso se c'è spazio sopra la colonna in basso, altrimenti (320 px) si fa da parte sfumando; `tests/fumetto-countdown-browser.test.js` |
 | 9 | sistemato | col banner offline visibile il fumetto è nascosto (`struttura.css`) |
 | 10 | sistemato | «The board» su una riga, i pulsanti vanno sotto se serve; nel calendario «54 mo.» |
 | 11 | non toccato | primo accesso sempre scuro: decide il founder |
