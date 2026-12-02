@@ -157,3 +157,15 @@ test('foto con Plus: senza limite', async () => {
   assert.ok((await newMoment(h.B))[0].id);
   assert.deepEqual((await plusV2(h.B)).quotas.foto, { used: 41, limit: null });
 });
+
+test('quote accese: chi scrive per un’altra coppia è rifiutato dalle regole di accesso, non dalla quota', async () => {
+  await quotasOn();
+  await db.query(`insert into public.couples(id, name, started_on) values ($1, 'Altri', '2026-01-01')`, [C2]);
+  await db.query(`insert into public.profiles(id, display_name, couple_id, role) values ($1, 'Alex', $2, 'francesco')`, [h.U1, C2]);
+  await oldMoments(40);
+  await leaveMany(h.F, 10);
+  const denied = (e) => e.code === '42501';
+  await assert.rejects(h.as(db, h.U1, `insert into public.moments (couple_id, created_by, storage_path, moment_date) values ($1, $2, 'x.webp', '2026-12-02')`, [h.A, h.U1]), denied);
+  await assert.rejects(h.as(db, h.U1, `insert into public.left_for_you (couple_id, sender_id, recipient_id, kind, media_path) values ($1, $2, $3, 'photo', $4)`,
+    [h.A, h.U1, h.F, `${h.A}/${h.U1}/left/x.webp`]), denied);
+});

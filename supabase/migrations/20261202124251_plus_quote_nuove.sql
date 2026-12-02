@@ -84,6 +84,11 @@ begin
   if auth.uid() is not null then
     new.created_at := pg_catalog.now();
   end if;
+  -- A row for another couple is refused by the row policies (42501), which
+  -- run after this trigger: no quota answer for it.
+  if new.couple_id is distinct from private.current_couple_id() and auth.uid() is not null then
+    return new;
+  end if;
   if not private.plus_quotas_on() or coalesce(private.couple_has_plus(new.couple_id), false) then
     return new;
   end if;
@@ -115,6 +120,10 @@ declare
   mid uuid := coalesce((pg_catalog.to_jsonb(new)->>'moment_id')::uuid, new.id);
 begin
   if exists (select 1 from public.play_us_sessions ps where ps.moment_id = mid) then
+    return new;
+  end if;
+  -- A row for another couple is refused by the row policies (42501).
+  if new.couple_id is distinct from private.current_couple_id() and auth.uid() is not null then
     return new;
   end if;
   if not private.plus_quotas_on() or coalesce(private.couple_has_plus(new.couple_id), false) then
