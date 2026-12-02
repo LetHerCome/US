@@ -25,7 +25,7 @@ async function firstRun(h, colorScheme) {
   await page.waitForFunction(() => document.getElementById('usTour')?.getClientRects().length > 0);
   const look = await page.evaluate(() => {
     const css = (sel, prop) => getComputedStyle(document.querySelector(sel))[prop];
-    return { luce: document.documentElement.dataset.usLuce, bg: css('.auth-overlay', 'backgroundColor'), title: css('#usTour .us-tour-slide h2', 'color') };
+    return { luce: document.documentElement.dataset.usLuce, bg: css('.auth-overlay', 'backgroundColor'), title: css('#usTour .us-tour-slide h2', 'color'), field: css('#loginEmail', 'colorScheme'), box: css('#usSignupTerms', 'colorScheme') };
   });
   return { look, ctx, errors };
 }
@@ -38,12 +38,15 @@ test('the first steps follow the phone: carta and ink in light mode, night in da
     assert.equal(day.look.luce, 'giorno');
     assert.equal(day.look.bg, 'rgb(243, 236, 225)', 'the tour is on carta');
     assert.equal(day.look.title, 'rgb(35, 27, 29)', 'its title in ink');
+    assert.equal(day.look.field, 'light', 'the fields and menus are drawn light');
+    assert.equal(day.look.box, 'light', 'and so is the 18+ box');
     assert.deepEqual(day.errors, []);
     await day.ctx.close();
 
     const night = await firstRun(h, 'dark');
     assert.equal(night.look.luce, 'notte');
     assert.equal(night.look.bg, 'rgb(20, 12, 20)', 'the night stays the night');
+    assert.equal(night.look.field, 'dark');
     assert.deepEqual(night.errors, []);
     await night.ctx.close();
   } finally {

@@ -25,7 +25,8 @@ test('the tour: three scenes with the two characters, no circles', () => {
   assert.doesNotMatch(tour, /class="t1-a"|class="t1-b"|class="t2-a"|class="t2-b"|class="us-duo-a"/, 'no circles left');
   assert.match(slides[0], /<h2>Un posto solo <em>per voi due<\/em><\/h2>/);
   assert.match(ob, /const TOUR_CHAR=\{a:\{shape:'palla',color:'var\(--us-rosa\)'\},b:\{shape:'quadrato',color:'var\(--us-lilla\)'\}\};/);
-  assert.match(ob, /const TOUR_REACTION=\[\['',''\],\['','cuore'\],\['festa','festa'\]\];/, 'side by side, a Ti penso, festa');
+  // Tavola del primo accesso (02/12): on the first card yours waves and the other one has the heart.
+  assert.match(ob, /const TOUR_REACTION=\[\['saluta','cuore'\],\['','cuore'\],\['festa','festa'\]\];/, 'a wave and a heart, a Ti penso, festa');
   assert.match(ob, /paintTourPhotos\(root\);paintTourDuos\(root\);/);
 });
 

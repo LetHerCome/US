@@ -2,6 +2,35 @@
 
 ## Dopo la 1.6.0 (in raccolta)
 
+### Il primo accesso col redesign, di notte e di giorno (02/12)
+
+**Stato:** ramo `redesign/primo-accesso`, sopra `fix/titolo-crea-account` (che porta con sé), verso il ramo fisso di staging. Tavola «US · Primo accesso col redesign» (https://claude.ai/artifact/Cvd9eZjadoNAetStiYvcwV), approvata dal founder il 02/12: «Approvo».
+
+**Cosa cambia nel sito:**
+- **Via i due cerchi:** in alto, nell'accesso e nella preparazione del telefono, c'è il simbolo US approvato (`us-symbol-256-v1.png`, nessun disegno nuovo). Anche la scheda «Crea il nostro spazio» non ha più i due cerchi.
+- **I personaggi a ogni passo:** nel giro il tuo saluta e quello dell'altra persona ha il cuore negli occhi, più grandi e su un pavimento; in «Eccoti di nuovo» ci siete voi due in alto a destra, in «Crea il tuo account» il tuo che saluta (al posto della scritta piccola); in Tu il tuo personaggio col nome che scrivi; in «Il vostro US» le due schede mostrano te accanto al posto vuoto e la chiave con chi ti ha invitato, con una freccia.
+- **Di notte:** il tasto principale prende la sfumatura dei vostri due colori (prima di sceglierli rosa e lilla), come nel resto del redesign; dietro, una luce tenue dei due colori. La barra dei passi è in quattro pezzi, dal tuo colore verso quello dell'altra persona.
+- **Di giorno:** tasti e barra in ceralacca, campi sul foglio, il posto vuoto dell'altra persona disegnato in inchiostro (prima quasi non si vedeva), i colori di «Chi sei in US?» nei loro toni di giorno, i menu del compleanno chiari.
+- **Testi:** titoli a 38 px (36 nei passi, 34 «Crea il tuo account»), le parole in corsivo dello stesso colore del titolo; le etichette dei campi in parole normali, non più in maiuscolo; la casella dei 18 anni in un riquadro.
+
+Restano come prima: l'ordine dei passi e i numeri «1 di 4», «2 di 4» del codice, i link «Indietro» ed «Esci» in basso, la preparazione del telefono e l'intro dopo «Entra in US».
+
+Niente SQL, niente Edge, niente build delle app.
+
+**Test:** `tests/primo-accesso-redesign.test.js` (simbolo al posto dei due cerchi, personaggi alla porta, tasto con la sfumatura di notte e ceralacca di giorno); in `tests/dc-primo-first-run-browser.test.js` il titolo dell'account ora è 34 px da 375 px in su.
+
+### «Crea il tuo account» su una riga, e i campi del primo accesso chiari di giorno (02/12)
+
+**Stato:** ramo `fix/titolo-crea-account`, sopra `fix/primo-accesso-giorno` (#339), verso il ramo fisso di staging. Punto 14 del giro dei problemi; il founder il 02/12: «sistemiamo il titolo e crea il tuo account».
+
+**Cosa cambia nel sito:**
+- **Titolo:** sui telefoni da 375–390 px (e a 320) «Crea il tuo account» non ci stava su una riga per pochi pixel e andava a capo a metà («Crea il / tuo account»). Ora solo questo titolo si rimpicciolisce quel tanto che basta per restare su una riga (42,7 px a 390); da 412 px in su resta a 44 px, e i limiti per gli schermi piccoli e bassi valgono ancora.
+- **Campi in Giorno:** col primo accesso di giorno (#339) i campi, i menu a tendina (compleanno, «Insieme dal») e la casella «Ho almeno 18 anni» erano ancora disegnati scuri dal telefono, perché `dc-primo.css` gli scriveva `color-scheme:dark`. In Giorno ora sono chiari e la casella si spunta in ceralacca. Di notte non cambia niente.
+
+Niente SQL, niente Edge, niente build delle app.
+
+**Test:** in `tests/dc-primo-first-run-browser.test.js` il titolo su una riga a 320, 375, 390 e 412 px, a 44 px dove ci sta (col codice di prima fallisce); `tests/primo-accesso-giorno-browser.test.js` controlla che in Giorno campi e casella siano chiari e di notte scuri.
+
 ### Il primo accesso segue il tema del telefono (02/12)
 
 **Stato:** ramo `fix/primo-accesso-giorno` da staging (`cef129d4`), verso il ramo fisso di staging. Punto 11 del giro dei problemi; il founder il 02/12: «sistemiamo il primo accesso scuro».
@@ -48,7 +77,7 @@
 
 **Ordine:** prima la migrazione, poi il sito, poi le due Edge. Il sito nuovo funziona anche col server vecchio. Con il sito vecchio e il server nuovo Play Us regge lo stesso, perché ogni mossa tocca la sessione e l'altro telefono si aggiorna, ma la risposta lampo del partner compare solo alla mossa successiva.
 
-**Non cambiato di proposito:** il titolo «Crea il tuo account» va a capo per scelta di stile; gli strumenti della lavagna restano a 34 px di larghezza sotto i 360 px (l'altezza è già 44); «Allow public access» di Realtime va controllato a mano nel dashboard.
+**Non cambiato di proposito:** gli strumenti della lavagna restano a 34 px di larghezza sotto i 360 px (l'altezza è già 44); «Allow public access» di Realtime va controllato a mano nel dashboard.
 
 **Test:** `tests/giro-problemi-server-db.test.js` e `tests/same-secret.test.mjs` sono nuovi. Aggiornati export, bilanciamento, catalogo e `i18n-coverage`.
 

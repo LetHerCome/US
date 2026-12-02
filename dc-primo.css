@@ -164,6 +164,10 @@ html .auth-overlay .auth-card h2,
 html .auth-overlay #usOnboarding h2,
 html .auth-overlay .us-ob-step h2,
 .us-setup h2{font-size:40px}
+/* «Crea il tuo account» is ~7.95em wide: on 375-390 px phones (and 320) it missed one
+   line by a few pixels and balance split it in half (giro dei problemi 02/12/2026,
+   punto 14). It shrinks just enough to stay on one line; the caps below still apply. */
+html .auth-overlay .auth-card #usSignupHeading{font-size:min(44px,calc((100vw - 44px) / 8.1))}
 html .auth-overlay .auth-card h2 em,
 .us-setup h2 em{font-style:italic;color:var(--us-tu)}
 html .auth-overlay .auth-card h2:focus{outline:none}
@@ -972,6 +976,7 @@ html .auth-overlay #mc3Waiting #mc3TodaySave[hidden]{display:none}
 /* ---------- Small and short screens ---------- */
 @media (max-width:360px){
   html .auth-overlay .auth-card h2{font-size:38px}
+  html .auth-overlay .auth-card #usSignupHeading{font-size:min(38px,calc((100vw - 44px) / 8.1))}
   html .auth-overlay #usOnboarding h2,
   .us-setup h2,
   html .auth-overlay .us-tour-slide h2{font-size:35px}
@@ -979,6 +984,7 @@ html .auth-overlay #mc3Waiting #mc3TodaySave[hidden]{display:none}
 }
 @media (max-height:640px){
   html .auth-overlay .auth-card h2{font-size:36px}
+  html .auth-overlay .auth-card #usSignupHeading{font-size:min(36px,calc((100vw - 44px) / 8.1))}
   html .auth-overlay #usOnboarding h2,
   .us-setup h2,
   html .auth-overlay .us-tour-slide h2{font-size:32px}
@@ -1124,3 +1130,105 @@ html .auth-overlay #usOnboarding .us-ob-shapes button.us-ob-shape,html .auth-ove
 /* L'intro col tuo personaggio (26/11/2026): while you wait alone, your character says one line. */
 .us-ob-wait-say,.auth-card p.us-ob-wait-say{position:relative;max-width:280px;margin:6px auto 4px;padding:10px 14px;border-radius:16px;background:#fbf4ee;color:#241a20;font:600 14px/1.38 var(--us-font-ui,'Figtree',sans-serif);text-align:center}
 .us-ob-wait-say::before{content:"";position:absolute;left:50%;top:-6px;width:12px;height:12px;margin-left:-6px;border-radius:2px;background:inherit;transform:rotate(45deg)}
+
+/* ===== Primo accesso col redesign (02/12/2026, tavola «US · Primo accesso col redesign», approvata) =====
+   The approved US symbol where the two circles were; the characters at every step;
+   at night the main button in your two colours; fields a step off the page, labels in
+   plain words; titles 38/36 as on the tavola. The day's tones are in giorno.css. */
+.us-auth-brand{height:40px}
+.us-auth-symbol{display:block;width:40px;height:40px;flex:none}
+html .auth-overlay .auth-step>.tiny,
+.us-setup-card>.tiny{height:40px}
+.us-ob-progress{top:calc(var(--us-auth-top) + 52px)}
+/* Night: a soft glow of the two colours behind the door (the day stays carta). */
+:root:not([data-us-luce="giorno"]) .auth-overlay,
+:root:not([data-us-luce="giorno"]) .us-setup:not(.is-intro){
+  background:
+    radial-gradient(90% 340px at 25% 22%,color-mix(in srgb,var(--us-rosa) 15%,transparent),transparent 72%),
+    radial-gradient(80% 320px at 80% 30%,color-mix(in srgb,var(--us-lilla) 13%,transparent),transparent 72%),
+    var(--us-color-bg);
+}
+/* The main button: the gradient of the two of you (giorno.css paints it ceralacca). */
+html .auth-overlay .us-auth-primary,
+html .auth-overlay #mc3ShareCode,
+html .auth-overlay #mc3Retry,
+html .auth-overlay #usVerifyBack,
+.us-setup .us-auth-primary{background:linear-gradient(90deg,var(--us-tu),var(--us-partner,var(--us-lilla)))!important;color:var(--us-inchiostro)!important}
+.us-tour-dots button[aria-current="true"]::before{background:linear-gradient(90deg,var(--us-tu),var(--us-partner,var(--us-lilla)))}
+/* The steps: four pieces, filled from your colour towards the other one's. */
+.us-ob-progress{
+  height:5px;
+  border-radius:0;
+  -webkit-mask:repeating-linear-gradient(90deg,#000 0 calc(25% - 4px),transparent calc(25% - 4px) 25%);
+  mask:repeating-linear-gradient(90deg,#000 0 calc(25% - 4px),transparent calc(25% - 4px) 25%);
+}
+.us-ob-progress i{
+  border-radius:0;
+  background:linear-gradient(90deg,var(--us-tu),var(--us-partner,var(--us-lilla))) 0 0/calc(100% / max(var(--us-progress,1),.01)) 100% no-repeat;
+}
+/* Titles as on the tavola; the italic words in the same ink. */
+html .auth-overlay .auth-card h2,
+.us-setup h2{font-size:38px;line-height:1.05}
+html .auth-overlay #usOnboarding h2,
+html .auth-overlay .us-ob-step h2,
+.us-setup h2{font-size:36px}
+html .auth-overlay .us-tour-slide h2{font-size:38px}
+html .auth-overlay .auth-card #usSignupHeading{font-size:min(34px,calc((100vw - 44px) / 8.1))}
+html .auth-overlay .auth-card h2 em,
+.us-setup h2 em{color:inherit}
+/* Labels in plain words over the field; fields a step off the page. */
+html .auth-overlay .us-auth-field>span,
+html .auth-overlay .us-ob-bday legend{color:var(--us-color-text-2);font:700 13px/1.5 var(--us-font-ui);letter-spacing:0;text-transform:none}
+html .auth-overlay #mc3CodeArea .us-auth-field>span,
+html .auth-overlay #usOnboarding .us-ob-today .us-auth-field>span{color:var(--us-color-text-3);font-weight:800;letter-spacing:.14em;text-transform:uppercase}
+html .auth-overlay .auth-card input:not([type="checkbox"]),
+html .auth-overlay .auth-card textarea,
+html .auth-overlay .auth-card select{background-color:color-mix(in srgb,var(--us-color-text) 6%,var(--us-color-bg))!important}
+.us-ob-select::after{background:var(--us-color-text-2)}
+/* 18+ and the Terms in a quiet box, as on the tavola. */
+html .auth-overlay .us-auth-consent{padding:12px 14px;border-radius:16px;border:1px solid var(--us-color-line);background:var(--us-color-surface)}
+/* The characters at the door: the two of you on the sign-in, yours waving on the sign-up,
+   at the top right in place of the small label (onboarding.js paintAuthChars). */
+html .auth-overlay .us-auth-chars{position:absolute;top:calc(var(--us-auth-top) + 40px);right:var(--us-auth-side-r);display:flex;align-items:flex-end;line-height:0;pointer-events:none;transform:translateY(-100%)}
+html .auth-overlay .us-auth-chars:empty{display:none}
+html .auth-overlay .us-auth-chars .us-char{display:block;overflow:visible}
+html .auth-overlay .us-auth-chars .us-char+.us-char{margin-left:-10px}
+html .auth-overlay :is(#authLogin,#usSignup):has(>.us-auth-chars:not(:empty))>.tiny{display:none}
+/* The tour's first card: the two of you, bigger, on a little floor. */
+.us-tour-duo::before{content:"";position:absolute;left:10%;right:10%;top:80%;height:24px;border-radius:50%;background:color-mix(in srgb,var(--us-color-text) 7%,transparent)}
+/* Tu: your character over your name, the name as you type it. */
+#usOnboarding .us-ob-me{order:3;position:relative;display:flex;flex-direction:column;align-items:center;gap:8px;margin:2px 0}
+#usOnboarding .us-ob-me::before{content:"";position:absolute;bottom:30px;left:50%;width:150px;height:22px;margin-left:-75px;border-radius:50%;background:color-mix(in srgb,var(--us-color-text) 7%,transparent)}
+.us-ob-me-char{position:relative;min-height:102px;line-height:0}
+.us-ob-me-char .us-char{display:block;overflow:visible}
+.us-ob-me-name{position:relative;max-width:80%;min-height:28px;box-sizing:border-box;padding:0 14px;border-radius:14px;border:1px solid var(--us-color-line-strong);background:var(--us-color-surface);color:var(--us-color-text);display:flex;align-items:center;font:700 14px/1.2 var(--us-font-ui);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* Il vostro US: two cards with the characters on top, the words and an arrow under them. */
+html .auth-overlay #usOnboarding .us-ob-pick-card{flex-direction:column;align-items:stretch;gap:12px;padding:14px 16px 16px;border-radius:24px}
+.us-ob-pick-vis{position:relative;display:flex;align-items:flex-end;justify-content:center;gap:14px;height:82px;line-height:0}
+.us-ob-pick-vis::before{content:"";position:absolute;left:24%;right:24%;bottom:0;height:14px;border-radius:50%;background:color-mix(in srgb,var(--us-color-text) 7%,transparent)}
+.us-ob-pick-vis .us-char{position:relative;display:block;overflow:visible}
+.us-ob-pick-vis .us-ob-pick-icon{position:relative;align-self:center;width:54px;height:54px;margin-bottom:10px;border-radius:50%;background:color-mix(in srgb,var(--us-partner) 16%,transparent);border:1px solid color-mix(in srgb,var(--us-partner) 40%,transparent)}
+.us-ob-pick-row{display:flex;align-items:center;gap:12px}
+.us-ob-pick-row .us-ob-pick-copy{flex:1}
+.us-ob-pick-copy b{font:700 17px/1.35 var(--us-font-ui)}
+.us-ob-pick-copy small{color:var(--us-color-text-2)}
+.us-ob-pick-go{flex:none;display:grid;place-items:center;width:36px;height:36px;border-radius:50%;border:1px solid var(--us-color-line-strong)}
+.us-ob-pick-go::before{content:"";width:16px;height:16px;background:var(--us-color-text);-webkit-mask:url("/assets/icons/phosphor/caret-right-regular.svg") center/contain no-repeat;mask:url("/assets/icons/phosphor/caret-right-regular.svg") center/contain no-repeat}
+#mc3ChooseCreate .us-ob-pick-go{border:0;background:linear-gradient(90deg,var(--us-tu),var(--us-partner,var(--us-lilla)))}
+#mc3ChooseCreate .us-ob-pick-go::before{background:var(--us-inchiostro)}
+@media (max-width:360px){
+  html .auth-overlay .auth-card h2{font-size:34px}
+  html .auth-overlay .auth-card #usSignupHeading{font-size:min(32px,calc((100vw - 44px) / 8.1))}
+  html .auth-overlay #usOnboarding h2,
+  .us-setup h2,
+  html .auth-overlay .us-tour-slide h2{font-size:32px}
+}
+@media (max-height:640px){
+  html .auth-overlay .auth-card h2{font-size:32px}
+  html .auth-overlay .auth-card #usSignupHeading{font-size:min(30px,calc((100vw - 44px) / 8.1))}
+  html .auth-overlay #usOnboarding h2,
+  .us-setup h2,
+  html .auth-overlay .us-tour-slide h2{font-size:30px}
+  .us-ob-pick-vis{height:64px}
+  .us-ob-pick-vis .us-char{width:70px;height:auto}
+}
