@@ -2,6 +2,23 @@
 
 ## Dopo la 1.6.0 (in raccolta)
 
+### Il primo accesso col redesign, di notte e di giorno (02/12)
+
+**Stato:** ramo `redesign/primo-accesso`, sopra `fix/titolo-crea-account` (che porta con sé), verso il ramo fisso di staging. Tavola «US · Primo accesso col redesign» (https://claude.ai/artifact/Cvd9eZjadoNAetStiYvcwV), approvata dal founder il 02/12: «Approvo».
+
+**Cosa cambia nel sito:**
+- **Via i due cerchi:** in alto, nell'accesso e nella preparazione del telefono, c'è il simbolo US approvato (`us-symbol-256-v1.png`, nessun disegno nuovo). Anche la scheda «Crea il nostro spazio» non ha più i due cerchi.
+- **I personaggi a ogni passo:** nel giro il tuo saluta e quello dell'altra persona ha il cuore negli occhi, più grandi e su un pavimento; in «Eccoti di nuovo» ci siete voi due in alto a destra, in «Crea il tuo account» il tuo che saluta (al posto della scritta piccola); in Tu il tuo personaggio col nome che scrivi; in «Il vostro US» le due schede mostrano te accanto al posto vuoto e la chiave con chi ti ha invitato, con una freccia.
+- **Di notte:** il tasto principale prende la sfumatura dei vostri due colori (prima di sceglierli rosa e lilla), come nel resto del redesign; dietro, una luce tenue dei due colori. La barra dei passi è in quattro pezzi, dal tuo colore verso quello dell'altra persona.
+- **Di giorno:** tasti e barra in ceralacca, campi sul foglio, il posto vuoto dell'altra persona disegnato in inchiostro (prima quasi non si vedeva), i colori di «Chi sei in US?» nei loro toni di giorno, i menu del compleanno chiari.
+- **Testi:** titoli a 38 px (36 nei passi, 34 «Crea il tuo account»), le parole in corsivo dello stesso colore del titolo; le etichette dei campi in parole normali, non più in maiuscolo; la casella dei 18 anni in un riquadro.
+
+Restano come prima: l'ordine dei passi e i numeri «1 di 4», «2 di 4» del codice, i link «Indietro» ed «Esci» in basso, la preparazione del telefono e l'intro dopo «Entra in US».
+
+Niente SQL, niente Edge, niente build delle app.
+
+**Test:** `tests/primo-accesso-redesign.test.js` (simbolo al posto dei due cerchi, personaggi alla porta, tasto con la sfumatura di notte e ceralacca di giorno); in `tests/dc-primo-first-run-browser.test.js` il titolo dell'account ora è 34 px da 375 px in su.
+
 ### «Crea il tuo account» su una riga, e i campi del primo accesso chiari di giorno (02/12)
 
 **Stato:** ramo `fix/titolo-crea-account`, sopra `fix/primo-accesso-giorno` (#339), verso il ramo fisso di staging. Punto 14 del giro dei problemi; il founder il 02/12: «sistemiamo il titolo e crea il tuo account».

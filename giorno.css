@@ -205,7 +205,7 @@
 :root[data-us-luce="giorno"] #leftForYouOverlay .left-for-you-head .tiny{color:color-mix(in srgb,var(--us-partner) 45%,#231b1d)!important}
 :root[data-us-luce="giorno"] #leftForYouComposerOverlay .left-for-you-head .tiny,:root[data-us-luce="giorno"] #leftForYouCameraOverlay .left-for-you-head .tiny{color:color-mix(in srgb,var(--us-tu) 45%,#231b1d)!important}
 :root[data-us-luce="giorno"] #leftForYouOverlay .left-for-you-kind{color:color-mix(in srgb,var(--us-partner) 45%,#231b1d)!important}
-:root[data-us-luce="giorno"] .auth-overlay .auth-card h2 em,:root[data-us-luce="giorno"] .us-setup h2 em{color:color-mix(in srgb,var(--us-tu) 45%,#231b1d)!important}
+:root[data-us-luce="giorno"] .auth-overlay .auth-card h2 em,:root[data-us-luce="giorno"] .us-setup h2 em{color:inherit!important}
 :root[data-us-luce="giorno"] #leftForYouOverlay #leftForYouKind{color:color-mix(in srgb,var(--us-partner) 45%,#231b1d)!important}
 :root[data-us-luce="giorno"] .us-plus-soon-list .us-icon{color:color-mix(in srgb,var(--us-tu) 45%,#231b1d)!important}
 :root[data-us-luce="giorno"] .us-event-datebox small{color:color-mix(in srgb,var(--us-color-rose-2) 45%,#231b1d)!important}
@@ -246,3 +246,13 @@
    on carta. In Giorno they are light, the box ticked in ceralacca. */
 :root[data-us-luce="giorno"] .auth-overlay .auth-card :is(input,textarea,select){color-scheme:light}
 :root[data-us-luce="giorno"] .auth-overlay .auth-card .us-auth-consent input{color-scheme:light;accent-color:var(--us-ceralacca)}
+/* Primo accesso col redesign (02/12/2026, tavola approvata): on paper the fields are foglio,
+   the empty place of the other person is drawn in ink, the arrows and the dots ceralacca. */
+:root[data-us-luce="giorno"] .auth-overlay .auth-card :is(input:not([type="checkbox"]),textarea,select){background-color:var(--us-color-paper)!important}
+:root[data-us-luce="giorno"] .auth-overlay .us-ob-select select option{background:#fbf7f0;color:#231b1d}
+:root[data-us-luce="giorno"] .us-char-slot path{fill:rgba(35,27,29,.03);stroke:rgba(35,27,29,.45)}
+:root[data-us-luce="giorno"] .us-char-slot text{fill:rgba(35,27,29,.45)}
+:root[data-us-luce="giorno"] .us-tour-dots button[aria-current="true"]::before{background:var(--us-ceralacca)}
+:root[data-us-luce="giorno"] #mc3ChooseCreate .us-ob-pick-go{background:var(--us-ceralacca)}
+:root[data-us-luce="giorno"] #mc3ChooseCreate .us-ob-pick-go::before{background:var(--us-foglio)}
+:root[data-us-luce="giorno"] .us-ob-pick-vis .us-ob-pick-icon::before{background:color-mix(in srgb,var(--us-partner) 45%,#231b1d)}
