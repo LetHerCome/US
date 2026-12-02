@@ -787,3 +787,20 @@ Modifica «Due colori, un Noi» del 14/10 («i premi non toccano mai i colori de
 - **Quando esce:** in produzione il 7–8 gennaio 2027 insieme alla vendita, senza build. Prima di allora non c'è nemmeno in vetrina.
 - **Il pacchetto del mese** (`private.content_packs`, date di Roma): per un mese dall'uscita (7/01–6/02) la scheda del pacchetto apre «Oggi per voi» per chi ha Plus. La partita mescola le famiglie con le sole domande del pacchetto (`start_game_round('pacchetto')`; fuori dal mese `no pack`, senza Plus `plus required`) e usa una partita del giorno. Senza Plus il pacchetto va primo nella vetrina, con «nuovo». Dopo il mese le domande restano mescolate nei giochi di chi ha Plus.
 - **Ogni pacchetto dopo** (San Valentino, Primavera…) è solo SQL: le sue righe nel catalogo e una riga in `private.content_packs`. Il meccanismo arriva con la 1.7.
+
+## 2026-12-02 — Le feste: cappello, stemma con l'anno, effetto
+
+**Fonte:** founder, 02/12/2026, sezione «Le feste» della tavola «Buon anno nuovo» (https://claude.ai/artifact/CWwWQ4VDUiJ6JPHXwjAuvf): «per Capodanno metterei la medaglietta con la stellina… per Natale metterei il francobollo con l'albero di Natale dietro… i fuochi su Oggi… le lucine per il Natale… Approvo tutto per il resto.» Ramo `feste`, migrazione `feste_stemmi`.
+
+- **Ogni festa porta tre cose, gratis per tutti:** un cappello nel guardaroba finché dura la festa, uno stemma con l'anno che resta per sempre, un effetto che arriva con lo stemma e dura fino al 6 gennaio.
+- **Il cappellino di Capodanno** è la versione A «Mezzanotte»: cono blu notte con stelline e frangia d'oro. Sta nel guardaroba dal 27/12 al 6/01 e poi si toglie da solo, come il cappello di Natale. È disegnato in JS, Java e Swift, così si vede anche nei widget.
+- **Gli stemmi:**
+  - Natale è il francobollo con l'albero dietro voi due, «NATALE 2026», disegnato con le forme e i colori della coppia. Arriva quando finite una partita della scheda «Natale» tra l'1/12 e il 6/01.
+  - Capodanno è la medaglia blu notte con la stella e il nastro nei vostri due colori, «2027». Arriva quando rispondete tutti e due alla domanda di un giorno tra il 31/12 e il 6/01.
+  - Li assegna il server, con i trigger su `game_sessions` e `daily_answers`.
+  - Il momento dello sblocco si vede una volta per persona (`see_crest_v1`).
+  - Restano nell'angolo, scheda Voi, nella riga «I vostri stemmi», con «La prossima» tratteggiata.
+- **Gli effetti** li calcola `get_feste_v1`, solo con lo stemma della stagione in corso:
+  - le Lucine sono una ghirlanda sul simbolo US che si accende a turno: si toccano e si accendono tutte;
+  - i Fuochi sono un effetto di Oggi, «Fino al 6 gennaio». Si mettono da soli quando arriva lo stemma; dopo il 6 gennaio Oggi torna all'effetto di prima.
+- **Quando esce:** con la 1.7, prima di Natale. Dal prossimo anno uno stemma nuovo non chiede codice: l'anno lo calcola il server.

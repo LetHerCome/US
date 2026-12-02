@@ -35,16 +35,16 @@
   // Il guardaroba (founder, 20–21/11/2026): one thing on the head, one on the
   // face or at the neck. Drawn here so what is already worn shows; choosing
   // it comes back with «Il vostro angolo» (Fase 4).
-  const LOOK_HEAD = Object.freeze(['cappello', 'fiocco', 'cuffie', 'corona', 'coroncina', 'festa', 'cento', 'natale']);
+  const LOOK_HEAD = Object.freeze(['cappello', 'fiocco', 'cuffie', 'corona', 'coroncina', 'festa', 'cento', 'natale', 'capodanno']);
   const LOOK_FACE = Object.freeze(['occhiali', 'sole', 'sciarpina', 'gala', 'macchinetta', 'sciarpa_natale']);
-  const LOOK_NAMES = Object.freeze({ cappello: 'Cappello', fiocco: 'Fiocco', cuffie: 'Cuffie', corona: 'Corona', coroncina: 'Coroncina', festa: 'Cappello da festa', cento: 'Fascia dei 100', natale: 'Cappello di Natale', occhiali: 'Occhiali', sole: 'Occhiali da sole', sciarpina: 'Sciarpina', gala: 'Gala', macchinetta: 'Macchinetta', sciarpa_natale: 'Sciarpa di Natale' });
+  const LOOK_NAMES = Object.freeze({ cappello: 'Cappello', fiocco: 'Fiocco', cuffie: 'Cuffie', corona: 'Corona', coroncina: 'Coroncina', festa: 'Cappello da festa', cento: 'Fascia dei 100', natale: 'Cappello di Natale', capodanno: 'Cappello di Capodanno', occhiali: 'Occhiali', sole: 'Occhiali da sole', sciarpina: 'Sciarpina', gala: 'Gala', macchinetta: 'Macchinetta', sciarpa_natale: 'Sciarpa di Natale' });
   // Natale (founder, 02/12/2026; tavola «Natale in US» approvata): the hat and
   // the scarf of Natale are for everyone, free, from 20 December to 6 January
   // (Europe/Rome, every year; the server's season «natale_guardaroba», migration
   // 20261202153806_guardaroba_natale). Out of it they are not in the wardrobe
   // and nobody wears them: the app stops drawing them the same day, a nightly
   // job takes them off the profiles.
-  const LOOK_SEASON = Object.freeze({ natale: ['12-20', '01-06'], sciarpa_natale: ['12-20', '01-06'] });
+  const LOOK_SEASON = Object.freeze({ natale: ['12-20', '01-06'], sciarpa_natale: ['12-20', '01-06'], capodanno: ['12-27', '01-06'] });
   const romeMonthDay = (at) => {
     const t = at ? new Date(at) : new Date();
     try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Rome', month: '2-digit', day: '2-digit' }).format(t).replace('/', '-'); } catch (_) { return `${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`; }
@@ -78,7 +78,7 @@
     d.body.appendChild(holder);
   }
   // Premi, fase 4 (25/11/2026): a four-point sparkle for the precious accessories.
-  const spark = (sx, sy, r, cls) => `<path class="${cls}" d="M${sx} ${sy - r} L${sx + r * 0.28} ${sy - r * 0.28} L${sx + r} ${sy} L${sx + r * 0.28} ${sy + r * 0.28} L${sx} ${sy + r} L${sx - r * 0.28} ${sy + r * 0.28} L${sx - r} ${sy} L${sx - r * 0.28} ${sy - r * 0.28} Z" fill="#fff"/>`;
+  const spark = (sx, sy, r, cls, fill = '#fff') => `<path class="${cls}" d="M${sx} ${sy - r} L${sx + r * 0.28} ${sy - r * 0.28} L${sx + r} ${sy} L${sx + r * 0.28} ${sy + r * 0.28} L${sx} ${sy + r} L${sx - r * 0.28} ${sy + r * 0.28} L${sx - r} ${sy} L${sx - r * 0.28} ${sy - r * 0.28} Z" fill="${fill}"/>`;
   const lp = (p, fill, sw = 2.6) => `<path d="${p}" fill="${fill}" stroke="${INK}" stroke-width="${sw}" stroke-linejoin="round" stroke-linecap="round"/>`;
   function lookSvg(item, shape) {
     const s = SHAPES[shape], an = ANCHOR[shape];
@@ -94,6 +94,26 @@
       case 'cento': { const k = Math.max(w0, 13) + 3, arc = `M${x - k} ${y + 3} Q${x} ${y - 7} ${x + k} ${y + 3}`; return `<path d="${arc}" fill="none" stroke="${INK}" stroke-width="6.5" stroke-linecap="round"/><path d="${arc}" fill="none" stroke="#F3D27A" stroke-width="3" stroke-linecap="round"/>` + lp(ell(x, y - 7, 10, 8), '#FFFDF9', 2.2) + `<text x="${x}" y="${y - 4.3}" text-anchor="middle" font-family="Figtree,sans-serif" font-weight="800" font-size="8.5" fill="${INK}">100</text>`; }
       // Natale, version A of the tavola: the red tip falls to the side, white band and pompom.
       case 'natale': { const k = Math.max(w0, 12); return lp(`M${x - k - 2} ${y + 1} C${x - k} ${y - 20} ${x + 2} ${y - 30} ${x + k + 10} ${y - 20} Q${x + k + 13} ${y - 17} ${x + k + 11} ${y - 13} Q${x + k + 4} ${y - 15} ${x + k * 0.55} ${y - 12} Q${x + k + 3} ${y - 6} ${x + k + 2} ${y + 1} Z`, '#E8484A') + `<path d="M${x - k * 0.2} ${y - 18} Q${x + k * 0.5} ${y - 19} ${x + k + 6} ${y - 17}" fill="none" stroke="#C23A3E" stroke-width="2" stroke-linecap="round"/>` + lp(`M${x - k - 5} ${y - 3} Q${x} ${y - 8} ${x + k + 5} ${y - 3} Q${x + k + 9} ${y + 2} ${x + k + 5} ${y + 7} Q${x} ${y + 3} ${x - k - 5} ${y + 7} Q${x - k - 9} ${y + 2} ${x - k - 5} ${y - 3} Z`, '#FFFDF9') + lp(ell(x + k + 12, y - 15, 5.5, 5.5), '#FFFDF9'); }
+      // Capodanno (tavola «Le feste», versione A «Mezzanotte», 02/12/2026): a blue-night
+      // cone with gold stars, a gold fringe and a tinsel pompom; the sparkles only where it is big.
+      case 'capodanno': {
+        const k = Math.max(w0 * 0.85, 11), t = y - 30;
+        const fringe = [-3, -2, -1, 0, 1, 2, 3].map((i) => { const u = i / 3; return `M${x + u * (k + 1)} ${y + 7.5 + (1 - u * u) * 2.4} l${u * 0.6} 3`; }).join(' ');
+        const cols = ['#FFE07A', '#FFFFFF', '#FFE07A', '#FF9FB5', '#FFE07A', '#FFFFFF', '#FFE07A'];
+        const strands = cols.map((c, i) => { const an = (-90 + (i - 3) * 30) * Math.PI / 180, len = i % 2 ? 6 : 7.5; return [`M${x} ${t - 1} L${x + Math.cos(an) * len} ${t - 1 + Math.sin(an) * len}`, c]; });
+        return `<g transform="rotate(-12 ${x} ${y})">`
+          + lp(`M${x - k} ${y + 3} Q${x - k * 0.45} ${y - 12} ${x} ${t} Q${x + k * 0.45} ${y - 12} ${x + k} ${y + 3} Z`, '#3A3392')
+          + `<path d="M${x - k * 0.55} ${y - 1} Q${x - k * 0.3} ${y - 13} ${x - 1.5} ${t + 5}" fill="none" stroke="rgba(255,255,255,.28)" stroke-width="2.2" stroke-linecap="round"/>`
+          + [[-0.38, -5, 3.6], [0.34, -11, 3.1], [-0.08, -18, 2.8]].map(([u, dy, rr]) => spark(x + u * k, y + dy, rr, 'us-acc-star', '#FFE07A')).join('')
+          + `<path d="${ell(x + k * 0.1, y - 3, 1.1, 1.1)} ${ell(x - k * 0.25, y - 12, 1, 1)} ${ell(x + k * 0.22, y - 19, 0.9, 0.9)}" fill="#FFE07A"/>`
+          + lp(`M${x - k - 2} ${y} Q${x} ${y + 5} ${x + k + 2} ${y} L${x + k + 2.5} ${y + 5} Q${x} ${y + 10} ${x - k - 2.5} ${y + 5} Z`, '#F3D27A', 2.2)
+          + `<path d="${fringe}" fill="none" stroke="${INK}" stroke-width="1.6" stroke-linecap="round"/>`
+          + strands.map(([dd]) => `<path d="${dd}" fill="none" stroke="${INK}" stroke-width="4" stroke-linecap="round"/>`).join('')
+          + strands.map(([dd, c]) => `<path d="${dd}" fill="none" stroke="${c}" stroke-width="2" stroke-linecap="round"/>`).join('')
+          + lp(ell(x, t - 1, 3.2, 3.2), '#FFE07A', 1.6)
+          + spark(x + 5, t - 7, 4.5, 'us-acc-gem') + spark(x - 6, t - 4, 3.5, 'us-acc-gem g2')
+          + '</g>';
+      }
       case 'occhiali': return lp(`${ell(a, fy, 10, 9)} ${ell(b, fy, 10, 9)}`, 'rgba(190,225,255,.3)', 2.8) + `<path d="M${a + 10} ${fy - 1} Q50 ${fy - 5} ${b - 10} ${fy - 1}" fill="none" stroke="${INK}" stroke-width="2.8" stroke-linecap="round"/><path d="M${a - 5} ${fy - 3} l4 -3 M${b - 5} ${fy - 3} l4 -3" stroke="rgba(255,255,255,.85)" stroke-width="1.8" stroke-linecap="round"/>`;
       case 'sole': return lp(`M${a - 10} ${fy - 6} H${a + 9} Q${a + 9} ${fy + 8} ${a - 1} ${fy + 8} Q${a - 10} ${fy + 8} ${a - 10} ${fy - 6} Z M${b - 9} ${fy - 6} H${b + 10} Q${b + 10} ${fy + 8} ${b + 1} ${fy + 8} Q${b - 9} ${fy + 8} ${b - 9} ${fy - 6} Z M${a + 9} ${fy - 3} H${b - 9}`, '#231E2C') + `<path d="M${a - 6} ${fy - 2} l4 -2.5 M${b - 5} ${fy - 2} l4 -2.5" stroke="rgba(255,255,255,.7)" stroke-width="1.6" stroke-linecap="round"/>`;
       case 'sciarpina': { scarfClips(); const id = `usc-${shape}`; return `<g clip-path="url(#${id})"><path d="M0 ${neck - 7} Q50 ${neck + 3} 110 ${neck - 7} V${neck + 5} Q50 ${neck + 15} 0 ${neck + 5} Z" fill="#E8604C" stroke="${INK}" stroke-width="2.4"/><path d="M6 ${neck} Q50 ${neck + 9} 104 ${neck}" fill="none" stroke="#FFE07A" stroke-width="2.2" stroke-dasharray="5 5"/></g>` + lp(`M60 ${neck + 4} q6 2 8 9 l-3 14 q-4 2 -7 0 l1 -13 Z`, '#E8604C', 2.2) + lp(`M57 ${neck + 5} q-2 7 -8 18 q3 3 7 1 l5 -16 Z`, '#D9503D', 2.2) + lp(ell(59, neck + 4, 5, 4), '#F07A62', 2.2); }

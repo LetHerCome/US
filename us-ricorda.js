@@ -148,11 +148,13 @@
     const INTRO = () => `us:ricorda:intro:v1:${me()}`;
     const COMESTA = () => `us:ricorda:comesta:v1:${me()}`;
     const STAGIONE = () => `us:ricorda:guardaroba:v1:${me()}`;
-    // The Natale hat once a season (the season of 2026 runs into January 2027).
+    // The Natale hat once a season (the season of 2026 runs into January 2027),
+    // and once more for the Capodanno hat, from 27 December.
     const seasonLine = (day) => {
-      if (!w.UsPersonaggi?.lookInSeason?.('natale', `${day}T12:00:00Z`)) return null;
+      const at = `${day}T12:00:00Z`;
+      if (!w.UsPersonaggi?.lookInSeason?.('natale', at)) return null;
       const year = Number(day.slice(0, 4)) - (day.slice(5, 7) === '12' ? 0 : 1);
-      const ref = `guardaroba:${year}`;
+      const ref = w.UsPersonaggi?.lookInSeason?.('capodanno', at) ? `guardaroba:capodanno:${year}` : `guardaroba:${year}`;
       return store(STAGIONE()) === ref ? null : { kind: 'guardaroba', ref_key: ref, speaker: 'me', slot: 'mattina', vars: {} };
     };
     let server = null, muted = false, mutedKinds = new Set(), loadedDay = '', loading = null, tocca = '', current = null;

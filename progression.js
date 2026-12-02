@@ -72,6 +72,9 @@ function emptyDevicePreferences() {
 function lookEntitled(category, id, rewards) {
   const look = window.USOggiLook?.find?.(SLOTS[category].look, id);
   if (!look) return false;
+  // A look of the feste (Fuochi): until feste.js has asked the server, a
+  // choice already on this phone is kept; then only while the effect is on.
+  if (look.festa) return !window.UsFeste?.ready?.() || Boolean(window.UsFeste.effectOn(look.festa));
   if (!look.reward) return true;
   return rewards.some((item) => item.id === look.reward && item.unlocked);
 }
@@ -272,7 +275,7 @@ const ITEM_COLOR = Object.freeze({
   theme: { rose: '#C56EBE', midnight: '#968CFF', film: '#F0A65A', blue_hour: '#5B7CF0', graphite: '#C9C3D4' },
   accent: { orchidea: '#D98BE0', cherry: '#F0566C', champagne: '#E6C78E', ice: '#9FD2FF' },
   oggi_theme: { golden: '#F3B76E', seasonal: '#E0A050' },
-  oggi_effect: { hearts: '#FF7C96', petals: '#FF8BA8', dandelions: '#F4EEE6', snow: '#CFE3FF', leaves: '#D27A3E', shooting: '#A98BFF', lanterns: '#F3B76E', memories: '#FFE2D6' },
+  oggi_effect: { hearts: '#FF7C96', petals: '#FF8BA8', dandelions: '#F4EEE6', snow: '#CFE3FF', leaves: '#D27A3E', shooting: '#A98BFF', lanterns: '#F3B76E', memories: '#FFE2D6', fireworks: '#FFD66B' },
   effect: { pulse: '#FF7C96', constellation: '#A98BFF', duo: '#D98BE0' },
   countdown: { aurora: '#FFD98A', orbit: '#F6E7C8', chrome: '#E0605A' }
 });

@@ -337,6 +337,28 @@ final class UsCharacterShapes {
                 lp(out, ell(x + k + 12, y - 15, 5.5, 5.5), 0xFFFFFDF9, 2.6f);
                 return;
             }
+            case "capodanno": {
+                // Capodanno (02/12/2026, «Mezzanotte»): blue-night cone, gold stars, gold fringe, tinsel pompom.
+                double k = Math.max(w0 * 0.85, 11), t = y - 30;
+                int from = out.size();
+                lp(out, "M" + n(x - k) + " " + n(y + 3) + " Q" + n(x - k * 0.45) + " " + n(y - 12) + " " + n(x) + " " + n(t) + " Q" + n(x + k * 0.45) + " " + n(y - 12) + " " + n(x + k) + " " + n(y + 3) + " Z", 0xFF3A3392, 2.6f);
+                add(out, "M" + n(x - k * 0.55) + " " + n(y - 1) + " Q" + n(x - k * 0.3) + " " + n(y - 13) + " " + n(x - 1.5) + " " + n(t + 5), NONE, rgba(255, 255, 255, .28), 2.2f, true);
+                double[][] stars = { { -0.38, -5, 3.6 }, { 0.34, -11, 3.1 }, { -0.08, -18, 2.8 } };
+                for (double[] st : stars) add(out, sparkD(x + st[0] * k, y + st[1], st[2]), 0xFFFFE07A, NONE, 0f, false);
+                add(out, ell(x + k * 0.1, y - 3, 1.1, 1.1) + " " + ell(x - k * 0.25, y - 12, 1, 1) + " " + ell(x + k * 0.22, y - 19, 0.9, 0.9), 0xFFFFE07A, NONE, 0f, false);
+                lp(out, "M" + n(x - k - 2) + " " + n(y) + " Q" + n(x) + " " + n(y + 5) + " " + n(x + k + 2) + " " + n(y) + " L" + n(x + k + 2.5) + " " + n(y + 5) + " Q" + n(x) + " " + n(y + 10) + " " + n(x - k - 2.5) + " " + n(y + 5) + " Z", 0xFFF3D27A, 2.2f);
+                StringBuilder fr = new StringBuilder();
+                for (int i = -3; i <= 3; i++) { double u = i / 3.0; fr.append(fr.length() > 0 ? " " : "").append("M").append(n(x + u * (k + 1))).append(" ").append(n(y + 7.5 + (1 - u * u) * 2.4)).append(" l").append(n(u * 0.6)).append(" 3"); }
+                add(out, fr.toString(), NONE, INK, 1.6f, true);
+                int[] cols = { 0xFFFFE07A, 0xFFFFFFFF, 0xFFFFE07A, 0xFFFF9FB5, 0xFFFFE07A, 0xFFFFFFFF, 0xFFFFE07A };
+                String[] strands = new String[cols.length];
+                for (int i = 0; i < cols.length; i++) { double an = Math.toRadians(-90 + (i - 3) * 30), len = i % 2 == 1 ? 6 : 7.5; strands[i] = "M" + n(x) + " " + n(t - 1) + " L" + n(x + Math.cos(an) * len) + " " + n(t - 1 + Math.sin(an) * len); }
+                for (String d : strands) add(out, d, NONE, INK, 4f, true);
+                for (int i = 0; i < cols.length; i++) add(out, strands[i], NONE, cols[i], 2f, true);
+                lp(out, ell(x, t - 1, 3.2, 3.2), 0xFFFFE07A, 1.6f);
+                for (int i = from; i < out.size(); i++) { Op op = out.get(i); op.rotate = -12; op.rx = (float) x; op.ry = (float) y; }
+                return;
+            }
             case "occhiali":
                 lp(out, ell(a, fy, 10, 9) + " " + ell(b, fy, 10, 9), rgba(190, 225, 255, .3), 2.8f);
                 add(out, "M" + n(a + 10) + " " + n(fy - 1) + " Q50 " + n(fy - 5) + " " + n(b - 10) + " " + n(fy - 1), NONE, INK, 2.8f, true);
@@ -420,6 +442,12 @@ final class UsCharacterShapes {
     /** An ellipse as personaggi.js writes it (two arcs). */
     static String ell(double x, double y, double rx, double ry) {
         return "M" + n(x - rx) + " " + n(y) + " a" + n(rx) + " " + n(ry) + " 0 1 0 " + n(2 * rx) + " 0 a" + n(rx) + " " + n(ry) + " 0 1 0 " + n(-2 * rx) + " 0 Z";
+    }
+
+    /** personaggi.js spark: the four-point star, as path data. */
+    static String sparkD(double sx, double sy, double r) {
+        return "M" + n(sx) + " " + n(sy - r) + " L" + n(sx + r * 0.28) + " " + n(sy - r * 0.28) + " L" + n(sx + r) + " " + n(sy) + " L" + n(sx + r * 0.28) + " " + n(sy + r * 0.28)
+            + " L" + n(sx) + " " + n(sy + r) + " L" + n(sx - r * 0.28) + " " + n(sy + r * 0.28) + " L" + n(sx - r) + " " + n(sy) + " L" + n(sx - r * 0.28) + " " + n(sy - r * 0.28) + " Z";
     }
 
     static String n(double v) {

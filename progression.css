@@ -294,3 +294,34 @@
 @keyframes us-cos-duo{to{background-position:-150% 0}}
 :root[data-us-motion="reduced"] .us-top-brand::after{animation:none}
 @media (prefers-reduced-motion:reduce){.us-cos-logo[data-effect="pulse"] img,:is(.us-gioca-sintonia,#usProgressionUnlock) .logo-wrap[data-fx="pulse"] .og-logo,:is(.us-gioca-sintonia,#usProgressionUnlock) .logo-wrap[data-fx="duo"]::after{animation:none}}
+
+/* Le feste (tavola «Buon anno nuovo», approvata il 02/12/2026; feste.js): the
+   Lucine on the US symbol, the crests in the angolo and the moment they arrive. */
+.us-top-brand.has-lucine{pointer-events:auto;cursor:pointer;touch-action:manipulation}
+.us-lucine{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.us-lucine .us-lucina-glow{opacity:.12;filter:blur(5px);transition:opacity .35s}
+.us-lucine .us-lucina.on .us-lucina-glow{opacity:.75}
+.us-lucine .us-lucina.on .us-lucina-core{filter:brightness(1.25)}
+@media (prefers-reduced-motion:reduce){.us-lucine .us-lucina-glow{transition:none}}
+#usAngolo .us-angolo-stemmi{display:grid;gap:8px;min-width:0}
+#usAngolo .us-angolo-stemmi[hidden]{display:none}
+#usAngolo .us-angolo-stemmi h3{margin:4px 2px 0;font:400 20px/1.2 var(--us-font-display,'Fraunces',serif);color:var(--us-color-text,#f7efe9)}
+.us-stemmi-row{display:flex;gap:10px;overflow-x:auto;padding:2px 2px 6px;scrollbar-width:none}
+.us-stemmi-row::-webkit-scrollbar{display:none}
+.us-stemmi-item{flex:0 0 96px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;min-height:132px;margin:0;padding:8px 4px 10px;border-radius:18px;border:1px solid var(--us-color-line,rgba(247,239,233,.08));background:color-mix(in srgb,var(--us-color-text,#f7efe9) 4%,transparent);box-shadow:none;color:var(--us-color-text,#f7efe9);text-align:center;cursor:pointer}
+.us-stemmi-item .us-stemma{display:block;filter:drop-shadow(0 3px 6px rgba(0,0,0,.28))}
+.us-stemmi-item b{font-size:12px;font-weight:700;line-height:1.2}
+.us-stemmi-item small{font-size:10.5px;line-height:1.3;color:var(--us-color-text-3,rgba(247,239,233,.6))}
+.us-stemmi-item.is-next{flex-basis:132px;cursor:default;border-style:dashed;background:transparent}
+.us-stemmi-empty{display:grid;place-items:center;width:58px;height:58px;margin-bottom:4px;border-radius:50%;border:1.5px dashed color-mix(in srgb,var(--us-color-text,#f7efe9) 30%,transparent);color:var(--us-color-text-3,rgba(247,239,233,.6))}
+.us-stemma-glint{animation:us-stemma-glint 3.2s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes us-stemma-glint{0%,100%{opacity:.25;transform:scale(.7)}50%{opacity:1;transform:scale(1.1)}}
+.us-stemma-paper{filter:drop-shadow(0 2px 3px rgba(0,0,0,.2))}
+.us-feste-unlock{--unlock-tint:255 214 107;--us-color-text:#f7efe9;--us-color-text-2:rgba(247,239,233,.74);--us-color-text-3:rgba(247,239,233,.55);color:#f7efe9}
+.us-feste-unlock[data-feast="natale"]{--unlock-tint:140 214 160}
+.us-feste-unlock-crest{grid-area:1/1;display:grid;place-items:center;filter:drop-shadow(0 14px 26px rgba(0,0,0,.42))}
+.us-feste-unlock.open .us-feste-unlock-crest{animation:us-progression-reveal 620ms var(--us-ease-enter) both}
+.us-feste-unlock-duo{display:flex;justify-content:center;gap:10px;margin:-4px 0 6px}
+.us-feste-unlock .us-progression-unlock-actions{grid-template-columns:1fr}
+.us-feste-unlock .us-progression-unlock-extra-copy span{font-size:11px;color:var(--us-color-text-2)}
+@media (prefers-reduced-motion:reduce){.us-stemma-glint,.us-feste-unlock.open .us-feste-unlock-crest{animation:none}}

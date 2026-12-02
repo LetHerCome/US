@@ -212,7 +212,7 @@ enum UsWidgetContract {
         let day = string(input["day"])
         return [
             "shape": matches(shape, "^(palla|quadrato|triangolo|goccia|nuvola)$") ? shape : "",
-            "head": matches(head, "^(cappello|fiocco|cuffie|corona|coroncina|festa|cento|natale)$") ? head : "",
+            "head": matches(head, "^(cappello|fiocco|cuffie|corona|coroncina|festa|cento|natale|capodanno)$") ? head : "",
             "face": matches(face, "^(occhiali|sole|sciarpina|gala|macchinetta|sciarpa_natale)$") ? face : "",
             "color": matches(color, "^#[0-9a-fA-F]{6}$") ? color.lowercased() : "",
             "day": matches(day, "^#[0-9a-fA-F]{6}$") ? day.lowercased() : ""

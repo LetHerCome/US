@@ -3973,7 +3973,28 @@
     'Anche l’altra persona perde US Plus quando l’account sparisce. I suoi ricordi restano suoi.': 'Your person loses US Plus too when the account is gone. Their memories stay theirs.',
     'Apri gli abbonamenti di {store}': 'Open {store} subscriptions',
     'Ho capito, continua a eliminare': 'Got it, keep deleting',
-    'ACCOUNT': 'ACCOUNT'
+    'ACCOUNT': 'ACCOUNT',
+    // Le feste (02/12/2026): the Capodanno hat, the crests with the year, the Fuochi and the Lucine.
+    'Cappello di Capodanno': 'New Year’s hat',
+    Capodanno: 'New Year',
+    Feste: 'Holidays',
+    Fuochi: 'Fireworks',
+    'Fuochi d’artificio nei vostri due colori e in oro; ogni tanto scrivono l’anno nuovo.': 'Fireworks in your two colours and gold; now and then they write the new year.',
+    'Tocca: parte un fuoco fino al dito. Scorri: ne lanci tre.': 'Tap: a firework flies up to your finger. Swipe: you launch three.',
+    'I vostri stemmi': 'Your crests',
+    'Natale {n}': 'Christmas {n}',
+    'Capodanno {n}': 'New Year {n}',
+    'A dicembre, con la scheda Natale in Gioca': 'In December, with the Christmas card in Play',
+    'Finite insieme una partita della scheda Natale in Gioca': 'Finish a round of the Christmas card in Play together',
+    'Rispondete tutti e due alla domanda di oggi': 'Both answer today’s question',
+    'Dal 31 dicembre, con la domanda di oggi': 'From 31 December, with today’s question',
+    'Lo stemma con l’anno': 'The crest with the year',
+    'Avete finito insieme una partita di Natale. Lo tenete per sempre nel vostro angolo.': 'You finished a Christmas round together. You keep it for ever in your corner.',
+    'Avete risposto tutti e due alla domanda delle feste. Lo tenete per sempre nel vostro angolo.': 'You both answered the holiday question. You keep it for ever in your corner.',
+    'Il vostro angolo · I vostri stemmi': 'Your corner · Your crests',
+    'Le Lucine sul simbolo US': 'The Lights on the US symbol',
+    'I Fuochi su Oggi': 'The Fireworks on Today',
+    'Lo teniamo': 'We’ll keep it'
   };
   if (typeof module === 'object' && module.exports) module.exports = EN;
   else window.UsI18n?.register('en', EN);

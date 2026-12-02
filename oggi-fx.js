@@ -2,7 +2,7 @@
 // tavola «Premi di Oggi»): the effects over the photo of Oggi, drawn by hand
 // on a canvas in the couple's two colours, day and night. Three steps that grow
 // with the level: Base (hearts, petals), Natura (dandelions, snow, leaves),
-// Vostri (shooting stars, lanterns, memories). Every effect answers a touch in
+// Vostri (shooting stars, lanterns, memories), plus the Fuochi of the feste. Every effect answers a touch in
 // Foto a fuoco; the Vostri answer a swipe too. One shared loop draws only what
 // is on screen, never while the app is hidden; modest phones get fewer pieces;
 // reduced motion gets one still frame. This module never talks to Supabase:
@@ -100,6 +100,15 @@ function settle(p, dt) {
   if (p.sp) { p.sp *= Math.exp(-1.8 * dt); if (Math.abs(p.sp) < .05) p.sp = 0; }
 }
 const n = (base, k) => Math.max(3, Math.round(base * k));
+
+// The year in sparks (Fuochi): a 5x7 dot font, one row per string.
+const DIGITS = {
+  0: ['01110', '10001', '10001', '10001', '10001', '10001', '01110'], 1: ['00100', '01100', '00100', '00100', '00100', '00100', '01110'],
+  2: ['01110', '10001', '00001', '00010', '00100', '01000', '11111'], 3: ['11110', '00001', '00001', '01110', '00001', '00001', '11110'],
+  4: ['00010', '00110', '01010', '10010', '11111', '00010', '00010'], 5: ['11111', '10000', '11110', '00001', '00001', '10001', '01110'],
+  6: ['00110', '01000', '10000', '11110', '10001', '10001', '01110'], 7: ['11111', '00001', '00010', '00100', '01000', '01000', '01000'],
+  8: ['01110', '10001', '10001', '01110', '10001', '10001', '01110'], 9: ['01110', '10001', '10001', '01111', '00001', '00010', '01100'],
+};
 
 // ---------------- effects: init(w,h) · step(dt,t) · draw(c,t,pal) · burst() · tap(x,y) · swipe(...) ----------------
 const EFFECTS = {
@@ -428,9 +437,76 @@ const EFFECTS = {
       },
     };
   },
+  // Feste (tavola «Buon anno nuovo», sezione «Le feste», approvata il
+  // 02/12/2026): fireworks over Oggi from 31 December to 6 January, for the
+  // couples with the Capodanno crest. Rockets climb and open in your two
+  // colours and gold; every fourth one writes the year in sparks. A touch
+  // launches one to the finger; a swipe a small volley along it.
+  fireworks: (k) => {
+    const GOLD = [255, 214, 107], G = 324;
+    const year = () => { try { const [y, m] = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Rome' }).format(new Date()).split('-').map(Number); return String(m === 12 ? y + 1 : y); } catch (_) { return String(new Date().getFullYear()); } };
+    let W, H, rockets = [], sparks = [], timer = .4, count = 0, frozen = false, txt = '';
+    const yearDots = (cx, cy) => {
+      const s = Math.max(3.4, Math.min(6, W / 64)), dots = [], tw = (txt.length * 6 - 1) * s;
+      txt.split('').forEach((ch, i) => (DIGITS[ch] || []).forEach((row, r) => { for (let c = 0; c < 5; c += 1) if (row[c] === '1') dots.push([cx - tw / 2 + (i * 6 + c) * s, cy - 3 * s + r * s]); }));
+      return dots;
+    };
+    const launch = (x, ty, text = false) => rockets.push({ x, y: H + 4, ty, vy: -Math.sqrt(2 * G * Math.max(40, H + 4 - ty)), text });
+    const open = (x, y, text) => {
+      const cols = ['tu', 'pa', 'gold'];
+      if (text) { yearDots(W / 2, Math.min(y, H * .34)).forEach((d, i) => sparks.push({ x, y, tx: d[0], ty: d[1], col: cols[i % 3], t: 0, text: true, life: 1 })); return; }
+      const m = n(56, k), c1 = cols[count % 3], c2 = cols[(count + 1) % 3];
+      for (let i = 0; i < m; i += 1) { const a = i / m * TAU + rnd(0, .1), sp = rnd(96, 228); sparks.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, col: i % 2 ? c1 : c2, life: 1 }); }
+    };
+    const next = () => { count += 1; const text = count % 4 === 1; launch(text ? W / 2 : rnd(W * .2, W * .8), H * (text ? .3 : rnd(.16, .4)), text); timer = text ? 3.6 : rnd(1.1, 1.8); };
+    return {
+      init(w, h) { W = w; H = h; rockets = []; sparks = []; count = 0; timer = .4; txt = year(); frozen = reducedMotion(); if (frozen) open(W / 2, H * .3, true); },
+      burst() { for (let i = 0; i < 3; i += 1) launch(W * (.25 + i * .25), H * rnd(.18, .32)); timer = .9; },
+      tap(x, y) { if (frozen) return; launch(x, Math.min(y, H - 20)); },
+      swipe(x0, y0, x1, y1) { if (frozen) return; for (let i = 0; i < 3; i += 1) { const u = i / 2; launch(x0 + (x1 - x0) * u, Math.min(H - 20, y0 + (y1 - y0) * u)); } },
+      step(dt) {
+        if (!frozen) { timer -= dt; if (timer <= 0) next(); }
+        for (let i = rockets.length - 1; i >= 0; i -= 1) {
+          const r = rockets[i]; r.y += r.vy * dt; r.vy += G * dt;
+          if (r.vy >= -24 || r.y <= r.ty) { open(r.x, r.y, r.text); rockets.splice(i, 1); }
+        }
+        const drag = Math.exp(-.9 * dt);
+        for (const s of sparks) {
+          if (s.text) {
+            s.t += dt;
+            if (!frozen && s.t > 1.8) { const q = 1 - Math.pow(1 - Math.min(1, s.t / .63), 3); s.x += (s.tx - s.x) * q; s.y += (s.ty - s.y) * q; s.text = false; s.vx = rnd(-18, 18); s.vy = rnd(0, 24); }
+            continue;
+          }
+          s.x += s.vx * dt; s.y += s.vy * dt; s.vx *= drag; s.vy = s.vy * drag + 126 * dt; s.life -= .72 * dt;
+        }
+        sparks = sparks.filter((s) => s.text || s.life > 0);
+      },
+      draw(c, t, P) {
+        const night = P.luce === 'notte', col = (name) => name === 'gold' ? GOLD : P[name];
+        c.save();
+        if (night) c.globalCompositeOperation = 'lighter';
+        for (const r of rockets) {
+          c.globalAlpha = .9; c.fillStyle = night ? 'rgb(255,230,170)' : ink(GOLD); c.beginPath(); c.arc(r.x, r.y, 1.8, 0, TAU); c.fill();
+          c.globalAlpha = .3; c.fillRect(r.x - .7, r.y, 1.4, 14);
+        }
+        for (let i = 0; i < sparks.length; i += 1) {
+          const s = sparks[i], cc = col(s.col);
+          let x = s.x, y = s.y, a = s.life;
+          if (s.text) {
+            const q = frozen ? 1 : 1 - Math.pow(1 - Math.min(1, s.t / .63), 3);
+            x = s.x + (s.tx - s.x) * q; y = s.y + (s.ty - s.y) * q;
+            a = frozen || s.t < .63 ? 1 : .75 + .25 * Math.sin(t * 18 + i);
+          }
+          c.globalAlpha = Math.max(0, a); c.fillStyle = night ? css(cc) : ink(cc); c.beginPath(); c.arc(x, y, s.text ? 2.1 : 1.7, 0, TAU); c.fill();
+          c.globalAlpha = Math.max(0, a) * .24; c.fillStyle = css(cc); c.beginPath(); c.arc(x, y, s.text ? 5 : 4.5, 0, TAU); c.fill();
+        }
+        c.restore();
+      },
+    };
+  },
 };
-// The effects that answer a swipe too (the top step).
-const SWIPE = new Set(['shooting', 'lanterns', 'memories']);
+// The effects that answer a swipe too (the top step, and the Fuochi of the feste).
+const SWIPE = new Set(['shooting', 'lanterns', 'memories', 'fireworks']);
 
 // ---------------- mounting and the one shared loop ----------------
 const handles = new Set();

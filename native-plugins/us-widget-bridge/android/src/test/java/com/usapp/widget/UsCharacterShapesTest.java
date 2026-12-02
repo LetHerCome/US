@@ -12,7 +12,7 @@ import org.junit.Test;
 /** Widget del redesign (26/11/2026): the characters the widgets draw are the app's (personaggi.js). */
 public class UsCharacterShapesTest {
     private static final String[] SHAPES = { "palla", "quadrato", "triangolo", "goccia", "nuvola" };
-    private static final String[] HEADS = { "", "cappello", "fiocco", "cuffie", "corona", "coroncina", "festa", "cento", "natale" };
+    private static final String[] HEADS = { "", "cappello", "fiocco", "cuffie", "corona", "coroncina", "festa", "cento", "natale", "capodanno" };
     private static final String[] FACES = { "", "occhiali", "sole", "sciarpina", "gala", "macchinetta", "sciarpa_natale" };
     private static final String[] MOODS = { "felice", "innamorato", "dorme", "giu", "stanco", "teso", "lavoro", "studio", "palestra", "viaggio", "tavola", "malato", "festa", "nervoso" };
     private static final String[] REACTIONS = { "", "cuore", "festa", "saluta", "sera" };

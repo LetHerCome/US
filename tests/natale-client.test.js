@@ -71,7 +71,9 @@ test('natale: «C’è un cappello nuovo nel guardaroba» once a season, opening
   assert.equal(R.choose({ ...base, server: { kind: 'un_anno_fa', vars: {} }, stagione: line }).kind, 'guardaroba');
   assert.equal(R.choose({ ...base, server: null, stagione: null }), null);
   const src = read('us-ricorda.js');
-  assert.match(src, /if \(!w\.UsPersonaggi\?\.lookInSeason\?\.\('natale', `\$\{day\}T12:00:00Z`\)\) return null;/);
+  assert.match(src, /const at = `\$\{day\}T12:00:00Z`;\s*if \(!w\.UsPersonaggi\?\.lookInSeason\?\.\('natale', at\)\) return null;/);
+  // Le feste (02/12/2026): once more for the Capodanno hat, from 27 December.
+  assert.match(src, /lookInSeason\?\.\('capodanno', at\) \? `guardaroba:capodanno:\$\{year\}` : `guardaroba:\$\{year\}`/);
   assert.match(src, /if \(b\.kind === 'guardaroba'\) store\(STAGIONE\(\), b\.ref_key\);/);
   assert.match(src, /case 'look': w\.UsAngolo\?\.open\?\.\('look'\); break;/);
   assert.ok(!Object.hasOwn(R.KIND_NAMES, 'guardaroba'), 'no switch in Profilo › Notifiche');

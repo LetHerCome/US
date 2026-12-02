@@ -111,6 +111,7 @@ const RUNTIME_FILES = [
   'noi-v2.css',
   'oggi-look.js',
   'oggi-fx.js',
+  'feste.js',
   'intro.js',
   'plus.js',
   'plus-purchase.js',

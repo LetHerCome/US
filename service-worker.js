@@ -36,6 +36,7 @@ const APP_SHELL = [
   versioned("/oggi-look.css"),
   versioned("/oggi-look.js"),
   versioned("/oggi-fx.js"),
+  versioned("/feste.js"),
   versioned("/intro.js"),
   versioned("/plus.js"),
   versioned("/plus-purchase.js"),
