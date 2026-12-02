@@ -2,9 +2,26 @@
 
 ## Dopo la 1.6.0 (in raccolta)
 
+### Il sito vetrina su www.uscouple.app (02/12)
+
+**Stato:** ramo `sito/vetrina` da staging (`d94d7d89`). Tavola «US · Il sito» (https://claude.ai/artifact/6mCctpSPjZysxpovFUxCNV), approvata dal founder il 02/12: «Approvo». Non è ancora online da nessuna parte: per provarlo serve un progetto Pages di prova, solo col via del founder.
+
+**Cosa c'è:** una cartella a parte, `sito/`, che non tocca l'app né la sua build. `npm run build:sito` prepara `dist/sito/public` (il sito) e `dist/sito/functions` (la scelta della lingua).
+- **La pagina:** simbolo US in alto, «A place just for the two of you.», i due tasti App Store e Google Play col riflesso al passaggio del mouse. I tasti dicono «Coming soon on / Presto su» e non sono link: si accendono quando escono tutte e due le app (`STORES_LIVE` e il link App Store in `scripts/build-sito.mjs`).
+- **La scia:** muovendo il mouse (sul telefono toccando) compaiono i nostri personaggi, disegnati da `personaggi.js` com'è oggi nell'app (12 combinazioni di forme, colori, accessori e reazioni), mai dietro o vicino a logo, titolo e tasti. L'ultimo è nitido e sopra, i più vecchi si sfocano e spariscono.
+- **Notte e Giorno:** segue il tema del telefono o del computer; di giorno i personaggi prendono i colori di giorno.
+- **Lingua:** inglese per tutti, italiano per chi apre da un indirizzo italiano (paese di Cloudflare). Il selettore EN/IT in fondo ricorda la scelta per un anno con un cookie tecnico (`us_lingua`). La versione italiana ha anche il suo indirizzo, `/it`.
+- **In fondo:** barra bassa con contatti (moonee.team@gmail.com), Privacy, Termini ed Elimina l'account (le pagine di oggi su www.uscouple.app). TikTok e Instagram compaiono quando ci sono gli account (`SOCIAL`).
+
+**Resta per il cambio di dominio (alla grande uscita, solo col via):** la web app su un indirizzo nascosto (proposto `app.uscouple.app`) con il Site URL di Supabase per il reset della password; su www restano anche `/invito`, `/privacy`, `/termini`, `/elimina-account`, le versioni -en e `/.well-known`. «Usa US dal browser» in `invito.html` va puntato al nuovo indirizzo. Chi ha la web app installata su www ha il service worker della vecchia app: va spento con cura al passaggio.
+
+Niente SQL, niente Edge, niente build delle app.
+
+**Test:** `tests/sito-vetrina.test.js` (lingua da paese e cookie, selettore EN/IT, gli altri indirizzi passano, build con due pagine, 12 personaggi, tasti «Presto», nessun pezzo dell'app). Provato nel browser a 1280 e 390 px, di notte e di giorno, in inglese e in italiano.
+
 ### Il primo accesso col redesign, di notte e di giorno (02/12)
 
-**Stato:** ramo `redesign/primo-accesso`, sopra `fix/titolo-crea-account` (che porta con sé), verso il ramo fisso di staging. Tavola «US · Primo accesso col redesign» (https://claude.ai/artifact/Cvd9eZjadoNAetStiYvcwV), approvata dal founder il 02/12: «Approvo».
+**Stato:** in staging con la PR #340 (merge `d94d7d89`), insieme a `fix/titolo-crea-account`. Tavola «US · Primo accesso col redesign» (https://claude.ai/artifact/Cvd9eZjadoNAetStiYvcwV), approvata dal founder il 02/12: «Approvo».
 
 **Cosa cambia nel sito:**
 - **Via i due cerchi:** in alto, nell'accesso e nella preparazione del telefono, c'è il simbolo US approvato (`us-symbol-256-v1.png`, nessun disegno nuovo). Anche la scheda «Crea il nostro spazio» non ha più i due cerchi.
@@ -21,7 +38,7 @@ Niente SQL, niente Edge, niente build delle app.
 
 ### «Crea il tuo account» su una riga, e i campi del primo accesso chiari di giorno (02/12)
 
-**Stato:** ramo `fix/titolo-crea-account`, sopra `fix/primo-accesso-giorno` (#339), verso il ramo fisso di staging. Punto 14 del giro dei problemi; il founder il 02/12: «sistemiamo il titolo e crea il tuo account».
+**Stato:** in staging con la PR #340, sopra `fix/primo-accesso-giorno` (#339). Punto 14 del giro dei problemi; il founder il 02/12: «sistemiamo il titolo e crea il tuo account».
 
 **Cosa cambia nel sito:**
 - **Titolo:** sui telefoni da 375–390 px (e a 320) «Crea il tuo account» non ci stava su una riga per pochi pixel e andava a capo a metà («Crea il / tuo account»). Ora solo questo titolo si rimpicciolisce quel tanto che basta per restare su una riga (42,7 px a 390); da 412 px in su resta a 44 px, e i limiti per gli schermi piccoli e bassi valgono ancora.
@@ -33,7 +50,7 @@ Niente SQL, niente Edge, niente build delle app.
 
 ### Il primo accesso segue il tema del telefono (02/12)
 
-**Stato:** ramo `fix/primo-accesso-giorno` da staging (`cef129d4`), verso il ramo fisso di staging. Punto 11 del giro dei problemi; il founder il 02/12: «sistemiamo il primo accesso scuro».
+**Stato:** in staging con la PR #339 (ramo `fix/primo-accesso-giorno` da `cef129d4`). Punto 11 del giro dei problemi; il founder il 02/12: «sistemiamo il primo accesso scuro».
 
 **Cosa cambia nel sito:** col telefono in tema chiaro (Aspetto «Automatico», quello di partenza) i primi passi restavano scuri, perché `giorno.css` gli imponeva i colori della notte «finché non avranno un loro disegno di giorno». Ora seguono Giorno come il resto dell'app: il giro iniziale coi personaggi, l'accesso, Tu, Voi, Chi sei in US?, l'attesa del partner col codice, la preparazione del telefono e il blocco col dito sono su carta, con l'inchiostro e i bottoni in ceralacca. Col telefono scuro non cambia niente. Le foto a schermo intero e la fotocamera restano scure, come la galleria del telefono. Niente SQL, niente Edge, niente build delle app.
 
@@ -43,7 +60,7 @@ Niente SQL, niente Edge, niente build delle app.
 
 ### Il fumetto di US non copre più il countdown (02/12)
 
-**Stato:** ramo `fix/fumetto-countdown` da staging (`3d6dd121`), verso il ramo fisso di staging. Punto 8 del giro dei problemi, scelto dal founder il 02/12 («Fumetto sul countdown»).
+**Stato:** in staging con la PR #338 (ramo `fix/fumetto-countdown` da `3d6dd121`). Punto 8 del giro dei problemi, scelto dal founder il 02/12 («Fumetto sul countdown»).
 
 **Cosa cambia nel sito:** in Oggi il fumetto di «US vi ricorda» esce dall'isola proprio dove sta il countdown, e lo copriva tutto a 360 px e per metà a 390 px. Ora, finché il fumetto è aperto, il countdown scende sotto il fumetto se c'è spazio prima della colonna in basso (didascalia, Come stai, domanda di oggi); sui telefoni più piccoli (320 px) non c'è spazio e il countdown si fa da parte sfumando. Quando il fumetto si chiude torna al suo posto. Col movimento ridotto si sposta senza animazione. Niente SQL, niente Edge, niente build delle app.
 
