@@ -48,8 +48,8 @@ test('natale: the hat (version A) and the knitted scarf are drawn on every shape
 test('natale: la scheda «Natale» is first in the giostra in its season, never a tile, and says when it is out of season', () => {
   const games = read('games.js');
   assert.match(games, /\{ id: 'natale', name: 'Natale', icon: 'sparkle', kind: 'Le domande delle feste', seasonal: \['12-01', '01-06'\] \}/);
-  assert.match(games, /const OFFERED = FAMILIES\.filter\(\(f\) => !f\.retired && !f\.seasonal\);/);
-  assert.match(games, /const order=\(xmasOn\?\['natale'\]:\[\]\)\.concat\(/, 'first in the giostra');
+  assert.match(games, /const OFFERED = FAMILIES\.filter\(\(f\) => !f\.retired && !f\.seasonal && !f\.pack\);/);
+  assert.match(games, /const order=\(cards\.pacchetto\?\['pacchetto'\]:\[\]\)\.concat\(xmasOn\?\['natale'\]:\[\]\)\.concat\(/, 'first in the giostra (after the pack of the month, which starts on 7 January)');
   assert.match(games, /badge:'Fino al 6 gennaio'/);
   assert.ok(games.includes("natale: '<path class=\"f-pa s-pa\""), 'its drawing in the two colours');
   assert.match(games, /\/out of season\/\.test\(msg\) \? 'Le domande di Natale tornano il 1° dicembre\.'/);

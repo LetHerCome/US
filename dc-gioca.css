@@ -42,6 +42,8 @@
 #quiz .us-gv2-plus-themes i{display:inline-flex;align-items:baseline;gap:5px;padding:6px 11px;border-radius:999px;background:color-mix(in srgb,var(--us-color-text) 7%,transparent);font:700 13px/1.2 var(--us-font-ui);font-style:normal;color:var(--us-color-text)}
 #quiz .us-gv2-plus-themes i small{font:700 11px var(--us-font-ui);color:var(--us-color-text-3)}
 #quiz .us-gv2-plus-themes i.is-hot{background:color-mix(in srgb,#e2355d 18%,transparent);color:color-mix(in srgb,#e2355d 70%,var(--us-color-text))}
+#quiz .us-gv2-plus-themes i.is-new{background:#f3d27a;color:#2a2150}
+#quiz .us-gv2-plus-themes i.is-new small{color:color-mix(in srgb,#2a2150 70%,transparent)}
 #quiz .us-gv2-plus-go{justify-self:start;min-height:44px;padding:0 16px;border:1.5px solid var(--us-color-line-strong);border-radius:999px;background:transparent;color:var(--us-color-text);font:800 14px var(--us-font-ui);cursor:pointer}
 #quiz .us-gv2-plus:focus-visible{outline:2px solid var(--us-ambra,#f3d27a);outline-offset:3px}
 /* Opening a round (28/11/2026): the tapped card says «Apro…» until the server answers. */

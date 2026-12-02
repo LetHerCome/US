@@ -223,8 +223,8 @@ test('content 1.1: applies on the full schema, twice, and the next Daily Questio
     // + content 1.2 (28/11/2026): 156 prompts and 32 Questo o quello cards;
     // + content 1.3 «hot» (28/11/2026): 42 prompts and 8 cards, all Plus;
     // + content 1.5 «Natale» (02/12/2026): 30 prompts and 6 cards, free, in their season.
-    assert.equal(await n('select count(*) n from public.game_v2_catalog'), 212 + 84 + 156 + 42 + 30);
-    assert.equal(await n('select count(*) n from private.game_swipe_v1_catalog where active'), 67 + 30 + 32 + 8 + 6);
+    assert.equal(await n('select count(*) n from public.game_v2_catalog'), 212 + 84 + 156 + 42 + 30 + 40);
+    assert.equal(await n('select count(*) n from private.game_swipe_v1_catalog where active'), 67 + 30 + 32 + 8 + 6 + 8);
     // + 10 challenges for two places (Sfida della settimana, 03/11/2026).
     assert.equal(await n('select count(*) n from public.bond_quest_templates where active'), 33 + 16 + 10);
     assert.equal(await n("select count(*) n from public.daily_question_templates where question_en is null or btrim(question_en) = ''"), 0);

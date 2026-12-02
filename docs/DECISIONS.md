@@ -778,3 +778,12 @@ Modifica «Due colori, un Noi» del 14/10 («i premi non toccano mai i colori de
 - **Le domande:** 30 di Gioca e 6 carte di Questo o quello, tema `natale`, mai Plus, con l'inglese; 9 domande di oggi fissate a un giorno (20–26/12, 31/12, 1/01) in `private.daily_question_pins`, ogni anno. I modelli fissati restano spenti, così la rotazione non li prende negli altri giorni.
 - **Il guardaroba di Natale:** cappello (versione A: punta che cade di lato, pompon bianco) e sciarpa di maglia, gratis per tutti dal 20/12 al 6/01; li sceglie la persona. Fuori stagione non sono nel guardaroba, l'app smette di disegnarli il giorno stesso e un cron di notte (`us-character-season-tidy`, 23:05 UTC) li toglie dai profili lasciando il resto. Stesso disegno nei widget Android e iPhone.
 - **Il fumetto:** dal 20/12, una volta a stagione, il personaggio dice «C’è un cappello nuovo nel guardaroba» e il fumetto apre il guardaroba. Non ha un interruttore suo in Profilo › Notifiche (il server tiene un elenco chiuso di tipi).
+
+## 2026-12-02 — «Buon anno nuovo» e il pacchetto del mese
+
+**Fonte:** founder, 02/12/2026, tavola «Buon anno nuovo» approvata («Approvo tutto per il resto», https://claude.ai/artifact/CWwWQ4VDUiJ6JPHXwjAuvf) coi consigli scritti lì. Ramo `plus/buon-anno-nuovo`, migrazioni `pacchetto_del_mese` e `contenuti_buon_anno_nuovo`.
+
+- **Il primo pacchetto US Plus:** «Buon anno nuovo», 40 domande di Gioca e Play Us (8 per gioco) e 8 carte di Questo o quello, tema `annonuovo`, tutte Plus, con l'inglese. Parole che non invecchiano (niente date né «quest'anno»): il pacchetto si gioca per sempre.
+- **Quando esce:** in produzione il 7–8 gennaio 2027 insieme alla vendita, senza build. Prima di allora non c'è nemmeno in vetrina.
+- **Il pacchetto del mese** (`private.content_packs`, date di Roma): per un mese dall'uscita (7/01–6/02) la scheda del pacchetto apre «Oggi per voi» per chi ha Plus. La partita mescola le famiglie con le sole domande del pacchetto (`start_game_round('pacchetto')`; fuori dal mese `no pack`, senza Plus `plus required`) e usa una partita del giorno. Senza Plus il pacchetto va primo nella vetrina, con «nuovo». Dopo il mese le domande restano mescolate nei giochi di chi ha Plus.
+- **Ogni pacchetto dopo** (San Valentino, Primavera…) è solo SQL: le sue righe nel catalogo e una riga in `private.content_packs`. Il meccanismo arriva con la 1.7.

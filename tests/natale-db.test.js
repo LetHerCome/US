@@ -30,7 +30,8 @@ const closedToday = (db, key) => db.query('update private.content_seasons set st
 let shared;
 async function world() {
   if (shared) return shared;
-  const db = await h.database();
+  // Up to Natale: the pack of the month (20261202165602) rewrites start_game_round after it.
+  const db = await h.database({ until: FILES[FILES.length - 1] });
   const fingerprint = async () => (await one(db, `select md5(string_agg(x, '|' order by x)) h from (
     select c::text x from public.game_v2_catalog c union all select s::text from private.game_swipe_v1_catalog s
     union all select t::text from public.daily_question_templates t union all select p::text from private.daily_question_pins p

@@ -23,9 +23,15 @@ const FAMILIES = [
   // the Natale questions only (start_game_round('natale'), migration
   // 20261202153759_natale_stagioni), free for everyone, one game of the day.
   { id: 'natale', name: 'Natale', icon: 'sparkle', kind: 'Le domande delle feste', seasonal: ['12-01', '01-06'] },
+  // Il pacchetto del mese (tavola «Buon anno nuovo» approvata, 02/12/2026): the
+  // US Plus pack in the spotlight (get_plus_preview_v1 says which and until
+  // when) has a card of its own first in the giostra for a couple with Plus,
+  // never a tile. Its round mixes the families with that pack's questions only
+  // (start_game_round('pacchetto'), migration 20261202165602_pacchetto_del_mese).
+  { id: 'pacchetto', name: 'Il pacchetto del mese', icon: 'star-four', kind: 'Le domande nuove di US Plus', pack: true },
 ];
 const FAMILY = Object.fromEntries(FAMILIES.map((f) => [f.id, f]));
-const OFFERED = FAMILIES.filter((f) => !f.retired && !f.seasonal);
+const OFFERED = FAMILIES.filter((f) => !f.retired && !f.seasonal && !f.pack);
 const PER_VOI = { id: 'per_voi', name: 'Per voi', icon: 'sparkle' };
 const SWIPE = { id: 'swipe', name: 'Questo o quello', icon: 'cards-three' };
 const byId = (id) => document.getElementById(id);
@@ -49,6 +55,8 @@ const GAME_ART = Object.freeze({
   confrontatevi: '<path class="f-tu s-tu" d="M12 5h16a7 7 0 0 1 7 7v6a7 7 0 0 1-7 7h-9l-6 5v-5.3A7 7 0 0 1 5 18v-6a7 7 0 0 1 7-7Z" stroke-width="2.2" stroke-linejoin="round"/><path class="f-pa s-pa" d="M36 21h-14a7 7 0 0 0-7 7v5a7 7 0 0 0 7 7h8l6 5v-5.3A7 7 0 0 0 43 33v-5a7 7 0 0 0-7-7Z" stroke-width="2.2" stroke-linejoin="round"/><circle class="f-ink" cx="25" cy="30.5" r="1.7"/><circle class="f-ink" cx="33" cy="30.5" r="1.7"/>',
   ridete: '<circle class="f-tu s-tu" cx="24" cy="25" r="17" stroke-width="2.2"/><path class="s-ink" d="M14 21q3.5-4 7 0M27 21q3.5-4 7 0" fill="none" stroke-width="2.2" stroke-linecap="round"/><path class="f-bocca s-ink" d="M16 27h16a8 8 0 0 1-16 0Z" stroke-width="2" stroke-linejoin="round"/>',
   quanto_mi_conosci: '<rect class="f-pa s-pa" x="5" y="14" width="30" height="30" rx="10" stroke-width="2.2"/><circle class="f-ink" cx="15" cy="29" r="2"/><circle class="f-ink" cx="25" cy="29" r="2"/><circle class="f-tu s-tu" cx="37" cy="12" r="9.5" stroke-width="2.2"/><path class="s-ink" d="M34.3 10.3a2.8 2.8 0 1 1 3.9 2.6c-.7.3-1.1.8-1.1 1.6" fill="none" stroke-width="2" stroke-linecap="round"/><circle class="f-ink" cx="37.1" cy="17.2" r="1.2"/>',
+  // A wrapped present with a bow and a little star: the pack of the month.
+  pacchetto: '<rect class="f-pa s-pa" x="9" y="20" width="30" height="20" rx="3" stroke-width="2.2"/><rect class="f-tu s-tu" x="7" y="14" width="34" height="8" rx="2.5" stroke-width="2.2"/><path class="f-carta s-pa" d="M21 14 h6 v26 h-6 Z" stroke-width="1.8"/><path class="f-tu s-tu" d="M24 14 C18 5 10 9 15 13.5 Z M24 14 C30 5 38 9 33 13.5 Z" stroke-width="1.8" stroke-linejoin="round"/><path class="f-tu s-tu" d="M40 3l1.2 2.6 2.8.4-2 2 .5 2.8-2.5-1.3-2.5 1.3.5-2.8-2-2 2.8-.4Z" stroke-width="1" stroke-linejoin="round"/>',
   natale: '<path class="f-pa s-pa" d="M24 7 L36 22 H30 L39 34 H9 L18 22 H12 Z" stroke-width="2.2" stroke-linejoin="round"/><rect class="f-carta s-pa" x="21" y="34" width="6" height="7" rx="1.5" stroke-width="2"/><circle class="f-tu s-tu" cx="20" cy="28" r="2.6" stroke-width="1.4"/><circle class="f-tu s-tu" cx="28.5" cy="20" r="2.2" stroke-width="1.4"/><circle class="f-tu s-tu" cx="31" cy="30" r="2.4" stroke-width="1.4"/><path class="f-tu s-tu" d="M24 1.5l1.6 3.1 3.4.5-2.5 2.4.6 3.4-3.1-1.6-3.1 1.6.6-3.4-2.5-2.4 3.4-.5Z" stroke-width="1.2" stroke-linejoin="round"/>',
   rivivete: '<g transform="rotate(-6 24 26)"><rect class="f-carta s-carta" x="8" y="7" width="32" height="37" rx="3" stroke-width="2"/><rect class="f-pa" x="12" y="11" width="24" height="22" rx="1.5"/><circle class="f-tu s-tu" cx="19" cy="27" r="6" stroke-width="1.6"/><circle class="f-ink" cx="17.2" cy="27" r="1.1"/><circle class="f-ink" cx="20.8" cy="27" r="1.1"/></g><rect class="f-tu" x="17" y="2.5" width="14" height="6" opacity=".85" transform="rotate(-9 24 5)"/>',
 });
@@ -548,6 +556,7 @@ const GAME_DESC = Object.freeze({
   rivivete: 'Domande sui vostri momenti, per ricordarli in due.',
   swipe: 'Una carta, due scelte: trascinala da una parte. Alla fine vedete dove coincidete.',
   natale: 'Un po’ di tutti i giochi, solo con le domande delle feste: ricordi, risate e quello che vi augurate.',
+  pacchetto: 'Un po’ di tutti i giochi, solo con le domande nuove del mese di US Plus. Poi restano nei vostri giochi.',
 });
 const GAME_META = Object.freeze({ swipe: '8 carte · 2 min' });
 const TOKEN_MINI = `<span class="us-gv2-costo" aria-hidden="true"><i>${icon('heart-straight-fill')}</i>1</span>`;
@@ -712,9 +721,12 @@ function renderHub() {
  // Natale: first in the giostra in its season (the tavola of 02/12/2026).
  const xmas=FAMILY.natale,xmasOn=inSeason(xmas,allowance()?.day||romeDayOf(new Date()));
  if(xmasOn)cards.natale=gameCard({id:'natale',name:xmas.name,kind:xmas.kind,status:tileStatus(xmas),big:true,badge:'Fino al 6 gennaio',extraClass:' is-natale'});
+ // The pack of the month, first for a couple with Plus while it is in the spotlight.
+ const pack=plusPreview.data?.has_plus?plusPreview.data.pack:null;
+ if(pack?.key)cards.pacchetto=gameCard({id:'pacchetto',name:pack.title||FAMILY.pacchetto.name,kind:pack.count?`Il pacchetto del mese · ${pack.count} domande`:FAMILY.pacchetto.kind,status:tileStatus(FAMILY.pacchetto),big:true,badge:'Nuovo',extraClass:' is-pacchetto'});
  const moodId=G?.MOOD_GAME?.[lead];
  if(moodId&&!cards[moodId]){const f=FAMILY[moodId];cards[moodId]=gameCard({id:f.id,name:f.name,kind:f.kind,status:tileStatus(f),big:true,badge:G.MOOD_BADGE[lead],extraClass:' is-umore'});}
- const order=(xmasOn?['natale']:[]).concat(G?G.giostraOrder(['per_voi',pick.id,'swipe'],lead):['per_voi',pick.id,'swipe']);
+ const order=(cards.pacchetto?['pacchetto']:[]).concat(xmasOn?['natale']:[]).concat(G?G.giostraOrder(['per_voi',pick.id,'swipe'],lead):['per_voi',pick.id,'swipe']);
  // Tutti i giochi: each game on its own card, with its last time and how often
  // you answered the same, once the server knows.
  const fam=(id)=>intesaData?.families?.[id]||null;
@@ -787,7 +799,7 @@ document.addEventListener?.('visibilitychange', () => { if (!document.hidden && 
 // US Plus in vetrina (founder, 28/11/2026): the Plus questions are played only
 // with Plus, but they are seen here: a tile «Sbloccabili con US Plus» and,
 // inside, every one of them with a lock, by theme. With Plus the tile goes.
-const PLUS_THEMES = Object.freeze({ piccante: 'Piccante', desideri: 'Desideri', viaggi: 'Viaggi e sogni', casa: 'Casa e abitudini', infanzia: 'Infanzia', cibo: 'A tavola', musica: 'Musica e film', futuro: 'Il vostro futuro', amici: 'Amici e famiglia', tenerezza: 'Tenerezza' });
+const PLUS_THEMES = Object.freeze({ annonuovo: 'Buon anno nuovo', piccante: 'Piccante', desideri: 'Desideri', viaggi: 'Viaggi e sogni', casa: 'Casa e abitudini', infanzia: 'Infanzia', cibo: 'A tavola', musica: 'Musica e film', futuro: 'Il vostro futuro', amici: 'Amici e famiglia', tenerezza: 'Tenerezza' });
 const plusPreview = { data: null, at: 0 };
 async function loadPlusPreview() {
   if (Date.now() - plusPreview.at < 600000 || typeof sb === 'undefined') return;
@@ -801,19 +813,22 @@ async function loadPlusPreview() {
 }
 // Only how many and of which themes (founder, 28/11/2026: nobody cares to read
 // them): the hot ones first, then the rest by size.
-function plusThemes(items) {
+// The pack of the month goes first, «nuovo», while it is in the spotlight.
+function plusThemes(items, packKey = '') {
   const count = new Map();
   for (const i of items) count.set(i.theme, (count.get(i.theme) || 0) + 1);
-  const rank = (t) => (t === 'piccante' ? 0 : t === 'desideri' ? 1 : 2);
+  const rank = (t) => (t === packKey ? -1 : t === 'piccante' ? 0 : t === 'desideri' ? 1 : 2);
   return [...count.entries()].sort((a, b) => (rank(a[0]) - rank(b[0])) || b[1] - a[1]);
 }
 function plusTile() {
   const d = plusPreview.data;
   if (!d || d.has_plus || !Array.isArray(d.items) || !d.items.length) return '';
-  const themes = plusThemes(d.items);
+  const packKey = d.pack?.key || '';
+  const themes = plusThemes(d.items, packKey);
+  const label = (t) => (t === packKey && d.pack?.title ? d.pack.title : PLUS_THEMES[t] || t);
   return `<section class="us-gv2-plus" aria-label="Sbloccabili con US Plus: ${d.items.length} domande in più">
     <span class="us-gv2-plus-top"><span class="us-gv2-plus-k">${icon('lock-simple')}Sbloccabili con US Plus</span><b>${d.items.length} domande in più per i vostri giochi</b></span>
-    <span class="us-gv2-plus-themes">${themes.map(([t, n]) => `<i class="${t === 'piccante' || t === 'desideri' ? 'is-hot' : ''}">${esc(PLUS_THEMES[t] || t)} <small>${n}</small></i>`).join('')}</span>
+    <span class="us-gv2-plus-themes">${themes.map(([t, n]) => t === packKey ? `<i class="is-new">${esc(label(t))} · nuovo <small>${n}</small></i>` : `<i class="${t === 'piccante' || t === 'desideri' ? 'is-hot' : ''}">${esc(label(t))} <small>${n}</small></i>`).join('')}</span>
     <button type="button" class="us-gv2-plus-go" data-gv2-action="plus-join">Avvisatemi quando arriva</button></section>`;
 }
 async function joinPlusWaitlist(button) {
@@ -967,7 +982,7 @@ async function startRound(family, from) {
     console.warn('[US Gioca] start', error);
     paintTokens();
     const msg = error?.message || '';
-    if (/weekly per voi played|weekly allowance exhausted|too many open rounds|out of season/.test(msg)) startRequestIds.delete(family);
+    if (/weekly per voi played|weekly allowance exhausted|too many open rounds|out of season|no pack|plus required/.test(msg)) startRequestIds.delete(family);
     // The server keeps the old "weekly" error names for installed clients;
     // the budget they speak of is the day's games.
     toast(/not enough content/.test(msg) ? 'Non ci sono ancora abbastanza domande per questo gioco.'
@@ -975,6 +990,8 @@ async function startRound(family, from) {
       : /weekly allowance exhausted/.test(msg) ? EXHAUSTED
       : /too many open rounds/.test(msg) ? 'Prima finite uno dei giochi in corso.'
       : /out of season/.test(msg) ? 'Le domande di Natale tornano il 1° dicembre.'
+      : /no pack/.test(msg) ? 'Il mese del pacchetto è finito: le sue domande restano nei vostri giochi.'
+      : /plus required/.test(msg) ? 'Questo pacchetto è di US Plus.'
       : 'Non riesco ad aprire la partita. Riprova.');
     load();
   } finally { busy = false; opening(from, false); }
