@@ -4,7 +4,7 @@
 
 ### Il sito vetrina su www.uscouple.app (02/12)
 
-**Stato:** ramo `sito/vetrina` da staging (`d94d7d89`). Tavola «US · Il sito» (https://claude.ai/artifact/6mCctpSPjZysxpovFUxCNV), approvata dal founder il 02/12: «Approvo». Non è ancora online da nessuna parte: per provarlo serve un progetto Pages di prova, solo col via del founder.
+**Stato:** ramo `sito/vetrina` da staging (`d94d7d89`). Tavola «US · Il sito» (https://claude.ai/artifact/6mCctpSPjZysxpovFUxCNV), approvata dal founder il 02/12: «Approvo». **Online per la prova dal 02/12** (via del founder «Sì, mettilo online»): progetto Pages `us-sito`, https://us-sito.pages.dev, caricato a mano con `cd dist/sito && npx wrangler@4 pages deploy public --project-name us-sito --branch main`. Provato online: dall'Italia esce in italiano, col selettore EN resta in inglese.
 
 **Cosa c'è:** una cartella a parte, `sito/`, che non tocca l'app né la sua build. `npm run build:sito` prepara `dist/sito/public` (il sito) e `dist/sito/functions` (la scelta della lingua).
 - **La pagina:** simbolo US in alto, «A place just for the two of you.», i due tasti App Store e Google Play col riflesso al passaggio del mouse. I tasti dicono «Coming soon on / Presto su» e non sono link: si accendono quando escono tutte e due le app (`STORES_LIVE` e il link App Store in `scripts/build-sito.mjs`).
