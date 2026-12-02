@@ -38,6 +38,7 @@ const APP_SHELL = [
   versioned("/oggi-fx.js"),
   versioned("/intro.js"),
   versioned("/plus.js"),
+  versioned("/plus-purchase.js"),
   versioned("/plus.css"),
   versioned("/think-reward.js"),
   "/assets/third-party/spotify/spotify-full-logo-white.svg",

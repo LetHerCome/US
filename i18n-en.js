@@ -3941,7 +3941,23 @@
     'Lascia la risposta': 'Leave your answer',
     'Risposta lasciata ♡': 'Answer left ♡',
     'Mostra i giorni prima': 'Show earlier days',
-    'L’archivio non risponde. Riprova.': 'The archive isn’t answering. Try again.'
+    'L’archivio non risponde. Riprova.': 'The archive isn’t answering. Try again.',
+    // US Plus, gli acquisti (02/12/2026)
+    '{n} giorni gratis': '{n} days free',
+    'US Plus è già attivo per voi due ♡': 'US Plus is already on for you both ♡',
+    'Acquisto fatto: US Plus si attiva tra poco': 'Purchase done: US Plus turns on in a moment',
+    'L’acquisto non è andato. Non ti è stato addebitato niente.': 'The purchase didn’t go through. You haven’t been charged.',
+    'Non riesco a ripristinare adesso. Riprova.': 'I can’t restore right now. Try again.',
+    'Scade il {date}, poi tutto resta gratis.': 'Ends on {date}, then everything stays free.',
+    'Si rinnova il {date}.': 'Renews on {date}.',
+    'Apri {store}': 'Open {store}',
+    'L’abbonamento non si disdice da solo': 'Your subscription doesn’t cancel itself',
+    'Hai US Plus attivo. Se elimini l’account, {store} continua a rinnovarlo finché non lo disdici tu. Fallo prima, così non paghi più nulla.': 'You have US Plus on. If you delete your account, {store} keeps renewing it until you cancel it. Do that first, so you don’t pay anything more.',
+    'Anche {name} perde US Plus quando l’account sparisce. I suoi ricordi restano suoi.': '{name} loses US Plus too when the account is gone. Their memories stay theirs.',
+    'Anche l’altra persona perde US Plus quando l’account sparisce. I suoi ricordi restano suoi.': 'Your person loses US Plus too when the account is gone. Their memories stay theirs.',
+    'Apri gli abbonamenti di {store}': 'Open {store} subscriptions',
+    'Ho capito, continua a eliminare': 'Got it, keep deleting',
+    'ACCOUNT': 'ACCOUNT'
   };
   if (typeof module === 'object' && module.exports) module.exports = EN;
   else window.UsI18n?.register('en', EN);

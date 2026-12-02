@@ -77,6 +77,15 @@
     return `${Math.min(used, limit)} su ${limit}`;
   }
 
+  // −58%: how much the year saves on twelve months, from the store's prices.
+  const amount = (s) => Number(String(s || '').replace(/[^\d,.]/g, '').replace(/[.,](?=\d{3}(\D|$))/g, '').replace(',', '.'));
+  function saving(annual, monthly) {
+    const a = amount(annual), m = amount(monthly);
+    if (!(a > 0) || !(m > 0)) return 0;
+    const pct = Math.round((1 - a / (m * 12)) * 100);
+    return pct > 0 && pct < 100 ? pct : 0;
+  }
+
   // Gli errori del server che dicono «serve Plus».
   function quotaFromError(error) {
     const msg = String(error?.message || error || '');
@@ -116,7 +125,7 @@
   ];
   const ALWAYS_FREE = 'Ti penso, la domanda di oggi, Come stai, i biglietti scritti, il calendario, Noi, i widget, la cosa di oggi, i premi e il vostro personaggio.';
 
-  const pure = { RULES, COUNTER_FROM, PRICE, COPY, canAutoSheet, modeOf, counterLine, quotaFromError, romeParts };
+  const pure = { RULES, COUNTER_FROM, PRICE, COPY, canAutoSheet, modeOf, counterLine, quotaFromError, romeParts, saving };
   if (!w || !w.document) return Object.freeze({ ...pure });
 
   // ---- Nella pagina ---------------------------------------------------------
@@ -202,15 +211,25 @@
     d.body.appendChild(el);
     return el;
   }
+  // The price the store shows (Play and Apple policy), the plan's own when not read yet.
+  const priceOf = (plan) => w.UsPlusPurchase?.prices?.()?.[plan] || PRICE[plan];
   function plansHtml() {
+    const annual = priceOf('annual'), monthly = priceOf('monthly');
+    const each = /€/.test(annual) ? `circa 1 € a testa al mese · ${PRICE.trialDays} giorni gratis` : `${PRICE.trialDays} giorni gratis`;
+    const save = saving(annual, monthly);
     return `<div class="us-plus-plans" role="radiogroup" aria-label="Piani">
-      <button type="button" role="radio" aria-checked="true" class="us-plus-plan is-on" data-us-plus-plan="annual"><span class="us-plus-plan-dot" aria-hidden="true"></span><span class="us-plus-plan-main"><b>Annuale · ${PRICE.annual} l’anno</b><small>circa 1 € a testa al mese · ${PRICE.trialDays} giorni gratis</small></span><span class="us-plus-plan-badge">−58%</span></button>
-      <button type="button" role="radio" aria-checked="false" class="us-plus-plan" data-us-plus-plan="monthly"><span class="us-plus-plan-dot" aria-hidden="true"></span><span class="us-plus-plan-main"><b>Mensile · ${PRICE.monthly} al mese</b></span></button>
+      <button type="button" role="radio" aria-checked="true" class="us-plus-plan is-on" data-us-plus-plan="annual"><span class="us-plus-plan-dot" aria-hidden="true"></span><span class="us-plus-plan-main"><b>Annuale · ${esc(annual)} l’anno</b><small>${esc(each)}</small></span>${save ? `<span class="us-plus-plan-badge">−${save}%</span>` : ''}</button>
+      <button type="button" role="radio" aria-checked="false" class="us-plus-plan" data-us-plus-plan="monthly"><span class="us-plus-plan-dot" aria-hidden="true"></span><span class="us-plus-plan-main"><b>Mensile · ${esc(monthly)} al mese</b></span></button>
     </div>`;
   }
-  function storeName() { return platform() === 'ios' ? 'App Store' : 'Google Play'; }
+  // Where the payer bought it (the store to manage it in), else this phone's store.
+  function storeName() {
+    if (state?.source === 'app_store') return 'App Store';
+    if (state?.source === 'play') return 'Google Play';
+    return platform() === 'ios' ? 'App Store' : 'Google Play';
+  }
   function legalHtml() {
-    return `<p class="us-plus-fine">Poi ${PRICE.annual} l’anno. Ti avvisiamo 2 giorni prima della fine della prova. Disdici quando vuoi da ${esc(storeName())}.</p>
+    return `<p class="us-plus-fine">Poi ${esc(priceOf('annual'))} l’anno. Ti avvisiamo 2 giorni prima della fine della prova. Disdici quando vuoi da ${esc(storeName())}.</p>
       <div class="us-plus-links"><button type="button" data-us-plus-act="restore">Ripristina acquisti</button><a href="/termini.html" target="_blank" rel="noopener">Termini</a><a href="/privacy.html" target="_blank" rel="noopener">Privacy</a></div>`;
   }
   let sheetReason = 'plus';
@@ -248,7 +267,9 @@
     setTimeout(() => el.querySelector('.us-plus-primary')?.focus?.({ preventScroll: true }), 60);
     return true;
   }
+  let deleteAnswer = null;
   function closeSheet() {
+    if (deleteAnswer) { const answer = deleteAnswer; deleteAnswer = null; answer(false); }
     const el = d.getElementById('usPlusSheet');
     if (!el?.classList.contains('open')) return;
     const done = () => { el.classList.remove('open'); el.setAttribute('aria-hidden', 'true'); };
@@ -273,14 +294,38 @@
     }
   }
   function selectedPlan(root) { return root.querySelector('.us-plus-plan.is-on')?.dataset.usPlusPlan || 'annual'; }
+  // The store answered: the server learns it from RevenueCat a moment later.
+  async function waitActive(tries = 8, gap = 1500) {
+    for (let i = 0; i < tries; i += 1) {
+      await refresh();
+      if (active()) return true;
+      await new Promise((r) => setTimeout(r, gap));
+    }
+    return active();
+  }
+  let buying = false;
   async function buy(root) {
+    if (buying) return;
     const plan = selectedPlan(root);
     if (!purchaseReady()) { toast('Gli acquisti non sono ancora attivi'); return; }
-    try { await w.UsPlusPurchase.buy(plan); await refresh(); if (active()) { closeSheet(); toast('US Plus è attivo ♡'); } } catch (error) { console.warn('[US Plus] buy', error); }
+    const button = root?.querySelector?.('[data-us-plus-act="buy"]');
+    buying = true; if (button) button.disabled = true;
+    try {
+      // One subscription per couple: never a second one when the other person already pays.
+      await refresh();
+      if (active()) { closeSheet(); toast('US Plus è già attivo per voi due ♡'); return; }
+      if (!(await w.UsPlusPurchase.buy(plan))) return;
+      toast(await waitActive() ? 'US Plus è attivo ♡' : 'Acquisto fatto: US Plus si attiva tra poco');
+      if (active()) closeSheet();
+    } catch (error) {
+      console.warn('[US Plus] buy', error?.code || '');
+      toast('L’acquisto non è andato. Non ti è stato addebitato niente.');
+    } finally { buying = false; if (button) button.disabled = false; }
   }
   async function restore() {
-    if (!purchaseReady() || !w.UsPlusPurchase.restore) { toast('Gli acquisti non sono ancora attivi'); return; }
-    try { await w.UsPlusPurchase.restore(); await refresh(); toast(active() ? 'US Plus è attivo ♡' : 'Nessun acquisto da ripristinare'); } catch (error) { console.warn('[US Plus] restore', error); }
+    if (!w.UsPlusPurchase?.restore) { toast('Gli acquisti non sono ancora attivi'); return; }
+    try { await w.UsPlusPurchase.restore(); toast(await waitActive(4) ? 'US Plus è attivo ♡' : 'Nessun acquisto da ripristinare'); }
+    catch (error) { console.warn('[US Plus] restore', error?.code || ''); toast('Non riesco a ripristinare adesso. Riprova.'); }
   }
   // Gestisci abbonamento: la pagina dello store (il codice degli acquisti, ramo 5).
   function manage() {
@@ -307,6 +352,35 @@
     else if (act === 'buy') buy(t.closest('.us-plus-panel'));
     else if (act === 'restore') restore();
     else if (act === 'manage') manage();
+    else if (act === 'delete-go') { const answer = deleteAnswer; deleteAnswer = null; closeSheet(); answer?.(true); }
+  }
+
+  // Tavola «Prima di eliminare l'account»: who pays in a store learns that
+  // deleting US does not cancel the subscription. true = go on deleting.
+  async function beforeDeleteAccount() {
+    try { await refresh(); } catch (_) {}
+    const pays = state?.active && state?.mine && (state.source === 'play' || state.source === 'app_store') && state.will_renew !== false;
+    if (!pays) return true;
+    const store = storeName();
+    const partner = (() => { try { return w.usIdentity?.()?.partnerName || ''; } catch (_) { return ''; } })();
+    const el = host();
+    if (deleteAnswer) { deleteAnswer(false); deleteAnswer = null; }
+    el.innerHTML = `<div class="us-plus-scrim" data-us-plus-act="close"></div>
+      <div class="us-plus-panel is-delete" data-us-modal-panel>
+        <span class="us-plus-handle" aria-hidden="true"></span>
+        <p class="us-plus-kicker">ACCOUNT</p>
+        <h2 class="us-plus-title" id="usPlusSheetTitle">L’abbonamento non si disdice da solo</h2>
+        <p class="us-plus-text">Hai US Plus attivo. Se elimini l’account, ${esc(store)} continua a rinnovarlo finché non lo disdici tu. Fallo prima, così non paghi più nulla.</p>
+        <p class="us-plus-free">${partner ? `Anche ${esc(partner)} perde US Plus quando l’account sparisce. I suoi ricordi restano suoi.` : 'Anche l’altra persona perde US Plus quando l’account sparisce. I suoi ricordi restano suoi.'}</p>
+        <button type="button" class="us-plus-primary" data-us-plus-act="manage">Apri gli abbonamenti di ${esc(store)}</button>
+        <button type="button" class="us-plus-secondary" data-us-plus-act="delete-go">Ho capito, continua a eliminare</button>
+        <button type="button" class="us-plus-secondary" data-us-plus-act="close">Annulla</button>
+      </div>`;
+    el.dataset.reason = 'delete';
+    w.UsUiFoundation?.cancelSurfaceExit?.(el);
+    el.classList.add('open');
+    el.setAttribute('aria-hidden', 'false');
+    return new Promise((resolve) => { deleteAnswer = resolve; });
   }
 
   // Dopo un'azione contro una quota: il foglio solo se le regole lo
@@ -360,9 +434,10 @@
         return `<div class="us-plus-card is-gift"><b>US Plus regalato</b><span>${until ? `fino al ${esc(until)} · ` : ''}grazie per esserci dall’inizio</span></div>`;
       }
       const grace = state.status === 'grace';
-      return `<div class="us-plus-card"><b>US Plus attivo</b><span>${until ? `Si rinnova il ${esc(until)}. ` : ''}Vale anche per l’altra persona.</span>
+      const when = !until ? '' : state.will_renew === false ? `Scade il ${esc(until)}, poi tutto resta gratis. ` : `Si rinnova il ${esc(until)}. `;
+      return `<div class="us-plus-card"><b>US Plus attivo</b><span>${when}Vale anche per l’altra persona.</span>
         <button type="button" class="us-plus-secondary" data-us-plus-act="manage">Gestisci abbonamento</button></div>
-        ${grace ? `<div class="us-plus-card is-warn"><b>Il pagamento non è passato</b><span>US Plus resta attivo ancora qualche giorno. Controlla il metodo di pagamento su ${esc(storeName())}.</span></div>` : ''}`;
+        ${grace ? `<div class="us-plus-card is-warn"><b>Il pagamento non è passato</b><span>US Plus resta attivo ancora qualche giorno. Controlla il metodo di pagamento su ${esc(storeName())}.</span><button type="button" class="us-plus-secondary" data-us-plus-act="manage">Apri ${esc(storeName())}</button></div>` : ''}`;
     }
     return `<div class="us-plus-card"><b>US Plus attivo</b><span>grazie a ${esc(state?.by || 'l’altra persona')}</span></div>`;
   }
@@ -538,5 +613,5 @@
   d.addEventListener('visibilitychange', () => { if (d.visibilityState === 'visible') refresh(); });
   // Indietro: navigation.js (livello «plus») chiama closeSheet.
 
-  return Object.freeze({ ...pure, refresh, current, mode, active, quota, counter, atLimit, row, openSheet, openScreen, openArchive, closeSheet, offer, handleError, noteGesture, paintSettingsRow });
+  return Object.freeze({ ...pure, refresh, current, mode, active, quota, counter, atLimit, row, beforeDeleteAccount, openSheet, openScreen, openArchive, closeSheet, offer, handleError, noteGesture, paintSettingsRow });
 });

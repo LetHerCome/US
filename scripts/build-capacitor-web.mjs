@@ -116,6 +116,7 @@ const RUNTIME_FILES = [
   'oggi-fx.js',
   'intro.js',
   'plus.js',
+  'plus-purchase.js',
   'think-reward.js',
   'oggi-look.css',
   'state-system.css',

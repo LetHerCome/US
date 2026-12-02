@@ -799,6 +799,8 @@ function reauthField(mode,id,support){
 }
 
 async function accountDeletionModal(){
+  // US Plus (02/12/2026): who pays in a store hears first that deleting does not cancel it.
+  try{if(window.UsPlus?.beforeDeleteAccount&&!(await window.UsPlus.beforeDeleteAccount()))return;}catch(_){}
   let api=null;
   try{api=await loadAccountDeletion();}catch(_){}
   if(!api){
