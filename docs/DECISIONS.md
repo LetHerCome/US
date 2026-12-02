@@ -790,13 +790,13 @@ Modifica «Due colori, un Noi» del 14/10 («i premi non toccano mai i colori de
 
 ## 2026-12-02 — Le feste: cappello, stemma con l'anno, effetto
 
-**Fonte:** founder, 02/12/2026, sezione «Le feste» della tavola «Buon anno nuovo» (https://claude.ai/artifact/CWwWQ4VDUiJ6JPHXwjAuvf): «per Capodanno metterei la medaglietta con la stellina… per Natale metterei il francobollo con l'albero di Natale dietro… i fuochi su Oggi… le lucine per il Natale… Approvo tutto per il resto.» Ramo `feste`, migrazione `feste_stemmi`.
+**Fonte:** founder, 02/12/2026, sezione «Le feste» della tavola «Buon anno nuovo» (https://claude.ai/artifact/CWwWQ4VDUiJ6JPHXwjAuvf): «i fuochi su Oggi… le lucine per il Natale… Approvo tutto per il resto.» Medaglia e francobollo poi bocciati («mi fanno schifo»); al terzo giro: «Quella di Natale è quella prima rossa e i bicchieri con scritto 2027 un po' inclinati.» Ramo `feste`, migrazione `feste_stemmi`.
 
 - **Ogni festa porta tre cose, gratis per tutti:** un cappello nel guardaroba finché dura la festa, uno stemma con l'anno che resta per sempre, un effetto che arriva con lo stemma e dura fino al 6 gennaio.
 - **Il cappellino di Capodanno** è la versione A «Mezzanotte»: cono blu notte con stelline e frangia d'oro. Sta nel guardaroba dal 27/12 al 6/01 e poi si toglie da solo, come il cappello di Natale. È disegnato in JS, Java e Swift, così si vede anche nei widget.
 - **Gli stemmi:**
-  - Natale è il francobollo con l'albero dietro voi due, «NATALE 2026», disegnato con le forme e i colori della coppia. Arriva quando finite una partita della scheda «Natale» tra l'1/12 e il 6/01.
-  - Capodanno è la medaglia blu notte con la stella e il nastro nei vostri due colori, «2027». Arriva quando rispondete tutti e due alla domanda di un giorno tra il 31/12 e il 6/01.
+  - Natale è un sigillo di ceralacca rossa con l'albero premuto nella cera, «NATALE · 2026» intorno e due nastri nei vostri due colori. Arriva quando finite una partita della scheda «Natale» tra l'1/12 e il 6/01.
+  - Capodanno sono due calici inclinati che brindano, con un fiocco nei vostri due colori e «2027» sotto. Arriva quando rispondete tutti e due alla domanda di un giorno tra il 31/12 e il 6/01.
   - Li assegna il server, con i trigger su `game_sessions` e `daily_answers`.
   - Il momento dello sblocco si vede una volta per persona (`see_crest_v1`).
   - Restano nell'angolo, scheda Voi, nella riga «I vostri stemmi», con «La prossima» tratteggiata.

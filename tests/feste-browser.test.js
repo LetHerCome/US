@@ -36,13 +36,13 @@ test('Le feste: the crest moment once, the angolo shelf, the Lucine and the Fuoc
       title: document.getElementById('usFesteUnlockTitle').textContent,
       text: document.getElementById('usFesteUnlockText').textContent,
       extra: document.getElementById('usFesteUnlockExtra').innerText,
-      stamp: Boolean(document.querySelector('#usFesteUnlockCrest svg.is-francobollo')),
+      seal: Boolean(document.querySelector('#usFesteUnlockCrest svg.is-ceralacca')),
       duo: document.querySelectorAll('#usFesteUnlockDuo svg.us-char').length,
     }));
     assert.equal(moment.title, 'Natale 2026');
     assert.match(moment.text, /Lo tenete per sempre nel vostro angolo/);
     assert.match(moment.extra, /Le Lucine sul simbolo US/);
-    assert.ok(moment.stamp, 'Natale is the stamp');
+    assert.ok(moment.seal, 'Natale is the red wax seal');
     assert.equal(moment.duo, 2, 'the two of you in festa');
     await page.waitForTimeout(800);
     await page.locator('#usFesteUnlock .us-progression-unlock-card').screenshot({ path: path.join(os.tmpdir(), 'us-feste-momento.png') });
@@ -66,7 +66,7 @@ test('Le feste: the crest moment once, the angolo shelf, the Lucine and the Fuoc
     await page.waitForFunction(() => window.USOggiLook.current().effect === 'fireworks', null, { timeout: 3000 });
     assert.equal(await page.evaluate(() => window.USOggiLook.status('effect', 'fireworks').state), 'included');
     assert.equal(await page.evaluate(() => document.querySelectorAll('#usAngoloStemmi [data-feste-crest]').length), 2);
-    assert.ok(await page.evaluate(() => Boolean(document.querySelector('#usAngoloStemmi svg.is-medaglia'))), 'Capodanno is the medal');
+    assert.ok(await page.evaluate(() => Boolean(document.querySelector('#usAngoloStemmi svg.is-calici'))), 'Capodanno is the two flutes');
     await page.evaluate(() => { window.go?.('home', { nav: true }); });
     await page.evaluate(() => window.UsAngolo?.isola?.(false));
     await page.waitForTimeout(2600);
@@ -84,6 +84,7 @@ test('Le feste: the crest moment once, the angolo shelf, the Lucine and the Fuoc
     await page.waitForFunction(() => document.querySelector('#usFesteUnlock.open'), null, { timeout: 3000 });
     assert.equal(await page.evaluate(() => document.getElementById('usFesteUnlockTitle').textContent), 'Capodanno 2027');
     await page.waitForTimeout(800);
+    assert.equal(await page.evaluate(() => document.querySelector('#usFesteUnlock .us-progression-unlock-card').scrollTop), 0, 'the card opens at its top, not where it was left');
     await page.locator('#usFesteUnlock .us-progression-unlock-card').screenshot({ path: path.join(os.tmpdir(), 'us-feste-capodanno.png') });
     await page.click('#usFesteUnlockOk');
     assert.deepEqual(await page.evaluate(() => window.__QA.seen), ['natale_2026']);

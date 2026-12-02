@@ -316,7 +316,6 @@
 .us-stemmi-empty{display:grid;place-items:center;width:58px;height:58px;margin-bottom:4px;border-radius:50%;border:1.5px dashed color-mix(in srgb,var(--us-color-text,#f7efe9) 30%,transparent);color:var(--us-color-text-3,rgba(247,239,233,.6))}
 .us-stemma-glint{animation:us-stemma-glint 3.2s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
 @keyframes us-stemma-glint{0%,100%{opacity:.25;transform:scale(.7)}50%{opacity:1;transform:scale(1.1)}}
-.us-stemma-paper{filter:drop-shadow(0 2px 3px rgba(0,0,0,.2))}
 .us-feste-unlock{--unlock-tint:255 214 107;--us-color-text:#f7efe9;--us-color-text-2:rgba(247,239,233,.74);--us-color-text-3:rgba(247,239,233,.55);color:#f7efe9}
 .us-feste-unlock[data-feast="natale"]{--unlock-tint:140 214 160}
 .us-feste-unlock-crest{grid-area:1/1;display:grid;place-items:center;filter:drop-shadow(0 14px 26px rgba(0,0,0,.42))}

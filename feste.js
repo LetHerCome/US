@@ -1,10 +1,11 @@
 // Le feste (founder, 02/12/2026; tavola «Buon anno nuovo», sezione «Le feste»,
-// approvata con le scelte finali): every feast brings a hat (personaggi.js), a
+// approvata; stemmi del terzo giro): every feast brings a hat (personaggi.js), a
 // crest with the year and an effect. The crests are earned on the server
 // (migration 20261202170607_feste_stemmi): Natale with a round of la scheda
 // «Natale», Capodanno with both answers to the question of a day between 31/12
-// and 6/01. Natale is the stamp with the tree behind the two of you, Capodanno
-// the medal with the star. They stay for ever in the angolo, «I vostri stemmi»;
+// and 6/01. Natale is the red wax seal with the tree, Capodanno the two flutes
+// with the year (founder, 02/12: «quella prima rossa e i bicchieri con scritto
+// 2027 un po' inclinati»). They stay for ever in the angolo, «I vostri stemmi»;
 // the moment they arrive is shown once per person. The effects come with the
 // crest and last to 6 January: the Lucine on the US symbol (Natale) and the
 // Fuochi on Oggi (Capodanno, oggi-fx.js), which then go back to the effect of
@@ -31,10 +32,7 @@ function romeDay() {
 }
 
 // ---------- the drawings ----------
-const ell = (x, y, rx, ry) => `M${x - rx} ${y} a${rx} ${ry} 0 1 0 ${2 * rx} 0 a${rx} ${ry} 0 1 0 ${-2 * rx} 0 Z`;
 const r1 = (n) => Math.round(n * 10) / 10;
-const star4 = (x, y, r) => `<path d="M${x} ${y - r} Q${x + r * 0.18} ${y - r * 0.18} ${x + r} ${y} Q${x + r * 0.18} ${y + r * 0.18} ${x} ${y + r} Q${x - r * 0.18} ${y + r * 0.18} ${x - r} ${y} Q${x - r * 0.18} ${y - r * 0.18} ${x} ${y - r} Z" fill="#fff"/>`;
-const star5 = (x, y, R, r) => Array.from({ length: 10 }, (_, i) => { const an = (-90 + i * 36) * Math.PI / 180, rr = i % 2 ? r : R; return `${i ? 'L' : 'M'}${r1(x + Math.cos(an) * rr)} ${r1(y + Math.sin(an) * rr)}`; }).join(' ') + ' Z';
 const NAMES = { natale: 'Natale', capodanno: 'Capodanno' };
 let uid = 0;
 
@@ -43,58 +41,62 @@ function roles() {
   return [mine, mine === 'beatrice' ? 'francesco' : 'beatrice'];
 }
 
-// Capodanno: a gold medal on a ribbon in your two colours, night-blue enamel,
-// the star, the year and CAPODANNO along the bottom.
-function medal(year, size = 120) {
-  const id = `usf${uid += 1}`, cx = 60, cy = 98;
-  const defs = `<defs><linearGradient id="${id}g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFF0B8"/><stop offset=".45" stop-color="#F1C760"/><stop offset="1" stop-color="#B9852A"/></linearGradient>`
-    + `<radialGradient id="${id}e" cx=".35" cy=".3" r=".85"><stop offset="0" stop-color="#3B3592"/><stop offset="1" stop-color="#1A1648"/></radialGradient>`
-    + `<path id="${id}t" d="M${cx - 21} ${cy + 4} A21 21 0 0 0 ${cx + 21} ${cy + 4}"/></defs>`;
-  const ribbon = `<path d="M22 6 L52 6 L${cx + 1} 70 L${cx - 13} 70 Z" style="fill:var(--us-tu,#FF9F6B)"/><path d="M68 6 L98 6 L${cx + 13} 70 L${cx - 1} 70 Z" style="fill:var(--us-partner,#7FB8FF)"/>`
-    + `<path d="M37 6 L${cx - 6} 70 M83 6 L${cx + 6} 70" stroke="#F3D27A" stroke-width="2.4"/>`
-    + `<path d="M22 6 L52 6 L${cx + 1} 70 L${cx - 13} 70 Z M68 6 L98 6 L${cx + 13} 70 L${cx - 1} 70 Z" fill="none" stroke="${INK}" stroke-width="2.4" stroke-linejoin="round"/>`
-    + `<path d="M${cx - 13} 70 L${cx} 52 L${cx + 13} 70" fill="rgba(0,0,0,.18)"/>`;
-  const ring = `<rect x="${cx - 7}" y="58" width="14" height="10" rx="4" fill="url(#${id}g)" stroke="${INK}" stroke-width="2.2"/>`;
-  const rim = `<path d="${ell(cx, cy, 38, 38)}" fill="url(#${id}g)" stroke="${INK}" stroke-width="2.6"/>`
-    + `<circle cx="${cx}" cy="${cy}" r="35" fill="none" stroke="#B9852A" stroke-width="2" stroke-dasharray="1.6 2.4" opacity=".8"/>`
-    + `<path d="${ell(cx, cy, 30, 30)}" fill="url(#${id}e)" stroke="${INK}" stroke-width="2"/>`
-    + `<circle cx="${cx}" cy="${cy}" r="27" fill="none" stroke="#F3D27A" stroke-width=".9" opacity=".7"/>`;
-  const emblem = `<path d="${star5(cx, cy - 16, 6.2, 2.6)}" fill="#FFE07A" stroke="${INK}" stroke-width="1.1" stroke-linejoin="round"/>`;
-  const text = `<text x="${cx}" y="${cy + 6}" text-anchor="middle" font-family="Fraunces,Georgia,serif" font-weight="600" font-size="17" fill="#FFE7A3" letter-spacing=".3">${esc(year)}</text>`
-    + `<text font-family="Figtree,sans-serif" font-weight="800" font-size="5.8" letter-spacing="1.6" fill="#F3D27A"><textPath href="#${id}t" startOffset="50%" text-anchor="middle">CAPODANNO</textPath></text>`;
-  const gloss = `<path d="M${cx - 31} ${cy - 12} A33 33 0 0 1 ${cx - 8} ${cy - 33}" fill="none" stroke="rgba(255,255,255,.7)" stroke-width="2.6" stroke-linecap="round"/>`;
-  const glint = `<g class="us-stemma-glint">${star4(cx + 30, cy - 28, 6)}${star4(cx - 33, cy + 22, 3.6)}</g>`;
-  return `<svg class="us-stemma is-medaglia" viewBox="0 0 120 142" width="${size}" height="${Math.round(size * 142 / 120)}" aria-hidden="true" focusable="false">${defs}${ribbon}${ring}${rim}${emblem}${text}${gloss}${glint}</svg>`;
+// A closed smooth path through points (Catmull-Rom to cubic Bézier): the edge of the wax.
+function smooth(pts) {
+  let d = `M${r1(pts[0][0])} ${r1(pts[0][1])}`;
+  for (let i = 0; i < pts.length; i += 1) {
+    const p0 = pts[(i - 1 + pts.length) % pts.length], p1 = pts[i], p2 = pts[(i + 1) % pts.length], p3 = pts[(i + 2) % pts.length];
+    d += ` C${r1(p1[0] + (p2[0] - p0[0]) / 6)} ${r1(p1[1] + (p2[1] - p0[1]) / 6)} ${r1(p2[0] - (p3[0] - p1[0]) / 6)} ${r1(p2[1] - (p3[1] - p1[1]) / 6)} ${r1(p2[0])} ${r1(p2[1])}`;
+  }
+  return d + ' Z';
+}
+const sparkle = (x, y, r) => `M${x} ${r1(y - r)} Q${r1(x + r * .16)} ${r1(y - r * .16)} ${r1(x + r)} ${y} Q${r1(x + r * .16)} ${r1(y + r * .16)} ${x} ${r1(y + r)} Q${r1(x - r * .16)} ${r1(y + r * .16)} ${r1(x - r)} ${y} Q${r1(x - r * .16)} ${r1(y - r * .16)} ${x} ${r1(y - r)} Z`;
+const TU = 'var(--us-tu,#FF9F6B)', PARTNER = 'var(--us-partner,#7FB8FF)';
+
+// Natale: a red wax seal, the tree pressed in, NATALE and the year round the
+// ring, two ribbon tails in your two colours.
+const WAX = (() => {
+  const cx = 60, cy = 54;
+  const pts = Array.from({ length: 40 }, (_, i) => { const t = i / 40 * Math.PI * 2, r = 38 + 2.4 * Math.sin(5 * t + .7) + 1.7 * Math.sin(9 * t + 2.1) + 1.1 * Math.sin(14 * t + .3) + (Math.abs(t - 1.95) < .18 ? 5 : 0) + (Math.abs(t - 1.2) < .12 ? 3.4 : 0); return [cx + Math.cos(t) * r, cy + Math.sin(t) * r]; });
+  return { edge: smooth(pts), inner: smooth(pts.map(([x, y]) => [cx + (x - cx) * .86, cy + (y - cy) * .86])) };
+})();
+function seal(year, size = 120) {
+  const id = `usf${uid += 1}`, cx = 60, cy = 54, wax = ['#E0544F', '#A3242B', '#6E1219'];
+  const tail = (x0, dir, col) => { const x1 = x0 + dir * 20; return `<path d="M${x0 - 7} 74 L${x0 + 7} 74 L${x1 + 7} 114 L${x1} 107 L${x1 - 7} 114 Z" style="fill:${col}" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>`; };
+  const defs = `<defs><radialGradient id="${id}w" cx=".38" cy=".32" r=".8"><stop offset="0" stop-color="${wax[0]}"/><stop offset=".55" stop-color="${wax[1]}"/><stop offset="1" stop-color="${wax[2]}"/></radialGradient>`
+    + `<path id="${id}r" d="M${cx - 31} ${cy} A31 31 0 1 1 ${cx + 31} ${cy} A31 31 0 1 1 ${cx - 31} ${cy}"/></defs>`;
+  // Pressed: a dark fill with a light lip below and right.
+  const press = (d, w) => `<path d="${d}" fill="none" stroke="rgba(255,255,255,.28)" stroke-width="${w}" transform="translate(.7 .9)"/><path d="${d}" fill="${wax[2]}" fill-opacity=".55" stroke="${wax[2]}" stroke-width="${w * .8}" stroke-linejoin="round"/>`;
+  const tree = `M${cx} ${cy - 17} L${cx + 8} ${cy - 6} L${cx + 4} ${cy - 6} L${cx + 11} ${cy + 4} L${cx + 5} ${cy + 4} L${cx + 13} ${cy + 13} L${cx - 13} ${cy + 13} L${cx - 5} ${cy + 4} L${cx - 11} ${cy + 4} L${cx - 4} ${cy - 6} L${cx - 8} ${cy - 6} Z M${cx - 2.5} ${cy + 13} h5 v5 h-5 Z`;
+  const ring = `<circle cx="${cx}" cy="${cy}" r="25" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="1" transform="translate(.6 .8)"/><circle cx="${cx}" cy="${cy}" r="25" fill="none" stroke="${wax[2]}" stroke-width="1.6" stroke-opacity=".75"/>`;
+  const label = `NATALE · ${esc(year)} · `;
+  const text = (dx, dy, fill) => `<text font-family="Figtree,sans-serif" font-weight="800" font-size="7" letter-spacing="1.2" fill="${fill}" transform="translate(${dx} ${dy})"><textPath href="#${id}r" startOffset="4%">${label}${label}</textPath></text>`;
+  const gloss = `<path d="M${cx - 30} ${cy - 10} Q${cx - 26} ${cy - 30} ${cx - 6} ${cy - 34}" fill="none" stroke="rgba(255,255,255,.45)" stroke-width="3" stroke-linecap="round"/><ellipse cx="${cx - 18}" cy="${cy - 24}" rx="4" ry="2.2" transform="rotate(-35 ${cx - 18} ${cy - 24})" fill="rgba(255,255,255,.6)"/>`;
+  return `<svg class="us-stemma is-ceralacca" viewBox="0 0 120 120" width="${size}" height="${size}" aria-hidden="true" focusable="false">${defs}`
+    + `<ellipse cx="${cx + 2}" cy="${cy + 42}" rx="32" ry="4" fill="rgba(0,0,0,.25)"/>${tail(52, -1, TU)}${tail(68, 1, PARTNER)}`
+    + `<path d="${WAX.edge}" fill="url(#${id}w)" stroke="${INK}" stroke-width="2.4"/><path d="${WAX.inner}" fill="none" stroke="${wax[2]}" stroke-opacity=".45" stroke-width="1.4"/>`
+    + `${ring}${press(tree, 1.2)}${text(.6, .8, 'rgba(255,255,255,.35)')}${text(0, 0, wax[2])}${gloss}</svg>`;
 }
 
-// Natale: a perforated stamp, a snowy night with the tree behind the two of
-// you in the Natale hat, NATALE above the year. Each couple's is their own.
-function stamp(year, size = 110) {
-  const id = `usf${uid += 1}`, W = 110, H = 136, ix = 10, iy = 10, iw = W - 20, ih = 86;
-  const holes = [];
-  for (let x = 7; x <= W - 7; x += 8) holes.push(ell(x, 0, 3, 3), ell(x, H, 3, 3));
-  for (let y = 8; y <= H - 8; y += 8) holes.push(ell(0, y, 3, 3), ell(W, y, 3, 3));
-  const defs = `<defs><mask id="${id}k"><rect x="-2" y="-2" width="${W + 4}" height="${H + 4}" fill="#fff"/><path d="${holes.join(' ')}" fill="#000"/></mask>`
-    + `<linearGradient id="${id}s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0F2C22"/><stop offset="1" stop-color="#1B4D3A"/></linearGradient></defs>`;
-  const paper = `<g mask="url(#${id}k)"><rect x="0" y="0" width="${W}" height="${H}" fill="#FFFBF2"/></g>`;
-  const scene = `<path d="M${ix} ${iy + ih - 14} Q${ix + 30} ${iy + ih - 22} ${ix + iw} ${iy + ih - 12} V${iy + ih} H${ix} Z" fill="#EAF2F5"/>`
-    + Array.from({ length: 16 }, (_, i) => `<circle cx="${ix + 6 + (i * 37) % (iw - 10)}" cy="${iy + 6 + (i * 23) % (ih - 30)}" r="${i % 3 ? 1 : 1.5}" fill="#fff" opacity=".85"/>`).join('')
-    + `<path d="M${ix + iw / 2} ${iy + 14} l12 18 h-6 l10 14 h-7 l9 13 h-36 l9 -13 h-7 l10 -14 h-6 Z" fill="#3E8C5E" stroke="${INK}" stroke-width="1.4" stroke-linejoin="round"/>`
-    + `<path d="${star5(ix + iw / 2, iy + 12, 4.4, 1.8)}" fill="#FFE07A" stroke="${INK}" stroke-width=".8"/>`;
-  const P = w.UsPersonaggi;
-  const ch = (role, x) => {
-    if (!P?.character) return '';
-    const svg = P.character(role, { size: 100, head: 'natale', face: null, mood: '', reaction: '', thing: '' });
-    return svg.replace(/^<svg[^>]*>/, `<svg x="${x}" y="${iy + ih - 50}" width="44" height="41" viewBox="-4 6 108 100" overflow="visible">`);
-  };
-  const [a, b] = roles();
-  const win = `<rect x="${ix}" y="${iy}" width="${iw}" height="${ih}" rx="3" fill="url(#${id}s)"/>${scene}${ch(a, ix + 4)}${ch(b, ix + iw - 50)}<rect x="${ix}" y="${iy}" width="${iw}" height="${ih}" rx="3" fill="none" stroke="${INK}" stroke-width="1.6"/>`;
-  const text = `<text x="${ix}" y="${H - 29}" font-family="Figtree,sans-serif" font-weight="800" font-size="6.6" letter-spacing="1.4" fill="#B23A3C">NATALE</text>`
-    + `<text x="${ix - 1}" y="${H - 11}" font-family="Fraunces,Georgia,serif" font-weight="600" font-size="19" fill="${INK}">${esc(year)}</text>`
-    + `<text x="${ix + iw}" y="${H - 12}" text-anchor="end" font-family="Figtree,sans-serif" font-weight="800" font-size="6" letter-spacing="1" fill="#8A8172">US</text>`;
-  return `<svg class="us-stemma is-francobollo" viewBox="-3 -3 ${W + 6} ${H + 6}" width="${size}" height="${Math.round(size * (H + 6) / (W + 6))}" aria-hidden="true" focusable="false">${defs}<g class="us-stemma-paper">${paper}</g>${win}${text}</svg>`;
+// Capodanno: two flutes leaning in to touch, champagne inside, a bow in each
+// of your colours, a spark where they meet, the year on a night-blue plate.
+function flutes(year, size = 120) {
+  const id = `usf${uid += 1}`;
+  const bowl = 'M-10 -46 Q-11 -16 -4 -6 Q0 -2 4 -6 Q11 -16 10 -46 Z';
+  const flute = (fx, rot, col, sid) => `<g transform="translate(${fx} 86) rotate(${rot})">`
+    + `<clipPath id="${id}${sid}"><path d="${bowl}"/></clipPath><path d="${bowl}" fill="rgba(255,255,255,.16)"/>`
+    + `<g clip-path="url(#${id}${sid})"><rect x="-14" y="-36" width="28" height="34" fill="#F6CF6A"/><rect x="-14" y="-37" width="28" height="3" fill="#FFF3C4"/>`
+    + [[-4, -16, 1.2], [1, -26, .9], [4, -12, 1.1], [-2, -30, .8], [2, -19, .7]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#FFF8DE"/>`).join('') + '</g>'
+    + `<path d="${bowl}" fill="none" stroke="${INK}" stroke-width="2.2" stroke-linejoin="round"/>`
+    + `<path d="M0 -1 V18" stroke="${INK}" stroke-width="2.4"/><path d="M-10 20 Q0 15 10 20 Q0 23 -10 20 Z" fill="#fff" fill-opacity=".55" stroke="${INK}" stroke-width="2"/>`
+    + `<path d="M-7 -42 Q-8 -24 -5 -12" fill="none" stroke="rgba(255,255,255,.75)" stroke-width="1.6" stroke-linecap="round"/>`
+    + `<path d="M0 3 C-6 -1 -9 5 -5 7 C-2 8 -1 5 0 3 C1 5 2 8 5 7 C9 5 6 -1 0 3 Z" style="fill:${col}" stroke="${INK}" stroke-width="1.4"/><path d="M-1.5 4 L-4 11 M1.5 4 L4 11" style="stroke:${col}" stroke-width="2.2" stroke-linecap="round"/></g>`;
+  const spark = `<g class="us-stemma-glint"><path d="${sparkle(60, 33, 7)}" fill="#FFE07A" stroke="${INK}" stroke-width="1.4"/></g>`
+    + [[47, 22, 2.6], [74, 20, 3], [69, 12, 1.8], [52, 11, 1.6], [60, 16, 1.4]].map(([x, y, r]) => `<path d="${sparkle(x, y, r)}" fill="#fff"/>`).join('');
+  const plate = `<rect x="36" y="104" width="48" height="15" rx="7.5" fill="#1D1A4A" stroke="${INK}" stroke-width="2"/><text x="60" y="115.5" text-anchor="middle" font-family="Fraunces,Georgia,serif" font-weight="600" font-size="12" fill="#FFE7A3">${esc(year)}</text>`;
+  return `<svg class="us-stemma is-calici" viewBox="0 0 120 120" width="${size}" height="${size}" aria-hidden="true" focusable="false">${flute(39, 16, TU, 'l')}${flute(81, -16, PARTNER, 'r')}${spark}${plate}</svg>`;
 }
-const crestSvg = (crest, size) => (crest.feast === 'natale' ? stamp(crest.year, size) : medal(crest.year, size * 1.06));
+const crestSvg = (crest, size) => (crest.feast === 'natale' ? seal(crest.year, size) : flutes(crest.year, size));
 const crestName = (crest) => `${NAMES[crest.feast] || ''} ${crest.year}`;
 
 // ---------- the server's answer ----------
@@ -237,8 +239,6 @@ function openMoment(crest, { fresh = true } = {}) {
   const root = overlay();
   shown = { crest, fresh };
   root.dataset.feast = crest.feast;
-  const card = root.querySelector('.us-progression-unlock-card');
-  if (card) card.scrollTop = 0;
   $('usFesteUnlockCrest').innerHTML = crestSvg(crest, 118);
   const head = crest.feast === 'natale' ? 'natale' : 'capodanno';
   $('usFesteUnlockDuo').innerHTML = w.UsPersonaggi?.character ? roles().map((role) => w.UsPersonaggi.character(role, { size: 54, head, reaction: 'festa' })).join('') : '';
@@ -252,8 +252,11 @@ function openMoment(crest, { fresh = true } = {}) {
   extra.innerHTML = fresh && effect ? `<span class="us-progression-unlock-extra-copy"><small>IN PIÙ</small><b>${esc(effect[0])}</b><span>${esc(effect[1])}</span></span>` : '';
   root.classList.add('open');
   root.setAttribute('aria-hidden', 'false');
+  // The card keeps its scroll from the last time it was open: back to the top once it shows.
+  const card = root.querySelector('.us-progression-unlock-card');
+  if (card) card.scrollTop = 0;
   w.UsFeedback?.success?.();
-  requestAnimationFrame(() => $('usFesteUnlockOk')?.focus({ preventScroll: true }));
+  requestAnimationFrame(() => { $('usFesteUnlockOk')?.focus({ preventScroll: true }); if (card) card.scrollTop = 0; });
 }
 function closeMoment() {
   const root = $('usFesteUnlock');
@@ -291,5 +294,5 @@ let tries = 0;
 const boot = () => { if (w.usProfile?.couple_id) load({ force: true }); else if (tries++ < 40) setTimeout(boot, 500); };
 if (d.readyState === 'loading') d.addEventListener('DOMContentLoaded', boot, { once: true }); else boot();
 
-w.UsFeste = Object.freeze({ load, ready, effectOn, crests: () => (data?.crests || []).slice(), medal, stamp, nextCrest, open: openMoment, close: closeMoment });
+w.UsFeste = Object.freeze({ load, ready, effectOn, crests: () => (data?.crests || []).slice(), seal, flutes, nextCrest, open: openMoment, close: closeMoment });
 })();
