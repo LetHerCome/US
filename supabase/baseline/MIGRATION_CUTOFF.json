@@ -89,7 +89,8 @@
     "20261128122730_domande_a_scelta.sql",
     "20261128125827_ritocchi_testi.sql",
     "20261128141224_sfida_settimana_spenta.sql",
-    "20261202120823_plus_limiti_v1.sql"
+    "20261202120823_plus_limiti_v1.sql",
+    "20261202124251_plus_quote_nuove.sql"
   ],
   "forward_migrations": [
     "20261004110718_f2c_edge_cron_source_of_truth.sql",
@@ -174,7 +175,8 @@
     "20261128122730_domande_a_scelta.sql",
     "20261128125827_ritocchi_testi.sql",
     "20261128141224_sfida_settimana_spenta.sql",
-    "20261202120823_plus_limiti_v1.sql"
+    "20261202120823_plus_limiti_v1.sql",
+    "20261202124251_plus_quote_nuove.sql"
   ],
   "counts": {
     "repo_files": 47,
