@@ -13,7 +13,13 @@
 - **Lingua:** inglese per tutti, italiano per chi apre da un indirizzo italiano (paese di Cloudflare). Il selettore EN/IT in fondo ricorda la scelta per un anno con un cookie tecnico (`us_lingua`). La versione italiana ha anche il suo indirizzo, `/it`.
 - **In fondo:** barra bassa con contatti (moonee.team@gmail.com), Privacy, Termini ed Elimina l'account (le pagine di oggi su www.uscouple.app). TikTok e Instagram compaiono quando ci sono gli account (`SOCIAL`).
 
-**Resta per il cambio di dominio (alla grande uscita, solo col via):** la web app su un indirizzo nascosto (proposto `app.uscouple.app`) con il Site URL di Supabase per il reset della password; su www restano anche `/invito`, `/privacy`, `/termini`, `/elimina-account`, le versioni -en e `/.well-known`. «Usa US dal browser» in `invito.html` va puntato al nuovo indirizzo. Chi ha la web app installata su www ha il service worker della vecchia app: va spento con cura al passaggio.
+**Cambio di dominio, fatto il 02/12 sera** (via del founder: «fallo ora»), dal pannello di Cloudflare e Supabase nel Chrome del founder:
+- **Web app su `https://app.uscouple.app`:** dominio aggiunto al progetto Pages `us` (record CNAME `app` → `us-a33.pages.dev`), stessa versione di prima (`us-rilascio-20261128-110`).
+- **Supabase produzione:** Site URL da `https://www.uscouple.app` a `https://app.uscouple.app` (le mail di reset e conferma aprono la web app); `https://app.uscouple.app/**` aggiunto ai Redirect URLs (restano www, l'apex e us-a33); segreto Edge `US_ALLOWED_ORIGINS=https://app.uscouple.app` (prima non c'era), per eliminare l'account e lasciare la coppia dalla web app.
+- **www.uscouple.app e uscouple.app** tolti dal progetto `us` e messi su `us-sito` (CNAME verso `us-sito.pages.dev`). Il sito su www porta con sé `/invito`, `/privacy`, `/termini`, `/elimina-account`, le versioni -en e i due file `/.well-known` (uguali a quelli di prima); «Usa US dal browser» nell'invito porta a app.uscouple.app; un service worker spegne la vecchia web app salvata nei browser.
+- **Per tornare indietro:** rimettere www e uscouple.app sul progetto `us` (e toglierli da `us-sito`), Site URL di nuovo `https://www.uscouple.app`.
+
+**Resta da fare nel codice dell'app (prossima patch):** in `onboarding.js` aggiungere `https://app.uscouple.app` a `PRODUCTION_SITES`, così gli inviti creati dalla web app usano `www.uscouple.app/invito` (che apre le app) e non `app.uscouple.app/invito`; `canonical` e `og:url` di `index.html` su app.uscouple.app; `https://app.uscouple.app` tra le origini di `s32-account-deletion-core.mjs` (oggi basta il segreto). Chi aveva notifiche web su www deve riattivarle su app.uscouple.app.
 
 Niente SQL, niente Edge, niente build delle app.
 
