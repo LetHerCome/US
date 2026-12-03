@@ -200,8 +200,9 @@
   const PENDING_INVITE='us:onboarding:v1:pending-invite';
   // App Links (29/10/2026): the shared link opens the Android app with its URL
   // (https://<US site>/invito#CODE). Only the US sites' invite page counts:
-  // www.uscouple.app (30/10/2026), and the old address for links already shared.
-  const INVITE_HOSTS=['www.uscouple.app','uscouple.app','us-a33.pages.dev','us-staging-s31.pages.dev'];
+  // www.uscouple.app (30/10/2026), and the old address for links already shared;
+  // app.uscouple.app for the invites the web app made there (02/12/2026).
+  const INVITE_HOSTS=['www.uscouple.app','uscouple.app','app.uscouple.app','us-a33.pages.dev','us-staging-s31.pages.dev'];
   function inviteFromLink(value){
     try{
       const url=new URL(String((typeof value==='object'?value?.url:value)||''));
@@ -348,9 +349,11 @@
   }
   // The invite page (invito.html) on this site; from the Android app and from
   // any address of production, on www.uscouple.app. The code rides in the
-  // fragment: it never reaches a server log.
+  // fragment: it never reaches a server log. Since 02/12/2026 the web app lives
+  // on app.uscouple.app and www is the site: its invites still go to www, the
+  // address that opens the apps.
   const INVITE_SITE='https://www.uscouple.app';
-  const PRODUCTION_SITES=['https://www.uscouple.app','https://uscouple.app','https://us-a33.pages.dev'];
+  const PRODUCTION_SITES=['https://www.uscouple.app','https://uscouple.app','https://app.uscouple.app','https://us-a33.pages.dev'];
   function inviteLink(code,origin=globalThis.location?.origin){
     const own=/^https:\/\/(?!localhost\b)[a-z0-9.-]+$/i.test(String(origin||''))&&!PRODUCTION_SITES.includes(origin);
     const site=own?origin:INVITE_SITE;

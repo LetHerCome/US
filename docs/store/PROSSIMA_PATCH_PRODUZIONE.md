@@ -4,7 +4,7 @@
 
 ### Correzioni delle domande (03/12)
 
-**Stato:** PR #345 verso staging (ramo `fix/domande-grammatica`). Migrazione `20261203020000_correzioni_domande.sql` **applicata su US-STAGING il 03/12** (run 47086967027, 21 righe verificate); in produzione da applicare con l’uscita, da main. Niente Edge, niente build delle app.
+**Stato:** in staging con la PR #345 (merge `38b23fce`, via del founder il 03/12: «Sì, unisci #345»). Migrazione `20261203020000_correzioni_domande.sql` **applicata su US-STAGING il 03/12** (run 47086967027, 21 righe verificate); in produzione da applicare con l’uscita, da main. Niente Edge, niente build delle app.
 
 **Cosa è stato controllato:** il 03/12, su richiesta del founder, sono stati riletti tutti i testi attivi di US-STAGING per grammatica, senso logico, genere e risposte multiple:
 - 364 domande del giorno;
@@ -37,6 +37,7 @@
 - il catalogo ha 494 voci attive e le Swipe sono 137, perché i contenuti nuovi di staging non sono ancora usciti.
 
 **Test:** `tests/correzioni-domande-db.test.js`: testi nuovi presenti, vecchi assenti, stesso numero di opzioni, versione + 1 una volta sola, giorni già usciti intatti, riapplicarla non cambia niente.
+
 ### Widget in tempo reale, Ti penso ripetuto dal widget e la lavagna con le penne (03/12)
 
 **Stato:** in staging con la PR #344 (merge `9b9055d5`, via del founder il 03/12: «Sì unisci lavagna nuova»). Su US-STAGING il 03/12 applicate le migrazioni `20261203025438_widget_tempo_reale.sql` e `20261203033331_lavagna_penne.sql` e pubblicate le Edge `widget-board-publish`, `widget-board-read`, `send-web-push` e `widget-think-send` (workflow manuali). Servono le build nuove delle app per provarli sui telefoni. Il founder il 03/12 (screenshot di Bloom): «i widget dovrebbero essere a tempo reale», «soprattutto la lavagna», il Ti penso sul widget «non mi fa cliccare più volte», la lavagna «con le penne e i colori sotto ... più personalizzabile». Tavola «US · Lavagna nuova (penne e ruota dei colori)» (https://claude.ai/artifact/DucSaCednMbBGWBii2RqCY), fatta prima del codice; il founder ha chiesto di non aspettare l'approvazione.
@@ -62,9 +63,22 @@
 
 **Test:** `tests/widget-tempo-reale.test.mjs` (segnali, pubblicazione e lettura, credenziale, nessun contenuto nel segnale), `tests/widget-ti-penso-ripetuto.test.js` e i test JVM del plugin (63, tutti verdi, `:app` compila), `tests/lavagna-v1-db.test.js` (penne, colori della ruota, tre spessori), `tests/s32-fk-resolution.test.js` e `tests/rls-initplan-fk-indexes-db.test.js` per la tabella nuova; suite completa verde. La lavagna provata nel browser a 375 px con un Supabase finto (le cinque penne, gomma, ruota, annulla e ripeti, miniatura del widget). **Non provato:** il codice Swift si compila solo nella CI iOS (qui non c'è Xcode); nessun telefono collegato, quindi segnali silenziosi e widget non provati su un dispositivo vero.
 
+### La web app su app.uscouple.app (02/12)
+
+**Stato:** PR #343 verso staging (ramo `fix/app-uscouple`, riallineato a staging il 03/12). Il 02/12 sera, col via del founder, www.uscouple.app è diventato il sito vetrina (ramo `sito/vetrina`, progetto Pages `us-sito`) e la web app è passata su `https://app.uscouple.app` (progetto `us`), con Site URL, Redirect URLs e il segreto `US_ALLOWED_ORIGINS` di Supabase produzione già cambiati. Questa patch adatta il codice dell'app al nuovo indirizzo.
+
+**Cosa cambia:**
+- **Inviti dalla web app:** `onboarding.js` conta `https://app.uscouple.app` fra gli indirizzi di produzione, quindi chi invita dal browser manda di nuovo il link `www.uscouple.app/invito#…`, quello che apre le app (oggi, senza patch, il link è `app.uscouple.app/invito#…`: funziona ma apre la pagina web). Anche i link già mandati con app.uscouple.app vengono riconosciuti.
+- **Eliminare l'account e lasciare la coppia:** `https://app.uscouple.app` fra le origini ammesse in `s32-account-deletion-core.mjs` (oggi lo fa già il segreto; serve la pubblicazione delle Edge `delete-account` e `leave-couple`).
+- **Ricerche:** la web app ha `robots noindex`; il `canonical` resta www, dove c'è il sito.
+
+Niente SQL. Edge da pubblicare: `delete-account`, `leave-couple` e `account-deletion-worker`, che usano lo stesso elenco di origini. Le app native non cambiano.
+
+**Test:** `tests/domain-uscouple.test.js` (inviti da app.uscouple.app verso www, link riconosciuti, origini del server) e `tests/link-preview-meta.test.js` (noindex).
+
 ### Il sito vetrina su www.uscouple.app (02/12)
 
-**Stato:** ramo `sito/vetrina` da staging (`d94d7d89`). Tavola «US · Il sito» (https://claude.ai/artifact/6mCctpSPjZysxpovFUxCNV), approvata dal founder il 02/12: «Approvo». **Online per la prova dal 02/12** (via del founder «Sì, mettilo online»): progetto Pages `us-sito`, https://us-sito.pages.dev, caricato a mano con `cd dist/sito && npx wrangler@4 pages deploy public --project-name us-sito --branch main`. Provato online: dall'Italia esce in italiano, col selettore EN resta in inglese.
+**Stato:** in staging con la PR #342 (merge `2c83b7cb`), ramo `sito/vetrina`. Tavola «US · Il sito» (https://claude.ai/artifact/6mCctpSPjZysxpovFUxCNV), approvata dal founder il 02/12: «Approvo». **Online per la prova dal 02/12** (via del founder «Sì, mettilo online»): progetto Pages `us-sito`, https://us-sito.pages.dev, caricato a mano con `cd dist/sito && npx wrangler@4 pages deploy public --project-name us-sito --branch main`. Provato online: dall'Italia esce in italiano, col selettore EN resta in inglese.
 
 **Cosa c'è:** una cartella a parte, `sito/`, che non tocca l'app né la sua build. `npm run build:sito` prepara `dist/sito/public` (il sito) e `dist/sito/functions` (la scelta della lingua).
 - **La pagina:** simbolo US in alto, «A place just for the two of you.», i due tasti App Store e Google Play col riflesso al passaggio del mouse. I tasti dicono «Coming soon on / Presto su» e non sono link: si accendono quando escono tutte e due le app (`STORES_LIVE` e il link App Store in `scripts/build-sito.mjs`).
