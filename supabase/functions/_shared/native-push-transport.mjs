@@ -262,9 +262,30 @@ const isoInstant = (value) => {
   return Number.isFinite(ms) ? new Date(ms).toISOString() : '';
 };
 
-/** The allow-listed signal: {s:'look', shape, head, face, color, day} (unknown values empty), {s:'status', status, form, at, until} or {s:'clear'}. */
+// Widget in tempo reale (founder, 03/12/2026: «i widget dovrebbero essere a
+// tempo reale»). Two more signals, still without any private content:
+//  * 'think': the other person's last Ti penso to you, its instant and how
+//    many taps (n, '1'..'99'): «Bea ti ha pensato 5 volte» with US closed;
+//  * 'board': the couple's lavagna or post-it changed (kind). Nothing of the
+//    drawing or the words travels here: the widget asks widget-board-read for
+//    them over HTTPS with its own device credential.
+export const WIDGET_BOARD_KINDS = Object.freeze(['lavagna', 'postit']);
+const SIGNAL_LIFE = Object.freeze({ clear: 604800, status: 43200, look: 86400, think: 86400, board: 86400 });
+const signalCollapse = (clean) => clean.s === 'board' ? `us-widget-board-${clean.kind}` : `us-widget-${clean.s}`;
+
+/** The allow-listed signal: {s:'look', shape, head, face, color, day} (unknown values empty), {s:'status', status, form, at, until}, {s:'think', at, n}, {s:'board', kind} or {s:'clear'}. */
 export function widgetSignal(input) {
   if (input?.s === 'clear') return Object.freeze({ s: 'clear' });
+  if (input?.s === 'think') {
+    const at = isoInstant(input.at);
+    if (!at) throw new Error('widget_signal_invalid');
+    const taps = Number.isInteger(input.n) ? input.n : /^\d{1,2}$/.test(String(input.n ?? '')) ? Number(input.n) : 1;
+    return Object.freeze({ s: 'think', at, n: String(Math.max(1, Math.min(99, taps || 1))) });
+  }
+  if (input?.s === 'board') {
+    if (!WIDGET_BOARD_KINDS.includes(input.kind)) throw new Error('widget_signal_invalid');
+    return Object.freeze({ s: 'board', kind: input.kind });
+  }
   if (input?.s === 'status') {
     const key = typeof input.status === 'string' && WIDGET_SIGNAL_STATUS.status.test(input.status) ? input.status : '';
     const at = key ? isoInstant(input.at) : '';
@@ -288,19 +309,18 @@ export function fcmSignalMessage(signal, device) {
   const installation = String(device?.installation_id || '').toLowerCase();
   if (!INSTALLATION_ID.test(installation)) throw new Error('native_installation_missing');
   const clean = widgetSignal(signal);
-  const clear = clean.s === 'clear';
-  const status = clean.s === 'status';
   return {
     message: {
       token: device.token,
       data: { v: WIDGET_SIGNAL_VERSION, installation, ...clean },
       android: {
-        // Leaving matters more than a new hat: it may wake the phone.
-        priority: clear ? 'HIGH' : 'NORMAL',
+        // Leaving matters more than a new hat: it may wake the phone. So do a
+        // Ti penso and a new drawing or post-it (03/12/2026: «a tempo reale»).
+        priority: ['clear', 'think', 'board'].includes(clean.s) ? 'HIGH' : 'NORMAL',
         // A Come stai lasts twelve hours: never delivered after it is over.
-        ttl: clear ? '604800s' : status ? '43200s' : '86400s',
-        // A newer look (or Come stai) replaces an older one still waiting.
-        collapse_key: clear ? 'us-widget-clear' : status ? 'us-widget-status' : 'us-widget-look',
+        ttl: `${SIGNAL_LIFE[clean.s]}s`,
+        // A newer look (or Come stai, Ti penso, drawing) replaces an older one still waiting.
+        collapse_key: signalCollapse(clean),
       },
     },
   };
@@ -310,14 +330,14 @@ export function fcmSignalMessage(signal, device) {
 export function apnsSignalRequest(signal, ownerHash, nowMs = Date.now()) {
   if (!WIDGET_OWNER.test(String(ownerHash || ''))) throw new Error('widget_owner_missing');
   const clean = widgetSignal(signal);
-  const life = clean.s === 'clear' ? 604800 : clean.s === 'status' ? 43200 : 86400;
+  const life = SIGNAL_LIFE[clean.s];
   return {
     headers: {
       'apns-push-type': 'background',
       // Apple requires priority 5 for background pushes.
       'apns-priority': '5',
       'apns-expiration': String(Math.floor(nowMs / 1000) + life),
-      'apns-collapse-id': clean.s === 'clear' ? 'us-widget-clear' : clean.s === 'status' ? 'us-widget-status' : 'us-widget-look',
+      'apns-collapse-id': signalCollapse(clean),
     },
     body: { aps: { 'content-available': 1 }, us: { v: Number(WIDGET_SIGNAL_VERSION), owner: ownerHash, widget: { ...clean } } },
   };

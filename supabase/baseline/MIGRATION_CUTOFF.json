@@ -99,7 +99,9 @@
     "20261202153806_guardaroba_natale.sql",
     "20261202165602_pacchetto_del_mese.sql",
     "20261202165606_contenuti_buon_anno_nuovo.sql",
-    "20261202170607_feste_stemmi.sql"
+    "20261202170607_feste_stemmi.sql",
+    "20261203025438_widget_tempo_reale.sql",
+    "20261203033331_lavagna_penne.sql"
   ],
   "forward_migrations": [
     "20261004110718_f2c_edge_cron_source_of_truth.sql",
@@ -194,7 +196,9 @@
     "20261202153806_guardaroba_natale.sql",
     "20261202165602_pacchetto_del_mese.sql",
     "20261202165606_contenuti_buon_anno_nuovo.sql",
-    "20261202170607_feste_stemmi.sql"
+    "20261202170607_feste_stemmi.sql",
+    "20261203025438_widget_tempo_reale.sql",
+    "20261203033331_lavagna_penne.sql"
   ],
   "counts": {
     "repo_files": 47,

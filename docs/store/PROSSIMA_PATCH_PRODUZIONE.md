@@ -2,6 +2,31 @@
 
 ## Dopo la 1.6.0 (in raccolta)
 
+### Widget in tempo reale, Ti penso ripetuto dal widget e la lavagna con le penne (03/12)
+
+**Stato:** ramo `claude/widget-vivi-lavagna` da staging (`2c83b7cb`), PR verso staging. Il founder il 03/12 (screenshot di Bloom): «i widget dovrebbero essere a tempo reale», «soprattutto la lavagna», il Ti penso sul widget «non mi fa cliccare più volte», la lavagna «con le penne e i colori sotto ... più personalizzabile». Tavola «US · Lavagna nuova (penne e ruota dei colori)» (https://claude.ai/artifact/DucSaCednMbBGWBii2RqCY), fatta prima del codice; il founder ha chiesto di non aspettare l'approvazione.
+
+**Ti penso dal widget, tocchi ripetuti (Android, iPhone, Centro di Controllo):**
+- Prima i tocchi durante un invio e nei 1,8 secondi dopo venivano scartati, e il server ne accetta uno ogni 2,5 secondi: dal widget usciva quasi sempre un solo Ti penso. Ora nessun tocco si perde: si contano per 2 secondi, poi parte «Ti ho pensato ×N»; i tocchi fatti mentre parte formano il giro dopo, che aspetta il tempo del server e parte da solo. Se il server risponde «troppo presto», riprova una volta.
+- Il cuore che compare toccando resta 1,6 secondi (prima 0,7).
+
+**Widget in tempo reale (Android e iPhone):**
+- **Ti penso:** quando l'altra persona ti pensa, il widget lo sa subito anche con US chiusa (un segnale silenzioso con solo l'ora e quante volte).
+- **Lavagna e post-it:** chi disegna o scrive un post-it lascia sul server il disegno (le stesse due piccole immagini del widget, carta chiara e scura) o i due post-it più nuovi; un segnale silenzioso avvisa il telefono dell'altra persona, e il suo widget li scarica con la credenziale che ha già per Ti penso e si ridisegna, senza aprire US. Vale anche se chi disegna non ha il widget. Se l'altra persona non ha widget, il server non tiene niente.
+- Nel segnale non c'è niente di privato: il contenuto si scarica in HTTPS con la credenziale del widget.
+- **Server:** migrazione `20261203025438_widget_tempo_reale.sql` (tabella `widget_board_state`, solo service role; funzione `widget_board_read_internal`); Edge nuove `widget-board-publish` (con la sessione) e `widget-board-read` (con la credenziale del widget, `verify_jwt = false`); cambiano `send-web-push` e `widget-think-send` (mandano il segnale del Ti penso) e i moduli condivisi `native-push-transport.mjs` e `widget-signal-core.mjs`.
+- **App:** cambiano `widgets.js`, `lavagna.js`, il plugin `us-widget-bridge` (Android e iOS), `UsGuardedMessagingService.java` e `AppDelegate.swift`: serve la build nuova delle due app.
+
+**La lavagna con le penne:**
+- Sotto la lavagna: cestino (pulisce per tutti e due, con la conferma di prima), annulla, **ripeti** (rimette il tuo ultimo tratto annullato; un tratto nuovo lo svuota) e tre spessori: sottile, medio, spesso.
+- In basso il portapenne: **matita** (sottile e granulosa), **pennarello** (quello di prima), **stilografica** (pennino inclinato: sottile salendo, pieno scendendo), **pennello** (largo, morbido ai bordi, un po' trasparente), **gesso** (ruvido) e **gomma**. La penna scelta si alza e prende il colore sulla punta.
+- **Ruota dei colori:** si tocca l'anello per la tinta, il cursore per la luce; sotto i vostri colori (tu, l'altra persona, Noi, bianco: seguono i colori della coppia) e gli ultimi 5 usati.
+- I tratti di prima restano pennarello; un'app vecchia disegna i tratti nuovi come pennarello (i colori della ruota come bianco). Il widget e la miniatura in Noi disegnano tutte le penne; sul widget chiaro anche i colori della ruota si scuriscono.
+- **Server:** migrazione `20261203033331_lavagna_penne.sql` (solo i vincoli di `lavagna_strokes`: strumenti, colore `#rrggbb`, spessore 1–3).
+- Testi nuovi anche in inglese (`i18n-en.js`).
+
+**Test:** `tests/widget-tempo-reale.test.mjs` (segnali, pubblicazione e lettura, credenziale, nessun contenuto nel segnale), `tests/widget-ti-penso-ripetuto.test.js` e i test JVM del plugin (63, tutti verdi, `:app` compila), `tests/lavagna-v1-db.test.js` (penne, colori della ruota, tre spessori), `tests/s32-fk-resolution.test.js` e `tests/rls-initplan-fk-indexes-db.test.js` per la tabella nuova; suite completa verde. La lavagna provata nel browser a 375 px con un Supabase finto (le cinque penne, gomma, ruota, annulla e ripeti, miniatura del widget). **Non provato:** il codice Swift si compila solo nella CI iOS (qui non c'è Xcode); nessun telefono collegato, quindi segnali silenziosi e widget non provati su un dispositivo vero.
+
 ### Il sito vetrina su www.uscouple.app (02/12)
 
 **Stato:** ramo `sito/vetrina` da staging (`d94d7d89`). Tavola «US · Il sito» (https://claude.ai/artifact/6mCctpSPjZysxpovFUxCNV), approvata dal founder il 02/12: «Approvo». **Online per la prova dal 02/12** (via del founder «Sì, mettilo online»): progetto Pages `us-sito`, https://us-sito.pages.dev, caricato a mano con `cd dist/sito && npx wrangler@4 pages deploy public --project-name us-sito --branch main`. Provato online: dall'Italia esce in italiano, col selettore EN resta in inglese.

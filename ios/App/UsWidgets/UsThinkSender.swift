@@ -49,16 +49,23 @@ enum UsWidgetActionClient {
 }
 
 /// Sends "Ti penso" from the Home or Lock Screen with US closed (iOS twin of
-/// UsThinkWidgetActionReceiver.java). Double sends are prevented by the busy
-/// window re-checked on every tap and by retries that reuse the actionId.
+/// UsThinkWidgetActionReceiver.java). Retries reuse the actionId, which the
+/// server deduplicates, and only one send is in flight at a time.
 ///
 /// Ti penso ×N (founder, 27/11/2026: «deve funzionare anche sul widget questa
 /// cosa ripetuta»): each tap is one intent. It counts itself in the App Group
 /// (UsWidgetStore.countTap, «×3» on the widget at once), waits
 /// UsWidgetModels.burst, and only the intent whose tap was the last one sends
 /// ONE Ti penso with all the taps (claimBurst); the others return without
-/// sending. The 99th tap sends at once. The intent stays well inside the
-/// time an App Intent may run (1.5 s plus a request of at most 10 s).
+/// sending. The 99th tap sends at once.
+///
+/// No tap is refused (founder, 03/12/2026: «non mi fa cliccare più volte»).
+/// Before, a tap while a burst was sending or in the 1.8 s after it was
+/// dropped, and the server refused a second send within 2.5 s. Now such a tap
+/// starts the next burst; its last intent waits for the send in flight to
+/// answer and for the server's spacing (UsWidgetStore.waitBeforeSend), and a
+/// "rate limited" answer is tried once more. The intent stays well inside the
+/// time an App Intent may run (2 s, at most ~12 s of waiting, two requests of at most 10 s).
 enum UsThinkSender {
     static func send(now: Date = Date()) async {
         guard let store = UsWidgetStore.shared() else { return }
@@ -69,9 +76,7 @@ enum UsThinkSender {
         let snapshot = store.readSnapshot()
         let action = store.readAction()
         let model = UsWidgetModels.think(snapshot, action: action, hasCredential: !token.isEmpty, now: now)
-        let lastSent = UsWidgetContract.instant(UsWidgetContract.string(action?["sentAt"]))
-        let cooldown = lastSent.map { $0 <= now && now.timeIntervalSince($0) < UsWidgetModels.sendCooldown } ?? false
-        guard model.canSend, !model.busy, !cooldown || model.counting else { return }
+        guard model.canSend else { return }
 
         // "Ricambiato" when the burst answers the partner's thought, "Inviato" otherwise.
         let reply = UsWidgetModels.unanswered(UsWidgetContract.object(snapshot?["think"]), action: action)
@@ -81,16 +86,29 @@ enum UsThinkSender {
         if !counted.tap.full {
             try? await Task.sleep(nanoseconds: UInt64(UsWidgetModels.burst * 1_000_000_000))
         }
+        // A send still in flight, then the server's spacing.
+        var waited: TimeInterval = 0
+        while waited < 12 {
+            let wait = store.waitBeforeSend()
+            if wait <= 0.05 { break }
+            try? await Task.sleep(nanoseconds: UInt64(wait * 1_000_000_000))
+            waited += wait
+        }
         // A later tap came: its own intent sends the burst.
         guard let taps = store.claimBurst(actionId: counted.tap.actionId, tapId: counted.tapId) else { return }
         WidgetCenter.shared.reloadTimelines(ofKind: UsWidgetShared.widgetKind("think"))
 
-        let result = await UsWidgetActionClient.send(functionsBase: credentials.functionsBase(owner), token: token,
-                                                     actionId: counted.tap.actionId, taps: taps)
+        let base = credentials.functionsBase(owner)
+        var result = await UsWidgetActionClient.send(functionsBase: base, token: token, actionId: counted.tap.actionId, taps: taps)
+        if result == .rateLimited {
+            // The server asked for a pause: the same burst, same id, once.
+            try? await Task.sleep(nanoseconds: UInt64(UsWidgetModels.serverSpacing * 1_000_000_000))
+            result = await UsWidgetActionClient.send(functionsBase: base, token: token, actionId: counted.tap.actionId, taps: taps)
+        }
         // Logout or account switch while the request was in flight: drop the result.
         guard store.owner() == owner else { return }
         if result == .unauthorized { credentials.clear() }
-        store.writeAction(status: result.rawValue, actionId: counted.tap.actionId)
+        store.finishAction(status: result.rawValue, actionId: counted.tap.actionId, taps: taps)
         WidgetCenter.shared.reloadTimelines(ofKind: UsWidgetShared.widgetKind("think"))
     }
 }

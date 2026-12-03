@@ -26,6 +26,41 @@ public class UsWidgetSignalsTest {
                 .put("at", "2026-11-27T08:00:00Z").put("until", "2026-11-27T20:00:00Z"))));
     }
 
+    // Widget in tempo reale (03/12/2026): their Ti penso with US closed.
+    @Test
+    public void theirNewerThinkWithItsTaps() throws Exception {
+        JSONObject next = UsWidgetContract.withPartnerThink(snapshot(), "2026-12-03T02:00:00Z", "5");
+        assertEquals("2026-12-03T02:00:00Z", next.getJSONObject("think").getString("lastReceivedAt"));
+        assertEquals(5, next.getJSONObject("think").getInt("lastReceivedTaps"));
+        assertEquals("the rest stays", "Beatrice", next.getJSONObject("think").getString("partnerName"));
+        assertNull("an older one changes nothing", UsWidgetContract.withPartnerThink(next, "2026-12-03T01:00:00Z", "2"));
+        assertNull("the same one changes nothing", UsWidgetContract.withPartnerThink(next, "2026-12-03T02:00:00Z", "2"));
+        assertNull(UsWidgetContract.withPartnerThink(next, "yesterday", "2"));
+        assertEquals(99, UsWidgetContract.withPartnerThink(next, "2026-12-03T03:00:00Z", "400").getJSONObject("think").getInt("lastReceivedTaps"));
+        assertEquals(1, UsWidgetContract.withPartnerThink(next, "2026-12-03T03:00:00Z", "x").getJSONObject("think").getInt("lastReceivedTaps"));
+        assertNull(UsWidgetContract.withPartnerThink(null, "2026-12-03T03:00:00Z", "1"));
+    }
+
+    // Widget in tempo reale (03/12/2026): the lavagna and post-its from widget-board-read.
+    @Test
+    public void theBoardFromTheServerIsCheckedLikeTheAppsOwn() throws Exception {
+        JSONObject drawn = UsWidgetContract.withBoard(snapshot(), "lavagna",
+            new JSONObject().put("state", "ready").put("by", "partner").put("at", "2026-12-03T02:00:00Z"));
+        assertEquals("ready", drawn.getJSONObject("lavagna").getString("state"));
+        assertEquals("partner", drawn.getJSONObject("lavagna").getString("by"));
+        JSONObject written = UsWidgetContract.withBoard(drawn, "postit", new JSONObject().put("state", "ready")
+            .put("text", "ciao amore").put("color", "purple").put("by", "someone").put("more", 300)
+            .put("second", new JSONObject().put("text", "pizza?").put("color", "pink").put("by", "me")));
+        JSONObject postit = written.getJSONObject("postit");
+        assertEquals("ciao amore", postit.getString("text"));
+        assertEquals("an unknown paper is yellow", "yellow", postit.getString("color"));
+        assertEquals("", postit.getString("by"));
+        assertEquals(99, postit.getInt("more"));
+        assertEquals("pizza?", postit.getJSONObject("second").getString("text"));
+        assertEquals("ready", written.getJSONObject("lavagna").getString("state"));
+        assertNull("only the two boards", UsWidgetContract.withBoard(snapshot(), "photo", new JSONObject()));
+    }
+
     @Test
     public void theNewLookReplacesOnlyThePartner() throws Exception {
         JSONObject look = new JSONObject().put("shape", "goccia").put("head", "").put("face", "sole").put("color", "#6FD6C8").put("day", "#8ac6ba");

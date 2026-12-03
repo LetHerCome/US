@@ -8,7 +8,7 @@ import { dispatchBachecaPostitPush, dispatchLavagnaPush, dispatchPostitPush } fr
 import { supabaseSecretKey } from "../_shared/supabase-secret.ts";
 import { buildNotification, deliverNotification, recipientLocale } from "../_shared/notification-core.mjs";
 import { nativeTransport } from "../_shared/native-push-env.ts";
-import { dispatchPartnerLook, dispatchPartnerStatus } from "../_shared/widget-signal-core.mjs";
+import { dispatchPartnerLook, dispatchPartnerStatus, dispatchThinkSignal } from "../_shared/widget-signal-core.mjs";
 import { statusResponseEvent } from "../_shared/come-stai-push-core.mjs";
 
 const VAPID_PUBLIC_KEY = "BChjUsr-rF5fq-qgLrbsFn76z9GQaWJ7-a-_UX0gzU6hkSRC4r4GLwmQLtkuad_ntDBE6Fhr76jr_r7OBQdfuss";
@@ -61,13 +61,20 @@ Deno.serve(async (request) => {
       if (!message || message.kind !== "think" || message.sender_id !== sender.id || message.couple_id !== sender.couple_id || message.recipient_id !== partner.id) {
         return json({ error: "Invalid think event" }, 403);
       }
-      return json(await dispatchThinkWebPush(admin, {
+      const pushed = await dispatchThinkWebPush(admin, {
         senderId: sender.id,
         senderName: sender.display_name || "La tua persona",
         recipientId: partner.id,
         coupleId: sender.couple_id,
         messageId: message.id
-      }));
+      });
+      // Widget in tempo reale (03/12/2026): the partner's widgets follow at once, even when the push waits.
+      try {
+        await dispatchThinkSignal(admin, { messageId: message.id, native: nativeTransport() });
+      } catch (signalError) {
+        console.error("think widget signal failed", signalError instanceof Error ? signalError.message : "unknown");
+      }
+      return json(pushed);
     }
 
     if (type === "think_reaction") {

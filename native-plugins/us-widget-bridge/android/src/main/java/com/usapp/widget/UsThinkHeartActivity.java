@@ -41,9 +41,12 @@ public final class UsThinkHeartActivity extends Activity {
     /**
      * Ti penso ×N (27/11/2026): while the heart is up it covers the widget,
      * so a tap on it is one more tap on the widget (the receiver counts it),
-     * with its own pop; it closes a moment after the last one.
+     * with its own pop; it closes a moment after the last one. 03/12/2026
+     * («non mi fa cliccare più volte»): 1.6 s, not 0.7. Once it had closed,
+     * the next tap reopened it from the launcher, slower than the burst, so
+     * the taps of a calm rhythm never added up.
      */
-    private static final long LINGER_MS = 700;
+    private static final long LINGER_MS = 1_600;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable closer = this::close;
     private ObjectAnimator pop;
