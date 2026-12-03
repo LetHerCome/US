@@ -52,6 +52,12 @@ enum UsWidgetEndpoints {
     }
 
     /// Ti penso: a credential stored without an address came from production.
+    /// Widget in tempo reale (03/12/2026): the couple's lavagna and post-its, same rule as Ti penso.
+    static func boardRead(_ functionsBase: String) -> String {
+        let base = self.functionsBase(functionsBase)
+        return (base.isEmpty ? production : base) + "/widget-board-read"
+    }
+
     static func thinkSend(_ functionsBase: String) -> String {
         let base = self.functionsBase(functionsBase)
         return (base.isEmpty ? production : base) + "/widget-think-send"

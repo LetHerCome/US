@@ -593,21 +593,35 @@ function install(w){
     return placed;
   }
   w.addEventListener('us:widget-pinned',()=>{placed=null;});
+  // Widget in tempo reale (founder, 03/12/2026: «soprattutto la lavagna»):
+  // the same two pictures also go to the partner's widgets when the newest
+  // stroke is mine or the board was cleaned (UsWidgets.publishBoard), even
+  // from a phone without the widget, so their Home follows with US closed.
+  // partnerCount: the strokes of my last publish; fewer now (an undo, «Pulisci») publishes too.
+  let partnerSignature='',partnerCount=0;
   async function syncWidget({force=false}={}){
     const widgets=w.UsWidgets;
-    if(typeof widgets?.syncLavagna!=='function'||!widgets.isAvailable?.())return false;
-    if(!force&&!await hasWidget())return false;
+    const own=typeof widgets?.syncLavagna==='function'&&widgets.isAvailable?.()&&(force||await hasWidget());
+    const partnerSide=typeof widgets?.publishBoard==='function';
+    if(!own&&!partnerSide)return false;
     if(!loaded&&!await load())return false;
     const saved=strokes.filter(s=>!s.pending);
     const last=newest(saved);
     const signature=JSON.stringify([saved.length,saved.map(s=>s.id).join(','),board.clearedAt]);
-    if(!force&&signature===widgetSignature)return false;
+    const ownDue=own&&(force||signature!==widgetSignature);
+    const partnerDue=partnerSide&&(!last||last.author_id===me()||saved.length<partnerCount)&&signature!==partnerSignature;
+    if(!ownDue&&!partnerDue)return false;
     const state=saved.length?'ready':'empty';
     let light='',dark='';
     if(saved.length){
       try{const pal=palette();[light,dark]=await Promise.all([picture(saved,pastelOf(pal)),picture(saved,pal)]);}
       catch(error){console.warn('[US Lavagna] widget',error);return false;}
     }
+    if(partnerDue){
+      partnerSignature=signature;partnerCount=saved.length;
+      widgets.publishBoard('lavagna',{state,by:last?'me':'',at:last?.created_at||''},{light,dark}).then(ok=>{if(!ok)partnerSignature='';}).catch(()=>{partnerSignature='';});
+    }
+    if(!ownDue)return false;
     const ok=await widgets.syncLavagna({state,by:!last?.author_id?'':last.author_id===me()?'me':'partner',at:last?.created_at||'',light,dark});
     if(ok!==false)widgetSignature=signature;
     return ok;

@@ -73,7 +73,10 @@ test('syncPostit writes once per change and empties itself when the board is emp
   const body = source.match(/  function syncPostit\(\) \{[\s\S]*?\n  \}\n/)[0];
   let state = null;
   let writes = 0;
+  const published = [];
   const sandbox = {
+    // Widget in tempo reale (03/12/2026): my post-its go to the partner's widgets too.
+    publishBoard: (kind, value) => { published.push([kind, value.state, value.by]); return Promise.resolve(true); },
     window: { UsCoupleNotes: { widgetState: () => state } },
     ownerHash: 'h',
     postit: { state: 'none', text: '', color: '', by: '', more: 0, at: '', second: { text: '', color: '', by: '' } },
@@ -99,4 +102,5 @@ test('syncPostit writes once per change and empties itself when the board is emp
   await sandbox.syncPostit();
   assert.equal(sandbox.read().state, 'none');
   assert.equal(writes, 3);
+  assert.deepEqual(published.map((p) => p.join(':')), ['postit:ready:me', 'postit:ready:me', 'postit:ready:me', 'postit:none:'], 'mine and the empty board are published (once each by widgets.js publishBoard)');
 });

@@ -27,6 +27,13 @@ public class UsWidgetEndpointsTest {
     }
 
     @Test
+    public void theBoardGoesWhereTiPensoGoes() {
+        assertEquals("https://iiakdfsxpywdkxravqjh.supabase.co/functions/v1/widget-board-read",
+            UsWidgetEndpoints.boardRead("https://iiakdfsxpywdkxravqjh.supabase.co/functions/v1"));
+        assertEquals("https://iiakdfsxpywdkxravqjh.supabase.co/functions/v1/widget-board-read", UsWidgetEndpoints.boardRead("https://evil.example/functions/v1"));
+    }
+
+    @Test
     public void tiPensoWithoutAnAddressKeepsGoingToProduction() {
         // Credentials stored before 31/10/2026 carry no address: they were issued by production.
         assertEquals("https://iiakdfsxpywdkxravqjh.supabase.co/functions/v1/widget-think-send", UsWidgetEndpoints.thinkSend(""));

@@ -104,6 +104,37 @@ final class UsWidgetStore {
     }
 
     /** Come stai che conta (D13): the other person's Come stai from a widget signal. */
+    /** Widget signal "think" (03/12/2026): their newer Ti penso, with its taps. */
+    synchronized boolean writePartnerThink(String at, String taps) {
+        JSONObject next = UsWidgetContract.withPartnerThink(read(), at, taps);
+        return next != null && write(next);
+    }
+
+    /**
+     * Widget in tempo reale (03/12/2026): what widget-board-read answered for
+     * this owner. The lavagna's two pictures first (light and dark paper),
+     * then the snapshot; a picture that is not one leaves everything as it was.
+     */
+    synchronized boolean writeBoard(String ownerHash, String kind, JSONObject answer) {
+        if (answer == null || ownerHash == null || ownerHash.isEmpty() || !ownerHash.equals(owner())
+            || !answer.optBoolean("ready", false) || !kind.equals(answer.optString("kind", ""))) return false;
+        JSONObject payload = answer.optJSONObject("payload");
+        if (payload == null) return false;
+        if ("lavagna".equals(kind) && "ready".equals(payload.optString("state", ""))) {
+            byte[] light = base64(answer.optString("light", ""));
+            byte[] dark = base64(answer.optString("dark", ""));
+            if (light == null || dark == null || !writeNoiPortrait(ownerHash, "lavagna", light)
+                || !writeNoiPortrait(ownerHash, "lavagna_night", dark)) return false;
+        }
+        JSONObject next = UsWidgetContract.withBoard(read(), kind, payload);
+        return next != null && write(next);
+    }
+
+    private static byte[] base64(String value) {
+        if (value == null || value.isEmpty() || value.length() > MAX_PHOTO_BYTES * 4 / 3 + 4) return null;
+        try { return java.util.Base64.getDecoder().decode(value); } catch (Exception ignored) { return null; }
+    }
+
     synchronized boolean writePartnerStatus(JSONObject status) {
         JSONObject next = UsWidgetContract.withPartnerStatus(read(), status);
         return next != null && write(next);

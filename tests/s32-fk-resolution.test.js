@@ -39,6 +39,8 @@ const OPERATIONAL_SET_NULL=new Set([
   'profiles>couple_progression_preferences.updated_by','profiles>progression_events.actor_id',
   // La vostra bacheca (25/11/2026): who pinned or banned a thing is forgotten; the board stays the couple's.
   'profiles>us_bacheca_pins.pinned_by','profiles>us_bacheca_bans.banned_by',
+  // Widget in tempo reale (03/12/2026): who last drew is forgotten; the widget picture stays the couple's.
+  'profiles>widget_board_state.updated_by',
 ]);
 const SHARED_FAIL_CLOSED=new Set([
   'auth.users>shared_messages.sender_id','auth.users>shared_messages.recipient_id','auth.users>bucket_items.created_by',
@@ -77,7 +79,8 @@ test('every user reference is classified, and shared content fails closed',async
     // La bacheca, fase 2 (27/11/2026): +1 (who wrote the post-it).
     // Il vostro mese (27/11/2026): +1 (who opened a pack).
     // Play Us (28/11/2026): +2 (who invited, who moved).
-    assert.equal(seen.size,53);
+    // Widget in tempo reale (03/12/2026): +1 (who last drew for the widget).
+    assert.equal(seen.size,54);
   }finally{await db.close();}
 });
 

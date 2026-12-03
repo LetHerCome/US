@@ -111,6 +111,40 @@ final class UsWidgetStore {
         return write(snapshot: snapshot)
     }
 
+    /// Widget in tempo reale (03/12/2026): their newer Ti penso from a signal, with its taps.
+    /// Only a later instant replaces the one the snapshot holds.
+    @discardableResult
+    func writePartnerThink(ownerHash: String, at: String, taps: String) -> Bool {
+        guard UsWidgetContract.validOwner(ownerHash), var snapshot = readSnapshot(),
+              (snapshot["ownerHash"] as? String) == ownerHash,
+              let incoming = UsWidgetContract.instant(at) else { return false }
+        var think = UsWidgetContract.object(snapshot["think"])
+        if let known = UsWidgetContract.instant(UsWidgetContract.string(think["lastReceivedAt"])), incoming <= known { return false }
+        think["lastReceivedAt"] = UsWidgetContract.format(incoming)
+        think["lastReceivedTaps"] = max(1, min(UsWidgetModels.maxTaps, Int(taps.trimmingCharacters(in: .whitespaces)) ?? 1))
+        snapshot["think"] = think
+        return write(snapshot: snapshot)
+    }
+
+    /// Widget in tempo reale (03/12/2026): what widget-board-read answered for this owner. The
+    /// lavagna's two pictures first (light and dark paper), then the snapshot, normalized like the
+    /// app's own write; a picture that is not one leaves everything as it was.
+    @discardableResult
+    func writeBoard(ownerHash: String, kind: String, answer: [String: Any]) -> Bool {
+        guard ["lavagna", "postit"].contains(kind), UsWidgetContract.validOwner(ownerHash),
+              UsWidgetContract.bool(answer["ready"]), UsWidgetContract.string(answer["kind"]) == kind,
+              let payload = answer["payload"] as? [String: Any],
+              var snapshot = readSnapshot(), (snapshot["ownerHash"] as? String) == ownerHash else { return false }
+        if kind == "lavagna" && UsWidgetContract.string(payload["state"]) == "ready" {
+            guard let light = Data(base64Encoded: UsWidgetContract.string(answer["light"])),
+                  let dark = Data(base64Encoded: UsWidgetContract.string(answer["dark"])),
+                  writePortrait(ownerHash: ownerHash, slot: "lavagna", bytes: light),
+                  writePortrait(ownerHash: ownerHash, slot: "lavagna_night", bytes: dark) else { return false }
+        }
+        snapshot[kind] = payload
+        return write(snapshot: snapshot)
+    }
+
     /// Come stai che conta (D13): the other person's Come stai from a widget signal, validated, same owner.
     func writePartnerStatus(ownerHash: String, status: [String: Any]) -> Bool {
         guard UsWidgetContract.validOwner(ownerHash), var snapshot = readSnapshot(),
