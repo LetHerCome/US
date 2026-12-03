@@ -77,7 +77,10 @@ test('W0 modelli: stessi tempi di Ti penso e della foto di Android', () => {
     return expr.replace(/[_ ]/g, '').split('*').reduce((a, b) => a * Number(b), 1);
   };
   assert.equal(sec('sentVisible') * 1000, ms('SENT_VISIBLE_MS'));
-  assert.equal(sec('sendCooldown') * 1000, ms('SEND_COOLDOWN_MS'));
+  // 03/12/2026: no cooldown any more; the burst and the server's spacing match Android.
+  assert.equal(sec('burst') * 1000, ms('BURST_MS'));
+  assert.equal(sec('serverSpacing') * 1000, ms('SERVER_SPACING_MS'));
+  assert.doesNotMatch(java + swift, /SEND_COOLDOWN_MS|sendCooldown/);
   assert.equal(sec('failedVisible') * 1000, ms('FAILED_VISIBLE_MS'));
   assert.equal(sec('sendingStale') * 1000, ms('SENDING_STALE_MS'));
   assert.equal(sec('retrySameAction') * 1000, ms('RETRY_SAME_ACTION_MS'));
@@ -238,8 +241,9 @@ test('W1 Foto & Noi e Ti penso: taglie, tocchi e link uguali ad Android', () => 
   const sender = read(`${EXT}/UsThinkSender.swift`);
   assert.match(sender, /X-US-Widget-Token/);
   assert.match(sender, /willPerformHTTPRedirection[\s\S]*completionHandler\(nil\)/, 'mai seguire un redirect col token');
-  // Ti penso ×N (27/11/2026): a tap of a burst being counted is never held back by the cooldown.
-  assert.match(sender, /guard model\.canSend, !model\.busy, !cooldown \|\| model\.counting else \{ return \}/);
+  // 03/12/2026 («non mi fa cliccare più volte»): no tap is held back; the burst waits instead.
+  assert.match(sender, /guard model\.canSend else \{ return \}/);
+  assert.match(sender, /let wait = store\.waitBeforeSend\(\)/);
   assert.match(sender, /guard store\.owner\(\) == owner else \{ return \}/);
   // Links: the kinds widgets.js already reads (us://widget/<kind>), Giorni insieme not ported.
   const kinds = read('widgets.js').match(/const KINDS = Object\.freeze\(\[([^\]]+)\]\)|const KINDS = \[([^\]]+)\]/);

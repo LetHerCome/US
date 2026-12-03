@@ -461,6 +461,36 @@
     return scheduleWrite();
   }
 
+  // Widget in tempo reale (founder, 03/12/2026: «i widget dovrebbero essere a
+  // tempo reale», «soprattutto la lavagna»). What this phone just drew or
+  // wrote is left for the partner's widgets (widget-board-publish): the
+  // server keeps it and tells their phones with a silent signal, and their
+  // widget fetches it with US closed. Only for what this person made (the
+  // partner's own phone publishes theirs), once per change; when the partner
+  // has no widget credential the server keeps nothing and this pauses 30 min.
+  const boardSent = { lavagna: '', postit: '' };
+  let boardPausedUntil = 0;
+  async function publishBoard(kind, payload, pictures = {}) {
+    const client = typeof sb !== 'undefined' ? sb : null;
+    if (!client?.functions?.invoke || !window.usProfile?.couple_id || !['lavagna', 'postit'].includes(kind)) return false;
+    if (Date.now() < boardPausedUntil) return false;
+    const light = typeof pictures.light === 'string' ? pictures.light : '';
+    const dark = typeof pictures.dark === 'string' ? pictures.dark : '';
+    const signature = JSON.stringify([window.usProfile.id, kind, payload, light.length, light.slice(-48), dark.length]);
+    if (signature === boardSent[kind]) return false;
+    boardSent[kind] = signature;
+    try {
+      const { data, error } = await client.functions.invoke('widget-board-publish', { body: light && dark ? { kind, payload, light, dark } : { kind, payload } });
+      if (error) throw error;
+      if (data?.partnerWidgets === false) boardPausedUntil = Date.now() + 30 * 60 * 1000;
+      return Boolean(data?.stored);
+    } catch (error) {
+      boardSent[kind] = '';
+      console.warn('[US Widget] board', error);
+      return false;
+    }
+  }
+
   // Post-it (couple-notes.js): the newest post-it, for the widget.
   function syncPostit() {
     if (!ownerHash) return Promise.resolve(false);
@@ -471,6 +501,8 @@
     const value = next.state === 'ready' && cleanText(next.text, 120)
       ? { state: 'ready', text: cleanText(next.text, 120), color: paper(next.color), by: who(next.by), more: Math.max(0, Math.min(99, Math.trunc(Number(next.more) || 0))), at: isoInstant(next.at), second: next.second && cleanText(next.second.text, 120) ? { text: cleanText(next.second.text, 120), color: paper(next.second.color), by: who(next.second.by) } : emptySecond() }
       : emptyPostit();
+    // Widget in tempo reale: the newest post-it is mine (or none is left): the partner's widgets follow.
+    if (value.by === 'me' || value.state !== 'ready') publishBoard('postit', value).catch(() => {});
     if (JSON.stringify(value) === JSON.stringify(postit)) return Promise.resolve(false);
     postit = value;
     return scheduleWrite();
@@ -1032,6 +1064,7 @@
     publishLeft,
     syncStatus,
     syncPostit,
+    publishBoard,
     memoriesPick,
     syncMemories,
     syncLavagna,

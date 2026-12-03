@@ -35,6 +35,12 @@ final class UsWidgetEndpoints {
         return "";
     }
 
+    /** Widget in tempo reale (03/12/2026): the lavagna and post-its of the couple, same rule as Ti penso. */
+    static String boardRead(String functionsBase) {
+        String base = functionsBase(functionsBase);
+        return (base.isEmpty() ? PRODUCTION : base) + "/widget-board-read";
+    }
+
     /** Ti penso: credentials stored before the address existed came from production. */
     static String thinkSend(String functionsBase) {
         String base = functionsBase(functionsBase);

@@ -34,7 +34,7 @@ test('app: two pictures and who drew last reach native, the link opens the board
   const lavagna = read('lavagna.js');
   assert.match(lavagna, /widgets\.syncLavagna\(\{state,by:/);
   // Noi, Fase B.2 (D12): the couple's colours, deeper on the light Home.
-  assert.ok(lavagna.includes('const pal=palette();[light,dark]=await Promise.all([picture(saved,pastelOf(pal)),picture(saved,pal)]);'), 'Pastello and Midnight inks');
+  assert.ok(lavagna.includes('const pal=palette();[paper,night]=await Promise.all([picture(saved,pastelOf(pal),true),picture(saved,pal)]);'), 'Pastello and Midnight inks (the wheel colours deeper on the light one)');
   assert.match(lavagna, /c\.toBlob\(resolve,'image\/webp',0\.92\)/, 'transparent: the paper is the widget\'s');
 });
 
