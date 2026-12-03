@@ -2,6 +2,42 @@
 
 ## Dopo la 1.6.0 (in raccolta)
 
+### Correzioni delle domande (03/12)
+
+**Stato:** ramo `fix/domande-grammatica` da staging (`2c83b7cb`). Migrazione `20261203020000_correzioni_domande.sql`, da applicare prima su US-STAGING e poi in produzione. Niente Edge, niente build delle app.
+
+**Cosa è stato controllato:** il 03/12, su richiesta del founder, sono stati riletti tutti i testi attivi di US-STAGING per grammatica, senso logico, genere e risposte multiple:
+- 364 domande del giorno;
+- 564 voci del catalogo di Gioca (domande, previsioni, opzioni);
+- 151 carte Swipe;
+- 13 recipe;
+- 59 sfide.
+
+**Cosa cambia (21 righe: 18 correzioni e 3 riallineamenti):**
+- **Domande del giorno:**
+  - profonda-01: «anche solo tra te» diventa «tra te e te»;
+  - gioco-06: «Se vincessimo… dove vorresti che ci mandassero?».
+  - Restano come sono le frasi con «questa settimana», «dal weekend» e «la settimana che ti aspetta»: ogni famiglia esce in un giorno fisso (noi_adesso il lunedì, vicinanza il venerdì, profonda la domenica) e in quel giorno vanno bene.
+- **Gioca:**
+  - grammatica: confrontatevi-051, e_se-002, ridete-093, rivivete-034;
+  - plurale maschile sulla coppia: rivivete-087;
+  - convivenza data per scontata: ridete-108;
+  - opzioni che non rispondono alla domanda: confrontatevi-014, quanto_mi_conosci-103, ridete-075, ridete-076, scopritevi-048;
+  - opzioni nella persona sbagliata: in confrontatevi-086 («Quando mi trovi più attraente?») le risposte parlavano di sé e non del partner;
+  - virgola mancante in «Mamma, ho perso l’aereo».
+  - Stesso id, versione + 1. Ordine e numero delle opzioni restano uguali (le risposte sono salvate come indice). L'inglese cambia solo dove cambia il senso.
+- **Swipe:**
+  - swipe-099: «sdraiati» era un plurale maschile;
+  - swipe-140: «casa nostra» dava per scontata la convivenza;
+  - swipe-149: «A letto presto» contraddiceva «a letto dopo mezzanotte».
+- **Staging non allineato:** su US-STAGING la migrazione `20261019120000_us_1_0_content_time_neutral` risulta non applicata. Per questo profonda-03, ricordi-26 e gioco-21 hanno ancora «nell’ultimo anno» e «in casa nostra», mentre la produzione ha i testi corretti. La nuova migrazione rimette su staging gli stessi testi della produzione; in produzione questa parte non cambia niente. Anche scopritevi-003 ha una versione in meno su staging, ma il testo italiano è uguale.
+
+**Produzione (letta il 03/12, solo letture):**
+- i testi corretti qui sono ancora quelli vecchi;
+- il catalogo ha 494 voci attive e le Swipe sono 137, perché i contenuti nuovi di staging non sono ancora usciti.
+
+**Test:** `tests/correzioni-domande-db.test.js`: testi nuovi presenti, vecchi assenti, stesso numero di opzioni, versione + 1 una volta sola, giorni già usciti intatti, riapplicarla non cambia niente.
+
 ### Il sito vetrina su www.uscouple.app (02/12)
 
 **Stato:** ramo `sito/vetrina` da staging (`d94d7d89`). Tavola «US · Il sito» (https://claude.ai/artifact/6mCctpSPjZysxpovFUxCNV), approvata dal founder il 02/12: «Approvo». **Online per la prova dal 02/12** (via del founder «Sì, mettilo online»): progetto Pages `us-sito`, https://us-sito.pages.dev, caricato a mano con `cd dist/sito && npx wrangler@4 pages deploy public --project-name us-sito --branch main`. Provato online: dall'Italia esce in italiano, col selettore EN resta in inglese.
