@@ -28,6 +28,13 @@ verify_jwt = true
 [functions.widget-think-send]
 verify_jwt = false
 
+# Widget in tempo reale (03/12/2026): the lavagna and post-its for the partner's widgets.
+[functions.widget-board-publish]
+verify_jwt = true
+
+[functions.widget-board-read]
+verify_jwt = false
+
 [functions.us-widget-state]
 verify_jwt = false
 

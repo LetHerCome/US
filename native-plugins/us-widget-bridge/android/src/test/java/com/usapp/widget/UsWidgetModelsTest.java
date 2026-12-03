@@ -239,13 +239,13 @@ public class UsWidgetModelsTest {
         Instant now = Instant.parse("2026-10-06T10:00:01Z");
         UsWidgetModels.Think sending = UsWidgetModels.think(s, action("sending", "2026-10-06T10:00:00Z").put("reply", true), true, now);
         assertTrue(sending.done);
-        assertTrue("in flight: a second tap waits", sending.busy);
+        assertFalse("in flight: a second tap is the next burst, never ignored", sending.busy);
         assertEquals("Ricambiato", sending.line);
         assertEquals("adesso", sending.when);
         assertEquals("Ancora", sending.cta);
         UsWidgetModels.Think sent = UsWidgetModels.think(s, action("sent", "2026-10-06T10:00:00Z").put("reply", true), true, Instant.parse("2026-10-06T10:00:30Z"));
         assertTrue(sent.done);
-        assertFalse("past the cooldown the heart sends again", sent.busy);
+        assertFalse("the heart sends again", sent.busy);
         assertEquals("Ricambiato", sent.line);
         // Not a reply: "Inviato".
         assertEquals("Inviato", UsWidgetModels.think(snapshot(null), action("sent", "2026-10-06T10:00:00Z"), true, Instant.parse("2026-10-06T10:00:30Z")).line);
@@ -306,14 +306,44 @@ public class UsWidgetModelsTest {
         JSONObject counting = action("counting", "2026-10-06T10:00:00Z").put("taps", 3);
         assertFalse("a newer tap is still being counted", UsWidgetModels.burstDue(counting, BURST, false, Instant.parse("2026-10-06T10:00:01Z")));
         assertTrue(UsWidgetModels.burstWaiting(counting, Instant.parse("2026-10-06T10:00:01Z")));
-        assertTrue(UsWidgetModels.burstDue(counting, BURST, false, Instant.parse("2026-10-06T10:00:01.500Z")));
+        assertFalse("1.5 s is not enough any more (03/12/2026: 2 s)", UsWidgetModels.burstDue(counting, BURST, false, Instant.parse("2026-10-06T10:00:01.500Z")));
+        assertTrue(UsWidgetModels.burstDue(counting, BURST, false, Instant.parse("2026-10-06T10:00:02Z")));
         assertTrue("the tick, without an id, after the process died", UsWidgetModels.burstDue(counting, null, false, Instant.parse("2026-10-06T10:00:40Z")));
         assertFalse(UsWidgetModels.burstWaiting(counting, Instant.parse("2026-10-06T10:00:40Z")));
         assertTrue("the 99th tap", UsWidgetModels.burstDue(counting, BURST, true, Instant.parse("2026-10-06T10:00:00Z")));
-        assertFalse("another burst's timer", UsWidgetModels.burstDue(counting, "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d", false, Instant.parse("2026-10-06T10:00:02Z")));
+        assertFalse("another burst's timer", UsWidgetModels.burstDue(counting, "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d", false, Instant.parse("2026-10-06T10:00:02.500Z")));
         assertFalse("already sending", UsWidgetModels.burstDue(action("sending", "2026-10-06T10:00:00Z"), BURST, true, Instant.parse("2026-10-06T10:00:02Z")));
         assertFalse("too old to send", UsWidgetModels.burstDue(counting, null, false, Instant.parse("2026-10-06T10:02:00Z")));
         assertFalse(UsWidgetModels.burstDue(null, null, true, Instant.parse("2026-10-06T10:00:02Z")));
+    }
+
+    // Founder, 03/12/2026: «non mi fa cliccare più volte». A tap while a burst
+    // travels, or right after it, is the next burst: a new id, never dropped,
+    // and it leaves only after the server's 2.5 s spacing from the last send.
+    @Test
+    public void aTapWhileSendingStartsTheNextBurstAndWaitsTheServer() throws Exception {
+        Instant now = Instant.parse("2026-10-06T10:00:01Z");
+        UsWidgetModels.Tap next = UsWidgetModels.tap(action("sending", "2026-10-06T10:00:00Z").put("taps", 4), false, now);
+        assertNotEquals("not the burst in flight: the server would call it a duplicate", BURST, next.actionId);
+        assertEquals(1, next.taps);
+        // An interrupted send (process killed) is still retried with its id.
+        assertEquals(BURST, UsWidgetModels.tap(action("sending", "2026-10-06T10:00:00Z"), false, Instant.parse("2026-10-06T10:01:00Z")).actionId);
+
+        // The next burst: last tap at 10:00:01, the previous send answered at 10:00:00.
+        JSONObject counting = action("counting", "2026-10-06T10:00:01Z").put("taps", 2).put("sentAt", "2026-10-06T10:00:00Z");
+        assertEquals("its taps are over at 10:00:03, the server is ready at 10:00:02.6", 2000,
+            UsWidgetModels.burstDelay(counting, false, now));
+        assertFalse(UsWidgetModels.burstDue(counting, BURST, false, Instant.parse("2026-10-06T10:00:02Z")));
+        assertTrue(UsWidgetModels.burstDue(counting, BURST, false, Instant.parse("2026-10-06T10:00:03Z")));
+        // Tapped quickly after a send: the server's spacing decides.
+        JSONObject quick = action("counting", "2026-10-06T10:00:00.200Z").put("taps", 1).put("sentAt", "2026-10-06T10:00:00Z");
+        assertEquals(Instant.parse("2026-10-06T10:00:02.600Z"), UsWidgetModels.burstFlushAt(quick));
+        assertFalse("taps over, spacing not", UsWidgetModels.burstDue(quick, BURST, false, Instant.parse("2026-10-06T10:00:02.300Z")));
+        assertTrue(UsWidgetModels.onlySpacingLeft(quick, Instant.parse("2026-10-06T10:00:02.300Z")));
+        assertTrue("its timer is kept for the spacing", UsWidgetModels.burstWaiting(quick, Instant.parse("2026-10-06T10:00:02.300Z")));
+        assertTrue(UsWidgetModels.burstDue(quick, BURST, false, Instant.parse("2026-10-06T10:00:02.600Z")));
+        assertFalse("even the 99th tap waits for the server", UsWidgetModels.burstDue(quick.put("taps", 99), BURST, true, Instant.parse("2026-10-06T10:00:01Z")));
+        assertEquals(1600, UsWidgetModels.burstDelay(quick, true, Instant.parse("2026-10-06T10:00:01Z")));
     }
 
     @Test
@@ -325,10 +355,10 @@ public class UsWidgetModelsTest {
         assertFalse("one more tap adds one more", three.busy);
         assertEquals("×3", three.line);
         assertEquals("tocca ancora", three.when);
-        assertEquals("the tick in case the process dies", Instant.parse("2026-10-06T10:00:02Z"), three.nextChange);
+        assertEquals("the tick in case the process dies", Instant.parse("2026-10-06T10:00:02.500Z"), three.nextChange);
         UsWidgetModels.Think sending = UsWidgetModels.think(snapshot(null), action("sending", "2026-10-06T10:00:01.500Z").put("taps", 3), true, Instant.parse("2026-10-06T10:00:02Z"));
         assertEquals("Inviato ×3", sending.line);
-        assertTrue(sending.busy);
+        assertFalse("a tap while it travels starts the next burst", sending.busy);
         assertEquals("Ricambiato ×12", UsWidgetModels.think(snapshot(null), action("sent", "2026-10-06T10:00:00Z").put("taps", 12).put("reply", true), true, Instant.parse("2026-10-06T10:00:30Z")).line);
         assertEquals("one tap: no number", "Inviato", UsWidgetModels.think(snapshot(null), action("sent", "2026-10-06T10:00:00Z").put("taps", 1), true, Instant.parse("2026-10-06T10:00:30Z")).line);
         // A burst never sent (process gone, no tick) asks to retry after two minutes.

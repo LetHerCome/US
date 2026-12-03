@@ -444,7 +444,7 @@ test('Ti penso updates its own RemoteViews immediately before the network call',
   // is finished after the final redraw.
   assert.match(action, /writeAction\("counting", tap\.actionId, tap\.reply, tap\.taps\)[\s\S]*?\}\s*\/\/[^\n]*\n\s*UsWidgets\.refreshThink\(app\);/);
   assert.match(action, /store\.writeAction\("sending", actionId, action\.optBoolean\("reply", false\), taps\);\s*\}\s*UsWidgets\.refreshThink\(app\);/);
-  assert.match(action, /UsWidgets\.refreshAll\(app\);\s*release\(\);/);
+  assert.match(action, /UsWidgets\.refreshAll\(app\);[\s\S]*?if \(owed\) schedule\(app, null, false\);\s*else release\(\);/);
 });
 
 test('Hub: pin scrive prima lo stato e passa solo kind validi', async () => {
@@ -522,7 +522,9 @@ test('Ti penso: done at once for a minute, only the heart', () => {
   const receiver = read(`${JAVA}/UsThinkWidgetActionReceiver.java`);
   const provider = read(`${JAVA}/UsThinkWidgetProvider.java`);
   assert.match(model, /SENT_VISIBLE_MS = 60_000L/);
-  assert.match(model, /SEND_COOLDOWN_MS = 1_800L/);
+  // 03/12/2026: no cooldown; a tap right after a send is the next burst.
+  assert.doesNotMatch(model, /SEND_COOLDOWN_MS/);
+  assert.match(model, /SERVER_SPACING_MS = 2_600L/);
   assert.doesNotMatch(receiver, /store.writeAction("idle", actionId)/);
   assert.match(store, /recentThinkEvents/);
   assert.match(store, /now\.minusSeconds\(86400\)/);

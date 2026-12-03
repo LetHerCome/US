@@ -2,9 +2,70 @@
 
 ## Dopo la 1.6.0 (in raccolta)
 
+### Correzioni delle domande (03/12)
+
+**Stato:** in staging con la PR #345 (merge `38b23fce`, via del founder il 03/12: «Sì, unisci #345»). Migrazione `20261203020000_correzioni_domande.sql` **applicata su US-STAGING il 03/12** (run 47086967027, 21 righe verificate); in produzione da applicare con l’uscita, da main. Niente Edge, niente build delle app.
+
+**Cosa è stato controllato:** il 03/12, su richiesta del founder, sono stati riletti tutti i testi attivi di US-STAGING per grammatica, senso logico, genere e risposte multiple:
+- 364 domande del giorno;
+- 564 voci del catalogo di Gioca (domande, previsioni, opzioni);
+- 151 carte Swipe;
+- 13 recipe;
+- 59 sfide.
+
+**Cosa cambia (21 righe: 18 correzioni e 3 riallineamenti):**
+- **Domande del giorno:**
+  - profonda-01: «anche solo tra te» diventa «tra te e te»;
+  - gioco-06: «Se vincessimo… dove vorresti che ci mandassero?».
+  - Restano come sono le frasi con «questa settimana», «dal weekend» e «la settimana che ti aspetta»: ogni famiglia esce in un giorno fisso (noi_adesso il lunedì, vicinanza il venerdì, profonda la domenica) e in quel giorno vanno bene.
+- **Gioca:**
+  - grammatica: confrontatevi-051, e_se-002, ridete-093, rivivete-034;
+  - plurale maschile sulla coppia: rivivete-087;
+  - convivenza data per scontata: ridete-108;
+  - opzioni che non rispondono alla domanda: confrontatevi-014, quanto_mi_conosci-103, ridete-075, ridete-076, scopritevi-048;
+  - opzioni nella persona sbagliata: in confrontatevi-086 («Quando mi trovi più attraente?») le risposte parlavano di sé e non del partner;
+  - virgola mancante in «Mamma, ho perso l’aereo».
+  - Stesso id, versione + 1. Ordine e numero delle opzioni restano uguali (le risposte sono salvate come indice). L'inglese cambia solo dove cambia il senso.
+- **Swipe:**
+  - swipe-099: «sdraiati» era un plurale maschile;
+  - swipe-140: «casa nostra» dava per scontata la convivenza;
+  - swipe-149: «A letto presto» contraddiceva «a letto dopo mezzanotte».
+- **Staging non allineato:** su US-STAGING la migrazione `20261019120000_us_1_0_content_time_neutral` risulta non applicata. Per questo profonda-03, ricordi-26 e gioco-21 hanno ancora «nell’ultimo anno» e «in casa nostra», mentre la produzione ha i testi corretti. La nuova migrazione rimette su staging gli stessi testi della produzione; in produzione questa parte non cambia niente. Anche scopritevi-003 ha una versione in meno su staging, ma il testo italiano è uguale.
+
+**Produzione (letta il 03/12, solo letture):**
+- i testi corretti qui sono ancora quelli vecchi;
+- il catalogo ha 494 voci attive e le Swipe sono 137, perché i contenuti nuovi di staging non sono ancora usciti.
+
+**Test:** `tests/correzioni-domande-db.test.js`: testi nuovi presenti, vecchi assenti, stesso numero di opzioni, versione + 1 una volta sola, giorni già usciti intatti, riapplicarla non cambia niente.
+
+### Widget in tempo reale, Ti penso ripetuto dal widget e la lavagna con le penne (03/12)
+
+**Stato:** in staging con la PR #344 (merge `9b9055d5`, via del founder il 03/12: «Sì unisci lavagna nuova»). Su US-STAGING il 03/12 applicate le migrazioni `20261203025438_widget_tempo_reale.sql` e `20261203033331_lavagna_penne.sql` e pubblicate le Edge `widget-board-publish`, `widget-board-read`, `send-web-push` e `widget-think-send` (workflow manuali). Servono le build nuove delle app per provarli sui telefoni. Il founder il 03/12 (screenshot di Bloom): «i widget dovrebbero essere a tempo reale», «soprattutto la lavagna», il Ti penso sul widget «non mi fa cliccare più volte», la lavagna «con le penne e i colori sotto ... più personalizzabile». Tavola «US · Lavagna nuova (penne e ruota dei colori)» (https://claude.ai/artifact/DucSaCednMbBGWBii2RqCY), fatta prima del codice; il founder ha chiesto di non aspettare l'approvazione.
+
+**Ti penso dal widget, tocchi ripetuti (Android, iPhone, Centro di Controllo):**
+- Prima i tocchi durante un invio e nei 1,8 secondi dopo venivano scartati, e il server ne accetta uno ogni 2,5 secondi: dal widget usciva quasi sempre un solo Ti penso. Ora nessun tocco si perde: si contano per 2 secondi, poi parte «Ti ho pensato ×N»; i tocchi fatti mentre parte formano il giro dopo, che aspetta il tempo del server e parte da solo. Se il server risponde «troppo presto», riprova una volta.
+- Il cuore che compare toccando resta 1,6 secondi (prima 0,7).
+
+**Widget in tempo reale (Android e iPhone):**
+- **Ti penso:** quando l'altra persona ti pensa, il widget lo sa subito anche con US chiusa (un segnale silenzioso con solo l'ora e quante volte).
+- **Lavagna e post-it:** chi disegna o scrive un post-it lascia sul server il disegno (le stesse due piccole immagini del widget, carta chiara e scura) o i due post-it più nuovi; un segnale silenzioso avvisa il telefono dell'altra persona, e il suo widget li scarica con la credenziale che ha già per Ti penso e si ridisegna, senza aprire US. Vale anche se chi disegna non ha il widget. Se l'altra persona non ha widget, il server non tiene niente.
+- Nel segnale non c'è niente di privato: il contenuto si scarica in HTTPS con la credenziale del widget.
+- **Server:** migrazione `20261203025438_widget_tempo_reale.sql` (tabella `widget_board_state`, solo service role; funzione `widget_board_read_internal`); Edge nuove `widget-board-publish` (con la sessione) e `widget-board-read` (con la credenziale del widget, `verify_jwt = false`); cambiano `send-web-push` e `widget-think-send` (mandano il segnale del Ti penso) e i moduli condivisi `native-push-transport.mjs` e `widget-signal-core.mjs`.
+- **App:** cambiano `widgets.js`, `lavagna.js`, il plugin `us-widget-bridge` (Android e iOS), `UsGuardedMessagingService.java` e `AppDelegate.swift`: serve la build nuova delle due app.
+
+**La lavagna con le penne:**
+- Sotto la lavagna: cestino (pulisce per tutti e due, con la conferma di prima), annulla, **ripeti** (rimette il tuo ultimo tratto annullato; un tratto nuovo lo svuota) e tre spessori: sottile, medio, spesso.
+- In basso il portapenne: **matita** (sottile e granulosa), **pennarello** (quello di prima), **stilografica** (pennino inclinato: sottile salendo, pieno scendendo), **pennello** (largo, morbido ai bordi, un po' trasparente), **gesso** (ruvido) e **gomma**. La penna scelta si alza e prende il colore sulla punta.
+- **Ruota dei colori:** si tocca l'anello per la tinta, il cursore per la luce; sotto i vostri colori (tu, l'altra persona, Noi, bianco: seguono i colori della coppia) e gli ultimi 5 usati.
+- I tratti di prima restano pennarello; un'app vecchia disegna i tratti nuovi come pennarello (i colori della ruota come bianco). Il widget e la miniatura in Noi disegnano tutte le penne; sul widget chiaro anche i colori della ruota si scuriscono.
+- **Server:** migrazione `20261203033331_lavagna_penne.sql` (solo i vincoli di `lavagna_strokes`: strumenti, colore `#rrggbb`, spessore 1–3).
+- Testi nuovi anche in inglese (`i18n-en.js`).
+
+**Test:** `tests/widget-tempo-reale.test.mjs` (segnali, pubblicazione e lettura, credenziale, nessun contenuto nel segnale), `tests/widget-ti-penso-ripetuto.test.js` e i test JVM del plugin (63, tutti verdi, `:app` compila), `tests/lavagna-v1-db.test.js` (penne, colori della ruota, tre spessori), `tests/s32-fk-resolution.test.js` e `tests/rls-initplan-fk-indexes-db.test.js` per la tabella nuova; suite completa verde. La lavagna provata nel browser a 375 px con un Supabase finto (le cinque penne, gomma, ruota, annulla e ripeti, miniatura del widget). **Non provato:** il codice Swift si compila solo nella CI iOS (qui non c'è Xcode); nessun telefono collegato, quindi segnali silenziosi e widget non provati su un dispositivo vero.
+
 ### La web app su app.uscouple.app (02/12)
 
-**Stato:** ramo `fix/app-uscouple` da staging (`d94d7d89`). Il 02/12 sera, col via del founder, www.uscouple.app è diventato il sito vetrina (ramo `sito/vetrina`, progetto Pages `us-sito`) e la web app è passata su `https://app.uscouple.app` (progetto `us`), con Site URL, Redirect URLs e il segreto `US_ALLOWED_ORIGINS` di Supabase produzione già cambiati. Questa patch adatta il codice dell'app al nuovo indirizzo.
+**Stato:** PR #343 verso staging (ramo `fix/app-uscouple`, riallineato a staging il 03/12). Il 02/12 sera, col via del founder, www.uscouple.app è diventato il sito vetrina (ramo `sito/vetrina`, progetto Pages `us-sito`) e la web app è passata su `https://app.uscouple.app` (progetto `us`), con Site URL, Redirect URLs e il segreto `US_ALLOWED_ORIGINS` di Supabase produzione già cambiati. Questa patch adatta il codice dell'app al nuovo indirizzo.
 
 **Cosa cambia:**
 - **Inviti dalla web app:** `onboarding.js` conta `https://app.uscouple.app` fra gli indirizzi di produzione, quindi chi invita dal browser manda di nuovo il link `www.uscouple.app/invito#…`, quello che apre le app (oggi, senza patch, il link è `app.uscouple.app/invito#…`: funziona ma apre la pagina web). Anche i link già mandati con app.uscouple.app vengono riconosciuti.

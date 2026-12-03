@@ -67,12 +67,16 @@ test('the other couple never sees, draws on or wipes this board', async () => {
   await assert.rejects(h.as(db, h.F, 'insert into public.lavagna_boards(couple_id) values ($1)', [h.A]), /permission denied/);
 });
 
-test('limits: four colours, two widths, the eraser has no colour, simplified points in bounds', async () => {
-  for (const color of ['rosa', 'lilla', 'ambra', 'latte']) assert.ok(await draw(h.F, h.A, { color }), color);
-  for (const [tool, color] of [['pen', 'verde'], ['pen', null], ['eraser', 'rosa'], ['matita', 'rosa']]) {
+// Lavagna con le penne (03/12/2026): five pens, the couple's four keys or a
+// colour of the wheel (#rrggbb), three widths; the eraser still has no colour.
+test('limits: the pens, the colours, three widths, the eraser has no colour, simplified points in bounds', async () => {
+  for (const color of ['rosa', 'lilla', 'ambra', 'latte', '#7ad0c4']) assert.ok(await draw(h.F, h.A, { color }), color);
+  for (const tool of ['matita', 'stilografica', 'pennello', 'gesso']) assert.ok(await draw(h.F, h.A, { tool, color: '#ffd36e', width: 3 }), tool);
+  for (const [tool, color] of [['pen', 'verde'], ['pen', null], ['eraser', 'rosa'], ['eraser', '#ffffff'], ['pennarello', 'rosa'], ['pen', '#FFFFFF'], ['pen', '#fff'], ['gesso', 'red; drop']]) {
     await assert.rejects(draw(h.F, h.A, { tool, color }), /check/, `${tool} ${color}`);
   }
-  await assert.rejects(draw(h.F, h.A, { width: 3 }), /check/);
+  assert.ok(await draw(h.F, h.A, { width: 3 }), 'spesso');
+  await assert.rejects(draw(h.F, h.A, { width: 4 }), /check/);
   assert.ok(await draw(h.F, h.A, { points: [500, 800] }), 'a dot is one point');
   assert.ok(await draw(h.F, h.A, { points: [0, 0, 1000, 1600] }), 'the corners of the board');
   for (const [label, points] of [['empty', []], ['odd', [1, 2, 3]], ['x out', [1001, 5]], ['y out', [5, 1601]], ['negative', [-1, 5]], ['too many', line(601)]]) {

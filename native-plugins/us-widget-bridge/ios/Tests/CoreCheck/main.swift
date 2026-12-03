@@ -109,7 +109,7 @@ t = UsWidgetModels.think(thinkSnapshot, action: nil, hasCredential: true, now: n
 check(t.canSend && t.unanswered && t.line == "Bea ti ha pensato" && t.when == "10 min fa", "partner thought, unanswered")
 let sending: [String: Any] = ["status": "sending", "at": "2026-11-14T09:59:59Z", "reply": true]
 t = UsWidgetModels.think(thinkSnapshot, action: sending, hasCredential: true, now: now)
-check(t.done && t.busy && t.line == "Ricambiato" && !t.unanswered, "sending: full heart at once")
+check(t.done && !t.busy && t.line == "Ricambiato" && !t.unanswered, "sending: full heart at once, a tap is the next burst")
 let sent: [String: Any] = ["status": "sent", "at": "2026-11-14T09:59:30Z", "sentAt": "2026-11-14T09:59:30Z"]
 t = UsWidgetModels.think(thinkSnapshot, action: sent, hasCredential: true, now: now)
 check(t.done && !t.busy && t.line == "Inviato", "sent: full heart for a minute")
@@ -129,7 +129,7 @@ let burstId = "1b4e28ba-2fa1-41d2-883f-0016d3cca427"
 let counting: [String: Any] = ["status": "counting", "at": "2026-11-14T09:59:59.500Z", "actionId": burstId, "taps": 3]
 t = UsWidgetModels.think(thinkSnapshot, action: counting, hasCredential: true, now: now)
 check(t.counting && t.done && !t.busy && t.line == "×3" && t.when == "tocca ancora", "counting: «×3», one more tap adds one")
-check(t.nextChange == date("2026-11-14T10:00:01.500Z"), "counting: redrawn after the burst")
+check(t.nextChange == date("2026-11-14T10:00:02Z"), "counting: redrawn after the burst (2 s since 03/12)")
 t = UsWidgetModels.think(thinkSnapshot, action: ["status": "sent", "at": "2026-11-14T09:59:30Z", "sentAt": "2026-11-14T09:59:30Z", "taps": 3], hasCredential: true, now: now)
 check(t.line == "Inviato ×3" && t.taps == 3, "sent: «Inviato ×3»")
 t = UsWidgetModels.think(thinkSnapshot, action: counting, hasCredential: true, now: date("2026-11-14T10:02:00Z"))
@@ -141,6 +141,13 @@ check(tap.taps == 99 && tap.full, "the 99th tap sends at once")
 tap = UsWidgetModels.tap(previous: sent, replyIfNew: true, now: now, make: { "new" })
 check(tap.actionId == "new" && tap.taps == 1 && tap.reply, "after a send: a new burst")
 check(UsWidgetModels.actionId(previous: counting, now: now, make: { "new" }) == burstId, "an open burst keeps its id")
+// Founder, 03/12/2026: «non mi fa cliccare più volte». A tap while a burst travels is the next burst.
+let travelling: [String: Any] = ["status": "sending", "at": "2026-11-14T09:59:59Z", "actionId": burstId, "taps": 4]
+tap = UsWidgetModels.tap(previous: travelling, replyIfNew: false, now: now, make: { "next" })
+check(tap.actionId == "next" && tap.taps == 1, "a tap while sending: a new burst, never the one in flight")
+check(UsWidgetModels.actionId(previous: travelling, now: date("2026-11-14T10:01:00Z"), make: { "new" }) == burstId, "an interrupted send keeps its id")
+check(abs(UsWidgetModels.spacingLeft(["sentAt": "2026-11-14T09:59:59Z"], now: now) - 1.6) < 0.001, "the server's spacing after the last answer")
+check(UsWidgetModels.spacingLeft(["sentAt": "2026-11-14T09:59:00Z"], now: now) == 0, "long after: no wait")
 let manySnapshot = UsWidgetContract.normalize(["schemaVersion": 2, "ownerHash": owner,
     "think": ["partnerName": "Bea", "lastReceivedAt": "2026-11-14T09:50:00Z", "lastReceivedTaps": 5]])
 t = UsWidgetModels.think(manySnapshot, action: nil, hasCredential: true, now: now)
@@ -180,6 +187,27 @@ check(store.claimBurst(actionId: firstTap!.tap.actionId, tapId: firstTap!.tapId)
 check(store.claimBurst(actionId: secondTap!.tap.actionId, tapId: secondTap!.tapId) == 2, "the last tap sends both")
 check(store.claimBurst(actionId: secondTap!.tap.actionId, tapId: secondTap!.tapId) == nil && UsWidgetContract.string(store.readAction()?["status"]) == "sending", "claimed once")
 check(store.writeAction(status: "sent", actionId: secondTap!.tap.actionId) && UsWidgetContract.taps(store.readAction()?["taps"]) == 2, "the sent burst keeps its taps")
+// 03/12/2026: taps while a burst travels make the next burst; the answer does not overwrite it.
+let thirdTap = store.countTap(replyIfNew: false)!
+check(store.claimBurst(actionId: thirdTap.tap.actionId, tapId: thirdTap.tapId) == 1, "a burst of one leaves")
+let fourthTap = store.countTap(replyIfNew: false)!
+check(fourthTap.tap.actionId != thirdTap.tap.actionId, "tapped while it travels: the next burst")
+check(store.waitBeforeSend() == 0.25, "the next burst waits for the answer")
+check(!store.finishAction(status: "sent", actionId: thirdTap.tap.actionId, taps: 1), "the answer leaves the next burst in place")
+check(UsWidgetContract.string(store.readAction()?["status"]) == "counting" && store.waitBeforeSend() > 2, "then it waits the server's spacing")
+check(!store.finishAction(status: "failed", actionId: "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d", taps: 3) && UsWidgetContract.taps(store.readAction()?["taps"]) == 4, "a failed burst hands its taps over")
+check(store.finishAction(status: "sent", actionId: fourthTap.tap.actionId, taps: 4) && UsWidgetContract.string(store.readAction()?["status"]) == "sent", "its own answer becomes the state")
+// Widget in tempo reale (03/12/2026): their Ti penso and the boards from a signal.
+check(store.write(snapshot: ["schemaVersion": 2, "ownerHash": owner, "think": ["partnerName": "Bea"]]), "snapshot for the signals")
+check(store.writePartnerThink(ownerHash: owner, at: "2026-12-03T02:00:00Z", taps: "5"), "their Ti penso")
+check(UsWidgetContract.taps(UsWidgetContract.object(store.readSnapshot()?["think"])["lastReceivedTaps"]) == 5, "with its taps")
+check(!store.writePartnerThink(ownerHash: owner, at: "2026-12-03T01:00:00Z", taps: "2"), "an older one changes nothing")
+check(!store.writePartnerThink(ownerHash: other, at: "2026-12-03T03:00:00Z", taps: "2"), "another account's signal changes nothing")
+check(store.writeBoard(ownerHash: owner, kind: "postit", answer: ["kind": "postit", "ready": true, "payload": ["state": "ready", "text": "ciao amore", "color": "pink", "by": "partner"]]), "their post-it")
+check(UsWidgetContract.string(UsWidgetContract.object(store.readSnapshot()?["postit"])["text"]) == "ciao amore", "the post-it in the snapshot")
+check(!store.writeBoard(ownerHash: owner, kind: "lavagna", answer: ["kind": "lavagna", "ready": true, "payload": ["state": "ready", "by": "partner"], "light": "bm90IGFuIGltYWdl", "dark": "bm90IGFuIGltYWdl"]), "a picture that is not one: nothing")
+check(store.writeBoard(ownerHash: owner, kind: "lavagna", answer: ["kind": "lavagna", "ready": true, "payload": ["state": "empty"]]), "an empty board needs no picture")
+check(UsWidgetEndpoints.boardRead("https://evil.example/functions/v1") == UsWidgetEndpoints.production + "/widget-board-read", "the board goes where Ti penso goes")
 let device = store.deviceId()
 check(UUID(uuidString: device) != nil && store.deviceId() == device, "stable device id")
 check(store.activateAccount(other), "another account")

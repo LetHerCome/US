@@ -71,6 +71,13 @@ public final class UsGuardedMessagingService extends MessagingService {
     private void applyWidgetSignal(Map<String, String> data) {
         final boolean[] changed = { false };
         try {
+            // Widget in tempo reale (03/12/2026): the lavagna or the post-its
+            // changed. The fetch uses the network, so not under the lock: the
+            // owner gate first, then UsWidgetSignals checks the owner again.
+            if (UsWidgetSignals.isBoard(data)) {
+                if (UsPushOwnerGate.accepts(this, data.get("installation")) && UsWidgetSignals.pullBoard(this, data)) UsWidgetSignals.refresh(this);
+                return;
+            }
             UsPushOwnerGate.postIfCurrent(this, data.get("installation"), () -> changed[0] = UsWidgetSignals.apply(this, data));
             if (changed[0] && "clear".equals(data.get("s"))) UsPushOwnerGate.forgetPartner(this, data.get("installation"));
             if (changed[0]) UsWidgetSignals.refresh(this);

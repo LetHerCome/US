@@ -284,6 +284,50 @@ final class UsWidgetContract {
     }
 
     /**
+     * Widget signal "think" (widget in tempo reale, 03/12/2026): the other
+     * person's last Ti penso, with US closed. Only a newer instant replaces
+     * the one the snapshot holds; the taps come with it. Null when nothing
+     * changes (or no snapshot).
+     */
+    static JSONObject withPartnerThink(JSONObject snapshot, String at, Object taps) {
+        if (snapshot == null) return null;
+        String when = instantText(at);
+        if (when.isEmpty()) return null;
+        try {
+            JSONObject next = new JSONObject(snapshot.toString());
+            JSONObject think = optObject(next, "think");
+            Instant known = instant(think.optString("lastReceivedAt", ""));
+            Instant incoming = instant(when);
+            if (incoming == null || (known != null && !incoming.isAfter(known))) return null;
+            think.put("lastReceivedAt", when).put("lastReceivedTaps", taps(taps instanceof String ? parseTaps((String) taps) : taps));
+            next.put("think", think);
+            return normalize(next);
+        } catch (Exception ignored) {
+            return null;
+        }
+    }
+
+    private static Object parseTaps(String value) {
+        try { return Integer.parseInt(value.trim()); } catch (Exception ignored) { return 1; }
+    }
+
+    /**
+     * Widget in tempo reale (03/12/2026): the couple's lavagna or post-its as
+     * widget-board-read gave them («me»/«partner» already for this owner),
+     * validated by normalize like the app's own write.
+     */
+    static JSONObject withBoard(JSONObject snapshot, String kind, JSONObject payload) {
+        if (snapshot == null || payload == null || !("lavagna".equals(kind) || "postit".equals(kind))) return null;
+        try {
+            JSONObject next = new JSONObject(snapshot.toString());
+            next.put(kind, new JSONObject(payload.toString()));
+            return normalize(next);
+        } catch (Exception ignored) {
+            return null;
+        }
+    }
+
+    /**
      * Widget signal "status" (Come stai che conta, 27/11/2026, D13): the
      * snapshot with the other person's Come stai replaced, validated like the
      * app's (statusPerson), then normalized again. Null without a snapshot or

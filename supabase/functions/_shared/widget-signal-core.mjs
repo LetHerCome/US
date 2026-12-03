@@ -161,6 +161,54 @@ export async function dispatchPartnerStatus(admin, { sender, partner, native, ow
 }
 
 /**
+ * Widget in tempo reale (founder, 03/12/2026). A Ti penso just saved (from the
+ * app or from a widget): the recipient's widgets show «Bea ti ha pensato 5
+ * volte» at once, with US closed, even when the visible push is held back by
+ * its 2-minute window. Its instant and taps are read back from the server.
+ * Best effort and never deduplicated in push_event_log (the 'think' rows
+ * there are the visible pushes' window).
+ */
+export async function dispatchThinkSignal(admin, { messageId, native, ownerHash = null }) {
+  if (!UUID.test(String(messageId || ''))) return { delivered: 0, reason: 'no-message' };
+  let { data: row, error } = await admin.from('shared_messages')
+    .select('id,couple_id,sender_id,recipient_id,kind,created_at,think_taps').eq('id', messageId).maybeSingle();
+  // Before the think_taps column (Edge deployed first): the same Ti penso, 1 tap.
+  if (error && /think_taps/.test(String(error.message || ''))) {
+    ({ data: row, error } = await admin.from('shared_messages')
+      .select('id,couple_id,sender_id,recipient_id,kind,created_at').eq('id', messageId).maybeSingle());
+  }
+  if (error) throw error;
+  if (!row || row.kind !== 'think' || !row.recipient_id || !row.created_at) return { delivered: 0, reason: 'no-message' };
+  return deliverWidgetSignal(admin, {
+    signal: widgetSignal({ s: 'think', at: row.created_at, n: Number(row.think_taps) || 1 }),
+    recipientIds: [row.recipient_id],
+    coupleId: row.couple_id,
+    senderId: row.sender_id,
+    eventType: 'widget_think',
+    native,
+    ownerHash,
+  });
+}
+
+/**
+ * Widget in tempo reale: the caller just published the couple's lavagna or
+ * post-it for the widgets (widget-board-publish). The partner's widgets are
+ * told that it changed and fetch it themselves (widget-board-read).
+ */
+export async function dispatchBoardSignal(admin, { sender, partner, kind, native, ownerHash = null }) {
+  if (!sender?.id || !sender.couple_id || !partner?.id) return { delivered: 0, reason: 'no-recipient' };
+  return deliverWidgetSignal(admin, {
+    signal: widgetSignal({ s: 'board', kind }),
+    recipientIds: [partner.id],
+    coupleId: sender.couple_id,
+    senderId: sender.id,
+    eventType: 'widget_board',
+    native,
+    ownerHash,
+  });
+}
+
+/**
  * Leaving the couple or deleting the account: the phones of who stays clear
  * the partner from their widgets (name, photo, Come stai: the whole widget
  * state, as a logout does). Best effort: never blocks the leave itself.
