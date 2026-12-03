@@ -169,6 +169,44 @@ final class UsWidgetStore {
         }
     }
 
+    /**
+     * The answer to a burst's send (03/12/2026). If no newer burst started
+     * while it travelled, it becomes the action state as before. If one did
+     * (the person kept tapping), that burst stays and only learns from this
+     * answer: a sent one sets sentAt, so the next waits the server's spacing;
+     * a failed one hands its taps over, so none is lost. True when the answer
+     * became the state.
+     */
+    synchronized boolean finishAction(String result, String actionId, int taps) {
+        JSONObject current = readAction();
+        if (current == null || actionId == null || actionId.equals(current.optString("actionId", ""))
+            || !"counting".equals(current.optString("status", ""))) {
+            writeAction(result, actionId);
+            return true;
+        }
+        try {
+            String owner = owner();
+            if (owner.isEmpty()) return false;
+            if ("sent".equals(result)) {
+                current.put("sentAt", Instant.now().toString());
+            } else if (!"unauthorized".equals(result)) {
+                current.put("taps", Math.min(UsWidgetModels.MAX_TAPS, UsWidgetModels.taps(current, "taps") + Math.max(1, taps)));
+            }
+            writeAtomic(actionFile, current.toString());
+        } catch (Exception ignored) {}
+        return false;
+    }
+
+    /** sentAt on the current action: the next send waits the server's spacing from here. */
+    synchronized void markSentAt(Instant at) {
+        JSONObject action = readAction();
+        if (action == null) return;
+        try {
+            action.put("sentAt", at.toString());
+            writeAtomic(actionFile, action.toString());
+        } catch (Exception ignored) {}
+    }
+
     // Confirmed native-widget sends are kept on the device, scoped to the active account.
     // A rolling 24-hour interval is used; no additional backend endpoint is called.
     private JSONArray recentThinkEvents(Instant now) {

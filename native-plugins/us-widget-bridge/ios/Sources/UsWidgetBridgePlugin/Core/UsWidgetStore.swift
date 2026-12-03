@@ -171,6 +171,9 @@ final class UsWidgetStore {
             "taps": max(1, min(UsWidgetModels.maxTaps, taps ?? (sameBurst ? UsWidgetContract.taps(previous?["taps"]) : 1)))
         ]
         if let tap = tap { next["tap"] = tap }
+        // A send in flight (03/12/2026): kept across the taps of the next burst until it answers.
+        if status == "sending" { next["flightAt"] = stamp }
+        else if let flight = previous?["flightAt"] as? String, !flight.isEmpty, !Self.answers(status) { next["flightAt"] = flight }
         guard let data = try? JSONSerialization.data(withJSONObject: next) else { return false }
         return write(file("think-action-v1.json"), data)
     }
@@ -199,6 +202,53 @@ final class UsWidgetStore {
         let taps = UsWidgetContract.taps(action["taps"])
         guard writeActionLocked(status: "sending", actionId: actionId, reply: UsWidgetContract.bool(action["reply"]), taps: taps, tap: nil, now: now) else { return nil }
         return taps
+    }
+
+    /// A server answer (not a tap): it ends the send in flight.
+    private static func answers(_ status: String) -> Bool {
+        ["sent", "failed", "unauthorized", "rate_limited"].contains(status)
+    }
+
+    /// Before the burst's last tap sends (03/12/2026): how long to wait for a
+    /// send still in flight to answer, then for the server's spacing (0: send now).
+    func waitBeforeSend(now: Date = Date()) -> TimeInterval {
+        lock.lock(); defer { lock.unlock() }
+        let action = readActionLocked()
+        if let flight = UsWidgetContract.instant(UsWidgetContract.string(action?["flightAt"])),
+           flight <= now, now.timeIntervalSince(flight) < 12,
+           UsWidgetContract.string(action?["status"]) == "counting" { return 0.25 }
+        return UsWidgetModels.spacingLeft(action, now: now)
+    }
+
+    /// The answer to a burst's send (UsWidgetStore.java finishAction). If no
+    /// newer burst started while it travelled, it becomes the action state.
+    /// If one did, that burst stays and learns from it: a sent one sets
+    /// sentAt (the next waits the server's spacing), a failed one hands its
+    /// taps over. True when the answer became the state.
+    @discardableResult
+    func finishAction(status: String, actionId: String, taps: Int, now: Date = Date()) -> Bool {
+        Self.burstLock.lock(); defer { Self.burstLock.unlock() }
+        lock.lock(); defer { lock.unlock() }
+        guard var current = readActionLocked(), UsWidgetContract.string(current["status"]) == "counting",
+              UsWidgetContract.string(current["actionId"]) != actionId else {
+            return writeActionLocked(status: status, actionId: actionId, reply: nil, taps: nil, tap: nil, now: now)
+        }
+        current["flightAt"] = ""
+        if status == "sent" {
+            current["sentAt"] = UsWidgetContract.format(now)
+        } else if status != "unauthorized" {
+            current["taps"] = min(UsWidgetModels.maxTaps, UsWidgetContract.taps(current["taps"]) + max(1, taps))
+        }
+        if let data = try? JSONSerialization.data(withJSONObject: current) { _ = write(file("think-action-v1.json"), data) }
+        return false
+    }
+
+    /// sentAt on the current action: the server just saw a send, the next waits its spacing.
+    func markSentAt(_ at: Date = Date()) {
+        lock.lock(); defer { lock.unlock() }
+        guard var action = readActionLocked() else { return }
+        action["sentAt"] = UsWidgetContract.format(at)
+        if let data = try? JSONSerialization.data(withJSONObject: action) { _ = write(file("think-action-v1.json"), data) }
     }
 
     // MARK: - Portraits and pictures prepared by the WebView (never a URL)

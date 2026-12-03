@@ -20,18 +20,27 @@ import org.json.JSONObject;
 final class UsWidgetModels {
     static final ZoneId ROME = ZoneId.of("Europe/Rome");
     static final long DAY_MS = 86_400_000L;
-    /** "Ricambiato · adesso" stays a minute; taps inside the first part are ignored. */
+    /** "Ricambiato · adesso" stays a minute; a tap on it starts a new burst at once. */
     static final long SENT_VISIBLE_MS = 60_000L;
-    static final long SEND_COOLDOWN_MS = 1_800L;
     static final long FAILED_VISIBLE_MS = 10 * 60_000L;
     /** A "sending" older than this was interrupted (process killed). */
     static final long SENDING_STALE_MS = 45_000L;
     /**
      * Ti penso ×N dai widget (founder, 27/11/2026): taps in a row add up; the
      * Ti penso leaves this long after the last one, with all of them, like
-     * the app's heart (app.js usThinkComboSend).
+     * the app's heart (app.js usThinkComboSend). Founder, 03/12/2026: «non mi
+     * fa cliccare più volte»: 2 s (not 1.5) because a tap on the Home screen is
+     * slower than on the app's heart, and no tap is ever refused any more.
      */
-    static final long BURST_MS = 1_500L;
+    static final long BURST_MS = 2_000L;
+    /**
+     * The server takes one widget Ti penso every 2.5 s per credential
+     * (widget_send_think_internal, 'widget_action_rate_limited'): a burst
+     * tapped right after another waits this long after the last send instead
+     * of being refused. Measured from the device's own sentAt, written after
+     * the server answered, so it is never early.
+     */
+    static final long SERVER_SPACING_MS = 2_600L;
     /** At most 99 taps in one Ti penso (shared_messages.think_taps): the 99th sends at once. */
     static final int MAX_TAPS = 99;
 
@@ -374,7 +383,8 @@ final class UsWidgetModels {
             out.line = "×" + out.taps;
             out.when = "tocca ancora";
             out.cta = "Ancora";
-            out.nextChange = actionAt.plusMillis(sinceAction < BURST_MS ? BURST_MS + 500 : RETRY_SAME_ACTION_MS);
+            Instant due = burstFlushAt(action);
+            out.nextChange = due != null && due.isAfter(now) ? due.plusMillis(500) : actionAt.plusMillis(RETRY_SAME_ACTION_MS);
             return out;
         }
         boolean sending = status.equals("sending") && sinceAction < SENDING_STALE_MS;
@@ -384,8 +394,9 @@ final class UsWidgetModels {
             out.line = (action.optBoolean("reply", false) ? "Ricambiato" : "Inviato") + times(out.taps);
             out.when = "adesso";
             out.cta = "Ancora";
-            out.busy = sending || sinceAction < SEND_COOLDOWN_MS;
-            out.nextChange = actionAt.plusMillis(sending ? SENDING_STALE_MS : out.busy ? SEND_COOLDOWN_MS : SENT_VISIBLE_MS);
+            // 03/12/2026: a tap now is never ignored, it starts the next burst.
+            out.busy = false;
+            out.nextChange = actionAt.plusMillis(sending ? SENDING_STALE_MS : SENT_VISIBLE_MS);
             return out;
         }
         boolean lost = (status.equals("sending") && sinceAction >= SENDING_STALE_MS) || status.equals("counting");
@@ -772,14 +783,55 @@ final class UsWidgetModels {
         if (at == null || !isUuid(action.optString("actionId", ""))) return false;
         long since = now.toEpochMilli() - at.toEpochMilli();
         if (since >= RETRY_SAME_ACTION_MS) return false;
+        // Even the 99th tap waits for the server's spacing after the last send.
+        if (spacingLeft(action, now) > 50) return false;
         return force || since >= BURST_MS - 50;
+    }
+
+    /** How long the burst must still wait for the server's spacing after the last send (0: none). */
+    static long spacingLeft(JSONObject action, Instant now) {
+        Instant sent = action == null ? null : UsWidgetContract.instant(action.optString("sentAt", ""));
+        if (sent == null || sent.isAfter(now)) return 0;
+        return Math.max(0, SERVER_SPACING_MS - (now.toEpochMilli() - sent.toEpochMilli()));
+    }
+
+    /** The taps are over and the burst only waits for the server's spacing. */
+    static boolean onlySpacingLeft(JSONObject action, Instant now) {
+        if (action == null || !"counting".equals(action.optString("status", ""))) return false;
+        Instant at = UsWidgetContract.instant(action.optString("at", ""));
+        if (at == null) return false;
+        long since = now.toEpochMilli() - at.toEpochMilli();
+        return since >= BURST_MS - 50 && since < RETRY_SAME_ACTION_MS && spacingLeft(action, now) > 50;
+    }
+
+    /** When the counting burst may leave: BURST_MS after its last tap, and not before the server's spacing. */
+    static Instant burstFlushAt(JSONObject action) {
+        if (action == null || !"counting".equals(action.optString("status", ""))) return null;
+        Instant at = UsWidgetContract.instant(action.optString("at", ""));
+        if (at == null) return null;
+        Instant due = at.plusMillis(BURST_MS);
+        Instant sent = UsWidgetContract.instant(action.optString("sentAt", ""));
+        if (sent != null) {
+            Instant spaced = sent.plusMillis(SERVER_SPACING_MS);
+            if (spaced.isAfter(due)) due = spaced;
+        }
+        return due;
+    }
+
+    /** Milliseconds until the counting burst may leave (0 when it may leave now). */
+    static long burstDelay(JSONObject action, boolean force, Instant now) {
+        long spacing = spacingLeft(action, now);
+        if (force) return spacing;
+        Instant due = burstFlushAt(action);
+        return due == null ? 0 : Math.max(spacing, Math.max(0, due.toEpochMilli() - now.toEpochMilli()));
     }
 
     /** Still being tapped: a later tap's timer will send the burst. */
     static boolean burstWaiting(JSONObject action, Instant now) {
         if (action == null || !"counting".equals(action.optString("status", ""))) return false;
         Instant at = UsWidgetContract.instant(action.optString("at", ""));
-        return at != null && now.toEpochMilli() - at.toEpochMilli() < BURST_MS - 50;
+        if (at == null || now.toEpochMilli() - at.toEpochMilli() >= RETRY_SAME_ACTION_MS) return false;
+        return now.toEpochMilli() - at.toEpochMilli() < BURST_MS - 50 || spacingLeft(action, now) > 50;
     }
 
     /**
@@ -792,8 +844,12 @@ final class UsWidgetModels {
             Instant at = UsWidgetContract.instant(previous.optString("at", ""));
             String id = previous.optString("actionId", "");
             // A burst still being counted (or owed) keeps its id too: Ti penso ×N.
-            boolean retryable = status.equals("failed") || status.equals("sending") || status.equals("rate_limited") || status.equals("counting");
-            if (retryable && at != null && now.toEpochMilli() - at.toEpochMilli() < RETRY_SAME_ACTION_MS && isUuid(id)) return id;
+            // A send still in flight does not (03/12/2026): a tap while it travels
+            // is the next burst, with its own id; only an interrupted one is retried.
+            long since = at == null ? Long.MAX_VALUE : now.toEpochMilli() - at.toEpochMilli();
+            boolean interrupted = status.equals("sending") && since >= SENDING_STALE_MS;
+            boolean retryable = status.equals("failed") || interrupted || status.equals("rate_limited") || status.equals("counting");
+            if (retryable && at != null && since < RETRY_SAME_ACTION_MS && isUuid(id)) return id;
         }
         return UUID.randomUUID().toString();
     }

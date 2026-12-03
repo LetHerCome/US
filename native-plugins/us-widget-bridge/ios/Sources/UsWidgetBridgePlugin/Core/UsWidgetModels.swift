@@ -6,16 +6,20 @@ import Foundation
 /// days, like the web Countdown and the server, never the phone's time zone.
 enum UsWidgetModels {
     static let rome = TimeZone(identifier: "Europe/Rome")!
-    /// "Ricambiato · adesso" stays a minute; taps inside the first part are ignored.
+    /// "Ricambiato · adesso" stays a minute; a tap on it starts a new burst at once.
     static let sentVisible: TimeInterval = 60
-    static let sendCooldown: TimeInterval = 1.8
     static let failedVisible: TimeInterval = 10 * 60
     /// A "sending" older than this was interrupted.
     static let sendingStale: TimeInterval = 45
     static let retrySameAction: TimeInterval = 2 * 60
     /// Ti penso ×N dai widget (founder, 27/11/2026): taps in a row add up; the
     /// Ti penso leaves this long after the last one, with all of them (UsWidgetModels.java BURST_MS).
-    static let burst: TimeInterval = 1.5
+    /// Founder, 03/12/2026 («non mi fa cliccare più volte»): 2 s, and no tap is refused any more.
+    static let burst: TimeInterval = 2
+    /// The server takes one widget Ti penso every 2.5 s per credential: a burst
+    /// tapped right after another waits this long after the last answer
+    /// instead of being refused (UsWidgetModels.java SERVER_SPACING_MS).
+    static let serverSpacing: TimeInterval = 2.6
     /// At most 99 taps in one Ti penso (shared_messages.think_taps): the 99th sends at once.
     static let maxTaps = 99
     static let bubbleVisible: TimeInterval = 7 * 86_400
@@ -162,8 +166,9 @@ enum UsWidgetModels {
             out.unanswered = false
             out.line = (UsWidgetContract.bool(action?["reply"]) ? "Ricambiato" : "Inviato") + times(out.taps)
             out.when = "adesso"
-            out.busy = sending || since < sendCooldown
-            out.nextChange = at.addingTimeInterval(sending ? sendingStale : out.busy ? sendCooldown : sentVisible)
+            // 03/12/2026: a tap now is never ignored, it starts the next burst.
+            out.busy = false
+            out.nextChange = at.addingTimeInterval(sending ? sendingStale : sentVisible)
             return out
         }
         let lost = (status == "sending" && since >= sendingStale) || status == "counting"
@@ -208,8 +213,11 @@ enum UsWidgetModels {
             let status = UsWidgetContract.string(previous["status"])
             let id = UsWidgetContract.string(previous["actionId"])
             // A burst still being counted (or owed) keeps its id too: Ti penso ×N.
-            if ["failed", "sending", "rate_limited", "counting"].contains(status),
-               let at = UsWidgetContract.instant(UsWidgetContract.string(previous["at"])),
+            // A send still in flight does not (03/12/2026): a tap while it
+            // travels is the next burst; only an interrupted one is retried.
+            if let at = UsWidgetContract.instant(UsWidgetContract.string(previous["at"])),
+               ["failed", "rate_limited", "counting"].contains(status)
+                || (status == "sending" && now.timeIntervalSince(at) >= sendingStale),
                now.timeIntervalSince(at) < retrySameAction,
                let uuid = UUID(uuidString: id), uuid.uuidString.lowercased() == id { return id }
         }
@@ -245,6 +253,12 @@ enum UsWidgetModels {
         }
         out.full = out.taps >= maxTaps
         return out
+    }
+
+    /// How long a burst must still wait for the server's spacing after the last answer (0: none).
+    static func spacingLeft(_ action: [String: Any]?, now: Date) -> TimeInterval {
+        guard let sent = UsWidgetContract.instant(UsWidgetContract.string(action?["sentAt"])), sent <= now else { return 0 }
+        return max(0, serverSpacing - now.timeIntervalSince(sent))
     }
 
     // MARK: - Relative times
