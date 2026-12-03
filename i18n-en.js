@@ -4034,7 +4034,30 @@
     'Il vostro angolo · I vostri stemmi': 'Your corner · Your crests',
     'Le Lucine sul simbolo US': 'The Lights on the US symbol',
     'I Fuochi su Oggi': 'The Fireworks on Today',
-    'Lo teniamo': 'We’ll keep it'
+    'Lo teniamo': 'We’ll keep it',
+    'Matita': 'Pencil',
+    'Stilografica': 'Fountain pen',
+    'Pennello': 'Brush',
+    'Gesso': 'Chalk',
+    'sottile e granulosa': 'thin and grainy',
+    'pieno, punta tonda': 'full, round tip',
+    'pennino inclinato': 'slanted nib',
+    'largo e morbido': 'wide and soft',
+    'ruvido come sulla lavagna': 'rough, like on a blackboard',
+    'cancella dove passi': 'erases where you pass',
+    'Azioni della lavagna': 'Board actions',
+    'Pulisci la lavagna': 'Clean the board',
+    'Ripeti il tratto annullato': 'Redo the undone stroke',
+    'Spessore': 'Thickness',
+    'Sottile': 'Thin',
+    'Medio': 'Medium',
+    'Penne': 'Pens',
+    'Scegli il colore': 'Choose the colour',
+    'Tinta': 'Hue',
+    'Luce': 'Light',
+    'Colore': 'Colour',
+    'I vostri colori': 'Your colours',
+    'Usati di recente': 'Recently used'
   };
   if (typeof module === 'object' && module.exports) module.exports = EN;
   else window.UsI18n?.register('en', EN);

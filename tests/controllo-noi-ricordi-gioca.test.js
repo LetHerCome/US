@@ -135,7 +135,8 @@ test('lavagna: a stroke drawn without network stays, waits with the next ones, a
 test('lavagna: the full board still says so; a waiting stroke is drawn lighter', () => {
   const src = read('lavagna.js');
   assert.ok(src.includes("say(outcome==='full'?'La lavagna è piena: puliscila per continuare':'Tratto non salvato. Riprova tra poco.');"));
-  assert.ok(src.includes("ctx.globalAlpha=s.waiting&&s.tool!=='eraser'?.45:1;"));
+  // Lavagna con le penne (03/12/2026): the same fade, kept for every pen.
+  assert.ok(src.includes("const fade=s.waiting&&s.tool!=='eraser'?.45:1;") && src.includes('ctx.globalAlpha=fade;'));
   assert.ok(src.includes("w.addEventListener('online',()=>{if(outbox.length)flush();});"));
 });
 
