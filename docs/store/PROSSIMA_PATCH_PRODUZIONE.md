@@ -2,6 +2,14 @@
 
 ## Dopo la 1.6.0 (in raccolta)
 
+### Le foto di Ricordi nel ricamo (04/12)
+
+**Stato:** sul ramo `claude/ricamo-ricordi`, PR verso staging. Solo sito: niente SQL, niente Edge. Arriva con l'app nuova o, sulle app già installate, col sito.
+
+**Cosa cambia:** in Ricordi › Raccolta le polaroid col nastro diventano cornici di feltro ricamate. Il feltro prende una tinta leggera e la cucitura il colore scuro di chi ha messo la foto. Accanto alla data c'è la forma del suo personaggio cucita (tondo, quadrato, triangolo, goccia o nuvola). Le foto larghe (la prima del mese, «L'avete fatto») usano la cornice 4:3. I pezzi sono stati disegnati con ChatGPT dalle misure della tavola «US · Ricamo e pagine» e approvati dal founder il 04/12. Sono in `assets/ricordi/` (9 WebP, circa 63 KB), registrati come APPROVED in `ASSET_MANIFEST.json`.
+
+**Da provare:** Ricordi di Notte e di Giorno, una foto tua e una dell'altra persona, una foto larga.
+
 ### I rifiuti di Apple e Google finiscono nei log (04/12)
 
 **Stato:** sul ramo `claude/push-rifiuti-apple`, PR verso staging. Tocca solo il codice condiviso delle Edge (`_shared/native-push-transport.mjs`, `_shared/native-push-env.ts`). Niente SQL, niente build delle app. Diventa attivo solo quando si ripubblicano le Edge che mandano notifiche: in produzione con l'uscita.
