@@ -19,6 +19,10 @@
 //   transient      429 / 5xx / network / timeout       → token kept
 //   config         credentials rejected               → token kept
 //   rejected       payload refused                    → token kept
+// config and rejected answers from Apple or Google are also handed to the
+// optional onRefusal({ provider, outcome, status, reason }) — never a token or
+// a secret — so the Edge glue can log them (04/12/2026: a wrong APNs key was
+// refused for weeks in silence).
 
 export const APNS_TOPIC_DEFAULT = 'app.uscouple';
 export const ANDROID_CHANNELS = Object.freeze({ partner: 'us_partner', reminders: 'us_reminders' });
@@ -29,6 +33,7 @@ const REQUEST_TIMEOUT_MS = 10_000;
 const FCM_TOKEN = /^[A-Za-z0-9_:\-]{32,4096}$/;
 const APNS_TOKEN = /^[0-9a-f]{64,200}$/;
 const APNS_KEY_ID = /^[A-Z0-9]{10}$/;
+const REFUSAL_REASON = /^[A-Za-z_]{1,64}$/;
 
 function pemBody(pem, label) {
   if (typeof pem !== 'string') return null;
@@ -369,12 +374,21 @@ const tokenCache = new Map();
 
 /**
  * config: nativePushConfig(...) result; fetch: fetch implementation;
- * crypto: WebCrypto (globalThis.crypto); now: () => ms.
- * @param {{ config?: any, fetch?: typeof globalThis.fetch, crypto?: any, now?: () => number }} [options]
+ * crypto: WebCrypto (globalThis.crypto); now: () => ms;
+ * onRefusal: called with { provider, outcome, status, reason } when Apple or Google refuse (config / rejected).
+ * @param {{ config?: any, fetch?: typeof globalThis.fetch, crypto?: any, now?: () => number, onRefusal?: (r: { provider: string, outcome: string, status: number, reason: string }) => void }} [options]
  */
-export function createNativeTransport({ config, fetch: fetchImpl = globalThis.fetch, crypto = globalThis.crypto, now = () => Date.now() } = {}) {
+export function createNativeTransport({ config, fetch: fetchImpl = globalThis.fetch, crypto = globalThis.crypto, now = () => Date.now(), onRefusal = null } = {}) {
   const fcm = config?.fcm || null;
   const apns = config?.apns || null;
+
+  function refused(provider, outcome, status, reason) {
+    if (typeof onRefusal === 'function' && (outcome === 'config' || outcome === 'rejected')) {
+      const why = String(reason || '');
+      try { onRefusal({ provider, outcome, status: Number(status) || 0, reason: REFUSAL_REASON.test(why) ? why : '' }); } catch (_) { /* never breaks a send */ }
+    }
+    return { ok: false, outcome };
+  }
 
   function ready(provider) {
     if (provider === 'fcm') return Boolean(fcm && typeof fetchImpl === 'function' && crypto?.subtle);
@@ -402,6 +416,7 @@ export function createNativeTransport({ config, fetch: fetchImpl = globalThis.fe
     if (!response.ok || typeof body?.access_token !== 'string') {
       const error = new Error('fcm_auth_failed');
       error.outcome = response.status >= 500 || response.status === 429 ? 'transient' : 'config';
+      error.status = response.status;
       throw error;
     }
     const lifetime = Math.max(60, Math.min(Number(body.expires_in) || 3600, 3600));
@@ -431,7 +446,7 @@ export function createNativeTransport({ config, fetch: fetchImpl = globalThis.fe
     if (!INSTALLATION_ID.test(String(device.installation_id || ''))) return { ok: false, outcome: 'rejected' };
     let accessToken;
     try { accessToken = await fcmAccessToken(); }
-    catch (error) { return { ok: false, outcome: error?.outcome || 'transient' }; }
+    catch (error) { return refused('fcm', error?.outcome || 'transient', error?.status, 'oauth'); }
     let response;
     try {
       response = await timedFetch(fetchImpl, `https://fcm.googleapis.com/v1/projects/${encodeURIComponent(fcm.projectId)}/messages:send`, {
@@ -445,7 +460,7 @@ export function createNativeTransport({ config, fetch: fetchImpl = globalThis.fe
     if (response.ok) return { ok: true };
     const body = await response.json().catch(() => ({}));
     if (response.status === 401) tokenCache.delete(`fcm:${fcm.clientEmail}`);
-    return { ok: false, outcome: classifyFcmError(response.status, body) };
+    return refused('fcm', classifyFcmError(response.status, body), response.status, body?.error?.status);
   }
 
   async function postApns(device, build) {
@@ -454,7 +469,7 @@ export function createNativeTransport({ config, fetch: fetchImpl = globalThis.fe
     const host = device.apns_environment === 'development' ? 'api.sandbox.push.apple.com' : 'api.push.apple.com';
     let jwt;
     try { jwt = await apnsJwt(); }
-    catch (_) { return { ok: false, outcome: 'config' }; }
+    catch (_) { return refused('apns', 'config', 0, 'jwt'); }
     const request = build();
     let response;
     try {
@@ -469,7 +484,7 @@ export function createNativeTransport({ config, fetch: fetchImpl = globalThis.fe
     if (response.ok) return { ok: true };
     const body = await response.json().catch(() => ({}));
     if (response.status === 403 && /ProviderToken/.test(String(body?.reason || ''))) tokenCache.delete(`apns:${apns.teamId}:${apns.keyId}`);
-    return { ok: false, outcome: classifyApnsError(response.status, body) };
+    return refused('apns', classifyApnsError(response.status, body), response.status, body?.reason);
   }
 
   async function send(device, notification) {
