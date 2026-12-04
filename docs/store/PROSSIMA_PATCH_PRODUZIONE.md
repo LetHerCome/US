@@ -2,6 +2,16 @@
 
 ## Dopo la 1.6.0 (in raccolta)
 
+### I rifiuti di Apple e Google finiscono nei log (04/12)
+
+**Stato:** sul ramo `claude/push-rifiuti-apple`, PR verso staging. Tocca solo il codice condiviso delle Edge (`_shared/native-push-transport.mjs`, `_shared/native-push-env.ts`). Niente SQL, niente build delle app. Diventa attivo solo quando si ripubblicano le Edge che mandano notifiche: in produzione con l'uscita.
+
+**Perché:** il 04/12 le notifiche non arrivavano sull'iPhone di Bea. In produzione `APNS_KEY_ID` era sbagliato e `APNS_PRIVATE_KEY` era la chiave dell'API di App Store Connect (`JS8GNYGY56`), non quella delle notifiche (`JK874L5L2C`). Apple rispondeva 403 `InvalidProviderToken` a ogni invio, ma il trasporto lo trattava come «config» senza scriverlo da nessuna parte. In più la vecchia iscrizione web di Bea faceva risultare l'invio riuscito. I due segreti sono stati corretti in produzione il 04/12, col via del founder, e il Ti penso è arrivato.
+
+**Cosa cambia:** quando Apple o Google rifiutano le credenziali o il messaggio (`config` o `rejected`), nei log della function compare una riga come `[native-push] apns config 403 InvalidProviderToken`. La riga contiene solo il servizio, l'esito, lo stato HTTP e il motivo dato dal servizio: mai il token del telefono né i segreti. I token scaduti e gli errori di rete restano gestiti come prima, senza righe nuove.
+
+**Da provare:** dopo la ripubblicazione su staging, nei log di `send-web-push` non deve comparire nessuna riga `[native-push]` con le chiavi giuste.
+
 ### Correzioni delle domande (03/12)
 
 **Stato:** in staging con la PR #345 (merge `38b23fce`, via del founder il 03/12: «Sì, unisci #345»). Migrazione `20261203020000_correzioni_domande.sql` **applicata su US-STAGING il 03/12** (run 47086967027, 21 righe verificate); in produzione da applicare con l’uscita, da main. Niente Edge, niente build delle app.
