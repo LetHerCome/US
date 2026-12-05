@@ -4,11 +4,19 @@
 
 ### Stagioni: il terreno resta in basso (05/12)
 
-**Stato:** sul ramo `claude/stagioni-terreno`. Solo sito.
+**Stato:** in staging (#350). Solo sito.
 
 **Cosa cambia:** nel tema Stagioni di Oggi, la parte di sotto (neve d'inverno, petali in primavera, mare d'estate, foglie d'autunno) occupava il 36% dello schermo. Stava dietro la domanda di oggi e la rendeva slavata: d'inverno era una fascia bianca. Ora occupa il 14%, sta intorno alla barra in basso e sfuma nella foto. In alto non cambia niente: brina, ciliegi, sole, chiome.
 
 **Da provare:** Oggi col tema Stagioni, anche nell'anteprima della galleria dei temi.
+
+### Le foto di Ricordi nel ricamo (04/12)
+
+**Stato:** in staging (#349). Solo sito: niente SQL, niente Edge. Arriva con l'app nuova o, sulle app già installate, col sito.
+
+**Cosa cambia:** in Ricordi › Raccolta le polaroid col nastro diventano cornici di feltro ricamate. Il feltro prende una tinta leggera e la cucitura il colore scuro di chi ha messo la foto. Accanto alla data c'è la forma del suo personaggio cucita (tondo, quadrato, triangolo, goccia o nuvola). Le foto larghe (la prima del mese, «L'avete fatto») usano la cornice 4:3. I pezzi sono stati disegnati con ChatGPT dalle misure della tavola «US · Ricamo e pagine» e approvati dal founder il 04/12. Sono in `assets/ricordi/` (9 WebP, circa 63 KB), registrati come APPROVED in `ASSET_MANIFEST.json`.
+
+**Da provare:** Ricordi di Notte e di Giorno, una foto tua e una dell'altra persona, una foto larga.
 
 ### I rifiuti di Apple e Google finiscono nei log (04/12)
 
