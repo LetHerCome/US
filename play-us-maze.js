@@ -105,13 +105,22 @@
     function draw(now) {
       const { g, st } = game;
       ctx.fillStyle = '#160e15'; ctx.fillRect(0, 0, canvas.width, canvas.height);
-      for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (g.walls[y][x]) {
-        ctx.fillStyle = '#3d2a52'; ctx.beginPath();
-        if (ctx.roundRect) ctx.roundRect(x * S + 3, y * S + 3, S - 6, S - 6, 10); else ctx.rect(x * S + 3, y * S + 3, S - 6, S - 6);
-        ctx.fill(); ctx.strokeStyle = 'rgba(169,139,255,.33)'; ctx.lineWidth = 2; ctx.stroke();
-      }
+      // Founder 06/12/2026 («esteticamente non va»): the walls were a grid of separate tiles.
+      // Now joined tubes, one line from each wall to the wall on its right and below.
+      const wallPath = () => {
+        ctx.beginPath();
+        for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (g.walls[y][x]) {
+          const cx = x * S + S / 2, cy = y * S + S / 2;
+          ctx.moveTo(cx, cy); ctx.lineTo(cx + 0.01, cy);
+          if (g.walls[y][x + 1]) { ctx.moveTo(cx, cy); ctx.lineTo(cx + S, cy); }
+          if (g.walls[y + 1]?.[x]) { ctx.moveTo(cx, cy); ctx.lineTo(cx, cy + S); }
+        }
+      };
+      ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      wallPath(); ctx.strokeStyle = '#3d2a52'; ctx.lineWidth = S * 0.52; ctx.stroke();
+      wallPath(); ctx.strokeStyle = 'rgba(169,139,255,.42)'; ctx.lineWidth = S * 0.12; ctx.stroke();
       g.dots.forEach((k) => { const [x, y] = k.split(',').map(Number); heart(x * S + S / 2, y * S + S / 2 + 1, 0.55, '#ff7c96'); });
-      g.pills.forEach((k) => { const [x, y] = k.split(',').map(Number); const p = reduced ? 1 : 1 + Math.sin(now / 180) * 0.12; heart(x * S + S / 2, y * S + S / 2 + 1, 1.2 * p, '#f3d27a'); ctx.fillStyle = '#f3d27a'; ctx.font = '800 9px Figtree, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('TI PENSO', x * S + S / 2, y * S + S - 2); });
+      g.pills.forEach((k) => { const [x, y] = k.split(',').map(Number); const p = reduced ? 1 : 1 + Math.sin(now / 180) * 0.12; ctx.fillStyle = 'rgba(243,210,122,.18)'; ctx.beginPath(); ctx.arc(x * S + S / 2, y * S + S / 2, S * 0.42 * p, 0, 7); ctx.fill(); heart(x * S + S / 2, y * S + S / 2 + 1, 1.25 * p, '#f3d27a'); });
       g.clouds.forEach((c) => {
         const cx = c.px * S + S / 2, cy = c.py * S + S / 2 + 2, scared = st.power > 0;
         ctx.fillStyle = scared ? '#cfe9ff' : '#8f8496';
