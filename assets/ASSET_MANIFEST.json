@@ -1797,6 +1797,96 @@
         "mese.css",
         "mese.js"
       ]
+    },
+    {
+      "path": "assets/ricordi/firma-goccia.webp",
+      "status": "APPROVED",
+      "sha256": "ad53c0c083001df0d559703f1999f006111210b138be404a7b385ca52487f135",
+      "immutable": true,
+      "purpose": "Ricordi, il ricamo: stitched character shape \"goccia\" next to the day (mask, coloured in CSS) (drawn with ChatGPT from the tavola \"US - Ricamo e pagine\", approved by the founder, 04/12/2026)",
+      "usedBy": [
+        "dc-ricordi.css"
+      ]
+    },
+    {
+      "path": "assets/ricordi/firma-nuvola.webp",
+      "status": "APPROVED",
+      "sha256": "2768480c57ea0dcbff997b9386778049c2d60d7564a3c26ce5b39c11a2e73335",
+      "immutable": true,
+      "purpose": "Ricordi, il ricamo: stitched character shape \"nuvola\" next to the day (mask, coloured in CSS) (drawn with ChatGPT from the tavola \"US - Ricamo e pagine\", approved by the founder, 04/12/2026)",
+      "usedBy": [
+        "dc-ricordi.css"
+      ]
+    },
+    {
+      "path": "assets/ricordi/firma-palla.webp",
+      "status": "APPROVED",
+      "sha256": "b51d2f22f3fa328f09fc6154f13c9e2619a815ef17838c6015c7ce01c93325f6",
+      "immutable": true,
+      "purpose": "Ricordi, il ricamo: stitched character shape \"palla\" next to the day (mask, coloured in CSS) (drawn with ChatGPT from the tavola \"US - Ricamo e pagine\", approved by the founder, 04/12/2026)",
+      "usedBy": [
+        "dc-ricordi.css"
+      ]
+    },
+    {
+      "path": "assets/ricordi/firma-quadrato.webp",
+      "status": "APPROVED",
+      "sha256": "e6b31d0f923b0f7ad5f77bda495b5994899bbfb521129da0ff40f4eaa9563194",
+      "immutable": true,
+      "purpose": "Ricordi, il ricamo: stitched character shape \"quadrato\" next to the day (mask, coloured in CSS) (drawn with ChatGPT from the tavola \"US - Ricamo e pagine\", approved by the founder, 04/12/2026)",
+      "usedBy": [
+        "dc-ricordi.css"
+      ]
+    },
+    {
+      "path": "assets/ricordi/firma-triangolo.webp",
+      "status": "APPROVED",
+      "sha256": "274a1ba2a159d47ec7197180af5bca844919747101cd2923a5ead78991352f8d",
+      "immutable": true,
+      "purpose": "Ricordi, il ricamo: stitched character shape \"triangolo\" next to the day (mask, coloured in CSS) (drawn with ChatGPT from the tavola \"US - Ricamo e pagine\", approved by the founder, 04/12/2026)",
+      "usedBy": [
+        "dc-ricordi.css"
+      ]
+    },
+    {
+      "path": "assets/ricordi/ricamo-larga-feltro.webp",
+      "status": "APPROVED",
+      "sha256": "a6c1eb40670578e15a27232580ff85096e51773717267ddec861ebbdf256836d",
+      "immutable": true,
+      "purpose": "Ricordi, il ricamo: felt of the wide (4:3) photo frame (drawn with ChatGPT from the tavola \"US - Ricamo e pagine\", approved by the founder, 04/12/2026)",
+      "usedBy": [
+        "dc-ricordi.css"
+      ]
+    },
+    {
+      "path": "assets/ricordi/ricamo-larga-punto.webp",
+      "status": "APPROVED",
+      "sha256": "7da3c249ecb3bc3cacc046967ffeba595b7251e4ba7f1e9c54c2cd626b343093",
+      "immutable": true,
+      "purpose": "Ricordi, il ricamo: stitches of the wide (4:3) photo frame (mask, coloured in CSS) (drawn with ChatGPT from the tavola \"US - Ricamo e pagine\", approved by the founder, 04/12/2026)",
+      "usedBy": [
+        "dc-ricordi.css"
+      ]
+    },
+    {
+      "path": "assets/ricordi/ricamo-quadrata-feltro.webp",
+      "status": "APPROVED",
+      "sha256": "319255a10ccae1170c8ba9a8d09de216508853fc7f203e8d790c35f60d2af9d2",
+      "immutable": true,
+      "purpose": "Ricordi, il ricamo: felt of the square photo frame (drawn with ChatGPT from the tavola \"US - Ricamo e pagine\", approved by the founder, 04/12/2026)",
+      "usedBy": [
+        "dc-ricordi.css"
+      ]
+    },
+    {
+      "path": "assets/ricordi/ricamo-quadrata-punto.webp",
+      "status": "APPROVED",
+      "sha256": "41600b7f4942c6b04fa3d20192619e46e35e720d617d3b3d63f4b906952b023d",
+      "immutable": true,
+      "purpose": "Ricordi, il ricamo: stitches of the square photo frame (mask, coloured in CSS) (drawn with ChatGPT from the tavola \"US - Ricamo e pagine\", approved by the founder, 04/12/2026)",
+      "usedBy": [
+        "dc-ricordi.css"
+      ]
     }
   ]
 }

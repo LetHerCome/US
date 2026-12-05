@@ -660,6 +660,32 @@
 #moments #momentsGrid.ricordi-story article.moment-card.moment-postit .moment-line{flex:none;margin-left:auto;font-size:10.5px;font-weight:700;color:#7a6a73}
 #moments #momentsGrid.ricordi-story article.moment-card.moment-postit .moment-line :is(.moment-dot,.moment-by,[aria-hidden="true"]){display:none}
 #moments #momentsGrid.ricordi-story article.moment-card.moment-postit .moment-line b{font-weight:700;color:#7a6a73}
+/* Il ricamo (founder 04/12/2026, tavola «US · Ricamo e pagine», pezzi disegnati
+   da ChatGPT e approvati): each photo sits in a felt frame. The felt takes a soft
+   tint and the stitches the dark colour of who put the photo there (it replaces
+   the tape); their character's shape is stitched next to the day. Square photos
+   use the 5:6 frame, the wide ones (feature, «L'avete fatto») the 4:3.
+   Hole: 6.17% from the sides and from the top (5.14% of the height = 6.17% of
+   the width on the 600 x 720 frame; 4.83% on the 900 x 864 one). */
+#moments #momentsGrid.ricordi-story article.moment-card.moment-postit{--rc-felt:var(--us-partner);--rc-thread:color-mix(in oklab,var(--us-partner) 58%,#2a1020);--rc-frame:url(assets/ricordi/ricamo-quadrata-feltro.webp);--rc-stitch:url(assets/ricordi/ricamo-quadrata-punto.webp);display:flex!important;flex-direction:column;aspect-ratio:600/720;padding:6.17% 6.17% 0!important;border-radius:0!important;background:var(--rc-frame) center/100% 100% no-repeat!important;box-shadow:none!important;filter:drop-shadow(0 10px 14px rgba(0,0,0,.42))}
+#moments #momentsGrid.ricordi-story article.moment-card.moment-postit[data-moment-by="tu"]{--rc-felt:var(--us-tu);--rc-thread:color-mix(in oklab,var(--us-tu) 58%,#2a1020)}
+#moments #momentsGrid.ricordi-story article.moment-card.moment-postit:is(.ricordi-feature,.ricordi-wide){--rc-frame:url(assets/ricordi/ricamo-larga-feltro.webp);--rc-stitch:url(assets/ricordi/ricamo-larga-punto.webp);aspect-ratio:900/864;padding-top:4.83%!important}
+#moments #momentsGrid.ricordi-story article.moment-card.moment-postit::before,
+#moments #momentsGrid.ricordi-story article.moment-card.moment-postit::after{content:"";position:absolute;inset:0;top:0;left:0;width:auto;height:auto;margin:0;transform:none;pointer-events:none;-webkit-mask:var(--rc-frame) center/100% 100% no-repeat;mask:var(--rc-frame) center/100% 100% no-repeat}
+#moments #momentsGrid.ricordi-story article.moment-card.moment-postit::before,
+#moments #momentsGrid.ricordi-story article.moment-card.moment-postit[data-moment-by="tu"]::before{z-index:0;background:var(--rc-felt);opacity:.4;transform:none}
+#moments #momentsGrid.ricordi-story article.moment-card.moment-postit::after{z-index:2;background:var(--rc-thread);-webkit-mask-image:var(--rc-stitch);mask-image:var(--rc-stitch)}
+#moments #momentsGrid.ricordi-story article.moment-card.moment-postit>img{position:relative;z-index:1;flex:none;border-radius:2px!important}
+#moments #momentsGrid.ricordi-story article.moment-card.moment-postit>.moment-meta{position:relative!important;z-index:3;flex:1;display:grid!important;grid-template-columns:minmax(0,1fr) auto;align-content:center;align-items:center;gap:1px 5px;min-height:0!important;padding:0 2px!important}
+#moments #momentsGrid.ricordi-story article.moment-card.moment-postit>.moment-meta p{grid-column:1/-1;height:auto!important;max-height:none!important;font-size:15px!important}
+#moments #momentsGrid.ricordi-story article.moment-card.moment-postit>.moment-meta .moment-line{justify-self:end;margin:0}
+#moments #momentsGrid.ricordi-story article.moment-card.moment-postit>.moment-meta::after{content:"";flex:none;width:15px;height:15px;background:var(--rc-thread);-webkit-mask:url(assets/ricordi/firma-palla.webp) center/contain no-repeat;mask:url(assets/ricordi/firma-palla.webp) center/contain no-repeat}
+#moments #momentsGrid.ricordi-story article.moment-card.moment-postit[data-moment-shape="quadrato"]>.moment-meta::after{-webkit-mask-image:url(assets/ricordi/firma-quadrato.webp);mask-image:url(assets/ricordi/firma-quadrato.webp)}
+#moments #momentsGrid.ricordi-story article.moment-card.moment-postit[data-moment-shape="triangolo"]>.moment-meta::after{-webkit-mask-image:url(assets/ricordi/firma-triangolo.webp);mask-image:url(assets/ricordi/firma-triangolo.webp)}
+#moments #momentsGrid.ricordi-story article.moment-card.moment-postit[data-moment-shape="goccia"]>.moment-meta::after{-webkit-mask-image:url(assets/ricordi/firma-goccia.webp);mask-image:url(assets/ricordi/firma-goccia.webp)}
+#moments #momentsGrid.ricordi-story article.moment-card.moment-postit[data-moment-shape="nuvola"]>.moment-meta::after{-webkit-mask-image:url(assets/ricordi/firma-nuvola.webp);mask-image:url(assets/ricordi/firma-nuvola.webp)}
+#moments #momentsGrid.ricordi-story article.moment-card.moment-postit[data-moment-orphan]>.moment-meta::after{display:none}
+#moments #momentsGrid.ricordi-story article.moment-card.moment-postit:is(.ricordi-feature,.ricordi-wide)>.moment-meta::after{width:20px;height:20px}
 
 /* La bacheca: a cork-dark board, tags pinned where the places are, a red string. */
 #moments .ricordi-bacheca[hidden]{display:none}
