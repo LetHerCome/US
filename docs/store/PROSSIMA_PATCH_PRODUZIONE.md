@@ -2,6 +2,19 @@
 
 ## Dopo la 1.6.0 (in raccolta)
 
+### Play Us più ordinato (06/12)
+
+**Stato:** sul ramo `claude/play-us-ritocchi`. Solo sito.
+
+**Cosa cambia:**
+- Il labirinto ha muri uniti e non più piastrelle staccate. La scritta «TI PENSO», illeggibile, è sostituita da una legenda sotto.
+- I gesti usano i personaggi e il cuore di US invece delle emoji del telefono.
+- In «Quanto mi conosci» le risposte corte stanno su due colonne, e quelle su di lei restano spente finché non rispondi per te.
+- Nel ricordo finale il pegno e i punti non si sovrappongono più.
+- Più piccoli: lo sfondo prende il bagliore della carta, la foto da scattare è centrata, i puntini del vocale si vedono solo mentre registri, e il banner dell'invito è più ordinato.
+
+**Da provare:** una partita intera a due telefoni.
+
 ### Stagioni: il terreno resta in basso (05/12)
 
 **Stato:** in staging (#350). Solo sito.
