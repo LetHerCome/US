@@ -2,6 +2,14 @@
 
 ## Dopo la 1.6.0 (in raccolta)
 
+### Stagioni: il terreno resta in basso (05/12)
+
+**Stato:** sul ramo `claude/stagioni-terreno`. Solo sito.
+
+**Cosa cambia:** nel tema Stagioni di Oggi, la parte di sotto (neve d'inverno, petali in primavera, mare d'estate, foglie d'autunno) occupava il 36% dello schermo. Stava dietro la domanda di oggi e la rendeva slavata: d'inverno era una fascia bianca. Ora occupa il 14%, sta intorno alla barra in basso e sfuma nella foto. In alto non cambia niente: brina, ciliegi, sole, chiome.
+
+**Da provare:** Oggi col tema Stagioni, anche nell'anteprima della galleria dei temi.
+
 ### I rifiuti di Apple e Google finiscono nei log (04/12)
 
 **Stato:** sul ramo `claude/push-rifiuti-apple`, PR verso staging. Tocca solo il codice condiviso delle Edge (`_shared/native-push-transport.mjs`, `_shared/native-push-env.ts`). Niente SQL, niente build delle app. Diventa attivo solo quando si ripubblicano le Edge che mandano notifiche: in produzione con l'uscita.

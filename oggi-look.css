@@ -140,7 +140,9 @@ html.us-oggi-fx-paused #homeHero>.us-oggi-deco::before{animation-play-state:paus
 .us-season-nut.l1{left:2%;top:34%}
 .us-season-nut.r1{right:2%;top:44%}
 .us-season-nut.r2{right:3%;top:23%}
-.us-season-art>.us-season-ground{left:0;right:0;bottom:0;height:36%;background-size:cover;background-position:center top}
+/* The ground stays low, around the bar, and fades into the photo (founder 05/12/2026:
+   the snow behind the daily question was a white band that washed the card out). */
+.us-season-art>.us-season-ground{left:0;right:0;bottom:0;height:14%;background-size:cover;background-position:center top;opacity:.88;-webkit-mask-image:linear-gradient(to bottom,transparent,#000 55%);mask-image:linear-gradient(to bottom,transparent,#000 55%)}
 
 
 /* Countdown: color, glow and typography follow the theme where the style is
