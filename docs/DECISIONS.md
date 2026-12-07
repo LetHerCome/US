@@ -808,3 +808,10 @@ Modifica «Due colori, un Noi» del 14/10 («i premi non toccano mai i colori de
 ## 2026-12-06 — Le categorie di US Plus in Gioca
 
 Il founder: «io ho bisogno di sceglierle, ci devono stare le categorie separate». Con Plus ogni tema delle domande Plus (la prima parola del topic: piccante, desideri, viaggi, casa, …) diventa una partita da scegliere: `start_game_round('tema_<tema>')`, 5 domande solo di quel tema, giochi mescolati come Per voi, un gettone come ogni partita, solo con Plus. In Gioca c'è la sezione «Le vostre categorie» per i temi con almeno 5 domande (senza contare le carte di Questo o quello), Piccante e Desideri per primi. Senza Plus resta la vetrina col lucchetto. Le schede usano solo testo e colore: niente disegni nuovi.
+
+## 2026-12-07 — Gioca con una gerarchia
+
+Il founder: «è tutto troppo della stessa grandezza, i gettoni possono essere messi più piccoli in alto a destra» e «ricordati Play Us una volta al giorno è importante». Tavola approvata il 07/12 («Gioca okay»).
+- I gettoni sono un saldo piccolo nell'intestazione di Gioca, accanto al personaggio: tre cuori e «2/3» (con Plus «Illimitate»). Un tocco apre cosa vuol dire, la settimana e la riga Plus.
+- Play Us è il primo blocco, chiaro (niente sfondo nero), col nome «Play Us». Resta in testa finché oggi non avete giocato, o finché c'è un invito o una partita aperta. Dopo la partita di oggi è la prima casella di «Tutti i giochi»: «Domani di nuovo», con Plus «Ancora 2 oggi».
+- Poi Vi aspetta, Oggi per voi con carte più basse, La vostra domanda come riga sopra i giochi («Scrivila» quando tocca a te), Tutti i giochi in righe compatte, Voi due una riga sottile in fondo.

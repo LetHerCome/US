@@ -95,7 +95,7 @@ test('M11B client: hub shows Per voi, the six modes and the weekly turn, with no
   for (const name of ['Scopritevi', 'Confrontatevi', 'Ridete', 'Quanto mi conosci\\?', 'Rivivete']) assert.match(html, new RegExp(name));
   assert.doesNotMatch(html, /E se…\?|data-gv2-family="e_se"/, 'G7 1.0: E se…? is no longer offered');
   assert.match(html, /<b>Tocca a te<\/b>/);
-  assert.match(html, /Crea la domanda/);
+  assert.match(html, /data-gv2-action="weekly-create">Scrivila</);
   assert.doesNotMatch(html, NO_SCORE);
   // Il vostro mese (27/11/2026): after the home, the shortcut asks whether a pack is waiting.
   assert.deepEqual(h.calls.map(([n]) => n).filter((n) => n !== 'get_carte_v1' && n !== 'get_plus_preview_v1'), ['get_game_v2_home']);

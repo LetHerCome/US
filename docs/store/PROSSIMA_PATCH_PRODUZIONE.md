@@ -2,6 +2,18 @@
 
 ## Dopo la 1.6.0 (in raccolta)
 
+### Gioca con una gerarchia (07/12)
+
+**Stato:** sul ramo `claude/gioca-gerarchia`, PR verso staging. Solo sito (`games.js`, `play-us.js`, `dc-gioca.css`, `play-us.css`, `i18n-en.js`): niente SQL, niente Edge. Tavola approvata dal founder il 07/12 («Gioca okay»).
+
+**Cosa cambia:**
+- I gettoni diventano un saldo piccolo in alto a destra, accanto al personaggio (tre cuori e «2/3»); un tocco apre la spiegazione, i giorni della settimana e la riga di Plus.
+- Play Us è in testa, chiaro e col suo nome, finché oggi non avete giocato (o c'è un invito o una partita aperta). Dopo la partita di oggi diventa la prima casella di «Tutti i giochi» con «Domani di nuovo»; con Plus «Ancora 2 oggi» e un tocco invita.
+- Oggi per voi ha carte più basse; La vostra domanda è una riga sopra i giochi col tasto «Scrivila»; Tutti i giochi sono righe compatte col solo nome (e il pallino quando tocca a te); Voi due è una riga sottile in fondo.
+- Tutto col tema chiaro e quello scuro.
+
+**Da provare:** Gioca prima e dopo una partita di Play Us, di giorno e di notte; tocco sul saldo dei gettoni.
+
 ### I widget nella lingua del telefono (07/12)
 
 **Stato:** sul ramo `claude/widget-inglese` (sopra `claude/rifiniture-1-7-0`), PR verso staging. Solo codice nativo dei widget: arriva con l'AAB e il TestFlight della 1.7.0. Swift non compilato su Windows: lo controlla la CI (simulator-build).

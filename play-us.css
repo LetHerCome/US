@@ -160,3 +160,21 @@ html.us-play-open,html.us-play-open body{overflow:hidden}
 .us-play-legend i.is-heart{background:#ff7c96}
 .us-play-legend i.is-gold{background:#f3d27a;box-shadow:0 0 0 3px rgba(243,210,122,.22)}
 .us-play-legend i.is-cloud{background:#8f8496}
+
+/* Gioca con una gerarchia (founder, 07/12/2026: «togli lo sfondo nero da Play
+   Us e scrivi Play Us proprio il nome»; tavola approvata). The card is light:
+   a rose wash of the page's own surface, day and night, the name big, the two
+   characters beside it, the rose key under. After today's game it leaves the
+   top and Play Us is the first tile of «Tutti i giochi» (.us-play-tile). */
+.us-play-card{grid-template-columns:minmax(0,1fr) auto;column-gap:12px;row-gap:8px;background:color-mix(in srgb,#ff7c96 14%,var(--us-color-surface,#221a22));border:1.5px solid color-mix(in srgb,#ff7c96 42%,transparent);color:var(--us-color-text,#f7efe9)}
+.us-play-card-top{grid-column:1/-1}
+.us-play-card h3{grid-column:1;font-size:34px;line-height:1;color:var(--us-color-text,#f7efe9)}
+.us-play-card p{grid-column:1;align-self:start;color:var(--us-color-text-2,#e6d6df)}
+.us-play-card .us-play-duo{grid-column:2;grid-row:2/4;align-self:end}
+.us-play-card>:last-child:not(.us-play-duo){grid-column:1/-1;margin-top:4px}
+.us-play-day{padding:5px 10px;border-radius:12px;background:var(--us-color-surface,#221a22);color:var(--us-color-text,#f7efe9)}
+.us-play-card .us-play-btn.is-ghost{border-color:color-mix(in srgb,#ff7c96 55%,transparent);color:var(--us-color-text,#f7efe9)}
+:root[data-us-luce="giorno"] .us-play-online{color:#2c6e47}
+:root[data-us-luce="giorno"] .us-play-online i{background:#3a9a63}
+:root[data-us-luce="giorno"] .us-play-online.is-off{color:var(--us-color-text-2,#5e4643)}
+.us-play-tile-slot{display:contents}
