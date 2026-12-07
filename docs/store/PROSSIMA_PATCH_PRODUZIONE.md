@@ -2,6 +2,16 @@
 
 ## Dopo la 1.6.0 (in raccolta)
 
+### Ricordi: il «+» apre la galleria (07/12)
+
+**Stato:** sul ramo `claude/ricordi-galleria`, PR verso staging. Codice nativo Android (`UsPhotoPlacePlugin.java`) e `ricordi-place.js`: arriva con l'AAB della 1.7.0. Niente SQL, niente Edge.
+
+**Perché:** il founder, 07/12: «quando vado ad aggiungere un ricordo da Ricordi + non apre la galleria, dovrebbe aprire la galleria». Su Android il «+» apriva il selettore di documenti (Recenti, Download…), scelto il 29/10 perché la galleria toglieva la posizione delle foto.
+
+**Cosa cambia:** su Android 13 e oltre il «+» apre la galleria di sistema (fino a 10 foto). La posizione per la mappa la chiede la galleria stessa, e solo se nella spiegazione di US avete detto Continua; se nella galleria dite no, il ricordo resta senza posto e si può aggiungere a mano da «Dove». Su Android 13+ non serve più il permesso «Posizione delle foto». Sotto Android 13 resta il selettore di prima. iPhone non cambia. Un'app vecchia col sito nuovo continua come prima.
+
+**Da provare:** Android 13+, Ricordi › «+»: si apre la galleria, scelta di più foto, foto con GPS finiscono sulla mappa; dicendo no alla posizione il ricordo si salva lo stesso.
+
 ### Gioca: le categorie di US Plus (06/12)
 
 **Stato:** sul ramo `claude/gioca-categorie`, PR verso staging. Una migrazione (`20261206120000_gioca_categorie_plus`) e il sito (`games.js`, `dc-gioca.css`). La migrazione viene dopo quella del pacchetto del mese, quindi in produzione arriva con la grande uscita.
