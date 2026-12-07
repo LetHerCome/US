@@ -1,0 +1,76 @@
+// Le categorie di US Plus in Gioca in the real app with the fake Supabase
+// (founder, 06/12/2026): with Plus a section «Le vostre categorie» holds one
+// tile per theme (the hot ones first, at least five questions, not the pack of
+// the month, not the Questo o quello cards) and its button starts
+// start_game_round('tema_<theme>'); without Plus there is no section and the
+// vetrina stays.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const path = require('node:path');
+const os = require('node:os');
+const { start, pageFor } = require('./helpers/countdown-browser');
+
+const DAY = '2026-12-10';
+const home = {
+  my_role: 'francesco', partner_role: 'beatrice',
+  weekly: { week_start: DAY, next_unlock: '2099-01-05', assigned_role: 'francesco', next_role: 'beatrice', my_turn: false, created: false, created_by_me: false, partner_left_question: false, my_question: null },
+  allowance: { day: DAY, week_start: DAY, resets_on: '2099-01-01', period: 'day', per_voi_used: 0, free_used: 0, free_limit: 3, used: 0, limit: 3, per_voi_available: true, free_available: true, open_count: 1, open_limit: 3, families: {} },
+  per_voi: { state: 'idle' },
+  open_rounds: [{ id: 'aaaaaaaa-0000-4000-8000-000000000001', game_family: 'tema_desideri', started_at: `${DAY}T09:00:00Z`, started_by_role: 'beatrice', item_count: 5, my_answered_count: 0, partner_complete: true, my_complete: false, reveal_ready: false }],
+  recent: [],
+};
+const many = (n, theme, family = 'ridete') => Array.from({ length: n }, (_, i) => ({ family, theme, q: `${theme} ${i}` }));
+const preview = (hasPlus) => ({
+  has_plus: hasPlus,
+  pack: null,
+  items: [...many(10, 'casa'), ...many(21, 'piccante'), ...many(21, 'desideri'), ...many(5, 'viaggi'), ...many(3, 'amici'), ...many(4, 'piccante', 'swipe'), ...many(6, 'cibo', 'swipe')],
+});
+
+async function gioca(h, hasPlus) {
+  const { page, ctx, errors } = await pageFor(h, { width: 390, height: 844 });
+  await page.evaluate(([s, p]) => {
+    const qa = window.__QA;
+    qa.started = [];
+    qa.rpc.get_game_v2_home = async () => ({ data: structuredClone(s), error: null });
+    qa.rpc.get_game_intesa_v1 = async () => ({ data: { compared: 0, same: 0, week_start: s.allowance.week_start, days: [], families: {} }, error: null });
+    qa.rpc.get_plus_preview_v1 = async () => ({ data: structuredClone(p), error: null });
+    qa.rpc.start_game_round = async (args) => { qa.started.push(args.target_family); return { data: null, error: { message: 'plus required' } }; };
+    try { window.UsIntro?.close?.(); } catch (_) {}
+    window.openQuizHub ? window.openQuizHub({ nav: true }) : window.go('quiz', { nav: true });
+  }, [home, preview(hasPlus)]);
+  await page.waitForFunction(() => document.querySelector('#quizHub .us-gv2-giostra'), null, { timeout: 8000 });
+  await page.evaluate(() => window.USGameV2.load());
+  await page.waitForTimeout(900);
+  return { page, ctx, errors };
+}
+
+test('Le vostre categorie: one tile per theme with Plus, plays that theme; none without Plus', async (t) => {
+  const h = await start();
+  if (!h) return t.skip('Playwright unavailable');
+  try {
+    const plus = await gioca(h, true);
+    const tiles = await plus.page.evaluate(() => [...document.querySelectorAll('#quizHub .us-gv2-temi .us-gv2-tema')].map((b) => ({ family: b.dataset.gv2Family, text: b.innerText, hot: b.classList.contains('is-hot') })));
+    assert.deepEqual(tiles.map((x) => x.family), ['tema_piccante', 'tema_desideri', 'tema_casa', 'tema_viaggi'], JSON.stringify(tiles));
+    assert.match(tiles[0].text, /Piccante/);
+    assert.match(tiles[0].text, /21 domande/, 'the Questo o quello cards are not counted');
+    assert.ok(tiles[0].hot && tiles[1].hot && !tiles[2].hot);
+    assert.match(tiles[1].text, /Rispondi/, 'the open round of a category shows on its tile');
+    assert.equal(await plus.page.evaluate(() => document.querySelectorAll('#quizHub .us-gv2-plus').length), 0, 'no vetrina with Plus');
+    assert.doesNotMatch(await plus.page.evaluate(() => document.querySelector('#quizHub').innerText), /Da continuare/, 'the open round is on its tile, not a row');
+    await plus.page.evaluate(() => document.querySelector('#quizHub .us-gv2-temi').scrollIntoView({ block: 'center' }));
+    await plus.page.waitForTimeout(300);
+    await plus.page.screenshot({ path: path.join(os.tmpdir(), 'us-gioca-categorie.png') });
+    await plus.page.evaluate(() => document.querySelector('#quizHub [data-gv2-family="tema_piccante"]').click());
+    await plus.page.waitForFunction(() => window.__QA.started.length > 0, null, { timeout: 5000 });
+    assert.deepEqual(await plus.page.evaluate(() => window.__QA.started), ['tema_piccante']);
+    await plus.page.waitForFunction(() => /Le categorie sono di US Plus/.test(document.body.innerText), null, { timeout: 5000 });
+    assert.deepEqual(plus.errors, []);
+    await plus.ctx.close();
+
+    const free = await gioca(h, false);
+    assert.equal(await free.page.evaluate(() => document.querySelectorAll('#quizHub .us-gv2-temi').length), 0, 'no categories without Plus');
+    assert.equal(await free.page.evaluate(() => document.querySelectorAll('#quizHub .us-gv2-plus').length), 1, 'the vetrina stays');
+    assert.deepEqual(free.errors, []);
+    await free.ctx.close();
+  } finally { await h.close(); }
+});

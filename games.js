@@ -42,7 +42,7 @@ const asWritten = (yes) => (yes ? ' translate="no"' : '');
 const coupleWritten = (item) => item?.source_type === 'couple_custom';
 const myRole = () => window.usProfile?.role || null;
 const partnerName = () => window.UsIdentity?.current().partnerName || 'La tua persona';
-const familyName = (id) => (id === 'per_voi' ? PER_VOI.name : id === 'swipe' ? SWIPE.name : FAMILY[id]?.name || 'Gioca');
+const familyName = (id) => (id === 'per_voi' ? PER_VOI.name : id === 'swipe' ? SWIPE.name : FAMILY[id]?.name || themeOf(id)?.name || 'Gioca');
 const icon = (name) => `<span class="us-gv2-icon" data-gv2-icon="${esc(name)}" aria-hidden="true"></span>`;
 // Stile unico (founder, 24/11/2026, tavola «Una mano sola»): each game's mark
 // is the two of you playing it, drawn with the characters' hand (thin outline
@@ -751,6 +751,7 @@ function renderHub() {
    <div class="us-gv2-section-head" data-s><h3 class="us-gv2-section-title" id="usGv2AllTitle">Tutti i giochi</h3><small>${spent?'tornano domani':'bastano pochi minuti'}</small></div>
    ${allGames(tiles)}
   </section>
+  ${temiSection(tileStatus)}
   ${plusTile()}
   ${weeklyCard(home?.weekly)}
   ${continueSection(home,onTiles)}
@@ -800,6 +801,25 @@ document.addEventListener?.('visibilitychange', () => { if (!document.hidden && 
 // with Plus, but they are seen here: a tile «Sbloccabili con US Plus» and,
 // inside, every one of them with a lock, by theme. With Plus the tile goes.
 const PLUS_THEMES = Object.freeze({ annonuovo: 'Buon anno nuovo', piccante: 'Piccante', desideri: 'Desideri', viaggi: 'Viaggi e sogni', casa: 'Casa e abitudini', infanzia: 'Infanzia', cibo: 'A tavola', musica: 'Musica e film', futuro: 'Il vostro futuro', amici: 'Amici e famiglia', tenerezza: 'Tenerezza' });
+// Le categorie di US Plus (founder, 06/12/2026: «io ho bisogno di sceglierle,
+// ci devono stare le categorie separate»): with Plus each theme is a game of
+// its own, start_game_round('tema_<theme>') (migration
+// 20261206120000_gioca_categorie_plus), 5 questions of that theme only.
+const THEME_LINE = Object.freeze({ annonuovo: 'Le domande dell’anno nuovo', piccante: 'Flirt, baci e un po’ di audacia', desideri: 'Vicinanza, coccole e fantasie', viaggi: 'I posti e i sogni da fare in due', casa: 'Le vostre abitudini di tutti i giorni', infanzia: 'Com’eravate da piccoli', cibo: 'Gusti, cene e cucina', musica: 'Le canzoni e i film di voi due', futuro: 'Dove state andando insieme', amici: 'Le persone intorno a voi', tenerezza: 'Le cose più dolci' });
+const HOT_THEMES = new Set(['piccante', 'desideri']);
+function themeOf(id) {
+  const key = /^tema_([a-z]+)$/.exec(String(id || ''))?.[1];
+  return key ? { key, name: PLUS_THEMES[key] || key.charAt(0).toUpperCase() + key.slice(1), line: THEME_LINE[key] || '' } : null;
+}
+// The themes a couple with Plus can play: at least the five questions of a
+// round (the cards of Questo o quello stay in their game), the hot ones first.
+// The pack of the month has its own card while it is in the spotlight.
+function playableThemes() {
+  const d = plusPreview.data;
+  if (!d?.has_plus || !Array.isArray(d.items)) return [];
+  const packKey = d.pack?.key || '';
+  return plusThemes(d.items.filter((i) => i.family !== 'swipe'), packKey).filter(([t, n]) => n >= 5 && t !== packKey);
+}
 const plusPreview = { data: null, at: 0 };
 async function loadPlusPreview() {
   if (Date.now() - plusPreview.at < 600000 || typeof sb === 'undefined') return;
@@ -830,6 +850,25 @@ function plusTile() {
     <span class="us-gv2-plus-top"><span class="us-gv2-plus-k">${icon('lock-simple')}Sbloccabili con US Plus</span><b>${d.items.length} domande in più per i vostri giochi</b></span>
     <span class="us-gv2-plus-themes">${themes.map(([t, n]) => t === packKey ? `<i class="is-new">${esc(label(t))} · nuovo <small>${n}</small></i>` : `<i class="${t === 'piccante' || t === 'desideri' ? 'is-hot' : ''}">${esc(label(t))} <small>${n}</small></i>`).join('')}</span>
     <button type="button" class="us-gv2-plus-go" data-gv2-action="plus-join">Avvisatemi quando arriva</button></section>`;
+}
+function temiSection(tileStatus) {
+  const list = playableThemes();
+  if (!list.length) return '';
+  const spent = Boolean(allowance() && !freeLeft());
+  const tile = ([key, n]) => {
+    const t = themeOf(`tema_${key}`);
+    const card = cardState(tileStatus({ id: `tema_${key}` }));
+    const act = cardAction(card, `tema_${key}`);
+    const hot = HOT_THEMES.has(key) ? ' is-hot' : '';
+    return `<button type="button" data-us-tile data-us-feedback="tap" class="us-gv2-tema${hot}" data-gv2-family="tema_${esc(key)}" data-gv2-mode-state="${esc(card.state)}"${card.session ? ` data-gv2-session="${esc(card.session)}" data-tone="${esc(card.tone || '')}"` : ''}${card.state === 'locked' ? ' aria-disabled="true"' : ''} aria-label="${esc(t.name)}: ${esc(t.line)}. ${n} domande. ${esc(card.text)}"${act.cost ? ' aria-description="Usa un gettone"' : ''}>
+      <b>${esc(t.name)}</b><small>${esc(t.line)}</small>
+      <span class="us-gv2-tema-foot" aria-hidden="true"><i>${n} domande</i><span class="us-gv2-carta-cta" data-cost="${act.cost}">${esc(act.text)}${act.cost ? TOKEN_MINI : ''}</span></span>
+    </button>`;
+  };
+  return `<section class="us-gv2-temi" aria-labelledby="usGv2TemiTitle">
+   <div class="us-gv2-section-head" data-s><h3 class="us-gv2-section-title" id="usGv2TemiTitle">Le vostre categorie</h3><small>${spent ? 'tornano domani' : 'US Plus · 5 domande a tema'}</small></div>
+   <div class="us-gv2-temi-grid" data-s>${list.map(tile).join('')}</div>
+  </section>`;
 }
 async function joinPlusWaitlist(button) {
   if (button) button.disabled = true;
@@ -991,7 +1030,7 @@ async function startRound(family, from) {
       : /too many open rounds/.test(msg) ? 'Prima finite uno dei giochi in corso.'
       : /out of season/.test(msg) ? 'Le domande di Natale tornano il 1° dicembre.'
       : /no pack/.test(msg) ? 'Il mese del pacchetto è finito: le sue domande restano nei vostri giochi.'
-      : /plus required/.test(msg) ? 'Questo pacchetto è di US Plus.'
+      : /plus required/.test(msg) ? (themeOf(family) ? 'Le categorie sono di US Plus.' : 'Questo pacchetto è di US Plus.')
       : 'Non riesco ad aprire la partita. Riprova.');
     load();
   } finally { busy = false; opening(from, false); }

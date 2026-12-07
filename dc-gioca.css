@@ -835,3 +835,19 @@ body.us-gv2-sheet-open{overflow:hidden}
 }
 @media (prefers-reduced-motion:reduce){#quiz #quizHub .us-gv2-scoperta{transition:none}#quiz #quizHub .us-gv2-scoperta:active{transform:none}}
 :root[data-us-motion="reduced"] #quiz #quizHub .us-gv2-scoperta:active{transform:none}
+/* Le categorie di US Plus (06/12/2026): one tile per theme, the hot ones rose. */
+#quiz .us-gv2-temi{display:block;margin:6px 0 18px}
+#quiz .us-gv2-temi-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#quiz .us-gv2-tema{display:grid;align-content:space-between;gap:6px;min-height:128px;margin:0;padding:14px;border-radius:22px;border:1px solid color-mix(in srgb,var(--us-ambra,#f3d27a) 38%,transparent);background:linear-gradient(150deg,color-mix(in srgb,var(--us-ambra,#f3d27a) 13%,var(--us-color-surface-2)),var(--us-color-surface-2));color:var(--us-color-text);text-align:left;cursor:pointer}
+#quiz .us-gv2-tema.is-hot{border-color:color-mix(in srgb,#e2355d 45%,transparent);background:linear-gradient(150deg,color-mix(in srgb,#e2355d 20%,var(--us-color-surface-2)),var(--us-color-surface-2))}
+#quiz .us-gv2-tema b{font:600 18px/1.15 var(--us-font-display)}
+#quiz .us-gv2-tema small{font:500 12.5px/1.35 var(--us-font-ui);color:var(--us-color-text-2)}
+#quiz .us-gv2-tema-foot{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:4px}
+#quiz .us-gv2-tema-foot i{font:700 11px/1 var(--us-font-ui);white-space:nowrap;font-style:normal;color:var(--us-color-text-3)}
+#quiz .us-gv2-tema .us-gv2-carta-cta{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:0 6px 0 12px;border-radius:16px;background:var(--us-accent-gradient);color:var(--us-color-text-on-accent,#1a1020);font:700 13px/1 var(--us-font-ui);white-space:nowrap}
+#quiz .us-gv2-tema .us-gv2-carta-cta[data-cost="false"]{padding:0 12px}
+#quiz .us-gv2-tema[data-gv2-mode-state="locked"] .us-gv2-carta-cta{background:var(--us-color-surface-2,rgba(128,128,128,.12));color:var(--us-color-text-2)}
+#quiz .us-gv2-tema:focus-visible{outline:2px solid var(--us-ambra,#f3d27a);outline-offset:3px}
+#quiz .us-gv2-tema .us-gv2-costo{display:inline-flex;align-items:center;gap:3px;height:24px;padding:0 7px 0 3px;border-radius:12px;background:rgba(26,16,32,.16);font-size:12px}
+#quiz .us-gv2-tema .us-gv2-costo i{display:grid;place-items:center;width:18px;height:18px;border-radius:50%;background:rgba(255,255,255,.85);color:#b8452f}
+#quiz .us-gv2-tema .us-gv2-costo .us-gv2-icon{width:10px;height:10px}

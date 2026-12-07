@@ -804,3 +804,7 @@ Modifica «Due colori, un Noi» del 14/10 («i premi non toccano mai i colori de
   - le Lucine sono una ghirlanda sul simbolo US che si accende a turno: si toccano e si accendono tutte;
   - i Fuochi sono un effetto di Oggi, «Fino al 6 gennaio». Si mettono da soli quando arriva lo stemma; dopo il 6 gennaio Oggi torna all'effetto di prima.
 - **Quando esce:** con la 1.7, prima di Natale. Dal prossimo anno uno stemma nuovo non chiede codice: l'anno lo calcola il server.
+
+## 2026-12-06 — Le categorie di US Plus in Gioca
+
+Il founder: «io ho bisogno di sceglierle, ci devono stare le categorie separate». Con Plus ogni tema delle domande Plus (la prima parola del topic: piccante, desideri, viaggi, casa, …) diventa una partita da scegliere: `start_game_round('tema_<tema>')`, 5 domande solo di quel tema, giochi mescolati come Per voi, un gettone come ogni partita, solo con Plus. In Gioca c'è la sezione «Le vostre categorie» per i temi con almeno 5 domande (senza contare le carte di Questo o quello), Piccante e Desideri per primi. Senza Plus resta la vetrina col lucchetto. Le schede usano solo testo e colore: niente disegni nuovi.
