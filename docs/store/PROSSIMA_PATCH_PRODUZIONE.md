@@ -14,7 +14,7 @@
 
 ### Rifiniture per l'uscita pubblica (07/12)
 
-**Stato:** sul ramo `claude/rifiniture-1-7-0`, PR verso staging. Solo sito e testi: niente SQL, niente Edge. Nasce dalla ricognizione su staging del 07/12 prima della 1.7.0, la prima versione pubblica (founder: «fai prima un giro di ricognizione su staging e dimmi se vedi qualche cosa che non va per il grande pubblico»).
+**Stato:** in staging (#353). Solo sito e testi: niente SQL, niente Edge. Nasce dalla ricognizione su staging del 07/12 prima della 1.7.0, la prima versione pubblica (founder: «fai prima un giro di ricognizione su staging e dimmi se vedi qualche cosa che non va per il grande pubblico»).
 
 **Cosa cambia:**
 - **Privacy** (italiano e inglese): tra i fornitori c'è Apple Push Notification service (notifiche e widget sull'iPhone), e Apple tra chi può trattare dati fuori dallo SEE.
@@ -26,6 +26,19 @@
 - **Inglese:** date dell'archivio delle domande e di US Plus nella lingua dell'app; «New» sul pacchetto del mese; «CHRISTMAS» sul sigillo di Natale.
 
 **Da provare:** Impostazioni › US Plus › Avvisatemi, poi Non avvisarmi più; app in inglese: archivio delle domande.
+
+### Play Us più ordinato (06/12)
+
+**Stato:** in staging (#351, merge 893675d2). Solo sito.
+
+**Cosa cambia:**
+- Il labirinto ha muri uniti e non più piastrelle staccate. La scritta «TI PENSO», illeggibile, è sostituita da una legenda sotto.
+- I gesti usano i personaggi e il cuore di US invece delle emoji del telefono.
+- In «Quanto mi conosci» le risposte corte stanno su due colonne, e quelle su di lei restano spente finché non rispondi per te.
+- Nel ricordo finale il pegno e i punti non si sovrappongono più.
+- Più piccoli: lo sfondo prende il bagliore della carta, la foto da scattare è centrata, i puntini del vocale si vedono solo mentre registri, e il banner dell'invito è più ordinato.
+
+**Da provare:** una partita intera a due telefoni.
 
 ### Gioca: le categorie di US Plus (06/12)
 
