@@ -4,7 +4,7 @@
 
 ### Ricordi: Preferiti al posto della Bacheca (07/12)
 
-**Stato:** sul ramo `claude/ricordi-preferiti`, PR verso staging. Sito, SQL e dati del widget. Il codice nativo dei widget non cambia. La migrazione non è applicata da nessuna parte.
+**Stato:** sul ramo `claude/ricordi-preferiti`, PR verso staging. Sito, SQL, dati del widget, Edge function delle notifiche e testo della notifica Android (va nella build della 1.7.0). Il codice nativo dei widget non cambia. La migrazione non è applicata da nessuna parte.
 
 **Migrazione:** `20261207120000_ricordi_preferiti.sql`. US non appende più niente da solo (`private.us_bacheca_plan` e `private.us_bacheca_add` non fanno più nulla). Nuova `public.bacheca_preferito_v1(ref, on)` per mettere e togliere un preferito, con le stesse regole di permessi della bacheca. Il limite resta `private.us_bacheca_limit` (12 gratis, senza limite pratico con Plus).
 
@@ -17,6 +17,7 @@
 - **Niente si perde:** ciò che era appeso resta tra i preferiti, e i post-it diventano la riga sotto la foto, da scrivere nel foglio del preferito.
 - **Condividi** crea l'immagine «I nostri preferiti»: le ultime 6 foto in una griglia 3×2, con US e l'anno, senza luoghi né nomi. L'immagine va al foglio di condivisione del telefono.
 - Il widget «Ricordi a pila» prende un preferito al giorno. Senza preferiti fa come prima.
+- La notifica del post-it ora dice «US. · Preferiti» e «Bea ha scritto su un vostro preferito» (in inglese «US. · Favourites», «wrote on one of your favourites»). Il testo del post-it non va mai nella notifica.
 - Spariscono il sughero, il «fai spazio» e la push serale «Vi ho appeso…».
 
 **Da provare:**
