@@ -59,7 +59,7 @@ public final class UsLavagnaWidgetProvider extends AppWidgetProvider {
         }
         if (shown) {
             views.setViewVisibility(R.id.us_lav_empty, View.GONE);
-            views.setContentDescription(R.id.us_lav_root, description(model));
+            views.setContentDescription(R.id.us_lav_root, description(context, model));
             return views;
         }
         String empty = context.getString(state.snapshot == null ? R.string.us_widget_connect : R.string.us_widget_lavagna_empty);
@@ -68,7 +68,9 @@ public final class UsLavagnaWidgetProvider extends AppWidgetProvider {
         return views;
     }
 
-    static String description(UsWidgetModels.Lavagna model) {
-        return "Lavagna" + (model.line.isEmpty() ? "" : ", ultimo tratto: " + model.line) + ". Apri la lavagna";
+    static String description(Context context, UsWidgetModels.Lavagna model) {
+        return context.getString(R.string.us_widget_lavagna_name)
+            + (model.line.isEmpty() ? "" : ", " + context.getString(R.string.us_widget_lavagna_last_stroke, model.line))
+            + ". " + context.getString(R.string.us_widget_lavagna_open);
     }
 }

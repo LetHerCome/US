@@ -106,11 +106,14 @@ struct UsDailyView: View {
     var body: some View {
         let daily = UsWidgetModels.daily(entry.snapshot, now: entry.date)
         let partner = UsWidgetModels.partnerName(entry.snapshot)
-        let who = partner.isEmpty ? "L’altra persona" : partner
+        let who = partner.isEmpty ? UsWidgetText.t("L’altra persona", "Your person") : partner
         let status = UsWidgetModels.dailyStatus(daily.state, who: who)
         let me = UsWidgetModels.person(entry.snapshot, me: true)
         let them = UsWidgetModels.person(entry.snapshot, me: false)
-        let question = daily.shown ? daily.question : daily.state == "stale" ? "Apri US per la domanda nuova" : "La domanda di oggi vi aspetta in US"
+        let title = UsWidgetText.t("La domanda di oggi", "Question of the day")
+        let question = daily.shown ? daily.question
+            : daily.state == "stale" ? UsWidgetText.t("Apri US per la domanda nuova", "Open US for the new question")
+            : UsWidgetText.t("La domanda di oggi vi aspetta in US", "Today’s question is waiting in US")
         let wave = daily.state == "your_turn" ? "saluta" : ""
         let face = UsWidgetModels.face(entry.snapshot, me: false, now: entry.date).face
         Group {
@@ -119,13 +122,13 @@ struct UsDailyView: View {
                 HStack(spacing: 6) {
                     UsCharacterView(person: them, face: face, reaction: wave, size: 34, mono: true)
                     VStack(alignment: .leading, spacing: 1) {
-                        Text(verbatim: "La domanda").font(.headline).lineLimit(1)
-                        Text(verbatim: daily.state == "your_turn" ? "Tocca a te" : status.plain + status.bold).font(.caption).lineLimit(2)
+                        Text(verbatim: UsWidgetText.t("La domanda", "The question")).font(.headline).lineLimit(1)
+                        Text(verbatim: daily.state == "your_turn" ? UsWidgetText.t("Tocca a te", "Your turn") : status.plain + status.bold).font(.caption).lineLimit(2)
                     }
                 }
             case .systemMedium:
                 VStack(alignment: .leading, spacing: 8) {
-                    UsLabel(text: "La domanda di oggi", me: me)
+                    UsLabel(text: title, me: me)
                     Text(verbatim: question).font(UsFonts.fraunces(19)).foregroundColor(UsPalette.ink(scheme)).lineLimit(3).minimumScaleFactor(0.8)
                     Spacer(minLength: 0)
                     HStack(spacing: 8) {
@@ -138,7 +141,7 @@ struct UsDailyView: View {
                 }
             default:
                 VStack(alignment: .leading, spacing: 8) {
-                    UsLabel(text: "La domanda di oggi", me: me)
+                    UsLabel(text: title, me: me)
                     Text(verbatim: question).font(UsFonts.fraunces(17)).foregroundColor(UsPalette.ink(scheme)).lineLimit(4).minimumScaleFactor(0.75)
                     Spacer(minLength: 0)
                     HStack { Spacer(); UsPill(text: UsWidgetModels.dailyButton(daily.state), me: me, them: them) }
@@ -150,7 +153,7 @@ struct UsDailyView: View {
         .usCard(family)
         .widgetURL(UsWidgetShared.openURL("daily"))
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("La domanda di oggi. \(question). \(status.plain)\(status.bold)")
+        .accessibilityLabel("\(title). \(question). \(status.plain)\(status.bold)" as String)
     }
 }
 
@@ -159,8 +162,9 @@ struct UsDailyWidget: Widget {
         StaticConfiguration(kind: UsWidgetShared.widgetKind("daily"), provider: UsCardProvider(kind: "daily")) { entry in
             UsFamily { UsDailyView(entry: entry, family: $0) }
         }
-        .configurationDisplayName("La domanda di oggi")
-        .description("La domanda di oggi e a chi tocca rispondere. Mai le risposte.")
+        .configurationDisplayName(UsWidgetText.t("La domanda di oggi", "Question of the day"))
+        .description(UsWidgetText.t("La domanda di oggi e a chi tocca rispondere. Mai le risposte.",
+                                    "Today’s question and whose turn it is. Never the answers."))
         .supportedFamilies([.systemSmall, .systemMedium, .accessoryRectangular])
     }
 }
@@ -174,14 +178,15 @@ struct UsStatusView: View {
 
     var body: some View {
         let partner = UsWidgetModels.partnerName(entry.snapshot)
-        let name = partner.isEmpty ? "La tua persona" : partner
+        let name = partner.isEmpty ? UsWidgetText.t("La tua persona", "Your person") : partner
         let me = UsWidgetModels.person(entry.snapshot, me: true)
         let them = UsWidgetModels.person(entry.snapshot, me: false)
         let mine = UsWidgetModels.statusPerson(entry.snapshot, me: true, now: entry.date)
         let theirs = UsWidgetModels.statusPerson(entry.snapshot, me: false, now: entry.date)
         let myFace = UsWidgetModels.face(entry.snapshot, me: true, now: entry.date).face
         let theirFace = UsWidgetModels.face(entry.snapshot, me: false, now: entry.date).face
-        let theirLine = theirs.shown ? theirs.line : "Nessuno stato"
+        let theirLine = theirs.shown ? theirs.line : UsWidgetText.t("Nessuno stato", "No status")
+        let you = UsWidgetText.t("Tu", "You")
         Group {
             switch family {
             case .accessoryCircular:
@@ -196,7 +201,7 @@ struct UsStatusView: View {
                 }
             case .systemMedium:
                 HStack(spacing: 0) {
-                    person(me, face: myFace, name: "Tu", line: mine.shown ? mine.line : "Tocca per dirlo", size: 80)
+                    person(me, face: myFace, name: you, line: mine.shown ? mine.line : UsWidgetText.t("Tocca per dirlo", "Tap to tell"), size: 80)
                     Rectangle().fill(UsPalette.line(scheme)).frame(width: 1).padding(.vertical, -16)
                     person(them, face: theirFace, name: name, line: theirLine, size: 76)
                 }
@@ -209,7 +214,12 @@ struct UsStatusView: View {
         .usCard(family)
         .widgetURL(UsWidgetShared.openURL("status"))
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Tu: \(mine.shown ? mine.line : "nessuno stato"). \(name): \(theirLine). Apri Come stai")
+        .accessibilityLabel(spoken(you: you, mine: mine, name: name, theirLine: theirLine))
+    }
+
+    private func spoken(you: String, mine: UsWidgetModels.StatusPerson, name: String, theirLine: String) -> String {
+        let myLine = mine.shown ? mine.line : UsWidgetText.t("nessuno stato", "no status")
+        return "\(you): \(myLine). \(name): \(theirLine). " + UsWidgetText.t("Apri Come stai", "Open How are you")
     }
 
     private func person(_ p: UsWidgetModels.Person, face: String, name: String, line: String, size: CGFloat) -> some View {
@@ -228,8 +238,9 @@ struct UsStatusWidget: Widget {
         StaticConfiguration(kind: UsWidgetShared.widgetKind("status"), provider: UsCardProvider(kind: "status")) { entry in
             UsFamily { UsStatusView(entry: entry, family: $0) }
         }
-        .configurationDisplayName("Come stai")
-        .description("Come state tu e la tua persona: i vostri personaggi con la faccia del momento. Dura 12 ore.")
+        .configurationDisplayName(UsWidgetText.t("Come stai", "How are you"))
+        .description(UsWidgetText.t("Come state tu e la tua persona: i vostri personaggi con la faccia del momento. Dura 12 ore.",
+                                    "How you and your person are: your characters with the face of the moment. It lasts 12 hours."))
         .supportedFamilies([.systemSmall, .systemMedium, .accessoryCircular, .accessoryRectangular])
     }
 }
@@ -244,12 +255,13 @@ struct UsNoiView: View {
     var body: some View {
         let couple = UsWidgetModels.couple(entry.snapshot, now: entry.date)
         let partner = UsWidgetModels.partnerName(entry.snapshot)
-        let name = partner.isEmpty ? "La tua persona" : partner
+        let name = partner.isEmpty ? UsWidgetText.t("La tua persona", "Your person") : partner
         let me = UsWidgetModels.person(entry.snapshot, me: true)
         let them = UsWidgetModels.person(entry.snapshot, me: false)
         let theirFace = UsWidgetModels.face(entry.snapshot, me: false, now: entry.date).face
         let number = couple.distanceNear ? "< 3" : couple.distanceText.split(separator: " ").first.map(String.init) ?? ""
         let unit = couple.distanceNear ? "km" : couple.distanceText.split(separator: " ").dropFirst().joined(separator: " ")
+        let between = UsWidgetText.t("Tra voi", "Between you")
         Group {
             switch family {
             case .accessoryCircular:
@@ -261,7 +273,7 @@ struct UsNoiView: View {
                 .gaugeStyle(.accessoryCircular)
             case .accessoryRectangular:
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(verbatim: couple.distanceKnown ? "\(number) \(unit) tra voi" : "Distanza non nota").font(.headline).lineLimit(1)
+                    Text(verbatim: couple.distanceKnown ? UsWidgetText.t("\(number) \(unit) tra voi", "\(number) \(unit) apart") : UsWidgetText.t("Distanza non nota", "Distance unknown")).font(.headline).lineLimit(1)
                     if couple.batteryShown {
                         HStack(spacing: 6) {
                             ProgressView(value: Double(couple.batteryLevel), total: 100)
@@ -271,12 +283,12 @@ struct UsNoiView: View {
                 }
             case .systemMedium:
                 VStack(alignment: .leading, spacing: 0) {
-                    UsLabel(text: "Tra voi", me: me)
+                    UsLabel(text: between, me: me)
                     Spacer(minLength: 0)
                     HStack(alignment: .bottom, spacing: 8) {
                         VStack(spacing: 2) {
                             UsCharacterView(person: me, face: UsWidgetModels.face(entry.snapshot, me: true, now: entry.date).face, size: 52)
-                            Text(verbatim: "Tu").font(UsFonts.figtree(12)).foregroundColor(UsPalette.sub(scheme))
+                            Text(verbatim: UsWidgetText.t("Tu", "You")).font(UsFonts.figtree(12)).foregroundColor(UsPalette.sub(scheme))
                         }
                         VStack(spacing: 6) {
                             distance(number, unit, known: couple.distanceKnown, size: 38)
@@ -293,7 +305,7 @@ struct UsNoiView: View {
                 }
             default:
                 VStack(alignment: .leading, spacing: 0) {
-                    UsLabel(text: "Tra voi", me: me)
+                    UsLabel(text: between, me: me)
                     Spacer(minLength: 0)
                     distance(number, unit, known: couple.distanceKnown, size: 44)
                     Spacer(minLength: 0)
@@ -314,7 +326,14 @@ struct UsNoiView: View {
         .usCard(family)
         .widgetURL(UsWidgetShared.openURL("noi"))
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(couple.distanceKnown ? "Distanza tra voi \(number) \(unit)" + (couple.batteryShown ? ". Batteria di \(name) \(couple.batteryLevel)%" : "") : "Distanza non ancora nota")
+        .accessibilityLabel(spoken(couple, number: number, unit: unit, name: name))
+    }
+
+    private func spoken(_ couple: UsWidgetModels.Couple, number: String, unit: String, name: String) -> String {
+        guard couple.distanceKnown else { return UsWidgetText.t("Distanza non ancora nota", "Distance not known yet") }
+        let apart = UsWidgetText.t("Distanza tra voi \(number) \(unit)", "Distance between you \(number) \(unit)")
+        guard couple.batteryShown else { return apart }
+        return apart + UsWidgetText.t(". Batteria di \(name) \(couple.batteryLevel)%", ". \(name)’s battery \(couple.batteryLevel)%")
     }
 
     @ViewBuilder
@@ -326,7 +345,7 @@ struct UsNoiView: View {
             }
             .lineLimit(1).minimumScaleFactor(0.6)
         } else {
-            Text(verbatim: "Distanza non ancora nota").font(UsFonts.fraunces(15, italic: true)).foregroundColor(UsPalette.sub(scheme))
+            Text(verbatim: UsWidgetText.t("Distanza non ancora nota", "Distance not known yet")).font(UsFonts.fraunces(15, italic: true)).foregroundColor(UsPalette.sub(scheme))
         }
     }
 
@@ -345,8 +364,9 @@ struct UsNoiWidget: Widget {
         StaticConfiguration(kind: UsWidgetShared.widgetKind("noi"), provider: UsCardProvider(kind: "noi")) { entry in
             UsFamily { UsNoiView(entry: entry, family: $0) }
         }
-        .configurationDisplayName("Distanza e batteria")
-        .description("La distanza tra voi e la batteria della tua persona. Mai dove siete.")
+        .configurationDisplayName(UsWidgetText.t("Distanza e batteria", "Distance and battery"))
+        .description(UsWidgetText.t("La distanza tra voi e la batteria della tua persona. Mai dove siete.",
+                                    "The distance between you and your person’s battery. Never where you are."))
         .supportedFamilies([.systemSmall, .systemMedium, .accessoryCircular, .accessoryRectangular])
     }
 }
@@ -363,12 +383,14 @@ struct UsMessageView: View {
         let partner = UsWidgetModels.partnerName(entry.snapshot)
         let me = UsWidgetModels.person(entry.snapshot, me: true)
         let them = UsWidgetModels.person(entry.snapshot, me: false)
-        let who = partner.isEmpty || message.empty ? message.when : message.when.isEmpty ? "da \(partner)" : "da \(partner) · \(message.when)"
-        let said = message.empty ? message.text : (partner.isEmpty ? "L’altra persona" : partner) + " " + message.text.lowercased()
+        let from = UsWidgetText.t("da \(partner)", "from \(partner)")
+        let who = partner.isEmpty || message.empty ? message.when : message.when.isEmpty ? from : "\(from) · \(message.when)"
+        let said = message.empty ? message.text : (partner.isEmpty ? UsWidgetText.t("L’altra persona", "Your person") : partner) + " " + message.text.lowercased()
+        let title = UsWidgetText.t("Lasciato per te", "Left for you")
         Group {
             switch family {
             case .accessoryInline:
-                Text(verbatim: message.empty ? "Nessun Lasciato per te" : said)
+                Text(verbatim: message.empty ? UsWidgetText.t("Nessun Lasciato per te", "No Left for you yet") : said)
             case .accessoryCircular:
                 ZStack {
                     RoundedRectangle(cornerRadius: 4).stroke(lineWidth: 3).frame(width: 34, height: 24)
@@ -378,14 +400,14 @@ struct UsMessageView: View {
                 .opacity(message.empty ? 0.4 : 1)
             case .accessoryRectangular:
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(verbatim: partner.isEmpty ? "Lasciato per te" : "Da \(partner)").font(.headline).lineLimit(1)
-                    Text(verbatim: message.empty ? "Ancora niente" : UsWidgetModels.leftNoun(UsWidgetContract.string(UsWidgetContract.object(entry.snapshot?["left"])["kind"])).capitalizedFirst + (message.when.isEmpty ? "" : " · \(message.when)"))
+                    Text(verbatim: partner.isEmpty ? title : UsWidgetText.t("Da \(partner)", "From \(partner)")).font(.headline).lineLimit(1)
+                    Text(verbatim: message.empty ? UsWidgetText.t("Ancora niente", "Nothing yet") : UsWidgetModels.leftNoun(UsWidgetContract.string(UsWidgetContract.object(entry.snapshot?["left"])["kind"])).capitalizedFirst + (message.when.isEmpty ? "" : " · \(message.when)"))
                         .font(.caption).lineLimit(2)
                 }
             case .systemMedium:
                 HStack(spacing: 10) {
                     VStack(alignment: .leading, spacing: 6) {
-                        UsLabel(text: "Lasciato per te", me: me)
+                        UsLabel(text: title, me: me)
                         Text(verbatim: message.text).font(UsFonts.fraunces(20)).foregroundColor(UsPalette.ink(scheme)).lineLimit(3).minimumScaleFactor(0.8)
                         if !message.hint.isEmpty { Text(verbatim: message.hint).font(UsFonts.figtree(12)).foregroundColor(UsPalette.sub(scheme)) }
                         if !who.isEmpty { Text(verbatim: who).font(UsFonts.figtree(12)).foregroundColor(UsPalette.sub(scheme)).lineLimit(1) }
@@ -409,7 +431,7 @@ struct UsMessageView: View {
         .usCard(family)
         .widgetURL(UsWidgetShared.openURL(message.destination))
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(message.empty ? message.text : said + (message.when.isEmpty ? "" : ", \(message.when)") + ". Apri US")
+        .accessibilityLabel(message.empty ? message.text : said + (message.when.isEmpty ? "" : ", \(message.when)") + UsWidgetText.t(". Apri US", ". Open US"))
     }
 }
 
@@ -422,8 +444,9 @@ struct UsMessageWidget: Widget {
         StaticConfiguration(kind: UsWidgetShared.widgetKind("message"), provider: UsCardProvider(kind: "message")) { entry in
             UsFamily { UsMessageView(entry: entry, family: $0) }
         }
-        .configurationDisplayName("Lasciato per te")
-        .description("Il Lasciato per te ancora chiuso: solo che cosa è e quando.")
+        .configurationDisplayName(UsWidgetText.t("Lasciato per te", "Left for you"))
+        .description(UsWidgetText.t("Il Lasciato per te ancora chiuso: solo che cosa è e quando.",
+                                    "Left for you, still closed: only what it is and when."))
         .supportedFamilies([.systemSmall, .systemMedium, .accessoryCircular, .accessoryRectangular, .accessoryInline])
     }
 }
@@ -439,14 +462,16 @@ struct UsMemoriesView: View {
         let model = UsWidgetModels.memories(entry.snapshot, now: entry.date)
         let me = UsWidgetModels.person(entry.snapshot, me: true)
         let picture = entry.images[family == .systemSmall ? "memories" : "memories_wide"]
-        let empty = entry.snapshot == nil ? "Apri US per collegarlo" : "I vostri ricordi appariranno qui"
+        let empty = entry.snapshot == nil ? UsWidgetText.t("Apri US per collegarlo", "Open US to connect it")
+            : UsWidgetText.t("I vostri ricordi appariranno qui", "Your memories will appear here")
+        let memories = UsWidgetText.t("Ricordi", "Memories")
         Group {
             if let picture = picture, model.shown {
                 if family == .systemMedium {
                     HStack(spacing: 8) {
                         Image(uiImage: picture).resizable().aspectRatio(contentMode: .fit).frame(maxHeight: .infinity)
                         VStack(alignment: .leading, spacing: 6) {
-                            UsLabel(text: "Ricordi", me: me)
+                            UsLabel(text: memories, me: me)
                             Text(verbatim: model.pill.isEmpty ? model.title : model.pill).font(UsFonts.fraunces(21)).foregroundColor(UsPalette.ink(scheme)).lineLimit(2)
                             Text(verbatim: model.pill.isEmpty ? model.line : [model.title, model.line].filter { !$0.isEmpty }.joined(separator: " · "))
                                 .font(UsFonts.figtree(12)).foregroundColor(UsPalette.sub(scheme)).lineLimit(2)
@@ -467,7 +492,7 @@ struct UsMemoriesView: View {
         .usCard(family)
         .widgetURL(UsWidgetShared.openURL("memories"))
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(model.shown ? "\(model.pill.isEmpty ? "Ricordi" : model.pill): \(model.title). Apri Ricordi" : empty)
+        .accessibilityLabel(model.shown ? "\(model.pill.isEmpty ? memories : model.pill): \(model.title). " + UsWidgetText.t("Apri Ricordi", "Open Memories") : empty)
     }
 }
 
@@ -476,8 +501,9 @@ struct UsMemoriesWidget: Widget {
         StaticConfiguration(kind: UsWidgetShared.widgetKind("memories"), provider: UsCardProvider(kind: "memories")) { entry in
             UsFamily { UsMemoriesView(entry: entry, family: $0) }
         }
-        .configurationDisplayName("Ricordi")
-        .description("Le vostre foto di questo giorno, un anno fa. Altrimenti le più recenti.")
+        .configurationDisplayName(UsWidgetText.t("Ricordi", "Memories"))
+        .description(UsWidgetText.t("Le vostre foto di questo giorno, un anno fa. Altrimenti le più recenti.",
+                                    "Your photos from this day a year ago. Otherwise the latest ones."))
         .supportedFamilies([.systemSmall, .systemMedium])
     }
 }
@@ -494,9 +520,11 @@ struct UsLavagnaView: View {
         let me = UsWidgetModels.person(entry.snapshot, me: true)
         let them = UsWidgetModels.person(entry.snapshot, me: false)
         let drawing = entry.images[scheme == .dark ? "lavagna_night" : "lavagna"]
-        let empty = entry.snapshot == nil ? "Apri US per collegarlo" : "Disegnate qualcosa sulla lavagna"
+        let empty = entry.snapshot == nil ? UsWidgetText.t("Apri US per collegarlo", "Open US to connect it")
+            : UsWidgetText.t("Disegnate qualcosa sulla lavagna", "Draw something on the board")
+        let board = UsWidgetText.t("Lavagna", "Blackboard")
         VStack(alignment: .leading, spacing: 6) {
-            if family == .systemMedium { UsLabel(text: "Lavagna", me: me) }
+            if family == .systemMedium { UsLabel(text: board, me: me) }
             Group {
                 if let drawing = drawing, model.shown {
                     Image(uiImage: drawing).resizable().aspectRatio(contentMode: .fit)
@@ -513,7 +541,7 @@ struct UsLavagnaView: View {
                 Text(verbatim: model.line).font(UsFonts.figtree(12)).foregroundColor(UsPalette.sub(scheme)).lineLimit(1)
                 Spacer(minLength: 4)
                 if family == .systemMedium {
-                    UsPill(text: "Disegna", me: me, them: them, icon: UsPaths.pencil)
+                    UsPill(text: UsWidgetText.t("Disegna", "Draw"), me: me, them: them, icon: UsPaths.pencil)
                 } else {
                     ZStack {
                         Circle().fill(UsPalette.blend(me, them, scheme))
@@ -528,7 +556,9 @@ struct UsLavagnaView: View {
         .usCard(family, board: true)
         .widgetURL(UsWidgetShared.openURL("lavagna"))
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(model.shown ? "Lavagna, ultimo tratto: \(model.line). Apri la lavagna" : "Lavagna: \(empty)")
+        .accessibilityLabel(model.shown
+            ? UsWidgetText.t("Lavagna, ultimo tratto: \(model.line). Apri la lavagna", "Blackboard, last stroke: \(model.line). Open the board")
+            : "\(board): \(empty)" as String)
     }
 }
 
@@ -537,8 +567,9 @@ struct UsLavagnaWidget: Widget {
         StaticConfiguration(kind: UsWidgetShared.widgetKind("lavagna"), provider: UsCardProvider(kind: "lavagna")) { entry in
             UsFamily { UsLavagnaView(entry: entry, family: $0) }
         }
-        .configurationDisplayName("Lavagna")
-        .description("L’ultimo disegno sulla vostra lavagna. Toccalo per disegnare.")
+        .configurationDisplayName(UsWidgetText.t("Lavagna", "Blackboard"))
+        .description(UsWidgetText.t("L’ultimo disegno sulla vostra lavagna. Toccalo per disegnare.",
+                                    "The last drawing on your board. Tap it to draw."))
         .supportedFamilies([.systemSmall, .systemMedium])
     }
 }
@@ -569,7 +600,12 @@ struct UsPostitView: View {
         .usCard(family)
         .widgetURL(UsWidgetShared.openURL("postit"))
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Post-it: \(model.first.text)" + (model.more > 0 ? ". Altri \(model.more) sulla bacheca" : "") + ". Apri la bacheca")
+        .accessibilityLabel(spoken(model))
+    }
+
+    private func spoken(_ model: UsWidgetModels.Postit) -> String {
+        let more = model.more > 0 ? UsWidgetText.t(". Altri \(model.more) sulla bacheca", ". \(model.more) more on the board") : ""
+        return UsWidgetText.t("Post-it: ", "Sticky note: ") + model.first.text + more + UsWidgetText.t(". Apri la bacheca", ". Open the board")
     }
 
     private func note(_ note: UsWidgetModels.Note, turn: Double) -> some View {
@@ -612,8 +648,9 @@ struct UsPostitWidget: Widget {
         StaticConfiguration(kind: UsWidgetShared.widgetKind("postit"), provider: UsCardProvider(kind: "postit")) { entry in
             UsFamily { UsPostitView(entry: entry, family: $0) }
         }
-        .configurationDisplayName("Post-it")
-        .description("L’ultimo post-it della vostra bacheca. Toccalo per aprirla.")
+        .configurationDisplayName(UsWidgetText.t("Post-it", "Sticky note"))
+        .description(UsWidgetText.t("L’ultimo post-it della vostra bacheca. Toccalo per aprirla.",
+                                    "The latest sticky note on your board. Tap it to open the board."))
         .supportedFamilies([.systemSmall, .systemMedium])
     }
 }
@@ -634,12 +671,14 @@ enum UsSample {
                 "characters": ["me": ["shape": "palla", "face": "occhiali", "color": "#ff7c96", "day": "#e7a1ab"],
                                "partner": ["shape": "quadrato", "head": "fiocco", "color": "#a98bff", "day": "#ab9ddb"]]
             ] as [String: Any],
-            "daily": ["date": today, "state": "your_turn", "question": "Quale piccolo momento vorresti rivivere insieme?"],
+            "daily": ["date": today, "state": "your_turn",
+                      "question": UsWidgetText.t("Quale piccolo momento vorresti rivivere insieme?", "Which little moment would you like to relive together?")],
             "left": ["kind": "photo", "at": at(-10)],
-            "memories": ["state": "ready", "date": "2025-11-02", "day": today, "label": "I più recenti", "title": "Al bar di Pescara", "count": 4, "stack": 2],
+            "memories": ["state": "ready", "date": "2025-11-02", "day": today, "label": UsWidgetText.t("I più recenti", "The latest"),
+                         "title": UsWidgetText.t("Al bar sotto casa", "At the café downstairs"), "count": 4, "stack": 2] as [String: Any],
             "lavagna": ["state": "ready", "by": "partner", "at": at(-60)],
-            "postit": ["state": "ready", "text": "prenotare la cena di sabato", "color": "yellow", "by": "partner", "more": 2,
-                       "second": ["text": "comprare le lucine per il balcone", "color": "pink", "by": "me"]] as [String: Any],
+            "postit": ["state": "ready", "text": UsWidgetText.t("prenotare la cena di sabato", "book dinner for Saturday"), "color": "yellow", "by": "partner", "more": 2,
+                       "second": ["text": UsWidgetText.t("comprare le lucine per il balcone", "buy fairy lights for the balcony"), "color": "pink", "by": "me"]] as [String: Any],
             "status": ["me": ["status": "felice", "form": "m", "at": at(-60), "until": at(660)],
                        "partner": ["status": "innamorato", "form": "f", "at": at(-120), "until": at(600)]]
         ]

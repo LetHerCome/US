@@ -86,8 +86,18 @@ test('Impostazioni: la schermata dice cosa sblocca e cosa resta gratis; con Plus
   let text = await page.locator('#usPlusSheet').innerText();
   assert.match(text, /Cosa sblocca/i);
   assert.match(text, /Sempre gratis/i);
-  assert.match(text, /Arriva a gennaio/);
-  assert.equal(await page.locator('[data-us-setting="plus"] .us-setting-main small').innerText(), 'In arrivo a gennaio · avvisatemi');
+  assert.match(text, /Arriva presto/);
+  assert.equal(await page.locator('[data-us-setting="plus"] .us-setting-main small').innerText(), 'In arrivo · avvisatemi');
+  assert.doesNotMatch(text, /gennaio/, 'no month written by hand: the sale date may move');
+  // The privacy page promises the waitlist can be left from here (07/12/2026).
+  const sheet = page.locator('#usPlusSheet');
+  assert.equal(await sheet.locator('[data-us-plus-act="unwait"]').isVisible(), false);
+  await sheet.locator('[data-us-plus-act="waitlist"]').click();
+  await sheet.locator('[data-us-plus-act="unwait"]').waitFor({ state: 'visible' });
+  await sheet.locator('[data-us-plus-act="unwait"]').click();
+  await sheet.locator('[data-us-plus-act="waitlist"]').waitFor({ state: 'visible' });
+  assert.deepEqual(await page.evaluate(() => window.__QA.waitlist), [true, false]);
+  assert.equal(await sheet.locator('.us-plus-joined').isVisible(), false);
   assert.deepEqual(errors, []);
   await ctx.close();
 

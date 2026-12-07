@@ -55,8 +55,9 @@ public final class UsNoiWidgetProvider extends AppWidgetProvider {
         UsWidgetCharacter.put(medium, context, R.id.us_noi_me, me, UsWidgetCharacter.face(state, true), "", 52);
         for (RemoteViews views : new RemoteViews[] { small, medium }) UsWidgets.themedColor(views, context, R.id.us_noi_label, "setTextColor", 0xFFB8452F, me.night);
         small.setViewVisibility(R.id.us_noi_battery_row, couple.batteryShown() ? View.VISIBLE : View.GONE);
-        small.setTextViewText(R.id.us_noi_partner_name, partner.isEmpty() ? "La tua persona" : partner);
-        medium.setTextViewText(R.id.us_noi_partner_name, partner.isEmpty() ? "La tua persona" : partner);
+        String name = partner.isEmpty() ? context.getString(R.string.us_widget_person) : partner;
+        small.setTextViewText(R.id.us_noi_partner_name, name);
+        medium.setTextViewText(R.id.us_noi_partner_name, name);
         medium.setTextViewText(R.id.us_noi_caption, couple.distanceAgo);
         medium.setViewVisibility(R.id.us_noi_caption, couple.distanceAgo.isEmpty() ? View.GONE : View.VISIBLE);
         if (!UsWidgets.gallery && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -79,7 +80,7 @@ public final class UsNoiWidgetProvider extends AppWidgetProvider {
         UsWidgetArt.serif(views, context, R.id.us_noi_distance, distance(context, couple), distanceSp, distanceWidthDp, 2, false,
             layout == R.layout.us_widget_noi_medium ? Layout.Alignment.ALIGN_CENTER : Layout.Alignment.ALIGN_NORMAL);
         renderBattery(context, views, couple);
-        views.setContentDescription(R.id.us_noi_root, description(couple, partner));
+        views.setContentDescription(R.id.us_noi_root, description(context, couple, partner));
         return views;
     }
 
@@ -121,16 +122,19 @@ public final class UsNoiWidgetProvider extends AppWidgetProvider {
         UsWidgets.themedColor(views, context, R.id.us_noi_battery, "setTextColor", color, dark);
     }
 
-    static String description(UsWidgetModels.Couple couple, String partner) {
-        String distance = couple.distanceNear ? "Siete a meno di 3 km"
-            : couple.distanceText.isEmpty() ? "Distanza non ancora nota" : "Distanza tra voi " + couple.distanceText;
+    static String description(Context context, UsWidgetModels.Couple couple, String partner) {
+        String distance = couple.distanceNear ? context.getString(R.string.us_widget_noi_near)
+            : couple.distanceText.isEmpty() ? context.getString(R.string.us_widget_noi_unknown)
+            : context.getString(R.string.us_widget_noi_distance, couple.distanceText);
         return distance + (couple.distanceAgo.isEmpty() ? "" : ", " + couple.distanceAgo)
-            + batteryDescription(couple, partner) + ". Apri Noi";
+            + batteryDescription(context, couple, partner) + ". " + context.getString(R.string.us_widget_noi_open);
     }
 
-    static String batteryDescription(UsWidgetModels.Couple couple, String partner) {
+    static String batteryDescription(Context context, UsWidgetModels.Couple couple, String partner) {
         if (!couple.batteryShown()) return "";
-        return ". Batteria" + (partner.isEmpty() ? " " : " di " + partner + " ") + couple.batteryLevel + "%"
-            + (couple.batteryCharging ? ", in carica" : "") + (couple.batteryOld ? ", più di un'ora fa" : "");
+        return ". " + (partner.isEmpty() ? context.getString(R.string.us_widget_noi_battery, couple.batteryLevel)
+                : context.getString(R.string.us_widget_noi_battery_of, partner, couple.batteryLevel))
+            + (couple.batteryCharging ? ", " + context.getString(R.string.us_widget_noi_charging) : "")
+            + (couple.batteryOld ? ", " + context.getString(R.string.us_widget_noi_battery_old) : "");
     }
 }

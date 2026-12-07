@@ -57,7 +57,7 @@ test('provider: the envelope opens itself; 2x2 and 4x2; who and when under the l
   const models = read(`${JAVA}/UsWidgetModels.java`);
   // Only the envelope: the Ti penso has its own widget.
   assert.match(models, /out\.destination = "message\/left";/);
-  assert.match(models, /out\.hint = \(noun\.startsWith\("una "\) \? "la" : "lo"\) \+ " scopri solo dentro US";/);
+  assert.match(models, /out\.hint = t\(\(noun\.startsWith\("una "\) \? "la" : "lo"\) \+ " scopri solo dentro US", "you’ll only see it inside US"\);/);
   const widgets = read(`${JAVA}/UsWidgets.java`);
   assert.match(widgets, /static final String\[\] KINDS = \{[^}]*\bMESSAGE\b[^}]*\};/);
   assert.match(widgets, /case MESSAGE: return UsMessageWidgetProvider\.render\(context, state, options\);/);
@@ -83,7 +83,8 @@ test('hub and strings: «Lasciato per te», with an English copy', () => {
   const en = read('i18n-en.js');
   assert.match(en, /'Lasciato per te': 'Left for you'/);
   assert.match(en, /'Il Lasciato per te ancora chiuso: solo che cosa è e quando\.'/);
-  const strings = res('values/strings.xml');
+  const strings = res('values-it/strings.xml');
+  assert.match(res('values/strings.xml'), /<string name="us_widget_message_name">Left for you<\/string>/);
   assert.match(strings, /<string name="us_widget_message_name">Lasciato per te<\/string>/);
   assert.match(strings, /<string name="us_widget_preview_message">Ti ha lasciato una foto<\/string>/);
 });

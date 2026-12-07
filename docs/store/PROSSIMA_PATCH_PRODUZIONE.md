@@ -12,6 +12,31 @@
 
 **Da provare:** Android 13+, Ricordi › «+»: si apre la galleria, scelta di più foto, foto con GPS finiscono sulla mappa; dicendo no alla posizione il ricordo si salva lo stesso.
 
+### I widget nella lingua del telefono (07/12)
+
+**Stato:** in staging (#354, merge e5f63ef6). Solo codice nativo dei widget: arriva con l'AAB e il TestFlight della 1.7.0. Swift non compilato su Windows: lo controlla la CI (simulator-build).
+
+**Cosa cambia:** i widget Android e iPhone parlano italiano sui telefoni in italiano e inglese su tutti gli altri, come l'app. Android: `values/strings.xml` in inglese e `values-it/strings.xml` in italiano, i testi dei modelli da `UsWidgetText`; iPhone: `UsWidgetText` sceglie da `Locale.preferredLanguages`, anche nome e descrizione nella galleria dei widget. L'esempio della galleria iPhone dice «Al bar sotto casa» invece di «Al bar di Pescara».
+
+**Limiti:** le anteprime PNG dei widget Android hanno ancora il testo italiano dentro; i testi che arrivano già scritti dall'app (la domanda di oggi, «Un anno fa») restano nella lingua dell'app; i widget seguono la lingua del telefono, non quella scelta dentro US.
+
+**Da provare:** telefono in inglese, aggiungere i widget: nomi nella galleria e testi in inglese; telefono in italiano: tutto come prima.
+
+### Rifiniture per l'uscita pubblica (07/12)
+
+**Stato:** in staging (#353, merge 2b6870e1). Solo sito e testi: niente SQL, niente Edge. Nasce dalla ricognizione su staging del 07/12 prima della 1.7.0, la prima versione pubblica (founder: «fai prima un giro di ricognizione su staging e dimmi se vedi qualche cosa che non va per il grande pubblico»).
+
+**Cosa cambia:**
+- **Privacy** (italiano e inglese): tra i fornitori c'è Apple Push Notification service (notifiche e widget sull'iPhone), e Apple tra chi può trattare dati fuori dallo SEE.
+- **Impostazioni › US Plus:** dopo «Avvisatemi» compare «Non avvisarmi più», come promette la privacy (la vecchia finestra con quel tasto non si apriva più).
+- **US Plus senza date e numeri scritti a mano:** «In arrivo · avvisatemi» e «Arriva presto» al posto di «a gennaio»; «Più di 100 domande» e «tanti altri temi» al posto di «122 domande» e «altri 6 temi» (con Buon anno nuovo sono di più). Nel foglio d'acquisto (da gennaio) via la promessa «Ti avvisiamo 2 giorni prima della fine della prova», che nessun codice mantiene, e Termini e Privacy puntano a www.uscouple.app (nell'app i link relativi aprivano una pagina vuota).
+- **Contatori di Plus** («10 su 10», «40 su 40 foto») solo quando le quote sono accese: prima sembravano un errore.
+- **Intro:** «{nome} vede quanti cuori sono partiti» al posto di «legge quante volte l'hai pensata» (era al femminile anche con un ragazzo).
+- **Prima scheda dell'accesso:** «…il calendario e qualche gioco. Nessun altro li vede.», così non finisce come la seconda («E un Ti penso…»).
+- **Inglese:** date dell'archivio delle domande e di US Plus nella lingua dell'app; «New» sul pacchetto del mese; «CHRISTMAS» sul sigillo di Natale.
+
+**Da provare:** Impostazioni › US Plus › Avvisatemi, poi Non avvisarmi più; app in inglese: archivio delle domande.
+
 ### Play Us più ordinato (06/12)
 
 **Stato:** in staging (#351, merge 893675d2). Solo sito.
@@ -27,7 +52,7 @@
 
 ### Gioca: le categorie di US Plus (06/12)
 
-**Stato:** sul ramo `claude/gioca-categorie`, PR verso staging. Una migrazione (`20261206120000_gioca_categorie_plus`) e il sito (`games.js`, `dc-gioca.css`). La migrazione viene dopo quella del pacchetto del mese, quindi in produzione arriva con la grande uscita.
+**Stato:** in staging (#352, merge `01d9ef1e`, via del founder il 07/12: «Sì, unisci»). Migrazione **applicata su US-STAGING il 07/12** (run 47835015420, funzioni e vincolo verificati). Una migrazione (`20261206120000_gioca_categorie_plus`) e il sito (`games.js`, `dc-gioca.css`). La migrazione viene dopo quella del pacchetto del mese, quindi in produzione arriva con la grande uscita.
 
 **Perché:** il 06/12 il founder ha avuto Plus in produzione, ma le domande Plus (Piccante, Desideri e le altre) finivano solo mescolate nei giochi e non si potevano scegliere.
 

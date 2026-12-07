@@ -35,8 +35,9 @@ test('layouts: the card, the distance in Fraunces, their character and battery, 
   assert.match(medium, /@\+id\/us_noi_distance"[\s\S]*@drawable\/us_w_filo"[\s\S]*@\+id\/us_noi_caption"/, 'the distance over the thread, how old under it');
   assert.match(res('drawable/us_w_filo.xml'), /android:shape="line"[\s\S]*android:dashWidth/);
   assert.match(res('layout/us_widget_noi_small.xml'), /@string\/us_widget_noi_label"[\s\S]*@\+id\/us_noi_partner"[\s\S]*@\+id\/us_noi_partner_name"[\s\S]*@\+id\/us_noi_battery_row"/);
-  assert.match(res('values/strings.xml'), /<string name="us_widget_noi_name">Distanza e batteria<\/string>/);
-  assert.match(res('values/strings.xml'), /<string name="us_widget_noi_label">Tra voi<\/string>/);
+  assert.match(res('values-it/strings.xml'), /<string name="us_widget_noi_name">Distanza e batteria<\/string>/);
+  assert.match(res('values-it/strings.xml'), /<string name="us_widget_noi_label">Tra voi<\/string>/);
+  assert.match(res('values/strings.xml'), /<string name="us_widget_noi_name">Distance and battery<\/string>/);
 });
 
 test('no map: the asset, its manifest entry, its attribution and the old layout are gone', () => {

@@ -70,7 +70,7 @@ struct UsPhotoWidgetView: View {
             }
             .usCard(family)
             .widgetURL(UsWidgetShared.openURL("photo"))
-            .accessibilityLabel(entry.days >= 0 ? "\(entry.days) giorni insieme" : "Foto & Noi")
+            .accessibilityLabel(entry.days >= 0 ? together : Self.name)
         case .accessoryInline:
             Text(verbatim: inlineText)
                 .usCard(family)
@@ -87,9 +87,18 @@ struct UsPhotoWidgetView: View {
     private var inlineText: String {
         guard entry.days >= 0 else { return "US" }
         let partner = UsWidgetModels.partnerName(entry.snapshot)
-        let days = entry.days == 1 ? "1 giorno" : "\(entry.days) giorni"
-        return partner.isEmpty ? days + " insieme" : days + " con " + partner
+        return partner.isEmpty ? together : days + UsWidgetText.t(" con ", " with ") + partner
     }
+
+    /// "195 giorni", "1 day".
+    private var days: String {
+        entry.days == 1 ? UsWidgetText.t("1 giorno", "1 day") : UsWidgetText.t("\(entry.days) giorni", "\(entry.days) days")
+    }
+
+    /// "195 giorni insieme", "1 day together".
+    private var together: String { days + UsWidgetText.t(" insieme", " together") }
+
+    static var name: String { UsWidgetText.t("Foto & Noi", "Photo & Us") }
 
     private var content: some View {
         let me = UsWidgetModels.person(entry.snapshot, me: true)
@@ -120,7 +129,7 @@ struct UsPhotoWidgetView: View {
                     .minimumScaleFactor(0.6)
                     .lineLimit(2)
                 } else if entry.photo == nil {
-                    Text(verbatim: "La foto di Oggi apparirà qui").font(UsFonts.figtree(13)).foregroundColor(UsPalette.sub(scheme))
+                    Text(verbatim: UsWidgetText.t("La foto di Oggi apparirà qui", "The Today photo will show up here")).font(UsFonts.figtree(13)).foregroundColor(UsPalette.sub(scheme))
                 }
             }
             if family != .systemSmall {
@@ -133,13 +142,13 @@ struct UsPhotoWidgetView: View {
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(entry.days >= 0 ? "La vostra foto di Oggi, \(entry.days) \(entry.days == 1 ? "giorno" : "giorni") insieme" : "Foto & Noi")
+        .accessibilityLabel(entry.days >= 0 ? UsWidgetText.t("La vostra foto di Oggi, ", "Your Today photo, ") + together : Self.name)
     }
 
-    /// "Giovedì 26 novembre", on the large.
+    /// "Giovedì 26 novembre", on the large ("Thursday 26 November" in English).
     static func today(_ date: Date) -> String {
         let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "it_IT")
+        formatter.locale = Locale(identifier: UsWidgetText.italian ? "it_IT" : "en_US")
         formatter.timeZone = UsWidgetModels.rome
         formatter.dateFormat = "EEEE d MMMM"
         return formatter.string(from: date).capitalizedFirst
@@ -178,8 +187,9 @@ struct UsPhotoWidget: Widget {
         StaticConfiguration(kind: UsWidgetShared.widgetKind("photo"), provider: UsPhotoProvider()) { entry in
             UsFamily { UsPhotoWidgetView(entry: entry, family: $0) }
         }
-        .configurationDisplayName("Foto & Noi")
-        .description("La foto di Oggi, che cambia ogni ora, con i giorni insieme.")
+        .configurationDisplayName(UsPhotoWidgetView.name)
+        .description(UsWidgetText.t("La foto di Oggi, che cambia ogni ora, con i giorni insieme.",
+                                    "Today’s photo, changing every hour, with your days together."))
         .supportedFamilies([.systemSmall, .systemMedium, .systemLarge, .accessoryCircular, .accessoryInline])
         // StandBy keeps the photo: the background is the content.
         .containerBackgroundRemovable(false)

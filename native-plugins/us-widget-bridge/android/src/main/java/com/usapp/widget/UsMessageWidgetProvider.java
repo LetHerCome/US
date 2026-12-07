@@ -34,8 +34,9 @@ public final class UsMessageWidgetProvider extends AppWidgetProvider {
         UsWidgetArt.serif(medium, context, R.id.us_message_text, message.text, 20f, 170, 3, false, Layout.Alignment.ALIGN_NORMAL);
         UsWidgets.themedColor(medium, context, R.id.us_message_label, "setTextColor", 0xFFB8452F, UsWidgetCharacter.person(state.snapshot, true).night);
         // "da Bea · 10 min fa" under it; the 4x2 adds "la scopri solo dentro US".
+        String from = context.getString(R.string.us_widget_message_from, partner);
         String who = partner.isEmpty() || message.empty ? message.when
-            : message.when.isEmpty() ? "da " + partner : "da " + partner + " · " + message.when;
+            : message.when.isEmpty() ? from : from + " · " + message.when;
         for (RemoteViews views : new RemoteViews[] { small, medium }) {
             views.setTextViewText(R.id.us_message_when, who);
             views.setViewVisibility(R.id.us_message_when, who.isEmpty() ? View.GONE : View.VISIBLE);
@@ -51,14 +52,14 @@ public final class UsMessageWidgetProvider extends AppWidgetProvider {
         // The envelope's edge: the colour of whoever left it (widget del redesign, 26/11/2026).
         UsWidgetCharacter.Person them = UsWidgetCharacter.person(state.snapshot, false);
         UsWidgets.themedColor(views, context, R.id.us_message_stripe, "setColorFilter", them.day, them.night);
-        views.setContentDescription(R.id.us_message_root, description(message, partner));
+        views.setContentDescription(R.id.us_message_root, description(context, message, partner));
         return views;
     }
 
-    static String description(UsWidgetModels.Message message, String partner) {
+    static String description(Context context, UsWidgetModels.Message message, String partner) {
         if (message.empty) return message.text;
-        String who = partner.isEmpty() ? "L’altra persona" : partner;
+        String who = partner.isEmpty() ? context.getString(R.string.us_widget_other_person) : partner;
         return who + " " + Character.toLowerCase(message.text.charAt(0)) + message.text.substring(1)
-            + (message.when.isEmpty() ? "" : ", " + message.when) + ". Apri US";
+            + (message.when.isEmpty() ? "" : ", " + message.when) + ". " + context.getString(R.string.us_widget_open);
     }
 }

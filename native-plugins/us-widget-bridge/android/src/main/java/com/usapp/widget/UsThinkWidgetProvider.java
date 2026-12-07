@@ -50,20 +50,23 @@ public class UsThinkWidgetProvider extends AppWidgetProvider {
     private static RemoteViews fill(Context context, UsWidgets.State state, RemoteViews views, UsWidgetModels.Think model, boolean wide) {
         UsWidgetCharacter.Person me = UsWidgetCharacter.person(state.snapshot, true);
         UsWidgetCharacter.Person partner = UsWidgetCharacter.person(state.snapshot, false);
-        String name = model.partner.isEmpty() ? "la tua persona" : model.partner;
+        String name = model.partner.isEmpty() ? context.getString(R.string.us_widget_person_lower) : model.partner;
         boolean got = !model.done && model.cta.equals("Ricambia");
         // Ti penso ×N (27/11/2026): their Ti penso of several taps, «Bea ti ha pensato 5 volte».
         boolean many = got && model.receivedTaps > 1;
-        String gotTitle = many ? model.line : model.partner.isEmpty() ? "Ti pensa" : model.partner + " ti pensa";
+        String gotTitle = many ? model.line : model.partner.isEmpty() ? context.getString(R.string.us_widget_think_got)
+            : context.getString(R.string.us_widget_think_got_name, model.partner);
         UsWidgetCharacter.heart(views, context, R.id.us_widget_heart, me, partner, wide ? 32 : 68, true);
         views.setInt(R.id.us_widget_heart, "setImageAlpha", !model.canSend || (model.busy && !model.done) ? 140 : 255);
         if (wide) {
             UsWidgetCharacter.put(views, context, R.id.us_think_me, me, UsWidgetCharacter.face(state, true), "", 76);
             UsWidgetCharacter.put(views, context, R.id.us_think_partner, partner, got ? "innamorato" : UsWidgetCharacter.face(state, false), "", 70);
             String title = model.done ? model.line : got ? gotTitle
-                : model.canSend ? "Un pensiero,\nun tocco" : model.line;
-            String label = model.done ? model.when : got ? (model.when.isEmpty() ? "Tocca per ricambiare" : model.when + " · tocca per ricambiare")
-                : model.canSend ? "Tocca e " + name + " lo sente subito" : model.hint;
+                : model.canSend ? context.getString(R.string.us_widget_think_title) : model.line;
+            String label = model.done ? model.when
+                : got ? (model.when.isEmpty() ? context.getString(R.string.us_widget_think_tap_back)
+                    : model.when + " · " + context.getString(R.string.us_widget_think_tap_back_lower))
+                : model.canSend ? context.getString(R.string.us_widget_think_tap_hint, name) : model.hint;
             UsWidgetArt.serif(views, context, R.id.us_think_title, title, many ? 19f : 21f, 170, 2, false, Layout.Alignment.ALIGN_NORMAL);
             views.setTextViewText(R.id.us_think_label, label);
         } else {
@@ -76,7 +79,8 @@ public class UsThinkWidgetProvider extends AppWidgetProvider {
                 UsWidgetCharacter.heart(views, context, R.id.us_think_badge, me, partner, 24, true);
             } else {
                 String label = model.done ? model.line + (model.when.isEmpty() ? "" : " · " + model.when)
-                    : model.canSend && model.cta.equals("Ti penso") ? (model.partner.isEmpty() ? "Manda un pensiero" : "Pensa a " + model.partner) : model.line;
+                    : model.canSend && model.cta.equals("Ti penso") ? (model.partner.isEmpty() ? context.getString(R.string.us_widget_think_send_one)
+                        : context.getString(R.string.us_widget_think_of, model.partner)) : model.line;
                 views.setTextViewText(R.id.us_think_label, label);
             }
         }
