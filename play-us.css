@@ -22,7 +22,8 @@
 .us-play-invite{position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top,0px) + 10px);z-index:9000;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:6px 10px;padding:12px 14px;border-radius:22px;background:#2b1a29;border:1px solid #5b3b56;color:#f7efe9;box-shadow:0 18px 40px rgba(0,0,0,.45);animation:us-play-drop .4s cubic-bezier(.2,.9,.3,1.2)}
 .us-play-invite b{font:800 15px/1.25 var(--us-font-ui,'Figtree',sans-serif)}
 .us-play-invite .us-play-btn{width:auto;min-height:44px;font-size:14px}
-.us-play-invite .us-play-link{grid-column:2/4;justify-self:end;min-height:32px}
+.us-play-invite-text{display:grid;justify-items:start;min-width:0}
+.us-play-invite .us-play-link{min-height:28px;padding:0;font-size:12.5px}
 .us-play-invite-char svg{display:block}
 @keyframes us-play-drop{from{transform:translateY(-30px);opacity:0}}
 
@@ -79,7 +80,7 @@ html.us-play-open,html.us-play-open body{overflow:hidden}
 .us-play-opt.is-mine.is-hers em{color:#3a2410}
 .us-play-her{display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:16px;background:#261924;border:1px solid #433041;color:#bba6b4;font:700 13.5px var(--us-font-ui,'Figtree',sans-serif)}
 .us-play-her svg{flex:none}
-.us-play-photo{display:grid;place-items:center;gap:8px;aspect-ratio:1;border-radius:22px;background:#120c11;border:1px solid #433041;color:#bba6b4;overflow:hidden;text-align:center}
+.us-play-photo{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;aspect-ratio:1;border-radius:22px;background:#120c11;border:1px solid #433041;color:#bba6b4;overflow:hidden;text-align:center}
 .us-play-photo img{width:100%;height:100%;object-fit:cover}
 .us-play-canvas{border-radius:22px;overflow:hidden;border:1px solid #433041;background:#000;touch-action:none}
 .us-play-canvas canvas{display:block;width:100%;height:auto;touch-action:none}
@@ -99,10 +100,14 @@ html.us-play-open,html.us-play-open body{overflow:hidden}
 .us-play-mic.is-rec{animation:us-play-rec 1s infinite}
 @keyframes us-play-rec{50%{box-shadow:0 0 0 18px rgba(255,124,150,.15)}}
 .us-play-wave{display:flex;justify-content:center;align-items:center;gap:3px;height:36px}
-.us-play-wave i{width:4px;height:6px;border-radius:2px;background:#ff7c96;transition:height .1s}
+.us-play-wave i{width:4px;height:6px;border-radius:2px;background:#ff7c96;opacity:0;transition:height .1s,opacity .2s}
+.us-play-mic.is-rec+.us-play-wave i{opacity:1}
 .us-play-gest{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .us-play-gest button{min-height:64px;border-radius:18px;border:1.5px solid #433041;background:#261924;color:#f7efe9;font:800 13px var(--us-font-ui,'Figtree',sans-serif);cursor:pointer}
-.us-play-gest span{display:block;font-size:24px}
+.us-play-gest button{display:grid;justify-items:center;gap:4px;min-height:84px;padding:10px 4px}
+.us-play-gest span svg{display:block;overflow:visible}
+.us-play-gest-mini{display:inline-flex;vertical-align:middle;margin-right:6px}
+.us-play-gest-mini svg{display:block;overflow:visible}
 .us-play-scores{display:flex;gap:10px}
 .us-play-scores div{flex:1;display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:16px;background:#261924;border:1px solid #433041;min-width:0}
 .us-play-scores span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -133,3 +138,25 @@ html.us-play-open,html.us-play-open body{overflow:hidden}
 .us-play-missing{position:absolute;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);padding:12px 14px;border-radius:16px;background:#f7efe9;color:#2a1724;font:700 14px var(--us-font-ui,'Figtree',sans-serif);text-align:center;box-shadow:0 12px 30px rgba(0,0,0,.4)}
 @media (prefers-reduced-motion:reduce){.us-play *,.us-play-card *,.us-play-invite{animation:none!important;transition:none!important}}
 :root[data-us-motion="reduced"] :is(.us-play *,.us-play-card *,.us-play-invite){animation:none!important;transition:none!important}
+
+/* Founder 06/12/2026, «esteticamente non va benissimo»: the review of the shots.
+   The sheet has the card's glow, not a flat background. */
+.us-play{background:radial-gradient(120% 55% at 50% -8%,#3e2039 0%,#1a1018 62%)}
+.us-play-body>.us-play-btn[data-play="ready"]{box-shadow:0 -12px 16px 6px #1a1018}
+/* Short answers side by side: «Quanto mi conosci» was two lists of four, one under the other. */
+.us-play-opts.is-short{grid-template-columns:1fr 1fr}
+.us-play-opts.is-short .us-play-opt{padding:8px 12px;line-height:1.2}
+/* «E lei, secondo te?» waits for your own answer, and it shows. */
+.us-play-opt:disabled:not(.is-mine):not(.is-hers){opacity:.42}
+.us-play-sub.is-later{opacity:.55}
+/* The last step: the memory, the forfeit and the points were touching or on top of each other. */
+[data-play-end]{display:grid;gap:16px;padding-top:6px}
+[data-play-end] .us-play-pegni{margin-top:-8px}
+[data-play-end] .us-play-postit{margin:4px 6px 0}
+/* The maze legend, in place of the long sentence and of the unreadable «TI PENSO». */
+.us-play-legend{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 14px;margin:0;padding:0;list-style:none;color:#e6d6df;font:700 12.5px var(--us-font-ui,'Figtree',sans-serif)}
+.us-play-legend li{display:inline-flex;align-items:center;gap:6px}
+.us-play-legend i{width:12px;height:12px;flex:none;border-radius:50%}
+.us-play-legend i.is-heart{background:#ff7c96}
+.us-play-legend i.is-gold{background:#f3d27a;box-shadow:0 0 0 3px rgba(243,210,122,.22)}
+.us-play-legend i.is-cloud{background:#8f8496}

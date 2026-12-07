@@ -11,8 +11,9 @@
   const w = window, d = document;
   const STEP_NAMES = ['Lobby', 'Domande lampo', 'Scatta', 'Ritocca', 'Quanto mi conosci', 'Un vocale o un gesto', 'La sfida', 'Scoprite', 'Il ricordo'];
   const PEGNI = ['Mi devi un caffè', 'Stasera il film lo scelgo io', 'Un vocale della buonanotte', 'Una foto di te al risveglio', 'Un massaggio di dieci minuti', 'La prossima pizza la offri tu'];
-  const GESTURES = [['abbraccio', '🤗', 'Abbraccio'], ['bacio', '💋', 'Bacio'], ['cuore', '💗', 'Cuore']];
+  const GESTURES = [['abbraccio', 'coccola', 'Abbraccio'], ['bacio', 'cuore', 'Bacio'], ['cuore', '', 'Cuore']];
   const Q_MS = 12000, Q_ANSWER_MS = 10000;
+  const optsClass = (o) => ((o || []).length >= 2 && (o || []).every((x) => String(x).length <= 18) ? 'us-play-opts is-short' : 'us-play-opts');
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const db = () => (typeof sb !== 'undefined' ? sb : null);
   const me = () => w.usProfile?.id || null;
@@ -28,6 +29,9 @@
     const css = w.getComputedStyle?.(d.documentElement);
     return String(svg || '').replace(/var\((--[\w-]+)(?:,\s*([^)]+))?\)/g, (all, name, fallback) => (css?.getPropertyValue(name) || '').trim() || (fallback || '').trim() || '#ff9f6e');
   }
+  // Founder 06/12/2026: the gestures were the phone's emoji (different on every phone); now the
+  // characters with their reaction, and the heart sticker.
+  const gestureArt = (g, role, size) => (g[0] === 'cuore' ? stickerSvg('heart', size) : character(role, size, g[1]));
   const feedback = (k) => { try { w.UsFeedback?.[k]?.(); } catch (_) {} };
   const toastMsg = (t) => { try { (w.toast || (() => {}))(t); } catch (_) {} };
   const reduced = () => Boolean(w.UsUiFoundation?.isReducedMotion?.() || w.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
@@ -146,7 +150,7 @@
       d.body.appendChild(el);
       feedback('attention');
     }
-    el.innerHTML = `<span class="us-play-invite-char" aria-hidden="true">${character(otherRole(), 40, 'saluta')}</span><b>${esc(PN())} ti sfida a Play Us</b><button type="button" class="us-play-btn" data-play="accept">Gioca</button><button type="button" class="us-play-link" data-play="decline">Non ora</button>`;
+    el.innerHTML = `<span class="us-play-invite-char" aria-hidden="true">${character(otherRole(), 40, 'saluta')}</span><span class="us-play-invite-text"><b>${esc(PN())} ti sfida a Play Us</b><button type="button" class="us-play-link" data-play="decline">Non ora</button></span><button type="button" class="us-play-btn" data-play="accept">Gioca</button>`;
   }
 
   // ---------------------------------------------------------------- the game sheet
@@ -305,7 +309,7 @@
     const sig = `${k}:${mine?.payload?.i ?? '-'}:${hers ? (hers.payload?.i ?? 'h') : '-'}:${reveal ? 'r' : '-'}`;
     if (card && card.dataset.sig !== sig) {
       card.dataset.sig = sig;
-      card.innerHTML = `<span class="us-play-k">Domanda ${k + 1} di 3</span><h3>${esc(item.q)}</h3><div class="us-play-opts">${(item.o || []).map((o, i) => {
+      card.innerHTML = `<span class="us-play-k">Domanda ${k + 1} di 3</span><h3>${esc(item.q)}</h3><div class="${optsClass(item.o)}">${(item.o || []).map((o, i) => {
         const cls = [mine?.payload?.i === i ? 'is-mine' : '', reveal && hers?.payload?.i === i ? 'is-hers' : ''].join(' ');
         return `<button type="button" class="us-play-opt ${cls}" data-play-answer="${i}" data-slot="${k}"${mine || reveal ? ' disabled' : ''}>${esc(o)}${reveal && hers?.payload?.i === i ? `<em>${esc(partnerName())}</em>` : ''}</button>`;
       }).join('')}</div>`;
@@ -418,7 +422,7 @@
     const item = s.items?.[3 + slot]; const draft = guessDraft[`${s.id}:${slot}`];
     const sig = `${slot}:${draft ?? '-'}`; if (card.dataset.sig === sig) return; card.dataset.sig = sig;
     const opts = (who) => (item.o || []).map((o, i) => `<button type="button" class="us-play-opt${who === 'self' && draft === i ? ' is-mine' : ''}" data-play-guess-${who}="${i}" data-slot="${slot}"${who === 'guess' && draft === undefined ? ' disabled' : ''}>${esc(o)}</button>`).join('');
-    card.innerHTML = `<span class="us-play-k">Domanda ${slot + 1} di 2</span><h3>${esc(item.q)}</h3><p class="us-play-sub">Tu?</p><div class="us-play-opts">${opts('self')}</div><p class="us-play-sub">E ${esc(partnerName())}, secondo te?</p><div class="us-play-opts">${opts('guess')}</div>`;
+    card.innerHTML = `<span class="us-play-k">Domanda ${slot + 1} di 2</span><h3>${esc(item.q)}</h3><p class="us-play-sub">Tu?</p><div class="${optsClass(item.o)}">${opts('self')}</div><p class="us-play-sub${draft === undefined ? ' is-later' : ''}">E ${esc(partnerName())}, secondo te?</p><div class="${optsClass(item.o)}">${opts('guess')}</div>`;
   }
 
   // ---------------------------------------------------------------- 5 · a voice note or a gesture
@@ -426,7 +430,7 @@
   function mountSend(body) {
     body.innerHTML = `<p class="us-play-lead">Tieni premuto e di’ qualcosa a ${esc(partnerName())} per 5 secondi. Non puoi parlare? Manda un gesto.</p>
       <button type="button" class="us-play-mic" data-play-mic>Tieni<br>premuto</button><div class="us-play-wave" data-play-wave>${'<i></i>'.repeat(22)}</div>
-      <div class="us-play-gest">${GESTURES.map(([k, e, n]) => `<button type="button" data-play-gesture="${k}"><span>${e}</span>${n}</button>`).join('')}</div>
+      <div class="us-play-gest">${GESTURES.map(([k, e, n]) => `<button type="button" data-play-gesture="${k}"><span aria-hidden="true">${gestureArt([k, e], myRole(), 46)}</span>${n}</button>`).join('')}</div>
       <p class="us-play-doneline" data-play-doneline></p>`;
     const mic = body.querySelector('[data-play-mic]'), bars = [...body.querySelectorAll('[data-play-wave] i')];
     let anim = 0, started = 0, timer = 0;
@@ -469,7 +473,7 @@
     body.innerHTML = `<div class="us-play-scores"><div>${character(myRole(), 28)}<span>Tu</span><b data-play-score-me>0</b></div><div>${character(otherRole(), 26)}<span>${esc(partnerName())}</span><b data-play-score-her>0</b></div></div>
       <div class="us-play-canvas is-maze"><canvas width="520" height="520" data-play-maze aria-label="Labirinto: scorri per muoverti"></canvas></div>
       <div class="us-play-pad"><span></span><button type="button" data-play-dir="0,-1" aria-label="Su">▲</button><span></span><button type="button" data-play-dir="-1,0" aria-label="Sinistra">◀</button><button type="button" data-play-dir="0,1" aria-label="Giù">▼</button><button type="button" data-play-dir="1,0" aria-label="Destra">▶</button></div>
-      <p class="us-play-sub">Scorri sul labirinto. Cuore +10 · Ti penso +20 e 3 s invincibile (+30 per ogni nuvoletta presa) · una nuvoletta ti toglie 5 punti.</p>`;
+      <ul class="us-play-legend" aria-label="Come si gioca"><li><i class="is-heart"></i>Cuore +10</li><li><i class="is-gold"></i>Ti penso +20, 3 s invincibile</li><li><i class="is-cloud"></i>Nuvoletta −5 (+30 se la prendi)</li></ul><p class="us-play-sub us-play-center-line">Scorri sul labirinto o usa le frecce.</p>`;
     herLive = 0;
     const M = w.UsPlayUsMaze; if (!M) return;
     let lastBroadcast = 0;
@@ -503,7 +507,7 @@
     body.innerHTML = `<div class="us-play-duo">${character(myRole(), 64, 'cuore')}${character(otherRole(), 60, 'cuore')}</div>
       <div class="us-play-photos"><figure><img data-play-img="mine" alt="La foto di ${esc(partnerName())} ritoccata da te"><figcaption>La sua foto, ritoccata da te</figcaption></figure><figure><img data-play-img="hers" alt="La tua foto ritoccata da ${esc(partnerName())}"><figcaption>La tua, ritoccata da ${esc(partnerName())}</figcaption></figure></div>
       <ul class="us-play-list"><li>Domande lampo <span>${same} su 3 uguali</span></li><li>Quanto conosci ${esc(partnerName())} <span>${myGuessRight} su 2 indovinate</span></li>
-      <li>Da ${esc(partnerName())} <span>${voice ? '<button type="button" class="us-play-link" data-play="voice">▶ il vocale</button>' : g ? `${g[1]} ${g[2]}` : 'niente, stavolta'}</span></li><li>La sfida <span>${myScore} a ${herScore}</span></li></ul>
+      <li>Da ${esc(partnerName())} <span>${voice ? '<button type="button" class="us-play-link" data-play="voice">▶ il vocale</button>' : g ? `<i class="us-play-gest-mini" aria-hidden="true">${gestureArt(g, otherRole(), 24)}</i>${g[2]}` : 'niente, stavolta'}</span></li><li>La sfida <span>${myScore} a ${herScore}</span></li></ul>
       <button type="button" class="us-play-btn" data-play="ready">Avanti</button><p class="us-play-doneline" data-play-doneline></p>`;
     const mineEdit = move(me(), 3, 'edit')?.payload?.path, hersEdit = move(p, 3, 'edit')?.payload?.path;
     [['mine', mineEdit], ['hers', hersEdit]].forEach(async ([k, path]) => {
