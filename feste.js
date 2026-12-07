@@ -69,7 +69,7 @@ function seal(year, size = 120) {
   const press = (d, w) => `<path d="${d}" fill="none" stroke="rgba(255,255,255,.28)" stroke-width="${w}" transform="translate(.7 .9)"/><path d="${d}" fill="${wax[2]}" fill-opacity=".55" stroke="${wax[2]}" stroke-width="${w * .8}" stroke-linejoin="round"/>`;
   const tree = `M${cx} ${cy - 17} L${cx + 8} ${cy - 6} L${cx + 4} ${cy - 6} L${cx + 11} ${cy + 4} L${cx + 5} ${cy + 4} L${cx + 13} ${cy + 13} L${cx - 13} ${cy + 13} L${cx - 5} ${cy + 4} L${cx - 11} ${cy + 4} L${cx - 4} ${cy - 6} L${cx - 8} ${cy - 6} Z M${cx - 2.5} ${cy + 13} h5 v5 h-5 Z`;
   const ring = `<circle cx="${cx}" cy="${cy}" r="25" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="1" transform="translate(.6 .8)"/><circle cx="${cx}" cy="${cy}" r="25" fill="none" stroke="${wax[2]}" stroke-width="1.6" stroke-opacity=".75"/>`;
-  const label = `NATALE · ${esc(year)} · `;
+  const label = `${String(globalThis.UsI18n?.tag || 'it').startsWith('en') ? 'CHRISTMAS' : 'NATALE'} · ${esc(year)} · `;
   const text = (dx, dy, fill) => `<text font-family="Figtree,sans-serif" font-weight="800" font-size="7" letter-spacing="1.2" fill="${fill}" transform="translate(${dx} ${dy})"><textPath href="#${id}r" startOffset="4%">${label}${label}</textPath></text>`;
   const gloss = `<path d="M${cx - 30} ${cy - 10} Q${cx - 26} ${cy - 30} ${cx - 6} ${cy - 34}" fill="none" stroke="rgba(255,255,255,.45)" stroke-width="3" stroke-linecap="round"/><ellipse cx="${cx - 18}" cy="${cy - 24}" rx="4" ry="2.2" transform="rotate(-35 ${cx - 18} ${cy - 24})" fill="rgba(255,255,255,.6)"/>`;
   return `<svg class="us-stemma is-ceralacca" viewBox="0 0 120 120" width="${size}" height="${size}" aria-hidden="true" focusable="false">${defs}`
