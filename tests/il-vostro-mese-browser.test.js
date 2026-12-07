@@ -88,12 +88,12 @@ test('the pack: torn by a drag, ten cards, the rare one last, the fan; one card 
     await page.click('#usMese [data-um="prev"]');
     assert.equal(await page.locator('#usMese [data-um="vcount"]').innerText(), '1 / 10');
     assert.ok(await page.locator('#usMese [data-um="prev"]').isDisabled());
-    // Metti in bacheca: through the board's own «Appendi».
+    // Metti tra i preferiti (07/12/2026): through the favourites' own heart.
     await page.evaluate(() => { window.__QA.pins = []; window.UsBacheca = { ...(window.UsBacheca || {}), pinThing: async (o) => { window.__QA.pins.push(o); return 'pinned'; } }; });
     await page.click('#usMese [data-um="pin"]');
     await page.waitForFunction(() => window.__QA.pins.length === 1);
     assert.deepEqual(await page.evaluate(() => ({ source: window.__QA.pins[0].source, id: window.__QA.pins[0].id })), { source: 'moment', id: '00000000-0000-4000-8000-000000000001' });
-    await page.waitForFunction(() => document.querySelector('#usMese [data-um="pin"]').textContent === 'Già in bacheca');
+    await page.waitForFunction(() => document.querySelector('#usMese [data-um="pin"]').textContent === 'Già tra i preferiti');
     // Salva come immagine: one image 1080×1920.
     await recordShare(page);
     await page.click('#usMese [data-um="save"]');

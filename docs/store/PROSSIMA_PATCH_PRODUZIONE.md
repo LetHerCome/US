@@ -2,6 +2,33 @@
 
 ## Dopo la 1.6.0 (in raccolta)
 
+### Ricordi: Preferiti al posto della Bacheca (07/12)
+
+**Stato:** sul ramo `claude/ricordi-preferiti`, PR verso staging. Sito, SQL e dati del widget. Il codice nativo dei widget non cambia. La migrazione non è applicata da nessuna parte.
+
+**Migrazione:** `20261207120000_ricordi_preferiti.sql`. US non appende più niente da solo (`private.us_bacheca_plan` e `private.us_bacheca_add` non fanno più nulla). Nuova `public.bacheca_preferito_v1(ref, on)` per mettere e togliere un preferito, con le stesse regole di permessi della bacheca. Il limite resta `private.us_bacheca_limit` (12 gratis, senza limite pratico con Plus).
+
+**Cosa cambia:**
+- In Ricordi le schede diventano **Raccolta · Preferiti · Mappa**. «I vostri preferiti», con sotto «7 su 12 · scelti da voi due» (con Plus «7 · scelti da voi due»).
+- La vista è una griglia di polaroid a due colonne, col cuore pieno. Sotto ogni foto c'è la sua riga e «agosto · scelto da Beatrice» (o «scelto da te»). L'ultima casella tratteggiata, «Scegli dai ricordi», riporta alla Raccolta.
+- **I preferiti li sceglie la coppia.** Si mettono col cuore «Preferito» nel ricordo aperto, con una pressione lunga nella Raccolta o dal risultato della lente. Mettono e tolgono tutti e due.
+  - Il toast dice «Tra i vostri preferiti · 8 su 12».
+  - Al tredicesimo dice «Ne avete già 12: togline uno o passa a Plus», con la riga di US Plus.
+- **Niente si perde:** ciò che era appeso resta tra i preferiti, e i post-it diventano la riga sotto la foto, da scrivere nel foglio del preferito.
+- **Condividi** crea l'immagine «I nostri preferiti»: le ultime 6 foto in una griglia 3×2, con US e l'anno, senza luoghi né nomi. L'immagine va al foglio di condivisione del telefono.
+- Il widget «Ricordi a pila» prende un preferito al giorno. Senza preferiti fa come prima.
+- Spariscono il sughero, il «fai spazio» e la push serale «Vi ho appeso…».
+
+**Da provare:**
+1. Su un ricordo aperto, Preferito: il cuore si riempie, poi lo trovate in Preferiti con «scelto da te».
+2. Dal telefono di lei lo vedete con «scelto da Beatrice», e lo può togliere.
+3. Pressione lunga su una foto della Raccolta.
+4. Il tredicesimo preferito senza Plus.
+5. Condividi, e controllate l'immagine nel foglio di condivisione.
+6. Giorno e Notte.
+7. La lente di Ricordi col cuore nei risultati.
+8. Il widget Ricordi a pila con e senza preferiti (serve una build per i telefoni).
+
 ### I widget nella lingua del telefono (07/12)
 
 **Stato:** sul ramo `claude/widget-inglese` (sopra `claude/rifiniture-1-7-0`), PR verso staging. Solo codice nativo dei widget: arriva con l'AAB e il TestFlight della 1.7.0. Swift non compilato su Windows: lo controlla la CI (simulator-build).

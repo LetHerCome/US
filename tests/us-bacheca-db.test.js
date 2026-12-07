@@ -21,7 +21,11 @@ const moment = (by, date, { place = null, caption = null, createdAt = null } = {
   "insert into public.moments(couple_id, created_by, storage_path, moment_date, caption, place_label, place_lat, place_lon, place_source, created_at) values ($1, $2, $3, $4::date, $5, $6, case when $6::text is null then null else 45.4 end, case when $6::text is null then null else 11.9 end, case when $6::text is null then null else 'search' end, coalesce($7::timestamptz, now())) returning id",
   [h.A, by, `c/${by}/b${++n}.webp`, date, caption, place, createdAt]).then((r) => r[0].id);
 
-test.beforeEach(async () => { db = await h.database(); n = 0; });
+// I vostri preferiti (07/12/2026, 20261207120000_ricordi_preferiti.sql): US no
+// longer pins by itself. These tests rehearse the board as it was planned
+// before, on the chain up to the migration before that one.
+const BEFORE_PREFERITI = '20261206120000_gioca_categorie_plus.sql';
+test.beforeEach(async () => { db = await h.database({ until: BEFORE_PREFERITI }); n = 0; });
 test.afterEach(async () => { await db?.close(); db = null; });
 
 test('migration is listed; the couple reads its board; writes only through the functions', async () => {

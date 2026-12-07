@@ -322,6 +322,8 @@ window.UsWidgetDataApi=Object.freeze({
   },
   // Ricordi a pila: each Ricordo's day, place, caption and preview path,
   // newest first (as Ricordi reads them). No URL yet, never sent anywhere.
+  // I vostri preferiti (07/12/2026): favorites, the ids of the memories the
+  // couple chose, in the order they were chosen; the stack draws from them.
   async memories(){
     const profile=window.usProfile;
     if(!profile?.couple_id)return null;
@@ -329,7 +331,10 @@ window.UsWidgetDataApi=Object.freeze({
     const result=await query(`${US_MOMENT_COLUMNS},${US_MOMENT_PLACE_COLUMNS}`).then(res=>res?.error?query(US_MOMENT_COLUMNS):res);
     if(window.usProfile!==profile)return null;
     if(result?.error)throw result.error;
-    return {today:localDateISO(),rows:(result?.data||[]).map(row=>({id:String(row.id),date:row.moment_date||'',path:ricordiPreviewPath(row),place:row.place_label||'',caption:row.caption||'',by:row.created_by===profile.id?'me':'partner'}))};
+    let favs=null;
+    try{const res=await sb.from('us_bacheca_pins').select('source_id').eq('source','moment').order('created_at',{ascending:true}).limit(500);favs=res?.error?null:res;}catch(_){favs=null;}
+    if(window.usProfile!==profile)return null;
+    return {today:localDateISO(),favorites:(favs?.data||[]).map(row=>String(row.source_id||'')).filter(Boolean),rows:(result?.data||[]).map(row=>({id:String(row.id),date:row.moment_date||'',path:ricordiPreviewPath(row),place:row.place_label||'',caption:row.caption||'',by:row.created_by===profile.id?'me':'partner'}))};
   },
   // Signed URLs for the stack's previews; they stay inside the WebView.
   async memoryUrls(paths){

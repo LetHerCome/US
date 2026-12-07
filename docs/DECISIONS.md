@@ -808,3 +808,14 @@ Modifica «Due colori, un Noi» del 14/10 («i premi non toccano mai i colori de
 ## 2026-12-06 — Le categorie di US Plus in Gioca
 
 Il founder: «io ho bisogno di sceglierle, ci devono stare le categorie separate». Con Plus ogni tema delle domande Plus (la prima parola del topic: piccante, desideri, viaggi, casa, …) diventa una partita da scegliere: `start_game_round('tema_<tema>')`, 5 domande solo di quel tema, giochi mescolati come Per voi, un gettone come ogni partita, solo con Plus. In Gioca c'è la sezione «Le vostre categorie» per i temi con almeno 5 domande (senza contare le carte di Questo o quello), Piccante e Desideri per primi. Senza Plus resta la vetrina col lucchetto. Le schede usano solo testo e colore: niente disegni nuovi.
+
+## 2026-12-07 — Ricordi: i Preferiti al posto della Bacheca
+
+**Fonte:** founder, 07/12/2026, tavola dei preferiti approvata. Ramo `claude/ricordi-preferiti`, migrazione `20261207120000_ricordi_preferiti.sql`.
+
+- **La terza vista di Ricordi** si chiama «Preferiti»: le schede diventano Raccolta · Preferiti · Mappa. Nel codice la vista resta `board` e le righe restano in `us_bacheca_pins`.
+- **I preferiti li sceglie la coppia.** US non appende più niente da solo: il pianificatore della bacheca non fa più nulla, e con lui spariscono la push «ricorda_bacheca» e il fumetto «Vi ho appeso». Mettono e tolgono tutti e due, col cuore «Preferito» nel ricordo aperto, con una pressione lunga nella Raccolta o dalla lente.
+- **Limite:** 12 gratis, senza limite pratico con Plus (`private.us_bacheca_limit`). Al tredicesimo: «Ne avete già 12: togline uno o passa a Plus».
+- **Niente si perde.** Ciò che era appeso resta tra i preferiti. I post-it diventano la riga sotto la foto, insieme al mese e a «scelto da …».
+- **Condividi** crea «I nostri preferiti»: le ultime 6 foto, US e l'anno, mai luoghi o nomi.
+- **Il widget «Ricordi a pila»** prende un preferito al giorno; senza preferiti fa come prima. Il codice nativo non cambia.

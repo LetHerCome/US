@@ -32,6 +32,8 @@ const thing = (who, ref) => h.as(db, who, 'select public.get_bacheca_thing_v1($1
 const search = (who, args = {}) => h.as(db, who, 'select public.search_ricordi_v1($1, $2, $3, $4, $5) r', [args.query ?? null, args.year ?? null, args.place ?? null, args.who ?? null, args.month ?? null]);
 const pinIt = (who, source, id, replace = null) => h.as(db, who, 'select public.bacheca_pin_v1($1, $2, $3) r', [source, id, replace]);
 const board = (who = h.F) => h.as(db, who, 'select public.get_bacheca_v1() r');
+// What US pinned before the favourites (07/12/2026): rows that stay in the data.
+const usPin = (source, id, reason, date) => q("insert into public.us_bacheca_pins(couple_id, source, source_id, ref_key, reason, item_date) values ($1, $2, $3, $6, $4, $5::date)", [h.A, source, id, reason, date, `${source}:${id}`]);
 
 test.beforeEach(async () => { db = await h.database(); n = 0; });
 test.afterEach(async () => { await db?.close(); db = null; });
@@ -73,7 +75,7 @@ test('80 characters, one per person per thing, each edits and takes down only th
 
 test('a post-it makes the thing yours, survives the unpin with US\'s why, and comes back when pinned again', async () => {
   const first = await moment(h.F, '2026-04-22', { caption: 'Il primo', place: 'Sperlonga' });
-  await q('select private.us_bacheca_plan($1, $2::date)', [h.A, '2026-11-01']);
+  await usPin('moment', first, 'primo', '2026-04-22');
   let b = await board();
   const pin = b.pins.find((p) => p.source_id === first);
   assert.deepEqual([pin.ref_key, pin.by_us, pin.why.reason, pin.notes], [`moment:${first}`, true, 'primo', []]);
@@ -95,7 +97,7 @@ test('deleting the memory or the kept item takes its post-its and its why with i
   const m = await moment(h.F, '2026-04-22', { caption: 'Il primo' });
   const { item, cc } = await letter(h.B, h.F, 'Ti aspetto alla stazione');
   const k = await keepsake(await question('Il posto dove vorresti tornare?', '2026-06-01'), 'Il posto dove vorresti tornare?', '2026-06-01', 'Vasto', 'Il mare');
-  await q('select private.us_bacheca_plan($1, $2::date)', [h.A, '2026-11-01']);
+  await usPin('moment', m, 'primo', '2026-04-22');
   for (const ref of [`moment:${m}`, `conserva:${cc}`, `keepsake:${k}`]) assert.equal((await postit(h.F, ref, 'Un post-it')).status, 'saved', ref);
   await q("insert into public.us_bacheca_why(couple_id, ref_key, reason) values ($1, $2, 'tenuta')", [h.A, `conserva:${cc}`]);
   await q('delete from public.moments where id = $1', [m]);
@@ -137,7 +139,7 @@ test('the search: captions, places, post-its, months, names, kept letters and an
   assert.ok((await search(h.F, { query: 'beatrice tramonto' })).results.some((r) => r.id === town), 'who added it');
   assert.deepEqual((await search(h.F, { query: 'vasto giugno' })).results.map((r) => r.kind).sort(), ['keepsake', 'moment']);
   // US's own post-it.
-  await q('select private.us_bacheca_plan($1, $2::date)', [h.A, '2026-11-01']);
+  await usPin('moment', sea, 'primo', '2024-08-12');
   assert.ok((await search(h.F, { query: 'primo ricordo' })).results.some((r) => r.id === sea && r.pin), 'US\'s why, and the pin it has');
   // Filters.
   assert.deepEqual((await search(h.F, { place: 'Padova' })).results.length, 2, 'one place, however it was written');

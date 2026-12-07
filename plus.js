@@ -104,7 +104,7 @@
     gioca: { title: 'Ancora una partita?', text: 'Con US Plus le partite non finiscono, per tutti e due. Paga una persona, vale per voi due.' },
     vetrina: { title: 'Piccante, Desideri e tanti altri temi', text: 'Più di 100 domande che arrivano solo con US Plus, da giocare in due. Una persona paga, tutti e due giocano.' },
     play_us: { title: 'Rivincita?', text: 'Con US Plus Play Us si gioca fino a tre volte al giorno, e Gioca senza limiti.' },
-    bacheca: { title: 'Tenete tutto', text: 'Con US Plus la vostra bacheca cresce con voi: tutte le cose che volete, senza staccarne nessuna.' },
+    bacheca: { title: 'Tenete tutto', text: 'Con US Plus i vostri preferiti non hanno limite: scegliete tutti i ricordi che volete, senza toglierne nessuno.' },
     archivio: { title: 'Le vostre domande, tutte', text: 'Con US Plus rileggete ogni domanda e le vostre risposte, e rispondete a quelle che avete perso.' },
     lasciato: { title: 'Le parole restano sempre libere', text: 'Questo mese hai lasciato 10 cose con foto, voce, video o musica. Con US Plus non c’è limite, per tutti e due. Un biglietto scritto puoi lasciarlo anche adesso.', alt: 'Scrivi un biglietto' },
     foto: { title: 'I vostri ricordi, tutti', text: 'Avete 40 foto nei Ricordi. Con US Plus non c’è limite, per tutti e due; quelle che avete restano sempre vostre.' },
@@ -119,7 +119,7 @@
     ['Più di 100 domande in più', 'e un pacchetto nuovo ogni mese'],
     ['Lasciato per te senza limite', 'gratis 10 al mese con foto, voce, video o musica'],
     ['Foto dei Ricordi senza limite', 'gratis 40 per coppia'],
-    ['Bacheca senza limite', 'gratis 12 posti'],
+    ['Preferiti senza limite', 'gratis 12'],
     ['L’archivio delle vostre risposte', 'tutte le domande, rilette quando volete'],
     ['Colori, icone e vestiti in più', 'per i vostri personaggi e per l’app'],
   ];

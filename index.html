@@ -989,9 +989,9 @@ html.us-launch-play .us-launch-intro{display:block}
           <div class="moment-compose-footer"><button id="momentUploadBtn" type="button" class="primary moment-save" onclick="uploadMoment()">Salva ricordo</button></div>
         </div>
       </div>
-      <div class="ricordi-section-head ricordi-story-head"><h3 id="ricordiStoryTitle" class="noi-sr">Mese per mese</h3><div class="ricordi-views" role="tablist" aria-label="Come vedere i Ricordi"><button type="button" role="tab" data-ricordi-view="story" aria-selected="true">Raccolta</button><button type="button" role="tab" data-ricordi-view="board" aria-selected="false">Bacheca</button><button type="button" role="tab" data-ricordi-view="map" aria-selected="false">Mappa</button><button type="button" role="tab" data-ricordi-view="carte" aria-selected="false" hidden>Carte</button></div><button type="button" class="ricordi-lens" data-ricordi-cerca aria-label="Cerca nei ricordi" aria-haspopup="dialog"><span class="us-icon" data-us-icon="magnifying-glass" aria-hidden="true"></span></button></div>
+      <div class="ricordi-section-head ricordi-story-head"><h3 id="ricordiStoryTitle" class="noi-sr">Mese per mese</h3><div class="ricordi-views" role="tablist" aria-label="Come vedere i Ricordi"><button type="button" role="tab" data-ricordi-view="story" aria-selected="true">Raccolta</button><button type="button" role="tab" data-ricordi-view="board" aria-selected="false">Preferiti</button><button type="button" role="tab" data-ricordi-view="map" aria-selected="false">Mappa</button><button type="button" role="tab" data-ricordi-view="carte" aria-selected="false" hidden>Carte</button></div><button type="button" class="ricordi-lens" data-ricordi-cerca aria-label="Cerca nei ricordi" aria-haspopup="dialog"><span class="us-icon" data-us-icon="magnifying-glass" aria-hidden="true"></span></button></div>
       <div class="ricordi-map" id="ricordiMap" aria-label="Mappa dei Ricordi" hidden></div>
-      <div class="ricordi-bacheca" id="ricordiBacheca" aria-label="La vostra bacheca, tenuta da US" hidden></div>
+      <div class="ricordi-bacheca ricordi-preferiti" id="ricordiBacheca" aria-label="I vostri preferiti" hidden></div>
       <!-- Il vostro mese (27/11/2026): Le vostre carte, an album a year (mese.js, loaded when tapped). -->
       <div class="ricordi-carte" id="ricordiCarte" aria-label="Le vostre carte" hidden></div>
       <div id="momentsGrid" class="moment-grid ricordi-story" aria-live="polite"><div class="empty-state moment-loading" aria-busy="true"><div class="emoji"><span class="us-icon" data-us-icon="arrows-clockwise" aria-hidden="true"></span></div><b>Carico…</b></div></div>
@@ -1697,7 +1697,7 @@ html.us-launch-play .us-launch-intro{display:block}
   </section>
 </div>
 
-<!-- La vostra bacheca (founder, 25/11/2026): what to do with a thing on the board (bacheca.js). -->
+<!-- I vostri preferiti (founder, 07/12/2026; prima la bacheca del 25/11/2026): a favourite's sheet, open it, take it away, your lines (bacheca.js). -->
 <div class="us-cal-sheet-overlay us-bacheca-sheet" id="usBachecaSheet" aria-hidden="true" data-us-modal data-us-motion-surface>
   <div class="us-cal-sheet-backdrop us-modal-backdrop" data-ub-act="close"></div>
   <section class="us-cal-sheet us-sheet is-bottom" role="dialog" aria-modal="true" aria-labelledby="usBachecaSheetTitle" data-us-modal-panel>
@@ -1705,11 +1705,9 @@ html.us-launch-play .us-launch-intro{display:block}
     <p class="ub-sheet-why" id="usBachecaSheetWhy"></p>
     <div class="ub-sheet-actions">
       <button type="button" data-ub-act="open">Apri il ricordo</button>
-      <button type="button" data-ub-act="fix">Fissa: US non la toglie più</button>
-      <button type="button" data-ub-act="unpin">Stacca: torna al suo posto</button>
-      <button type="button" class="is-never" data-ub-act="ban">Non appenderla più</button>
+      <button type="button" class="is-never" data-ub-act="unfav">Togli dai preferiti</button>
     </div>
-    <!-- Fase 2 (27/11/2026): the post-its of the thing, and yours. -->
+    <!-- Fase 2 (27/11/2026): the lines of the two of you (once post-its), and yours. -->
     <div class="ub-notes-sec" id="usBachecaNotes"></div>
   </section>
 </div>

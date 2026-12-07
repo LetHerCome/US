@@ -636,7 +636,7 @@
     const pin = pinOf(card);
     const acts = l.querySelector('[data-um="vacts"]');
     acts.innerHTML = card.gone ? '<p class="share-note">Questo ricordo non c’è più</p>'
-      : `${pin ? `<button class="um-btn main" type="button" data-um="pin"${card.pinned ? ' disabled' : ''}>${card.pinned ? 'Già in bacheca' : 'Metti in bacheca'}</button>` : ''}<button class="um-btn ${pin ? 'soft' : 'main'}" type="button" data-um="save">Salva come immagine</button>`;
+      : `${pin ? `<button class="um-btn main" type="button" data-um="pin"${card.pinned ? ' disabled' : ''}>${card.pinned ? 'Già tra i preferiti' : 'Metti tra i preferiti'}</button>` : ''}<button class="um-btn ${pin ? 'soft' : 'main'}" type="button" data-um="save">Salva come immagine</button>`;
     const pinBtn = acts.querySelector('[data-um="pin"]');
     if (pinBtn) pinBtn.onclick = () => pinCard(card, pinBtn);
     const save = acts.querySelector('[data-um="save"]');
@@ -690,12 +690,11 @@
       if (w.UsBacheca?.pinThing) res = await w.UsBacheca.pinThing({ source: pin.source, id: pin.id, title: card.caption || TAGS[card.k] });
       else {
         res = await rpc('bacheca_pin_v1', { p_source: pin.source, p_source_id: pin.id });
-        toast(res === 'pinned' ? 'Appesa in bacheca ♡' : res === 'already' ? 'È già in bacheca' : res === 'full' ? 'La bacheca è piena: fai spazio dalla bacheca' : 'Non riesco ad appenderla. Riprova.');
+        toast(res === 'pinned' ? 'Tra i vostri preferiti ♡' : res === 'already' ? 'È già tra i vostri preferiti' : res === 'full' ? 'Ne avete già 12: togline uno o passa a Plus' : 'Non riesco a cambiare i preferiti. Riprova.');
       }
-    } catch (e) { console.warn('[US Mese] pin', e); toast('Non riesco ad appenderla. Riprova.'); }
-    if (res === 'pinned' || res === 'already') { card.pinned = true; btn.textContent = T('Già in bacheca'); return; }
-    // A full board: the board opens to make room (bacheca.js), over here.
-    if (res === 'full' && w.UsBacheca?.pinThing) { close(); return; }
+    } catch (e) { console.warn('[US Mese] pin', e); toast('Non riesco a cambiare i preferiti. Riprova.'); }
+    if (res === 'pinned' || res === 'already') { card.pinned = true; btn.textContent = T('Già tra i preferiti'); return; }
+    // I vostri preferiti (07/12/2026): when they are 12 the toast says so (bacheca.js), the card stays.
     btn.disabled = false;
   }
 
