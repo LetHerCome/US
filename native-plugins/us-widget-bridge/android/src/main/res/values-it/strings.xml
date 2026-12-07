@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- I widget sui telefoni in italiano (gli altri: values, in inglese). -->
+<resources>
+    <string name="us_widget_send">Invia Ti penso</string>
+    <string name="us_widget_open">Apri US</string>
+    <string name="us_widget_cta">Ti penso</string>
+    <string name="us_widget_connect">Apri US per collegare il widget</string>
+
+    <string name="us_widget_think_name">Ti penso</string>
+    <string name="us_widget_description">Un pensiero con un tocco, anche con US chiusa</string>
+
+
+    <string name="us_widget_noi_name">Distanza e batteria</string>
+    <string name="us_widget_noi_me">Tu</string>
+    <string name="us_widget_noi_label">Tra voi</string>
+    <string name="us_widget_noi_unknown">Distanza non ancora nota</string>
+    <string name="us_widget_postit_name">Post-it</string>
+    <string name="us_widget_postit_description">L’ultimo post-it della vostra bacheca</string>
+    <string name="us_widget_postit_empty">Scrivi il primo post-it</string>
+    <string name="us_widget_postit_preview">prenotare la cena di sabato</string>
+    <string name="us_widget_daily_name">La domanda di oggi</string>
+    <string name="us_widget_daily_kicker">La domanda di oggi</string>
+    <string name="us_widget_daily_answer">Rispondi</string>
+    <string name="us_widget_daily_pill">Domanda di oggi</string>
+    <string name="us_widget_daily_description">La domanda di oggi e a chi tocca rispondere. Mai le risposte.</string>
+    <string name="us_widget_daily_open">La domanda di oggi vi aspetta in US</string>
+    <string name="us_widget_daily_new">Apri US per la domanda nuova</string>
+    <string name="us_widget_daily_todo">Rispondi quando vuoi</string>
+    <string name="us_widget_daily_your_turn">%1$s ha risposto. Tocca a te</string>
+    <string name="us_widget_daily_your_turn_plain">Ha già risposto. Tocca a te</string>
+    <string name="us_widget_daily_waiting">Hai risposto. Aspettiamo %1$s</string>
+    <string name="us_widget_daily_waiting_plain">Hai risposto. Aspettiamo la sua risposta</string>
+    <string name="us_widget_daily_ready">Le vostre risposte sono pronte</string>
+    <string name="us_widget_daily_preview_question">Quale piccolo momento vorresti rivivere insieme?</string>
+    <string name="us_widget_noi_description">La distanza tra voi e la batteria della tua persona. Mai dove siete.</string>
+
+    <string name="us_widget_message_name">Lasciato per te</string>
+    <string name="us_widget_message_description">Il Lasciato per te ancora chiuso: solo che cosa è e quando</string>
+    <string name="us_widget_message_empty">Il prossimo Lasciato per te arriverà qui</string>
+    <string name="us_widget_message_open">Apri</string>
+    <string name="us_widget_memories_label">Ricordi</string>
+    <string name="us_widget_memories_name">Ricordi a pila</string>
+    <string name="us_widget_status_name">Come stai</string>
+    <string name="us_widget_status_description">Come state tu e la tua persona: i vostri personaggi con la faccia del momento. Dura 12 ore</string>
+    <string name="us_widget_status_me">Tu</string>
+    <string name="us_widget_preview_status_name">La tua persona</string>
+    <string name="us_widget_preview_status_line">col cuore pieno · da 1 ora</string>
+    <string name="us_widget_memories_description">Le vostre foto di questo giorno, un anno fa. Altrimenti le più recenti</string>
+    <string name="us_widget_memories_empty">I vostri ricordi appariranno qui</string>
+    <string name="us_widget_preview_memories">Un ricordo</string>
+    <string name="us_widget_preview_memories_date">12 ott</string>
+    <string name="us_widget_lavagna_name">Lavagna</string>
+    <string name="us_widget_lavagna_description">L’ultimo disegno sulla vostra lavagna. Toccalo per disegnare</string>
+    <string name="us_widget_lavagna_draw">Disegna</string>
+    <string name="us_widget_lavagna_empty">Disegnate qualcosa sulla lavagna</string>
+
+
+    <string name="us_widget_photo_name">Foto &amp; Noi</string>
+    <string name="us_widget_photo_description">La foto di Oggi, che cambia ogni ora, e i giorni insieme</string>
+    <string name="us_widget_photo_empty">La foto di Oggi apparirà qui</string>
+
+    <!-- Anteprime nell'elenco dei widget: uguali per tutti, mai un nome o una foto veri. -->
+    <string name="us_widget_preview_think">Ti ha pensato</string>
+    <string name="us_widget_preview_think_when">2 min fa</string>
+    <string name="us_widget_preview_think_cta">Ricambia</string>
+    <string name="us_widget_preview_battery" formatted="false">78%</string>
+    <string name="us_widget_preview_days_unit">giorni insieme</string>
+    <string name="us_widget_preview_message">Ti ha lasciato una foto</string>
+    <string name="us_widget_preview_message_when">10 min fa</string>
+
+    <!-- Scritti dal codice dei widget (i provider). -->
+    <string name="us_widget_person">La tua persona</string>
+    <string name="us_widget_person_lower">la tua persona</string>
+    <string name="us_widget_other_person">L’altra persona</string>
+    <string name="us_widget_you">Tu</string>
+    <string name="us_widget_daily_button_open">Apri</string>
+    <string name="us_widget_daily_read">Leggi</string>
+    <string name="us_widget_daily_answered">%1$s ha risposto</string>
+    <string name="us_widget_daily_turn">tocca a te</string>
+    <string name="us_widget_daily_you_answered">Hai risposto</string>
+    <string name="us_widget_daily_waiting_for">aspettiamo %1$s</string>
+    <string name="us_widget_lavagna_last_stroke">ultimo tratto: %1$s</string>
+    <string name="us_widget_lavagna_open">Apri la lavagna</string>
+    <string name="us_widget_memories_open">Apri Ricordi</string>
+    <string name="us_widget_message_from">da %1$s</string>
+    <string name="us_widget_noi_near">Siete a meno di 3 km</string>
+    <string name="us_widget_noi_distance">Distanza tra voi %1$s</string>
+    <string name="us_widget_noi_battery">Batteria %1$d%%</string>
+    <string name="us_widget_noi_battery_of">Batteria di %1$s %2$d%%</string>
+    <string name="us_widget_noi_charging">in carica</string>
+    <string name="us_widget_noi_battery_old">più di un\'ora fa</string>
+    <string name="us_widget_noi_open">Apri Noi</string>
+    <string name="us_widget_photo_unit_one">giorno\ninsieme</string>
+    <string name="us_widget_photo_unit_many">giorni\ninsieme</string>
+    <string name="us_widget_photo_spoken">La vostra foto di Oggi</string>
+    <string name="us_widget_photo_day_together">%1$d giorno insieme</string>
+    <string name="us_widget_photo_days_together">%1$d giorni insieme</string>
+    <string name="us_widget_postit_by">Post-it di %1$s</string>
+    <string name="us_widget_postit_others">Altri %1$d sulla bacheca</string>
+    <string name="us_widget_postit_open">Apri la bacheca</string>
+    <string name="us_widget_status_none">Nessuno stato</string>
+    <string name="us_widget_status_none_lower">nessuno stato</string>
+    <string name="us_widget_status_tell">Tocca per dirlo</string>
+    <string name="us_widget_status_open">Apri Come stai</string>
+    <string name="us_widget_think_got">Ti pensa</string>
+    <string name="us_widget_think_got_name">%1$s ti pensa</string>
+    <string name="us_widget_think_title">Un pensiero,\nun tocco</string>
+    <string name="us_widget_think_tap_back">Tocca per ricambiare</string>
+    <string name="us_widget_think_tap_back_lower">tocca per ricambiare</string>
+    <string name="us_widget_think_tap_hint">Tocca e %1$s lo sente subito</string>
+    <string name="us_widget_think_send_one">Manda un pensiero</string>
+    <string name="us_widget_think_of">Pensa a %1$s</string>
+</resources>

@@ -31,10 +31,10 @@ public final class UsDailyWidgetProvider extends AppWidgetProvider {
     static RemoteViews render(Context context, UsWidgets.State state, Bundle options) {
         UsWidgetModels.Daily daily = UsWidgetModels.daily(state.snapshot, state.now);
         String partner = UsWidgetContract.optObject(state.snapshot, "think").optString("partnerName", "").trim();
-        String who = partner.isEmpty() ? "L’altra persona" : partner;
+        String who = partner.isEmpty() ? context.getString(R.string.us_widget_other_person) : partner;
         String question = daily.shown() ? daily.question : context.getString(daily.state.equals(UsWidgetModels.Daily.STALE)
             ? R.string.us_widget_daily_new : R.string.us_widget_daily_open);
-        String button = button(daily.state);
+        String button = button(context, daily.state);
 
         UsWidgetCharacter.Person me = UsWidgetCharacter.person(state.snapshot, true);
         UsWidgetCharacter.Person them = UsWidgetCharacter.person(state.snapshot, false);
@@ -42,13 +42,13 @@ public final class UsDailyWidgetProvider extends AppWidgetProvider {
         UsWidgetArt.serif(small, context, R.id.us_daily_question, question, 17f, 140, 4, false, Layout.Alignment.ALIGN_NORMAL);
         RemoteViews medium = base(context, R.layout.us_widget_daily_medium, button, me, them);
         UsWidgetArt.serif(medium, context, R.id.us_daily_question, question, 19f, 310, 3, false, Layout.Alignment.ALIGN_NORMAL);
-        medium.setTextViewText(R.id.us_daily_status, status(daily.state, who));
+        medium.setTextViewText(R.id.us_daily_status, status(context, daily.state, who));
         // Their character: waving once they answered and you have not (personaggi.js reactionOf).
         UsWidgetCharacter.put(medium, context, R.id.us_daily_partner, them, UsWidgetCharacter.face(state, false), daily.state.equals("your_turn") ? "saluta" : "", 34);
         int label = me.night;
         UsWidgets.themedColor(small, context, R.id.us_daily_label, "setTextColor", 0xFFB8452F, label);
         UsWidgets.themedColor(medium, context, R.id.us_daily_label, "setTextColor", 0xFFB8452F, label);
-        String spoken = context.getString(R.string.us_widget_daily_name) + ". " + question + ". " + status(daily.state, who);
+        String spoken = context.getString(R.string.us_widget_daily_name) + ". " + question + ". " + status(context, daily.state, who);
         small.setContentDescription(R.id.us_daily_root, spoken);
         medium.setContentDescription(R.id.us_daily_root, spoken);
         // The question turns at midnight in Rome.
@@ -67,24 +67,24 @@ public final class UsDailyWidgetProvider extends AppWidgetProvider {
     }
 
     /** The pill: «Rispondi» while you can answer, «Leggi» once both have, «Apri» otherwise. */
-    static String button(String state) {
+    static String button(Context context, String state) {
         switch (state) {
-            case "todo": case "your_turn": return "Rispondi";
-            case "ready": return "Leggi";
-            default: return "Apri";
+            case "todo": case "your_turn": return context.getString(R.string.us_widget_daily_answer);
+            case "ready": return context.getString(R.string.us_widget_daily_read);
+            default: return context.getString(R.string.us_widget_daily_button_open);
         }
     }
 
     /** "Bea ha risposto · tocca a te", the part that asks something in bold. */
-    static CharSequence status(String state, String who) {
+    static CharSequence status(Context context, String state, String who) {
         String plain;
         String bold;
         switch (state) {
-            case "todo": plain = ""; bold = "Rispondi quando vuoi"; break;
-            case "your_turn": plain = who + " ha risposto · "; bold = "tocca a te"; break;
-            case "waiting": plain = "Hai risposto · "; bold = "aspettiamo " + who; break;
-            case "ready": plain = ""; bold = "Le vostre risposte sono pronte"; break;
-            default: return "Apri US per la domanda nuova";
+            case "todo": plain = ""; bold = context.getString(R.string.us_widget_daily_todo); break;
+            case "your_turn": plain = context.getString(R.string.us_widget_daily_answered, who) + " · "; bold = context.getString(R.string.us_widget_daily_turn); break;
+            case "waiting": plain = context.getString(R.string.us_widget_daily_you_answered) + " · "; bold = context.getString(R.string.us_widget_daily_waiting_for, who); break;
+            case "ready": plain = ""; bold = context.getString(R.string.us_widget_daily_ready); break;
+            default: return context.getString(R.string.us_widget_daily_new);
         }
         SpannableString text = new SpannableString(plain + bold);
         text.setSpan(new StyleSpan(Typeface.BOLD), plain.length(), text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);

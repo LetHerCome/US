@@ -29,7 +29,7 @@ let now = Date()
 let entry = UsCardEntry(date: now, snapshot: snapshot, images: images)
 var think = UsWidgetModels.Think()
 think.canSend = true
-think.line = "Pensa a Bea"
+think.line = UsWidgetText.t("Pensa a Bea", "Think of Bea")
 var got = UsWidgetModels.think(snapshot, action: nil, hasCredential: true, now: now)
 got.canSend = true
 

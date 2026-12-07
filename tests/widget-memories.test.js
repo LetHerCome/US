@@ -120,7 +120,8 @@ test('native: a new provider, 2x2 and 4x2, the label only on the day', () => {
   const preview = res('layout/us_widget_preview_memories.xml');
   assert.doesNotMatch(preview, /android:text="[^@]/);
   assert.match(preview, /@drawable\/us_widget_preview_memories"/);
-  assert.match(res('values/strings.xml'), /<string name="us_widget_memories_name">Ricordi a pila<\/string>/);
+  assert.match(res('values-it/strings.xml'), /<string name="us_widget_memories_name">Ricordi a pila<\/string>/);
+  assert.match(res('values/strings.xml'), /<string name="us_widget_memories_name">Memory stack<\/string>/);
 });
 
 test('hub: listed, square, with an English copy', () => {

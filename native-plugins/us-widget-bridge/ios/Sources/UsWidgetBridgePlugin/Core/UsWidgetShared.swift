@@ -26,8 +26,26 @@ enum UsWidgetShared {
     }
 
     /// Settings › Widget on iPhone: iOS has no "add to Home" request, so the
-    /// hub shows these steps (founder, 14/11/2026).
+    /// hub shows these steps (founder, 14/11/2026). Always Italian: the app
+    /// translates them with i18n-en.js, in the language chosen in US.
     static let addSteps = "Su iPhone: tieni premuto su uno spazio vuoto della Home, tocca Modifica › Aggiungi widget e cerca US."
+}
+
+/// The widgets speak the phone's language, with the app's rule (i18n.js):
+/// Italian when the first preferred language is Italian, English on every
+/// other phone. No resource file: each text carries its two forms.
+enum UsWidgetText {
+    /// "it", "it-IT", "it_CH" first: Italian. No language at all reads as Italian, like the web.
+    static func isItalian(_ languages: [String]) -> Bool {
+        guard let first = languages.first else { return true }
+        let code = first.lowercased().split(whereSeparator: { $0 == "-" || $0 == "_" }).first.map(String.init) ?? ""
+        return code == "it"
+    }
+
+    static var italian: Bool { isItalian(Locale.preferredLanguages) }
+
+    /// The Italian text on Italian phones, the English one elsewhere.
+    static func t(_ it: String, _ en: String) -> String { italian ? it : en }
 }
 
 /// Where a widget may send its device token: the Edge functions of the US

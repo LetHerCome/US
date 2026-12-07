@@ -37,14 +37,15 @@ public final class UsPostitWidgetProvider extends AppWidgetProvider {
         String by = postit.optString("by", "");
         int more = written ? postit.optInt("more", 0) : 0;
         String partner = UsWidgetContract.optObject(state.snapshot, "think").optString("partnerName", "").trim();
-        String who = !written ? "" : by.equals("me") ? "Tu" : by.equals("partner") ? (partner.isEmpty() ? "La tua persona" : partner) : "";
+        String who = !written ? "" : by.equals("me") ? context.getString(R.string.us_widget_you)
+            : by.equals("partner") ? (partner.isEmpty() ? context.getString(R.string.us_widget_person) : partner) : "";
         JSONObject second = UsWidgetContract.optObject(postit, "second");
         String secondText = written ? second.optString("text", "") : "";
 
         RemoteViews small = new RemoteViews(context.getPackageName(), R.layout.us_widget_postit);
         RemoteViews medium = new RemoteViews(context.getPackageName(), R.layout.us_widget_postit_medium);
-        String spoken = "Post-it" + (who.isEmpty() ? "" : " di " + who) + ": " + text
-            + (more > 0 ? ". Altri " + more + " sulla bacheca" : "") + ". Apri la bacheca";
+        String spoken = (who.isEmpty() ? context.getString(R.string.us_widget_postit_name) : context.getString(R.string.us_widget_postit_by, who)) + ": " + text
+            + (more > 0 ? ". " + context.getString(R.string.us_widget_postit_others, more) : "") + ". " + context.getString(R.string.us_widget_postit_open);
         for (RemoteViews views : new RemoteViews[] { small, medium }) {
             boolean wide = views == medium;
             views.setOnClickPendingIntent(R.id.us_postit_root, UsWidgets.open(context, "postit", 5001));

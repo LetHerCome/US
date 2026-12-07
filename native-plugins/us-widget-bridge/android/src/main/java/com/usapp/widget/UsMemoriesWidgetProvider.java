@@ -57,7 +57,7 @@ public final class UsMemoriesWidgetProvider extends AppWidgetProvider {
         }
         views.setViewVisibility(R.id.us_mem_empty, View.GONE);
         views.setImageViewBitmap(R.id.us_mem_stack, stack);
-        views.setContentDescription(R.id.us_mem_root, description(model));
+        views.setContentDescription(R.id.us_mem_root, description(context, model));
         return views;
     }
 
@@ -67,8 +67,8 @@ public final class UsMemoriesWidgetProvider extends AppWidgetProvider {
         catch (RuntimeException ignored) { return null; }
     }
 
-    static String description(UsWidgetModels.Memories model) {
-        String head = model.pill.isEmpty() ? "Ricordi" : model.pill;
-        return head + ": " + model.title + (model.line.isEmpty() ? "" : ", " + model.line) + ". Apri Ricordi";
+    static String description(Context context, UsWidgetModels.Memories model) {
+        String head = model.pill.isEmpty() ? context.getString(R.string.us_widget_memories_label) : model.pill;
+        return head + ": " + model.title + (model.line.isEmpty() ? "" : ", " + model.line) + ". " + context.getString(R.string.us_widget_memories_open);
     }
 }

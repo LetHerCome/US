@@ -85,7 +85,8 @@ test('layout: paper and blackboard by resource, no Space, nothing under 11sp, no
   assert.doesNotMatch(preview, /android:text="[^@]/);
   assert.match(preview, /@drawable\/us_widget_preview_lavagna"/);
   const strings = res('values/strings.xml');
-  assert.match(strings, /<string name="us_widget_lavagna_name">Lavagna<\/string>/);
+  assert.match(res('values-it/strings.xml'), /<string name="us_widget_lavagna_name">Lavagna<\/string>/);
+  assert.match(strings, /<string name="us_widget_lavagna_name">Blackboard<\/string>/);
   assert.match(strings, /<string name="us_widget_lavagna_description">[^<]+<\/string>/);
   assert.match(strings, /<string name="us_widget_lavagna_empty">[^<]+<\/string>/);
 });

@@ -2,6 +2,16 @@
 
 ## Dopo la 1.6.0 (in raccolta)
 
+### I widget nella lingua del telefono (07/12)
+
+**Stato:** sul ramo `claude/widget-inglese` (sopra `claude/rifiniture-1-7-0`), PR verso staging. Solo codice nativo dei widget: arriva con l'AAB e il TestFlight della 1.7.0. Swift non compilato su Windows: lo controlla la CI (simulator-build).
+
+**Cosa cambia:** i widget Android e iPhone parlano italiano sui telefoni in italiano e inglese su tutti gli altri, come l'app. Android: `values/strings.xml` in inglese e `values-it/strings.xml` in italiano, i testi dei modelli da `UsWidgetText`; iPhone: `UsWidgetText` sceglie da `Locale.preferredLanguages`, anche nome e descrizione nella galleria dei widget. L'esempio della galleria iPhone dice «Al bar sotto casa» invece di «Al bar di Pescara».
+
+**Limiti:** le anteprime PNG dei widget Android hanno ancora il testo italiano dentro; i testi che arrivano già scritti dall'app (la domanda di oggi, «Un anno fa») restano nella lingua dell'app; i widget seguono la lingua del telefono, non quella scelta dentro US.
+
+**Da provare:** telefono in inglese, aggiungere i widget: nomi nella galleria e testi in inglese; telefono in italiano: tutto come prima.
+
 ### Rifiniture per l'uscita pubblica (07/12)
 
 **Stato:** sul ramo `claude/rifiniture-1-7-0`, PR verso staging. Solo sito e testi: niente SQL, niente Edge. Nasce dalla ricognizione su staging del 07/12 prima della 1.7.0, la prima versione pubblica (founder: «fai prima un giro di ricognizione su staging e dimmi se vedi qualche cosa che non va per il grande pubblico»).

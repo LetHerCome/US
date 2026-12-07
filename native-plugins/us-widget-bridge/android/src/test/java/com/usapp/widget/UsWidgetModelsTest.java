@@ -8,12 +8,28 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import java.time.Instant;
+import java.util.Locale;
 import org.json.JSONArray;
 import org.json.JSONObject;
+import org.junit.After;
+import org.junit.Before;
 import org.junit.Test;
 
 public class UsWidgetModelsTest {
     private static final String OWNER = "a".repeat(64);
+    private Locale phone;
+
+    /** The texts below are the Italian ones: an Italian phone, whatever the machine running the tests. */
+    @Before
+    public void italianPhone() {
+        phone = Locale.getDefault();
+        Locale.setDefault(Locale.ITALY);
+    }
+
+    @After
+    public void restorePhone() {
+        Locale.setDefault(phone);
+    }
 
     private static JSONObject snapshot(JSONObject countdown) throws Exception {
         return UsWidgetContract.normalize(new JSONObject()
@@ -853,6 +869,42 @@ public class UsWidgetModelsTest {
         assertEquals("none", UsWidgetContract.normalize(snap).getJSONObject("daily").getString("state"));
         assertEquals("", UsWidgetContract.normalize(snap).getJSONObject("daily").getString("question"));
         assertEquals(UsWidgetModels.Daily.NONE, UsWidgetModels.daily(snapshot(null), Instant.parse("2026-10-25T10:00:00Z")).state);
+    }
+
+    @Test
+    public void everyOtherPhoneReadsEnglish() throws Exception {
+        Locale.setDefault(Locale.FRANCE);
+        assertFalse(UsWidgetText.italian());
+        Locale.setDefault(Locale.US);
+        assertFalse(UsWidgetText.italian());
+        Instant at = Instant.parse("2026-10-06T10:00:00Z");
+        assertEquals("just now", UsWidgetModels.bubbleAgo(at, at.plusSeconds(4 * 60)));
+        assertEquals("5 min ago", UsWidgetModels.bubbleAgo(at, at.plusSeconds(9 * 60)));
+        assertEquals("2 hours ago", UsWidgetModels.bubbleAgo(at, at.plusSeconds(120 * 60)));
+        assertEquals("yesterday", UsWidgetModels.bubbleAgo(at, at.plusSeconds(30 * 3600)));
+        assertEquals("21 April", UsWidgetModels.italianDay("2026-04-21"));
+        UsWidgetModels.Think none = UsWidgetModels.think(null, null, false, at);
+        assertEquals("Open US", none.line);
+        assertEquals("to connect it", none.hint);
+        assertEquals("a state for the renderer, never shown", "Apri", none.cta);
+
+        Instant now = Instant.parse("2026-10-31T11:00:00Z");
+        JSONObject snap = snapshot(null).put("left", new JSONObject().put("kind", "photo").put("at", "2026-10-31T10:50:00Z"));
+        UsWidgetModels.Message left = UsWidgetModels.message(UsWidgetContract.normalize(snap), now);
+        assertEquals("Left you a photo", left.text);
+        assertEquals("you’ll only see it inside US", left.hint);
+        assertEquals("10 min ago", left.when);
+
+        Instant noon = Instant.parse("2026-11-02T12:00:00Z");
+        JSONObject in = status(
+            new JSONObject().put("status", "innamorato").put("form", "f").put("at", "2026-11-02T10:55:00Z").put("until", "2026-11-02T22:55:00Z"),
+            new JSONObject().put("status", "stanco").put("at", "2026-11-02T11:40:00Z").put("until", "2026-11-02T23:40:00Z")).getJSONObject("status");
+        assertEquals("in love · for 1 hour", UsWidgetModels.statusPerson(in.getJSONObject("me"), noon).line);
+        assertEquals("out of energy · for 20 min", UsWidgetModels.statusPerson(in.getJSONObject("partner"), noon).line);
+
+        Locale.setDefault(Locale.ITALIAN);
+        assertTrue(UsWidgetText.italian());
+        assertEquals("ieri", UsWidgetModels.bubbleAgo(at, at.plusSeconds(30 * 3600)));
     }
 
 }
