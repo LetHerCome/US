@@ -808,3 +808,14 @@ Modifica «Due colori, un Noi» del 14/10 («i premi non toccano mai i colori de
 ## 2026-12-06 — Le categorie di US Plus in Gioca
 
 Il founder: «io ho bisogno di sceglierle, ci devono stare le categorie separate». Con Plus ogni tema delle domande Plus (la prima parola del topic: piccante, desideri, viaggi, casa, …) diventa una partita da scegliere: `start_game_round('tema_<tema>')`, 5 domande solo di quel tema, giochi mescolati come Per voi, un gettone come ogni partita, solo con Plus. In Gioca c'è la sezione «Le vostre categorie» per i temi con almeno 5 domande (senza contare le carte di Questo o quello), Piccante e Desideri per primi. Senza Plus resta la vetrina col lucchetto. Le schede usano solo testo e colore: niente disegni nuovi.
+
+## 2026-12-07 — Noi: gli impegni dal calendario del telefono (opzione A)
+
+**Fonte:** founder, 07/12/2026, tavola approvata, opzione A: «il popup deve uscire, e lo puoi modificare da Noi in alto a destra se importare o no, e deve esserci per tutto sia in modalità bianco che in modalità scura». Ramo `claude/calendario-telefono`, migrazione `calendario_telefono`.
+
+- **Solo lettura:** US legge gli impegni dei calendari del telefono che la persona sceglie (dove c'è già Google Calendar) e non scrive, sposta o cancella mai niente lì. Android `READ_CALENDAR`, iPhone EventKit con accesso completo; plugin locale `native-plugins/us-phone-calendar`.
+- **60 giorni:** a ogni apertura (al massimo ogni 15 minuti) i prossimi 60 giorni sostituiscono tutti quelli inviati prima dalla stessa persona: spostato o cancellato nel calendario, cambia anche in Noi. Solo id, titolo, inizio, fine, tutto il giorno e id del calendario; mai luogo, invitati o note.
+- **«Solo «Impegnato»» non manda il titolo:** il titolo diventa null sul telefono, prima di partire; l'altra persona vede «Impegnato» e l'orario.
+- **Il foglio la prima volta** si apre una sola volta aprendo Noi nell'app; dopo «Non ora» non torna da solo, si cambia dal tasto in alto a destra in Noi. Le scelte stanno sul telefono (localStorage, per persona): i calendari sono di quel telefono.
+- **Personali:** si cancellano scollegando, eliminando l'account o uscendo dalla coppia. La tabella è chiusa all'app, si passa solo dalle tre RPC.
+- **Rimandati:** «Liberi insieme» con gli impegni del telefono; l'opzione C (il calendario di Noi dentro Google Calendar).

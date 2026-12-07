@@ -35,6 +35,9 @@ project(':us-app-lock').projectDir = new File('../native-plugins/us-app-lock/and
 include ':us-google-signin'
 project(':us-google-signin').projectDir = new File('../native-plugins/us-google-signin/android')
 
+include ':us-phone-calendar'
+project(':us-phone-calendar').projectDir = new File('../native-plugins/us-phone-calendar/android')
+
 include ':us-photo-place'
 project(':us-photo-place').projectDir = new File('../native-plugins/us-photo-place/android')
 

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Noi, calendario del telefono: read the commitments of the calendars the
+         user chose. Never WRITE_CALENDAR: US does not change the phone's calendar. -->
+    <uses-permission android:name="android.permission.READ_CALENDAR" />
+</manifest>

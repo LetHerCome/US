@@ -24,6 +24,7 @@ let package = Package(
         .package(name: "UsAppLock", path: "../../../native-plugins/us-app-lock"),
         .package(name: "UsAppleSignin", path: "../../../native-plugins/us-apple-signin"),
         .package(name: "UsGoogleSignin", path: "../../../native-plugins/us-google-signin"),
+        .package(name: "UsPhoneCalendar", path: "../../../native-plugins/us-phone-calendar"),
         .package(name: "UsPushSupport", path: "../../../native-plugins/us-push-support"),
         .package(name: "UsWidgetBridge", path: "../../../native-plugins/us-widget-bridge")
     ],
@@ -45,6 +46,7 @@ let package = Package(
                 .product(name: "UsAppLock", package: "UsAppLock"),
                 .product(name: "UsAppleSignin", package: "UsAppleSignin"),
                 .product(name: "UsGoogleSignin", package: "UsGoogleSignin"),
+                .product(name: "UsPhoneCalendar", package: "UsPhoneCalendar"),
                 .product(name: "UsPushSupport", package: "UsPushSupport"),
                 .product(name: "UsWidgetBridge", package: "UsWidgetBridge")
             ]

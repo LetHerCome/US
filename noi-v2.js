@@ -152,6 +152,14 @@ function itemsByDate(data=snapshot,span=nearMonths()) {
     const time=e.is_all_day?'':new Date(e.starts_at).toLocaleTimeString((globalThis.UsI18n?.tag||'it-IT'),{hour:'2-digit',minute:'2-digit'});
     for(const date of e.dates||[])push(date,{kind:'calendar',id:e.id,title:e.title||'Impegno',entryType:e.entry_type,ownerId:e.owner_id,meet:Boolean(e.ci_vediamo),time:time||'Tutto il giorno',sort:time||'00:02'});
   }
+  // Calendario del telefono (07/12/2026): what each of you brought from the
+  // phone, read only, beside the commitments of Noi. No title: «Impegnato».
+  for(const e of data?.phone||[]){
+    const clock=value=>new Date(value).toLocaleTimeString(tag,{hour:'2-digit',minute:'2-digit'});
+    const time=e.is_all_day?'':clock(e.starts_at);
+    const span=e.is_all_day?'Tutto il giorno':`${time}–${clock(e.ends_at||e.starts_at)}`;
+    for(const date of e.dates||[])push(date,{kind:'phone',id:e.id,title:e.title||'Impegnato',busy:!e.title,ownerId:e.owner_id,time:time||'Tutto il giorno',span,sort:time||'00:03'});
+  }
   for(const list of map.values())list.sort((a,b)=>a.sort.localeCompare(b.sort));
   return map;
 }
@@ -170,14 +178,20 @@ function upcomingDayLabel(day){
 // shared entries, couple Events and Il nostro giorno --us-noi. Presentation
 // only: derived from the same entry_type/owner_id the calendar already reads.
 function ownerOf(item){
-  if(item.kind!=='calendar'||item.entryType==='shared'||!item.ownerId)return 'noi';
+  if((item.kind!=='calendar'&&item.kind!=='phone')||item.entryType==='shared'||!item.ownerId)return 'noi';
   const viewer=typeof window==='undefined'?null:window.usProfile;
   return item.ownerId===viewer?.id?'tu':'partner';
 }
 // Two people, one overlap: the couple mark from the design, not an icon.
 const VENN='<svg class="us-noi-v2-venn" viewBox="0 0 58 36" width="58" height="36" aria-hidden="true" focusable="false"><circle cx="20" cy="18" r="15" style="fill:var(--us-rosa)"/><circle cx="38" cy="18" r="15" style="fill:var(--us-lilla)"/><path d="M29 6a15 15 0 0 1 0 24 15 15 0 0 1 0-24z" style="fill:var(--us-noi)"/></svg>';
 const clockOf=value=>/^\d{2}:\d{2}$/.test(String(value||''))?String(value):'';
-function itemAction(item){return item.kind==='calendar'?'entry':item.kind==='event'?'event':'anniversary';}
+function itemAction(item){return item.kind==='calendar'?'entry':item.kind==='phone'?'phone':item.kind==='event'?'event':'anniversary';}
+// A commitment from the phone: whose calendar it comes from, never editable in US.
+function phoneLine(item){
+  return item.ownerId&&item.ownerId===window.usProfile?.id?'dal tuo calendario':`dal calendario di ${personName(item.ownerId)}`;
+}
+// Your own opens in the phone's calendar app; your person's only shows.
+const phoneOpenable=item=>Boolean(item.ownerId&&item.ownerId===window.usProfile?.id&&window.UsPhoneCalendar?.available?.());
 // Whose it is, at the end of an agenda row: the name in that person's colour.
 function whoChip(item){
   const owner=ownerOf(item);
@@ -191,6 +205,12 @@ function itemMarkup(day,item) {
     const since=ago>1?`${ago} giorni fa`:ago===1?'Ieri':'';
     return `<button type="button" class="us-noi-v2-item us-noi-v2-ourday" data-noi-item="${action}" data-day="${esc(day)}" data-id="" data-months="${item.months}" data-owner="noi">
     ${VENN}<span class="us-noi-v2-item-copy"><b>${esc(item.title)}</b><small class="us-noi-v2-item-meta"><span>${esc(item.time)}</span>${since?`<span>${esc(since)}</span>`:''}<span class="us-noi-v2-owner" data-owner-type="relationship" hidden>${esc(ownerLabel(item))}</span></small></span>
+  </button>`;
+  }
+  if(item.kind==='phone'){
+    const clock=clockOf(item.time),own=phoneOpenable(item);
+    return `<button type="button" class="us-noi-v2-item is-phone${item.busy?' is-busy':''}" data-noi-item="phone" data-day="${esc(day)}" data-id="${esc(item.id||'')}" data-own="${own?'1':'0'}" data-owner="${ownerOf(item)}"${own?'':' aria-disabled="true"'}>
+    <span class="us-noi-v2-item-time${clock?'':' is-mark'}"${clock?'':' aria-hidden="true"'}>${clock||icon('device-mobile')}</span><span class="us-noi-v2-item-copy"><b${item.busy?'':' translate="no"'}>${esc(item.title)}</b><small class="us-noi-v2-item-meta"><span class="us-noi-v2-phone-from">${icon('device-mobile')}<span>${esc(phoneLine(item))}</span></span><span>${esc(item.span)}</span></small></span>${whoChip(item)}
   </button>`;
   }
   const clock=clockOf(item.time);
@@ -207,7 +227,7 @@ function itemMarkup(day,item) {
 // La nostra settimana: one chip per commitment, in the colour of whose it is.
 function chipMarkup(day,item){
   const label=item.kind==='relationship'?esc(item.title):`<span translate="no">${esc(item.title)} · </span>${esc(item.time)}`;
-  return `<button type="button" class="us-noi-v2-chip" data-noi-item="${itemAction(item)}" data-day="${esc(day)}" data-id="${esc(item.id||'')}"${item.kind==='relationship'?` data-months="${item.months}"`:''} data-owner="${ownerOf(item)}" aria-label="${esc(item.title)}, ${esc(ownerLabel(item))}, ${esc(item.time)}">${label}</button>`;
+  return `<button type="button" class="us-noi-v2-chip${item.kind==='phone'?' is-phone':''}" data-noi-item="${itemAction(item)}"${item.kind==='phone'?` data-own="${phoneOpenable(item)?'1':'0'}"`:''} data-day="${esc(day)}" data-id="${esc(item.id||'')}"${item.kind==='relationship'?` data-months="${item.months}"`:''} data-owner="${ownerOf(item)}" aria-label="${esc(item.title)}, ${esc(ownerLabel(item))}, ${esc(item.time)}">${label}</button>`;
 }
 // The Ricordi of the month (calendar.js readNoiMonth), by day.
 function ricordiByDay(data=snapshot){
@@ -246,7 +266,7 @@ function calendarMarkup(index) {
     const day=iso(year,month,n),todayFlag=day===now,active=day===selected;
     const items=index.get(day)||[];
     const photo=(ricordi.get(day)||[]).find(m=>m.thumb);
-    const bars=items.slice(0,BAR_MAX).map(item=>`<span class="us-noi-v2-bar${item.kind==='relationship'?' is-milestone':''}" data-owner="${ownerOf(item)}"${item.kind==='relationship'?'':' translate="no"'}>${esc(cellLabel(item))}</span>`).join('');
+    const bars=items.slice(0,BAR_MAX).map(item=>`<span class="us-noi-v2-bar${item.kind==='relationship'?' is-milestone':item.kind==='phone'?' is-phone':''}" data-owner="${ownerOf(item)}"${item.kind==='relationship'?'':' translate="no"'}>${esc(cellLabel(item))}</span>`).join('');
     const more=items.length>BAR_MAX?`<span class="us-noi-v2-more">+${items.length-BAR_MAX}</span>`:'';
     const plans=items.length===1?'1 impegno':items.length?`${items.length} impegni`:'niente in programma';
     return `<button type="button" class="us-noi-v2-day${active?' is-selected':''}${photo?' has-photo':''}${todayFlag?' is-today':''}${day<now?' is-past':''}" data-noi-day="${day}" aria-pressed="${active}" ${todayFlag?'aria-current="date"':''} aria-label="${esc(dayLabel(day))}${todayFlag?', oggi':''}${photo?', con un Ricordo':''}, ${plans}">
@@ -457,6 +477,8 @@ function onDayAction(e){
     return true;
   }
   const item=e.target.closest('[data-noi-item]');
+  // A commitment from the phone opens outside US (or nothing): the day stays.
+  if(item?.dataset.noiItem==='phone'){openItem(item);return true;}
   if(item){closeDay();openItem(item);return true;}
   return false;
 }
@@ -678,6 +700,7 @@ function addSpecialDate({date,title='',time=''}={}){
 }
 function openItem(item){
   const kind=item.dataset.noiItem;
+  if(kind==='phone'){if(item.dataset.own==='1'&&item.dataset.id)window.UsPhoneCalendar?.openEvent?.(item.dataset.id);return;}
   if(kind==='entry'&&item.dataset.id){window.UsCalendarLinks?.openEntry?.(item.dataset.id,{inPlace:true});return;}
   // An Eventi date opens that event, on the occurrence that was tapped.
   if(kind==='event'&&item.dataset.id){window.openEventEditor?.(item.dataset.id,item.dataset.day,{from:'calendar'});return;}

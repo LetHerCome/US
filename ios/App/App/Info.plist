@@ -47,6 +47,10 @@
 	<false/>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSCalendarsFullAccessUsageDescription</key>
+	<string>US legge i tuoi impegni per mostrarli nel calendario di Noi. Non cambia niente.</string>
+	<key>NSCalendarsUsageDescription</key>
+	<string>US legge i tuoi impegni per mostrarli nel calendario di Noi. Non cambia niente.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>US usa la fotocamera per scattare le foto e i video che condividi con il tuo partner.</string>
 	<key>NSFaceIDUsageDescription</key>

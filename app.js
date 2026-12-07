@@ -1245,6 +1245,8 @@ async function initCloud(){
     // Batteria del partner: read in Noi and the widget, reported only while US is in use.
     usRunWhenIdle(()=>window.UsPartnerBattery?.onForeground?.('launch'),1600);
     usRunWhenIdle(()=>window.UsMemberStatus?.onForeground?.('launch'),1700);
+    // Calendario del telefono: the next 60 days of the chosen calendars, while the import is on.
+    usRunWhenIdle(()=>window.UsPhoneCalendar?.onForeground?.('launch'),2200);
     usRunWhenIdle(()=>refreshWebPushUi(),1100);
     usRunWhenIdle(()=>hydrateThink(),900);
     // Native has no service-worker image cache. Prewarm only the first few
@@ -5824,6 +5826,7 @@ async function refreshVisibleState(options={}){
   if(options.foreground)usAfterForeground(()=>hydrateProfileAvatars(),1500);
   if(options.foreground)usAfterForeground(()=>window.UsPartnerBattery?.onForeground?.('resume'),1700);
   if(options.foreground)usAfterForeground(()=>window.UsMemberStatus?.onForeground?.('resume'),1800);
+  if(options.foreground)usAfterForeground(()=>window.UsPhoneCalendar?.onForeground?.('resume'),2100);
   if(options.foreground)usAfterForeground(()=>refreshUsCoupleLooks(),2000);
   if(active==='home'||todayOpen){
     if(options.foreground)hydrateHomePhoto(false).catch(()=>{});

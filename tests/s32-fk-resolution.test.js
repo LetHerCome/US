@@ -27,6 +27,8 @@ const PERSONAL_CASCADE=new Set([
   'profiles>us_bacheca_notes.author_id',
   // Il vostro mese (27/11/2026): who opened which pack goes with the person; the packs are the couple's.
   'profiles>us_mese_aperti.user_id',
+  // Calendario del telefono (07/12/2026): the commitments a phone sent go with the person.
+  'profiles>phone_calendar_events.user_id',
   // La sfida della settimana (03/11/2026): who sent which photo goes with the person (the Ricordo follows its own rule).
   'profiles>couple_weekly_challenge_photos.user_id',
   'profiles>notification_preferences.user_id','profiles>partner_knowledge_attempts.user_id','profiles>progression_reward_views.profile_id',
@@ -80,7 +82,8 @@ test('every user reference is classified, and shared content fails closed',async
     // Il vostro mese (27/11/2026): +1 (who opened a pack).
     // Play Us (28/11/2026): +2 (who invited, who moved).
     // Widget in tempo reale (03/12/2026): +1 (who last drew for the widget).
-    assert.equal(seen.size,54);
+    // Calendario del telefono (07/12/2026): +1 (whose phone sent the commitment).
+    assert.equal(seen.size,55);
   }finally{await db.close();}
 });
 
