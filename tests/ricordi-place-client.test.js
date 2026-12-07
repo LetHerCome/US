@@ -112,7 +112,18 @@ test('the map loads a pinned MapLibre and OpenFreeMap only when it opens; names 
 
 test('Android: native picker with ACCESS_MEDIA_LOCATION, never READ_MEDIA_IMAGES', () => {
   const java = read('native-plugins/us-photo-place/android/src/main/java/com/usapp/photoplace/UsPhotoPlacePlugin.java');
-  assert.match(java, /new Intent\(Intent\.ACTION_OPEN_DOCUMENT\)/);
+  assert.match(java, /new Intent\(Intent\.ACTION_OPEN_DOCUMENT\)/, 'older phones keep the document picker');
+  // Gallery first (founder, 07/12/2026): the system photo picker where it exists,
+  // asking it for the place only with the couple's yes.
+  assert.match(java, /new Intent\(MediaStore\.ACTION_PICK_IMAGES\)/);
+  assert.match(java, /"android\.provider\.extra\.REQUEST_LOCATION_METADATA_ACCESS"/);
+  assert.match(java, /if \(placeRequested\) intent\.putExtra\(EXTRA_LOCATION, true\);/);
+  assert.match(java, /Math\.min\(MAX_PHOTOS, MediaStore\.getPickImagesMaxLimit\(\)\)/);
+  assert.match(java, /public void info\(PluginCall call\)/);
+  const js = read('ricordi-place.js');
+  assert.match(js, /const place = ownPlace \? await photoConsent\(\) : await askConsent\(native\);/, 'no Android permission where the picker asks itself');
+  assert.match(js, /native\.pick\(\{ multiple: true, place \}\)/);
+  assert.match(js, /Promise\.resolve\(native\.info\?\.\(\)\)/, 'an older app without info() still picks');
   assert.match(java, /MediaStore\.setRequireOriginal\(media\)/);
   assert.match(java, /photo\.put\("lat", round3\(place\[0\]\)\)/, 'rounded before it leaves the phone code');
   const manifest = read('native-plugins/us-photo-place/android/src/main/AndroidManifest.xml');

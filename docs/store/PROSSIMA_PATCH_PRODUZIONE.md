@@ -18,9 +18,19 @@
 
 **Da provare:** Android e iPhone con la build nuova: aprire Noi, il foglio; «Collega il calendario», permesso, scelta calendari, chiudere: gli impegni compaiono anche sul telefono dell'altra persona (anche dal browser); «Solo «Impegnato»»: l'altra persona vede «Impegnato»; spostare o cancellare un impegno nel calendario e riaprire US dopo 15 minuti; «Non ora» e riaprire Noi: niente foglio; «Scollega il calendario»: spariscono per tutti e due; modalità chiara e scura.
 
+### Ricordi: il «+» apre la galleria (07/12)
+
+**Stato:** in staging (#355, 07/12). Codice nativo Android (`UsPhotoPlacePlugin.java`) e `ricordi-place.js`: arriva con l'AAB della 1.7.0. Niente SQL, niente Edge.
+
+**Perché:** il founder, 07/12: «quando vado ad aggiungere un ricordo da Ricordi + non apre la galleria, dovrebbe aprire la galleria». Su Android il «+» apriva il selettore di documenti (Recenti, Download…), scelto il 29/10 perché la galleria toglieva la posizione delle foto.
+
+**Cosa cambia:** su Android 13 e oltre il «+» apre la galleria di sistema (fino a 10 foto). La posizione per la mappa la chiede la galleria stessa, e solo se nella spiegazione di US avete detto Continua; se nella galleria dite no, il ricordo resta senza posto e si può aggiungere a mano da «Dove». Su Android 13+ non serve più il permesso «Posizione delle foto». Sotto Android 13 resta il selettore di prima. iPhone non cambia. Un'app vecchia col sito nuovo continua come prima.
+
+**Da provare:** Android 13+, Ricordi › «+»: si apre la galleria, scelta di più foto, foto con GPS finiscono sulla mappa; dicendo no alla posizione il ricordo si salva lo stesso.
+
 ### I widget nella lingua del telefono (07/12)
 
-**Stato:** sul ramo `claude/widget-inglese` (sopra `claude/rifiniture-1-7-0`), PR verso staging. Solo codice nativo dei widget: arriva con l'AAB e il TestFlight della 1.7.0. Swift non compilato su Windows: lo controlla la CI (simulator-build).
+**Stato:** in staging (#354, merge e5f63ef6). Solo codice nativo dei widget: arriva con l'AAB e il TestFlight della 1.7.0. Swift non compilato su Windows: lo controlla la CI (simulator-build).
 
 **Cosa cambia:** i widget Android e iPhone parlano italiano sui telefoni in italiano e inglese su tutti gli altri, come l'app. Android: `values/strings.xml` in inglese e `values-it/strings.xml` in italiano, i testi dei modelli da `UsWidgetText`; iPhone: `UsWidgetText` sceglie da `Locale.preferredLanguages`, anche nome e descrizione nella galleria dei widget. L'esempio della galleria iPhone dice «Al bar sotto casa» invece di «Al bar di Pescara».
 
@@ -30,7 +40,7 @@
 
 ### Rifiniture per l'uscita pubblica (07/12)
 
-**Stato:** in staging (#353). Solo sito e testi: niente SQL, niente Edge. Nasce dalla ricognizione su staging del 07/12 prima della 1.7.0, la prima versione pubblica (founder: «fai prima un giro di ricognizione su staging e dimmi se vedi qualche cosa che non va per il grande pubblico»).
+**Stato:** in staging (#353, merge 2b6870e1). Solo sito e testi: niente SQL, niente Edge. Nasce dalla ricognizione su staging del 07/12 prima della 1.7.0, la prima versione pubblica (founder: «fai prima un giro di ricognizione su staging e dimmi se vedi qualche cosa che non va per il grande pubblico»).
 
 **Cosa cambia:**
 - **Privacy** (italiano e inglese): tra i fornitori c'è Apple Push Notification service (notifiche e widget sull'iPhone), e Apple tra chi può trattare dati fuori dallo SEE.
