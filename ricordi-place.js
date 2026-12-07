@@ -153,8 +153,12 @@
   async function pickWithPlaces() {
     const native = plugin();
     if (!native) return null;
-    await askConsent(native);
-    const result = await native.pick({ multiple: true });
+    // The photo picker of Android 13+ asks for the place itself, and only
+    // with this yes: no Android permission needed there, our explanation only.
+    // An older app (its plugin has no info) keeps the permission path.
+    const ownPlace = await Promise.resolve(native.info?.()).then((r) => Boolean(r?.photoPicker), () => false);
+    const place = ownPlace ? await photoConsent() : await askConsent(native);
+    const result = await native.pick({ multiple: true, place });
     const files = [];
     const places = new Map();
     for (const photo of result?.photos || []) {

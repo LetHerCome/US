@@ -809,6 +809,11 @@ Modifica «Due colori, un Noi» del 14/10 («i premi non toccano mai i colori de
 
 Il founder: «io ho bisogno di sceglierle, ci devono stare le categorie separate». Con Plus ogni tema delle domande Plus (la prima parola del topic: piccante, desideri, viaggi, casa, …) diventa una partita da scegliere: `start_game_round('tema_<tema>')`, 5 domande solo di quel tema, giochi mescolati come Per voi, un gettone come ogni partita, solo con Plus. In Gioca c'è la sezione «Le vostre categorie» per i temi con almeno 5 domande (senza contare le carte di Questo o quello), Piccante e Desideri per primi. Senza Plus resta la vetrina col lucchetto. Le schede usano solo testo e colore: niente disegni nuovi.
 
+## 2026-12-07 — La 1.7.0 esce senza acquisti; il «+» di Ricordi apre la galleria
+
+- **Acquisti di US Plus:** la 1.7.0, prima versione pubblica, esce senza chiavi RevenueCat (il founder, 07/12: «b per gli acquisti»). Plus resta «In arrivo · avvisatemi». A gennaio una 1.7.1 (AAB + TestFlight) porta le chiavi; `plus_quotas_on` e la vendita (`plus_on_sale_*`) si accendono solo dopo che la 1.7.1 è negli store, altrimenti chi ha la 1.7.0 troverebbe i limiti senza poter comprare.
+- **Ricordi › «+» su Android:** apre la galleria di sistema (photo picker, `MediaStore.ACTION_PICK_IMAGES`, Android 13+) invece del selettore di documenti (il founder, 07/12: «non apre la galleria, dovrebbe aprire la galleria»). La posizione delle foto per la mappa la chiede la galleria stessa (`EXTRA_REQUEST_LOCATION_METADATA_ACCESS`), solo dopo il sì nella spiegazione di US; se la persona dice no nella galleria il ricordo resta senza posto. Sotto Android 13 resta il selettore di documenti col permesso `ACCESS_MEDIA_LOCATION`.
+
 ## 2026-12-07 — Ricordi: i Preferiti al posto della Bacheca
 
 **Fonte:** founder, 07/12/2026, tavola dei preferiti approvata. Ramo `claude/ricordi-preferiti`, migrazione `20261207120000_ricordi_preferiti.sql`.
