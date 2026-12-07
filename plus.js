@@ -99,10 +99,10 @@
   }
 
   // Testi del foglio per ogni quota (§4.2, tavola approvata).
-  const CHECKS = ['Gioca senza limite', 'Play Us tre volte al giorno', '122 domande in più, e un pacchetto nuovo ogni mese'];
+  const CHECKS = ['Gioca senza limite', 'Play Us tre volte al giorno', 'Più di 100 domande in più, e un pacchetto nuovo ogni mese'];
   const COPY = Object.freeze({
     gioca: { title: 'Ancora una partita?', text: 'Con US Plus le partite non finiscono, per tutti e due. Paga una persona, vale per voi due.' },
-    vetrina: { title: 'Piccante, Desideri e altri 6 temi', text: '122 domande che arrivano solo con US Plus, da giocare in due. Una persona paga, tutti e due giocano.' },
+    vetrina: { title: 'Piccante, Desideri e tanti altri temi', text: 'Più di 100 domande che arrivano solo con US Plus, da giocare in due. Una persona paga, tutti e due giocano.' },
     play_us: { title: 'Rivincita?', text: 'Con US Plus Play Us si gioca fino a tre volte al giorno, e Gioca senza limiti.' },
     bacheca: { title: 'Tenete tutto', text: 'Con US Plus la vostra bacheca cresce con voi: tutte le cose che volete, senza staccarne nessuna.' },
     archivio: { title: 'Le vostre domande, tutte', text: 'Con US Plus rileggete ogni domanda e le vostre risposte, e rispondete a quelle che avete perso.' },
@@ -116,7 +116,7 @@
   const UNLOCKS = [
     ['Gioca quanto volete', 'gratis 3 partite al giorno'],
     ['Play Us tre volte al giorno', 'gratis una'],
-    ['122 domande in più', 'e un pacchetto nuovo ogni mese'],
+    ['Più di 100 domande in più', 'e un pacchetto nuovo ogni mese'],
     ['Lasciato per te senza limite', 'gratis 10 al mese con foto, voce, video o musica'],
     ['Foto dei Ricordi senza limite', 'gratis 40 per coppia'],
     ['Bacheca senza limite', 'gratis 12 posti'],
@@ -174,7 +174,7 @@
   const mode = () => modeOf(state, platform(), purchaseReady());
   const active = () => Boolean(state?.active);
   const quota = (name) => state?.quotas?.[name] || null;
-  const counter = (name) => counterLine(name, quota(name));
+  const counter = (name) => (state?.quotas_on ? counterLine(name, quota(name)) : '');
   // The quota is over and the server would refuse (quotas on, no Plus): the
   // app says so before uploading. The server stays the authority.
   const atLimit = (name) => {
@@ -231,8 +231,8 @@
     return platform() === 'ios' ? 'App Store' : 'Google Play';
   }
   function legalHtml() {
-    return `<p class="us-plus-fine">Poi ${esc(priceOf('annual'))} l’anno. Ti avvisiamo 2 giorni prima della fine della prova. Disdici quando vuoi da ${esc(storeName())}.</p>
-      <div class="us-plus-links"><button type="button" data-us-plus-act="restore">Ripristina acquisti</button><a href="/termini.html" target="_blank" rel="noopener">Termini</a><a href="/privacy.html" target="_blank" rel="noopener">Privacy</a></div>`;
+    return `<p class="us-plus-fine">Poi ${esc(priceOf('annual'))} l’anno. Disdici quando vuoi da ${esc(storeName())}.</p>
+      <div class="us-plus-links"><button type="button" data-us-plus-act="restore">Ripristina acquisti</button><a href="https://www.uscouple.app/termini" target="_blank" rel="noopener">Termini</a><a href="https://www.uscouple.app/privacy" target="_blank" rel="noopener">Privacy</a></div>`;
   }
   let sheetReason = 'plus';
   function sheetHtml(reason) {
@@ -285,13 +285,37 @@
       const { error } = await client.rpc('plus_waitlist', { join: true });
       if (error) throw error;
       const v = readLocal(); v.waitlisted = true; writeLocal(v);
-      button.hidden = true;
-      const ok = button.parentElement?.querySelector('.us-plus-joined');
-      if (ok) ok.hidden = false;
+      waitlistShown(button.parentElement, true);
       toast('Ti avviseremo quando arriva ♡');
     } catch (error) {
       console.warn('[US Plus] waitlist', error);
       button.disabled = false;
+      toast('Non riesco a salvarlo. Riprova.');
+    }
+  }
+  // «Avvisatemi» or «Ti avviseremo» + «Non avvisarmi più» (the privacy page
+  // promises the waitlist can be left from Impostazioni › US Plus).
+  function waitlistShown(root, joined) {
+    if (!root) return;
+    const join = root.querySelector('[data-us-plus-act="waitlist"]');
+    if (join) { join.hidden = joined; join.disabled = false; }
+    const ok = root.querySelector('.us-plus-joined'); if (ok) ok.hidden = !joined;
+    const leave = root.querySelector('[data-us-plus-act="unwait"]'); if (leave) { leave.hidden = !joined; leave.disabled = false; }
+  }
+  async function leaveWaitlist() {
+    const client = db(), root = host();
+    const leave = root?.querySelector('[data-us-plus-act="unwait"]');
+    if (!client || !leave) return;
+    leave.disabled = true;
+    try {
+      const { error } = await client.rpc('plus_waitlist', { join: false });
+      if (error) throw error;
+      const v = readLocal(); v.waitlisted = false; writeLocal(v);
+      waitlistShown(leave.parentElement, false);
+      toast('Non ti avviseremo più');
+    } catch (error) {
+      console.warn('[US Plus] waitlist', error);
+      leave.disabled = false;
       toast('Non riesco a salvarlo. Riprova.');
     }
   }
@@ -351,6 +375,7 @@
       closeSheet();
     } else if (act === 'alt') { closeSheet(); try { w.dispatchEvent(new CustomEvent('us:plus-alt', { detail: { reason: sheetReason } })); } catch (_) {} }
     else if (act === 'waitlist') joinWaitlist(t.closest('[data-us-plus-act]'));
+    else if (act === 'unwait') leaveWaitlist();
     else if (act === 'buy') buy(t.closest('.us-plus-panel'));
     else if (act === 'restore') restore();
     else if (act === 'manage') manage();
@@ -417,7 +442,7 @@
   function settingsLine() {
     if (active()) return state?.mine ? ['US Plus attivo', 'Attivo'] : [`US Plus attivo, grazie a ${state?.by || 'l’altra persona'}`, 'Attivo'];
     if (mode() === 'sale') return ['Di più, per voi due', ''];
-    return ['In arrivo a gennaio · avvisatemi', 'In arrivo'];
+    return ['In arrivo · avvisatemi', 'In arrivo'];
   }
   function paintSettingsRow() {
     const btn = d.querySelector('[data-us-setting="plus"]');
@@ -427,7 +452,7 @@
     const v = btn.querySelector('.us-setting-value'); if (v) v.textContent = value;
   }
   const fmtDate = (iso) => {
-    try { return new Intl.DateTimeFormat('it-IT', { day: 'numeric', month: 'long', year: 'numeric', timeZone: ZONE }).format(new Date(iso)); } catch (_) { return ''; }
+    try { return new Intl.DateTimeFormat(w.UsI18n?.tag || 'it-IT', { day: 'numeric', month: 'long', year: 'numeric', timeZone: ZONE }).format(new Date(iso)); } catch (_) { return ''; }
   };
   function activeHtml() {
     if (state?.mine) {
@@ -458,7 +483,7 @@
         <ul class="us-plus-unlocks">${list}</ul>
         <div class="us-plus-always"><h3 class="us-plus-h">Sempre gratis</h3><p>${esc(ALWAYS_FREE)}</p></div>
         ${active() ? '' : sale ? `${plansHtml()}<button type="button" class="us-plus-primary" data-us-plus-act="buy">Prova ${PRICE.trialDays} giorni gratis</button>${legalHtml()}`
-    : `<p class="us-plus-free">Arriva a gennaio. Nessun prezzo e nessun acquisto per ora.</p><button type="button" class="us-plus-primary" data-us-plus-act="waitlist">Avvisatemi quando arriva</button><p class="us-plus-joined" hidden>Ti avviseremo quando arriva ♡</p>`}
+    : `<p class="us-plus-free">Arriva presto. Nessun prezzo e nessun acquisto per ora.</p><button type="button" class="us-plus-primary" data-us-plus-act="waitlist">Avvisatemi quando arriva</button><p class="us-plus-joined" hidden>Ti avviseremo quando arriva ♡</p><button type="button" class="us-plus-leave" data-us-plus-act="unwait" hidden>Non avvisarmi più</button>`}
       </div>`;
   }
   async function openScreen() {
@@ -476,10 +501,7 @@
     if (mode() === 'soon' && db()) {
       try {
         const { data } = await db().rpc('plus_waitlist', { join: null });
-        if (data?.joined) {
-          const btn = el.querySelector('[data-us-plus-act="waitlist"]'); if (btn) btn.hidden = true;
-          const ok = el.querySelector('.us-plus-joined'); if (ok) ok.hidden = false;
-        }
+        if (data?.joined) waitlistShown(el, true);
       } catch (_) {}
     }
   }
@@ -492,7 +514,7 @@
   let archive = { items: [], next: null, plus: false, loading: false };
   const partnerLabel = () => { try { return w.usIdentity?.()?.partnerName || 'l’altra persona'; } catch (_) { return 'l’altra persona'; } };
   const dayLabel = (iso) => {
-    try { return new Intl.DateTimeFormat('it-IT', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(`${iso}T12:00:00Z`)); } catch (_) { return iso; }
+    try { return new Intl.DateTimeFormat(w.UsI18n?.tag || 'it-IT', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(`${iso}T12:00:00Z`)); } catch (_) { return iso; }
   };
   function whoAnswered(it) {
     if (it.mine && it.partner) return 'Avete risposto tutti e due';

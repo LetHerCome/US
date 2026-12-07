@@ -2,9 +2,24 @@
 
 ## Dopo la 1.6.0 (in raccolta)
 
+### Rifiniture per l'uscita pubblica (07/12)
+
+**Stato:** in staging (#353). Solo sito e testi: niente SQL, niente Edge. Nasce dalla ricognizione su staging del 07/12 prima della 1.7.0, la prima versione pubblica (founder: «fai prima un giro di ricognizione su staging e dimmi se vedi qualche cosa che non va per il grande pubblico»).
+
+**Cosa cambia:**
+- **Privacy** (italiano e inglese): tra i fornitori c'è Apple Push Notification service (notifiche e widget sull'iPhone), e Apple tra chi può trattare dati fuori dallo SEE.
+- **Impostazioni › US Plus:** dopo «Avvisatemi» compare «Non avvisarmi più», come promette la privacy (la vecchia finestra con quel tasto non si apriva più).
+- **US Plus senza date e numeri scritti a mano:** «In arrivo · avvisatemi» e «Arriva presto» al posto di «a gennaio»; «Più di 100 domande» e «tanti altri temi» al posto di «122 domande» e «altri 6 temi» (con Buon anno nuovo sono di più). Nel foglio d'acquisto (da gennaio) via la promessa «Ti avvisiamo 2 giorni prima della fine della prova», che nessun codice mantiene, e Termini e Privacy puntano a www.uscouple.app (nell'app i link relativi aprivano una pagina vuota).
+- **Contatori di Plus** («10 su 10», «40 su 40 foto») solo quando le quote sono accese: prima sembravano un errore.
+- **Intro:** «{nome} vede quanti cuori sono partiti» al posto di «legge quante volte l'hai pensata» (era al femminile anche con un ragazzo).
+- **Prima scheda dell'accesso:** «…il calendario e qualche gioco. Nessun altro li vede.», così non finisce come la seconda («E un Ti penso…»).
+- **Inglese:** date dell'archivio delle domande e di US Plus nella lingua dell'app; «New» sul pacchetto del mese; «CHRISTMAS» sul sigillo di Natale.
+
+**Da provare:** Impostazioni › US Plus › Avvisatemi, poi Non avvisarmi più; app in inglese: archivio delle domande.
+
 ### Play Us più ordinato (06/12)
 
-**Stato:** sul ramo `claude/play-us-ritocchi`, PR #351 verso staging. Solo sito.
+**Stato:** in staging (#351, merge 893675d2). Solo sito.
 
 **Cosa cambia:**
 - Il labirinto ha muri uniti e non più piastrelle staccate. La scritta «TI PENSO», illeggibile, è sostituita da una legenda sotto.
@@ -17,7 +32,7 @@
 
 ### Gioca: le categorie di US Plus (06/12)
 
-**Stato:** sul ramo `claude/gioca-categorie`, PR verso staging. Una migrazione (`20261206120000_gioca_categorie_plus`) e il sito (`games.js`, `dc-gioca.css`). La migrazione viene dopo quella del pacchetto del mese, quindi in produzione arriva con la grande uscita.
+**Stato:** in staging (#352, merge `01d9ef1e`, via del founder il 07/12: «Sì, unisci»). Migrazione **applicata su US-STAGING il 07/12** (run 47835015420, funzioni e vincolo verificati). Una migrazione (`20261206120000_gioca_categorie_plus`) e il sito (`games.js`, `dc-gioca.css`). La migrazione viene dopo quella del pacchetto del mese, quindi in produzione arriva con la grande uscita.
 
 **Perché:** il 06/12 il founder ha avuto Plus in produzione, ma le domande Plus (Piccante, Desideri e le altre) finivano solo mescolate nei giochi e non si potevano scegliere.
 

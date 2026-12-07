@@ -31,6 +31,8 @@
 .us-plus-always p{margin:10px 0 0;font-size:14px;line-height:1.5;color:var(--us-color-text-2,rgba(247,239,233,.72))}
 .us-plus-free,.us-plus-joined{margin:0;text-align:center;font-size:14px;color:var(--us-color-text-2,rgba(247,239,233,.72))}
 .us-plus-joined{color:var(--us-menta,#7fd8c4);font-weight:700}
+.us-plus-leave{display:block;margin:2px auto 0;min-height:44px;padding:0 14px;border:0;background:none;font:inherit;font-size:13px;color:var(--us-color-text-2,rgba(247,239,233,.72));text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.us-plus-leave[hidden]{display:none}
 .us-plus-primary{min-height:54px;border:0;border-radius:27px;background:var(--us-orchidea,#d98be0);color:var(--us-inchiostro,#1a1020);font:800 17px/1.2 var(--us-font-ui)}
 .us-plus-primary[disabled]{opacity:.6}
 .us-plus-secondary{min-height:44px;border:0;background:transparent;color:var(--us-color-text-2,rgba(247,239,233,.78));font:600 15px/1.2 var(--us-font-ui)}
