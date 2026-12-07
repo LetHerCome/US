@@ -12,6 +12,19 @@
 
 **Da provare:** Android 13+, Ricordi › «+»: si apre la galleria, scelta di più foto, foto con GPS finiscono sulla mappa; dicendo no alla posizione il ricordo si salva lo stesso.
 
+### Play Us più ordinato (06/12)
+
+**Stato:** in staging (#351, merge 893675d2). Solo sito.
+
+**Cosa cambia:**
+- Il labirinto ha muri uniti e non più piastrelle staccate. La scritta «TI PENSO», illeggibile, è sostituita da una legenda sotto.
+- I gesti usano i personaggi e il cuore di US invece delle emoji del telefono.
+- In «Quanto mi conosci» le risposte corte stanno su due colonne, e quelle su di lei restano spente finché non rispondi per te.
+- Nel ricordo finale il pegno e i punti non si sovrappongono più.
+- Più piccoli: lo sfondo prende il bagliore della carta, la foto da scattare è centrata, i puntini del vocale si vedono solo mentre registri, e il banner dell'invito è più ordinato.
+
+**Da provare:** una partita intera a due telefoni.
+
 ### Gioca: le categorie di US Plus (06/12)
 
 **Stato:** sul ramo `claude/gioca-categorie`, PR verso staging. Una migrazione (`20261206120000_gioca_categorie_plus`) e il sito (`games.js`, `dc-gioca.css`). La migrazione viene dopo quella del pacchetto del mese, quindi in produzione arriva con la grande uscita.
