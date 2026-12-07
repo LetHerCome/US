@@ -153,7 +153,7 @@ const CATALOGUE = Object.freeze({
   postit: (a, en) => ({ title: pick(en, 'US. · Lavagna', 'US. · Board'), body: pick(en, `${name(a.senderName)} ti ha lasciato un post-it`, `${name(a.senderName, true)} left you a sticky note`), target: 'lavagna', ref: a.noteId, tag: 'us-lavagna', channel: 'partner', urgency: 'normal' }),
   // La bacheca, fase 2 (27/11/2026): a post-it of the partner on a thing of the
   // board. Never its text; ref is the post-it, the app centres the board on its thing.
-  bacheca_postit: (a, en) => ({ title: pick(en, 'US. · Bacheca', 'US. · Board'), body: pick(en, `${name(a.senderName)} ha scritto su un ricordo in bacheca`, `${name(a.senderName, true)} wrote on a memory on your board`), target: 'bacheca', ref: a.noteId, tag: 'us-bacheca-postit', channel: 'partner', urgency: 'normal' }),
+  bacheca_postit: (a, en) => ({ title: pick(en, 'US. · Preferiti', 'US. · Favourites'), body: pick(en, `${name(a.senderName)} ha scritto su un vostro preferito`, `${name(a.senderName, true)} wrote on one of your favourites`), target: 'bacheca', ref: a.noteId, tag: 'us-bacheca-postit', channel: 'partner', urgency: 'normal' }),
   // La sfida della settimana (03/11/2026): Monday its title, Saturday a
   // reminder, and for a couple apart the other one's photo. They open Gioca.
   challenge_new: (a, en) => ({ title: CHALLENGE_TITLE(en), body: a.title || pick(en, 'C’è una nuova sfida per voi ♡', 'There is a new challenge for you two ♡'), target: 'quiz', ref: a.challengeId, tag: `challenge-new-${a.challengeId}`, channel: 'reminders', urgency: 'normal' }),

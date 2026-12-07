@@ -61,6 +61,37 @@ test('pick: otherwise the newest three; nothing without photos; never the future
   assert.equal(memoriesPick(rows, 'oggi'), null);
 });
 
+// I vostri preferiti (07/12/2026): with favourites the stack draws from them,
+// one a day (the next ones behind it); without, as before.
+test('pick: the favourites first, one a day; unknown or future ones are skipped; none, as before', () => {
+  const { memoriesPick } = loadWidgets();
+  const rows = [row('n1', '2026-10-30', { place: 'Casa' }), row('a1', '2025-10-12', { place: 'Lisbona' }), row('b1', '2024-08-01', { caption: 'Il mare' }), row('c1', '2024-05-01'), row('f', '2026-12-30')];
+  const favs = ['b1', 'gone', 'c1', 'a1', 'f'];
+  const day1 = memoriesPick(rows, '2026-10-12', favs);
+  assert.equal(day1.label, 'I vostri preferiti');
+  assert.equal(day1.anniversary, false, 'even on the day of «Un anno fa», the favourites');
+  assert.equal(day1.rows.length, 3);
+  assert.ok(day1.rows.every((r) => ['b1', 'c1', 'a1'].includes(r.id)), 'only the favourites that are memories of the past');
+  const day2 = memoriesPick(rows, '2026-10-13', favs);
+  assert.notEqual(day2.rows[0].id, day1.rows[0].id, 'another one the next day');
+  assert.equal(memoriesPick(rows, '2026-10-12', favs).rows[0].id, day1.rows[0].id, 'the same one all day');
+  const seen = new Set(['2026-10-12', '2026-10-13', '2026-10-14'].map((d) => memoriesPick(rows, d, favs).rows[0].id));
+  assert.equal(seen.size, 3, 'every favourite has its day');
+  const top = day1.rows[0];
+  assert.equal(day1.title, top.place || top.caption || '');
+  assert.equal(day1.date, top.date);
+  assert.equal(memoriesPick(rows, '2026-10-12', ['gone']).label, 'Un anno fa', 'no favourite left: as before');
+  assert.equal(memoriesPick(rows, '2026-10-12').label, 'Un anno fa');
+  const one = memoriesPick(rows, '2026-11-02', ['b1']);
+  assert.equal([one.label, ...one.rows.map((r) => r.id)].join('|'), 'I vostri preferiti|b1');
+  const app = read('app.js');
+  const api = app.slice(app.indexOf('  async memories(){'), app.indexOf('  // Signed URLs for the stack'));
+  assert.match(api, /sb\.from\('us_bacheca_pins'\)\.select\('source_id'\)\.eq\('source','moment'\)\.order\('created_at',\{ascending:true\}\)/);
+  assert.match(api, /favorites:\(favs\?\.data\|\|\[\]\)/);
+  assert.match(read('widgets.js'), /const pick = memoriesPick\(data\.rows, data\.today, data\.favorites\);/);
+  assert.match(read('i18n-en.js'), /'I vostri preferiti': 'Your favourites'/);
+});
+
 test('sync: drawn in the WebView, two pictures to native, Ricordi changes redraw it', () => {
   const widgets = read('widgets.js');
   assert.match(widgets, /const KINDS = Object\.freeze\(\[[^\]]*'memories'[^\]]*\]\);/);

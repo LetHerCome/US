@@ -108,7 +108,7 @@ test('the approved images: in the manifest, out of the shell, English for every 
   }
   assert.match(read('tests/i18n-coverage.test.js'), /'ricordi-cerca\.js', 'mese\.js'/);
   const en = require('../i18n-en.js');
-  for (const key of ['Il vostro mese', 'Le vostre carte', 'Condividi il mese', 'Questo ricordo non c’è più', 'Metti in bacheca', 'Salva come immagine', 'È arrivato il vostro {month}', 'Trascina il dito lungo la linea', 'Apri senza strappare', 'Mostra le foto', 'Mostra le risposte', 'Carte']) assert.ok(en[key], key);
+  for (const key of ['Il vostro mese', 'Le vostre carte', 'Condividi il mese', 'Questo ricordo non c’è più', 'Metti tra i preferiti', 'Salva come immagine', 'È arrivato il vostro {month}', 'Trascina il dito lungo la linea', 'Apri senza strappare', 'Mostra le foto', 'Mostra le risposte', 'Carte']) assert.ok(en[key], key);
 });
 
 // «Dove siete stati» (founder, 28/11/2026): a real map, from two towns 15 km

@@ -104,6 +104,7 @@
     "20261203025438_widget_tempo_reale.sql",
     "20261203033331_lavagna_penne.sql",
     "20261206120000_gioca_categorie_plus.sql",
+    "20261207120000_ricordi_preferiti.sql",
     "20261207164740_calendario_telefono.sql"
   ],
   "forward_migrations": [
@@ -204,6 +205,7 @@
     "20261203025438_widget_tempo_reale.sql",
     "20261203033331_lavagna_penne.sql",
     "20261206120000_gioca_categorie_plus.sql",
+    "20261207120000_ricordi_preferiti.sql",
     "20261207164740_calendario_telefono.sql"
   ],
   "counts": {

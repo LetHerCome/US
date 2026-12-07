@@ -110,7 +110,7 @@
     }
     function itemMarkup(r, i) {
       const c = r.content || {};
-      const pinned = r.pin ? '<span class="rc-pinned" role="img" aria-label="Già in bacheca"></span>' : '';
+      const pinned = r.pin ? '<span class="rc-pinned" role="img" aria-label="Tra i preferiti"></span>' : '';
       const when = dayLabel(r.date);
       if (r.kind === 'keepsake') {
         const answer = String(c.francesco || c.beatrice || '').slice(0, 70);

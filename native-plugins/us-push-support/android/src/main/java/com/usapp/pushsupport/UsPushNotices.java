@@ -144,8 +144,8 @@ public final class UsPushNotices {
                     who + " ti ha lasciato un post-it", who + " left you a sticky note", "noi");
             // La bacheca, fase 2 (27/11/2026): never the post-it's text.
             case "bacheca_postit":
-                return notice(en, "US. · Bacheca", "US. · Board",
-                    who + " ha scritto su un ricordo in bacheca", who + " wrote on a memory on your board", "ricordi");
+                return notice(en, "US. · Preferiti", "US. · Favourites",
+                    who + " ha scritto su un vostro preferito", who + " wrote on one of your favourites", "ricordi");
             case "challenge":
                 return notice(en, "US. · La sfida della settimana", "US. · This week's challenge",
                     "C’è una nuova sfida per voi ♡", "There is a new challenge for you two ♡", "gioca");

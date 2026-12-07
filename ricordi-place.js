@@ -479,7 +479,8 @@
   // month); the switch shows the Bacheca or the Mappa. The month grid and the
   // chapters stay in the page (the pins and the board open their cards), only hidden.
   const VIEWS = ['story', 'board', 'map', 'carte'];
-  const VIEW_TITLE = { story: 'Mese per mese', board: 'Bacheca', map: 'Mappa', carte: 'Le vostre carte' };
+  // I vostri preferiti (07/12/2026): «board» is the favourites now (bacheca.js).
+  const VIEW_TITLE = { story: 'Mese per mese', board: 'Preferiti', map: 'Mappa', carte: 'Le vostre carte' };
   // Il vostro mese (27/11/2026): its code and styles come the first time
   // «Carte» (or the shortcut in Gioca) is tapped, with this file's version.
   let mese = null;
@@ -555,7 +556,7 @@
     const title = doc.getElementById('ricordiStoryTitle');
     if (title) title.textContent = VIEW_TITLE[next];
     for (const tab of doc.querySelectorAll('#moments [data-ricordi-view]')) tab.setAttribute('aria-selected', String(tab.dataset.ricordiView === next));
-    // La vostra bacheca (25/11/2026): the board kept by US (bacheca.js).
+    // I vostri preferiti (07/12/2026, prima la bacheca): bacheca.js draws them.
     if (next === 'board') w.UsBacheca?.show?.();
     if (next === 'map') {
       Promise.resolve(drawMap()).then(() => {
