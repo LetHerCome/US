@@ -4,7 +4,7 @@
 
 ### Play Us più ordinato (06/12)
 
-**Stato:** sul ramo `claude/play-us-ritocchi`. Solo sito.
+**Stato:** sul ramo `claude/play-us-ritocchi`, PR #351 verso staging. Solo sito.
 
 **Cosa cambia:**
 - Il labirinto ha muri uniti e non più piastrelle staccate. La scritta «TI PENSO», illeggibile, è sostituita da una legenda sotto.
@@ -14,6 +14,16 @@
 - Più piccoli: lo sfondo prende il bagliore della carta, la foto da scattare è centrata, i puntini del vocale si vedono solo mentre registri, e il banner dell'invito è più ordinato.
 
 **Da provare:** una partita intera a due telefoni.
+
+### Gioca: le categorie di US Plus (06/12)
+
+**Stato:** sul ramo `claude/gioca-categorie`, PR verso staging. Una migrazione (`20261206120000_gioca_categorie_plus`) e il sito (`games.js`, `dc-gioca.css`). La migrazione viene dopo quella del pacchetto del mese, quindi in produzione arriva con la grande uscita.
+
+**Perché:** il 06/12 il founder ha avuto Plus in produzione, ma le domande Plus (Piccante, Desideri e le altre) finivano solo mescolate nei giochi e non si potevano scegliere.
+
+**Cosa cambia:** con Plus, in Gioca sotto «Tutti i giochi» c'è «Le vostre categorie»: una scheda per tema con almeno 5 domande (Piccante e Desideri per prime, in rosa). La scheda apre una partita di 5 domande solo di quel tema, mescolando i giochi come Per voi, e usa un gettone come le altre. Se la partita è aperta, la scheda dice Rispondi o Continua. Senza Plus non cambia niente: resta la vetrina col lucchetto. Il pacchetto del mese ha la sua carta e non è anche una categoria. Le carte Plus di Questo o quello restano lì.
+
+**Da provare:** con Plus, Gioca › Le vostre categorie › Piccante: 5 domande piccanti; l'altro telefono trova la partita sulla stessa scheda.
 
 ### Stagioni: il terreno resta in basso (05/12)
 

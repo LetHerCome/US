@@ -25,6 +25,7 @@
     // Play Us and the US Plus tile (28/11/2026).
     // Play Us, what was still Italian (giro dei problemi, 02/12/2026).
     'Quanto mi conosci': 'How well do you know me',
+    'Come si gioca': 'How to play',
     Bacio: 'Kiss',
     'Invito mandato: {name} ha 3 minuti per accettare.': 'Invite sent: {name} has 3 minutes to accept.',
     '{name} non è nell’app ora': '{name} isn’t in the app right now',
