@@ -177,7 +177,7 @@ public class UsWidgetGalleryTest {
             .put("daily", new JSONObject().put("date", today.toString()).put("state", "your_turn").put("question", "Quale piccolo momento vorresti rivivere insieme?"))
             .put("left", new JSONObject().put("kind", "photo").put("at", now.minus(Duration.ofMinutes(10)).toString()))
             .put("memories", new JSONObject().put("state", "ready").put("label", "Un anno fa").put("anniversary", true).put("day", today.toString())
-                .put("date", today.minusYears(1).toString()).put("title", "Al bar di Pescara").put("count", 4).put("stack", 2))
+                .put("date", today.minusYears(1).toString()).put("title", "Al bar sotto casa").put("count", 4).put("stack", 2))
             .put("lavagna", new JSONObject().put("state", "ready").put("by", "partner").put("at", now.minus(Duration.ofHours(1)).toString()))
             .put("postit", new JSONObject().put("state", "ready").put("text", "prenotare la cena di sabato").put("color", "yellow").put("by", "partner").put("more", 2)
                 .put("at", now.minus(Duration.ofHours(3)).toString())

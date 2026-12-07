@@ -54,7 +54,8 @@ public final class UsPhotoWidgetProvider extends AppWidgetProvider {
         if (days) state.needsUpdateAt(couple.nextChange);
         // "195 giorni insieme" in Fraunces, the unit in italic on two lines beside the number.
         UsWidgetArt.serif(views, context, R.id.us_photo_days, days ? Long.toString(couple.days) : "", 40f, 160, 1, false, Layout.Alignment.ALIGN_NORMAL);
-        UsWidgetArt.serif(views, context, R.id.us_photo_unit, days ? (couple.days == 1 ? "giorno\ninsieme" : "giorni\ninsieme") : "", 14f, 90, 2, true, Layout.Alignment.ALIGN_NORMAL);
+        String unit = context.getString(couple.days == 1 ? R.string.us_widget_photo_unit_one : R.string.us_widget_photo_unit_many);
+        UsWidgetArt.serif(views, context, R.id.us_photo_unit, days ? unit : "", 14f, 90, 2, true, Layout.Alignment.ALIGN_NORMAL);
 
         byte[] bytes = slot.ready() ? state.store.readPhoto(slot.key) : null;
         Bitmap photo = null;
@@ -81,8 +82,8 @@ public final class UsPhotoWidgetProvider extends AppWidgetProvider {
         }
         views.setTextViewText(R.id.us_photo_placeholder, context.getString(state.snapshot == null ? R.string.us_widget_connect : R.string.us_widget_photo_empty));
         String place = slot.label.isEmpty() ? "" : ", " + slot.label;
-        views.setContentDescription(R.id.us_photo_root, (shown ? "La vostra foto di Oggi" + place : context.getString(R.string.us_widget_photo_name))
-            + (days ? ", " + couple.days + (couple.days == 1 ? " giorno insieme" : " giorni insieme") : ""));
+        views.setContentDescription(R.id.us_photo_root, (shown ? context.getString(R.string.us_widget_photo_spoken) + place : context.getString(R.string.us_widget_photo_name))
+            + (days ? ", " + context.getString(couple.days == 1 ? R.string.us_widget_photo_day_together : R.string.us_widget_photo_days_together, couple.days) : ""));
         return views;
     }
 

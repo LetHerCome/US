@@ -14,6 +14,17 @@ let key1 = String(repeating: "1", count: 32)
 let key2 = String(repeating: "2", count: 32)
 let key3 = String(repeating: "3", count: 32)
 func date(_ text: String) -> Date { UsWidgetContract.instant(text)! }
+/// The widgets follow the phone's language: the expected text in the runner's language.
+func tr(_ it: String, _ en: String) -> String { UsWidgetText.t(it, en) }
+
+// MARK: Language (the app's rule, i18n.js)
+
+check(UsWidgetText.isItalian(["it-IT", "en-US"]), "Italian first: Italian")
+check(!UsWidgetText.isItalian(["en-US", "it-IT"]), "Italian second: English")
+check(UsWidgetText.isItalian(["it"]) && UsWidgetText.isItalian(["it_CH"]), "any Italian region")
+check(!UsWidgetText.isItalian(["fr-FR"]) && !UsWidgetText.isItalian(["iu-CA"]), "any other language: English")
+check(UsWidgetText.isItalian([]), "no language: Italian, like the web")
+check(UsWidgetText.t("ciao", "hi") == (UsWidgetText.italian ? "ciao" : "hi"), "one text per language")
 
 // MARK: Contract
 
@@ -87,7 +98,7 @@ check(!UsWidgetCredentialPolicy.validGroup(".app.uscouple.shared"), "unsigned bu
 check(UsWidgetModels.daysTogether("2026-04-21", now: date("2026-11-14T10:00:00Z")) == 207, "days together")
 check(UsWidgetModels.daysTogether("2026-11-14", now: date("2026-11-13T23:30:00Z")) == 0, "Rome midnight already passed")
 check(UsWidgetModels.daysTogether("2026-12-01", now: now) == -1, "future start unknown")
-check(UsWidgetModels.daysUnit(1) == "giorno\ninsieme" && UsWidgetModels.daysUnit(2) == "giorni\ninsieme", "unit")
+check(UsWidgetModels.daysUnit(1) == tr("giorno\ninsieme", "day\ntogether") && UsWidgetModels.daysUnit(2) == tr("giorni\ninsieme", "days\ntogether"), "unit")
 check(UsWidgetModels.romeToday(date("2026-11-14T23:30:00Z")) == "2026-11-15", "Rome day, not UTC")
 check(UsWidgetModels.nextRomeMidnight(date("2026-11-14T10:00:00Z")) == date("2026-11-14T23:00:30Z"), "next Rome midnight + 30 s")
 
@@ -102,22 +113,22 @@ check(UsWidgetModels.photoTimeline(photoSnapshot, now: date("2026-11-14T08:30:00
 let thinkSnapshot = UsWidgetContract.normalize(["schemaVersion": 2, "ownerHash": owner,
     "think": ["partnerName": "Bea", "lastReceivedAt": "2026-11-14T09:50:00Z", "lastSentAt": "2026-11-14T09:00:00Z"]])
 var t = UsWidgetModels.think(nil, action: nil, hasCredential: true, now: now)
-check(!t.canSend && t.line == "Apri US per collegarlo", "no snapshot: open US")
+check(!t.canSend && t.line == tr("Apri US per collegarlo", "Open US to connect it"), "no snapshot: open US")
 t = UsWidgetModels.think(thinkSnapshot, action: nil, hasCredential: false, now: now)
 check(!t.canSend, "no credential: open US")
 t = UsWidgetModels.think(thinkSnapshot, action: nil, hasCredential: true, now: now)
-check(t.canSend && t.unanswered && t.line == "Bea ti ha pensato" && t.when == "10 min fa", "partner thought, unanswered")
+check(t.canSend && t.unanswered && t.line == tr("Bea ti ha pensato", "Bea thought of you") && t.when == tr("10 min fa", "10 min ago"), "partner thought, unanswered")
 let sending: [String: Any] = ["status": "sending", "at": "2026-11-14T09:59:59Z", "reply": true]
 t = UsWidgetModels.think(thinkSnapshot, action: sending, hasCredential: true, now: now)
-check(t.done && !t.busy && t.line == "Ricambiato" && !t.unanswered, "sending: full heart at once, a tap is the next burst")
+check(t.done && !t.busy && t.line == tr("Ricambiato", "Thought back") && !t.unanswered, "sending: full heart at once, a tap is the next burst")
 let sent: [String: Any] = ["status": "sent", "at": "2026-11-14T09:59:30Z", "sentAt": "2026-11-14T09:59:30Z"]
 t = UsWidgetModels.think(thinkSnapshot, action: sent, hasCredential: true, now: now)
-check(t.done && !t.busy && t.line == "Inviato", "sent: full heart for a minute")
+check(t.done && !t.busy && t.line == tr("Inviato", "Sent") && t.when == tr("adesso", "now"), "sent: full heart for a minute")
 t = UsWidgetModels.think(thinkSnapshot, action: sent, hasCredential: true, now: date("2026-11-14T10:01:00Z"))
 check(!t.done && !t.unanswered, "after a minute: empty heart, thought answered by the widget")
 let failed: [String: Any] = ["status": "failed", "at": "2026-11-14T09:59:00Z", "actionId": "1b4e28ba-2fa1-11d2-883f-0016d3cca427"]
 t = UsWidgetModels.think(thinkSnapshot, action: failed, hasCredential: true, now: now)
-check(t.canSend && !t.done && t.line == "Non è partito, riprova", "failed: tap retries")
+check(t.canSend && !t.done && t.line == tr("Non è partito, riprova", "Didn’t send, try again"), "failed: tap retries")
 check(UsWidgetModels.actionId(previous: failed, now: now, make: { "new" }) == "1b4e28ba-2fa1-11d2-883f-0016d3cca427", "retry keeps the action id")
 check(UsWidgetModels.actionId(previous: failed, now: date("2026-11-14T10:05:00Z"), make: { "new" }) == "new", "old failure: new id")
 check(UsWidgetModels.actionId(previous: sent, now: now, make: { "new" }) == "new", "after a send: new id")
@@ -128,12 +139,12 @@ check(!t.canSend, "revoked credential: open US")
 let burstId = "1b4e28ba-2fa1-41d2-883f-0016d3cca427"
 let counting: [String: Any] = ["status": "counting", "at": "2026-11-14T09:59:59.500Z", "actionId": burstId, "taps": 3]
 t = UsWidgetModels.think(thinkSnapshot, action: counting, hasCredential: true, now: now)
-check(t.counting && t.done && !t.busy && t.line == "×3" && t.when == "tocca ancora", "counting: «×3», one more tap adds one")
+check(t.counting && t.done && !t.busy && t.line == "×3" && t.when == tr("tocca ancora", "tap again"), "counting: «×3», one more tap adds one")
 check(t.nextChange == date("2026-11-14T10:00:02Z"), "counting: redrawn after the burst (2 s since 03/12)")
 t = UsWidgetModels.think(thinkSnapshot, action: ["status": "sent", "at": "2026-11-14T09:59:30Z", "sentAt": "2026-11-14T09:59:30Z", "taps": 3], hasCredential: true, now: now)
-check(t.line == "Inviato ×3" && t.taps == 3, "sent: «Inviato ×3»")
+check(t.line == tr("Inviato ×3", "Sent ×3") && t.taps == 3, "sent: «Inviato ×3»")
 t = UsWidgetModels.think(thinkSnapshot, action: counting, hasCredential: true, now: date("2026-11-14T10:02:00Z"))
-check(!t.counting && t.line == "Non è partito, riprova", "a burst never sent asks to retry")
+check(!t.counting && t.line == tr("Non è partito, riprova", "Didn’t send, try again"), "a burst never sent asks to retry")
 var tap = UsWidgetModels.tap(previous: counting, replyIfNew: false, now: now)
 check(tap.actionId == burstId && tap.taps == 4 && !tap.full, "one more tap, the same burst")
 tap = UsWidgetModels.tap(previous: ["status": "counting", "at": "2026-11-14T09:59:59Z", "actionId": burstId, "taps": 98], replyIfNew: false, now: now)
@@ -151,12 +162,13 @@ check(UsWidgetModels.spacingLeft(["sentAt": "2026-11-14T09:59:00Z"], now: now) =
 let manySnapshot = UsWidgetContract.normalize(["schemaVersion": 2, "ownerHash": owner,
     "think": ["partnerName": "Bea", "lastReceivedAt": "2026-11-14T09:50:00Z", "lastReceivedTaps": 5]])
 t = UsWidgetModels.think(manySnapshot, action: nil, hasCredential: true, now: now)
-check(t.unanswered && t.receivedTaps == 5 && t.line == "Bea ti ha pensato 5 volte", "theirs: «Bea ti ha pensato 5 volte»")
+check(t.unanswered && t.receivedTaps == 5 && t.line == tr("Bea ti ha pensato 5 volte", "Bea thought of you 5 times"), "theirs: «Bea ti ha pensato 5 volte»")
 check(UsWidgetContract.taps(400) == 99 && UsWidgetContract.taps(0) == 1 && UsWidgetContract.taps("7") == 1 && UsWidgetContract.taps(true) == 1 && UsWidgetContract.taps(2.5) == 1 && UsWidgetContract.taps(nil) == 1, "taps: a whole number 1..99")
 check((thinkSnapshot?["think"] as? [String: Any])?["lastReceivedTaps"] as? Int == 1, "an older app: 1 tap")
 
-check(UsWidgetModels.bubbleAgo(date("2026-11-14T09:58:00Z"), now: now) == "proprio ora", "just now")
-check(UsWidgetModels.bubbleAgo(date("2026-11-14T08:30:00Z"), now: now) == "1 ora fa", "an hour")
+check(UsWidgetModels.bubbleAgo(date("2026-11-14T09:58:00Z"), now: now) == tr("proprio ora", "just now"), "just now")
+check(UsWidgetModels.bubbleAgo(date("2026-11-14T08:30:00Z"), now: now) == tr("1 ora fa", "1 hour ago"), "an hour")
+check(UsWidgetModels.bubbleAgo(date("2026-11-13T09:00:00Z"), now: now) == tr("ieri", "yesterday"), "yesterday")
 check(UsWidgetModels.bubbleAgo(date("2026-11-06T10:00:00Z"), now: now) == "", "older than a week: nothing")
 check(UsWidgetModels.bubbleNextChange(date("2026-11-14T09:50:00Z"), now: now) == date("2026-11-14T10:05:00Z"), "5-minute steps")
 
@@ -274,12 +286,13 @@ check(me.shape == "nuvola" && me.head == "corona" && me.night == 0xFF6F_9BFF && 
 check(them.shape == "quadrato" && them.face == "gala" && them.night == 0xFFA9_8BFF, "an unknown shape is the role's, the colour lilla")
 check(UsWidgetModels.daily(redesign, now: sampleNow) == UsWidgetModels.Daily(question: "Una domanda?", state: "your_turn"), "the question of today")
 check(UsWidgetModels.daily(redesign, now: date("2026-11-27T10:00:00Z")).state == "stale", "a day later it asks for the new one")
-check(UsWidgetModels.dailyStatus("your_turn", who: "Bea") == ("Bea ha risposto · ", "tocca a te"), "whose turn")
+check(UsWidgetModels.dailyStatus("your_turn", who: "Bea") == (tr("Bea ha risposto · ", "Bea answered · "), tr("tocca a te", "your turn")), "whose turn")
+check(UsWidgetModels.dailyButton("your_turn") == tr("Rispondi", "Answer"), "the daily button")
 let coupleNow = UsWidgetModels.couple(redesign, now: sampleNow)
-check(coupleNow.distanceText == "12 km" && coupleNow.distanceAgo == "aggiornato 10 min fa" && coupleNow.batteryLevel == 78 && !coupleNow.batteryOld, "distance and battery")
+check(coupleNow.distanceText == "12 km" && coupleNow.distanceAgo == tr("aggiornato 10 min fa", "updated 10 min ago") && coupleNow.batteryLevel == 78 && !coupleNow.batteryOld, "distance and battery")
 check(UsWidgetModels.couple(redesign, now: date("2026-11-27T16:00:00Z")).batteryLevel == -1, "a battery older than a day goes")
 let statusNow = UsWidgetModels.statusPerson(redesign, me: false, now: sampleNow)
-check(statusNow.shown && statusNow.line == "Innamorata · da 2 ore", "Come stai: \(statusNow.line)")
+check(statusNow.shown && statusNow.line == tr("Innamorata · da 2 ore", "In love · for 2 hours"), "Come stai: \(statusNow.line)")
 var rome = Calendar(identifier: .gregorian)
 rome.timeZone = UsWidgetModels.rome
 check(UsWidgetModels.face(redesign, me: false, now: sampleNow, calendar: rome).face == "innamorato", "the face of Come stai")
@@ -312,14 +325,14 @@ sick["status"] = sickStatus
 check(UsWidgetModels.face(sick, me: false, now: date("2026-11-26T22:30:00Z"), calendar: rome).face == "malato", "the widget keeps the thermometer at night")
 check(UsWidgetModels.face(sick, me: false, now: sampleNow, calendar: rome).face == "malato", "the widget draws their state")
 check((UsWidgetContract.statusPerson(["status": "<b>", "form": "x", "at": "ieri", "until": "domani"])["status"] as? String) == "", "a hostile status signal shows nothing")
-check(UsWidgetModels.message(redesign, now: sampleNow).text == "Ti ha lasciato una foto" && UsWidgetModels.message(redesign, now: sampleNow).hint == "la scopri solo dentro US", "Lasciato per te, never what")
+check(UsWidgetModels.message(redesign, now: sampleNow).text == tr("Ti ha lasciato una foto", "Left you a photo") && UsWidgetModels.message(redesign, now: sampleNow).hint == tr("la scopri solo dentro US", "you’ll only see it inside US"), "Lasciato per te, never what")
 let memoriesNow = UsWidgetModels.memories(redesign, now: sampleNow)
-check(memoriesNow.pill == "Un anno fa" && memoriesNow.title == "Pescara" && memoriesNow.line == "26 novembre · 4 foto", "Ricordi: \(memoriesNow.line)")
+check(memoriesNow.pill == "Un anno fa" && memoriesNow.title == "Pescara" && memoriesNow.line == tr("26 novembre · 4 foto", "26 November · 4 photos"), "Ricordi: \(memoriesNow.line)")
 check(UsWidgetModels.memories(redesign, now: date("2026-11-27T10:00:00Z")).pill.isEmpty, "«Un anno fa» only on the day")
-check(UsWidgetModels.lavagna(redesign, now: sampleNow).line == "Bea · 1 ora fa", "the board: who and when")
+check(UsWidgetModels.lavagna(redesign, now: sampleNow).line == tr("Bea · 1 ora fa", "Bea · 1 hour ago"), "the board: who and when")
 let notes = UsWidgetModels.postit(redesign)
 check(notes.written && notes.first.text == "cena" && notes.second == UsWidgetModels.Note(text: "lucine", color: "yellow", by: "partner"), "the last two post-its")
-check(UsWidgetModels.postit(nil).first.text == "Apri US per collegarlo", "a post-it before US")
+check(UsWidgetModels.postit(nil).first.text == tr("Apri US per collegarlo", "Open US to connect it"), "a post-it before US")
 
 if failures > 0 {
     print("\(failures) check(s) failed")

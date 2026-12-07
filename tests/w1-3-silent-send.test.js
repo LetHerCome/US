@@ -242,7 +242,7 @@ test('feedback widget: «Ricambiato · adesso» al tocco, Riprova se non parte; 
   const models = read('native-plugins/us-widget-bridge/android/src/main/java/com/usapp/widget/UsWidgetModels.java');
   const heart = read('native-plugins/us-widget-bridge/android/src/main/java/com/usapp/widget/UsThinkHeartActivity.java');
   assert.match(provider, /UsWidgetModels\.think\(/);
-  assert.match(models, /out\.line = \(action\.optBoolean\("reply", false\) \? "Ricambiato" : "Inviato"\) \+ times\(out\.taps\);\s*out\.when = "adesso";/);
+  assert.match(models, /out\.line = \(action\.optBoolean\("reply", false\) \? t\("Ricambiato", "Thought back"\) : t\("Inviato", "Sent"\)\) \+ times\(out\.taps\);\s*out\.when = t\("adesso", "now"\);/);
   assert.match(models, /Riprova/);
   assert.doesNotMatch(provider + models, /AnimationDrawable|ObjectAnimator|ValueAnimator/);
   // The app's heart (UsUiFoundation.heart): .72, 1.3, .96 in 440 ms; the wave in 420 ms.

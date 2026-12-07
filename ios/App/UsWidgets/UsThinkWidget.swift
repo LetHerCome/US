@@ -19,7 +19,7 @@ struct UsThinkProvider: TimelineProvider {
     func placeholder(in context: Context) -> UsThinkEntry {
         var model = UsWidgetModels.Think()
         model.canSend = true
-        model.line = "Pensa alla tua persona"
+        model.line = UsWidgetText.t("Pensa alla tua persona", "Think of your person")
         return UsThinkEntry(date: Date(), model: model, snapshot: UsSample.snapshot)
     }
 
@@ -80,7 +80,12 @@ struct UsThinkWidgetView: View {
     /// Ti penso ×N (27/11/2026): their Ti penso of several taps.
     private var many: Bool { got && model.receivedTaps > 1 }
     /// «Bea ti ha pensato 5 volte», or «Bea ti pensa».
-    private var gotTitle: String { many ? model.line : (partner.isEmpty ? "Ti pensa" : partner + " ti pensa") }
+    private var gotTitle: String { many ? model.line : thinking }
+    /// «Bea ti pensa», «Ti pensa» without a name.
+    private var thinking: String {
+        partner.isEmpty ? UsWidgetText.t("Ti pensa", "Thinking of you")
+            : partner + UsWidgetText.t(" ti pensa", " is thinking of you")
+    }
     /// The lock screen's short form: «×3» while counting or just sent, «×5» for theirs.
     private var shortCount: String? {
         if model.done && model.taps > 1 { return "×\(model.taps)" }
@@ -125,9 +130,9 @@ struct UsThinkWidgetView: View {
                     UsPathShape(data: UsPaths.heart).fill(.primary).frame(width: 30, height: 30).opacity(dim ? 0.55 : 1)
                 }
             case .accessoryInline:
-                Text(verbatim: got ? "\(partner.isEmpty ? "Ti pensa" : partner + " ti pensa")\(many ? " ×\(model.receivedTaps)" : "")\(model.when.isEmpty ? "" : " · " + model.when)"
-                     : model.counting ? "Ti penso " + model.line
-                     : model.done ? model.line : (partner.isEmpty ? "Ti penso" : "Pensa a " + partner))
+                Text(verbatim: got ? "\(thinking)\(many ? " ×\(model.receivedTaps)" : "")\(model.when.isEmpty ? "" : " · " + model.when)"
+                     : model.counting ? UsWidgetText.t("Ti penso ", "Thinking of you ") + model.line
+                     : model.done ? model.line : (partner.isEmpty ? UsWidgetText.t("Ti penso", "Thinking of you") : UsWidgetText.t("Pensa a ", "Think of ") + partner))
             case .systemMedium:
                 HStack(spacing: 8) {
                     ZStack(alignment: .top) {
@@ -176,24 +181,29 @@ struct UsThinkWidgetView: View {
 
     private var smallLabel: String {
         if model.done { return model.line + (model.when.isEmpty ? "" : " · " + model.when) }
-        if model.canSend { return partner.isEmpty ? "Manda un pensiero" : "Pensa a " + partner }
+        if model.canSend { return partner.isEmpty ? UsWidgetText.t("Manda un pensiero", "Send a thought") : UsWidgetText.t("Pensa a ", "Think of ") + partner }
         return model.line
     }
 
     private var mediumTitle: String {
         if model.done { return model.line }
         if got { return gotTitle }
-        return model.canSend ? "Un pensiero,\nun tocco" : model.line
+        return model.canSend ? UsWidgetText.t("Un pensiero,\nun tocco", "A thought,\none tap") : model.line
     }
 
     private var mediumLabel: String {
         if model.done { return model.when }
-        if got { return model.when.isEmpty ? "Tocca per ricambiare" : model.when + " · tocca per ricambiare" }
-        return model.canSend ? "Tocca e \(partner.isEmpty ? "la tua persona" : partner) lo sente subito" : "Apri US per collegarlo"
+        if got {
+            return model.when.isEmpty ? UsWidgetText.t("Tocca per ricambiare", "Tap to think back")
+                : model.when + UsWidgetText.t(" · tocca per ricambiare", " · tap to think back")
+        }
+        guard model.canSend else { return UsWidgetText.t("Apri US per collegarlo", "Open US to connect it") }
+        return partner.isEmpty ? UsWidgetText.t("Tocca e la tua persona lo sente subito", "Tap and your person feels it right away")
+            : UsWidgetText.t("Tocca e \(partner) lo sente subito", "Tap and \(partner) feels it right away")
     }
 
     private var accessibilityText: String {
-        let said = model.canSend ? "Tocca per mandare un Ti penso" : "Apri US"
+        let said = model.canSend ? UsWidgetText.t("Tocca per mandare un Ti penso", "Tap to send a Thinking of you") : UsWidgetText.t("Apri US", "Open US")
         guard !model.line.isEmpty else { return said }
         return model.line + (model.when.isEmpty ? "" : ", " + model.when) + ". " + said
     }
@@ -204,8 +214,8 @@ struct UsThinkWidget: Widget {
         StaticConfiguration(kind: UsWidgetShared.widgetKind("think"), provider: UsThinkProvider()) { entry in
             UsFamily { UsThinkWidgetView(entry: entry, family: $0) }
         }
-        .configurationDisplayName("Ti penso")
-        .description("Un pensiero con un tocco, anche con US chiusa.")
+        .configurationDisplayName(UsWidgetText.t("Ti penso", "Thinking of you"))
+        .description(UsWidgetText.t("Un pensiero con un tocco, anche con US chiusa.", "A thought in one tap, even when US is closed."))
         .supportedFamilies([.systemSmall, .systemMedium, .accessoryCircular, .accessoryInline])
     }
 }
@@ -219,13 +229,13 @@ struct UsThinkControl: ControlWidget {
         StaticControlConfiguration(kind: "us.control.think") {
             ControlWidgetButton(action: UsThinkIntent()) {
                 Label {
-                    Text(verbatim: "Ti penso")
+                    Text(verbatim: UsWidgetText.t("Ti penso", "Thinking of you"))
                 } icon: {
                     Image(systemName: "heart.fill")
                 }
             }
         }
-        .displayName("Ti penso")
-        .description("Un tocco e la tua persona sente il cuore.")
+        .displayName("\(UsWidgetText.t("Ti penso", "Thinking of you"))")
+        .description("\(UsWidgetText.t("Un tocco e la tua persona sente il cuore.", "One tap and your person feels the heart."))")
     }
 }
