@@ -2,9 +2,25 @@
 
 ## Dopo la 1.6.0 (in raccolta)
 
+### Noi: gli impegni dal calendario del telefono (07/12)
+
+**Stato:** sul ramo `claude/calendario-telefono`, PR #358 verso staging. Tavola approvata il 07/12, opzione A. Serve la migrazione nuova `20261207164740_calendario_telefono.sql` (prima su US-STAGING, non applicata) e l'AAB + TestFlight della 1.7.0: il plugin nativo `us-phone-calendar` non c'è nelle build già installate, dove tasto e foglio restano nascosti. Swift non compilato su Windows: lo controlla la CI (simulator-build).
+
+**Cosa cambia:**
+- **Noi legge il calendario del telefono** (dove c'è già Google Calendar) e mostra gli impegni a tutti e due, nel giorno, nella griglia e nella lavagna della settimana: più chiari di quelli di Noi, con un telefonino e la riga «dal calendario di Bea · 09:00–18:00» («dal tuo calendario» per i propri). Non si modificano in US; i propri, toccati, si aprono nell'app Calendario del telefono.
+- **US legge e basta:** Android `READ_CALENDAR` (mai `WRITE_CALENDAR`), iPhone EventKit con accesso completo (iOS 17+, la richiesta vecchia prima). Testo del permesso iPhone: «US legge i tuoi impegni per mostrarli nel calendario di Noi. Non cambia niente.»
+- **Il foglio la prima volta:** aprendo Noi nell'app (non nel browser) «Porta i tuoi impegni in Noi» con «Collega il calendario» (permesso, poi i calendari, già spuntato il principale) o «Non ora», che non lo fa più riapparire da solo. La scelta è per telefono e per persona (localStorage).
+- **Noi, in alto a destra:** il tasto «Calendario del telefono» apre le impostazioni: interruttore, i calendari del telefono (colore, nome, account), «Cosa vede {nome}»: «Titolo e orario» o «Solo «Impegnato»», «Scollega il calendario» (cancella anche gli impegni già inviati).
+- **Sincronizzazione:** all'apertura e al ritorno in primo piano, al massimo ogni 15 minuti, i prossimi 60 giorni dei calendari scelti (solo id, titolo, inizio, fine, tutto il giorno, id del calendario; mai luogo, invitati, note) sostituiscono tutti i propri sul server. Con «Solo «Impegnato»» il titolo non parte proprio.
+- **Server:** tabella `phone_calendar_events` chiusa (RLS senza policy, niente grant all'app) e tre RPC security definer: `phone_calendar_replace(jsonb)` (al massimo 500, solo da ieri a 62 giorni), `phone_calendar_between(date, date)` (la coppia, solo finché tutti e due ci sono), `phone_calendar_clear()`. Si cancellano eliminando l'account (cascade da profiles), uscendo dalla coppia o cambiandola.
+- **Privacy** (italiano e inglese) aggiornata, data 7 dicembre 2026.
+- **Non c'è:** «Liberi insieme» con gli impegni del telefono (rimandato).
+
+**Da provare:** Android e iPhone con la build nuova: aprire Noi, il foglio; «Collega il calendario», permesso, scelta calendari, chiudere: gli impegni compaiono anche sul telefono dell'altra persona (anche dal browser); «Solo «Impegnato»»: l'altra persona vede «Impegnato»; spostare o cancellare un impegno nel calendario e riaprire US dopo 15 minuti; «Non ora» e riaprire Noi: niente foglio; «Scollega il calendario»: spariscono per tutti e due; modalità chiara e scura.
+
 ### Ricordi: Preferiti al posto della Bacheca (07/12)
 
-**Stato:** sul ramo `claude/ricordi-preferiti`, PR verso staging. Sito, SQL, dati del widget, Edge function delle notifiche e testo della notifica Android (va nella build della 1.7.0). Il codice nativo dei widget non cambia. La migrazione non è applicata da nessuna parte.
+**Stato:** sul ramo `claude/ricordi-preferiti`, PR #357 verso staging. Sito, SQL, dati del widget, Edge function delle notifiche e testo della notifica Android (va nella build della 1.7.0). Il codice nativo dei widget non cambia. La migrazione non è applicata da nessuna parte.
 
 **Migrazione:** `20261207120000_ricordi_preferiti.sql`. US non appende più niente da solo (`private.us_bacheca_plan` e `private.us_bacheca_add` non fanno più nulla). Nuova `public.bacheca_preferito_v1(ref, on)` per mettere e togliere un preferito, con le stesse regole di permessi della bacheca. Il limite resta `private.us_bacheca_limit` (12 gratis, senza limite pratico con Plus).
 
@@ -29,6 +45,18 @@
 6. Giorno e Notte.
 7. La lente di Ricordi col cuore nei risultati.
 8. Il widget Ricordi a pila con e senza preferiti (serve una build per i telefoni).
+
+### Gioca con una gerarchia (07/12)
+
+**Stato:** sul ramo `claude/gioca-gerarchia`, PR #356 verso staging. Solo sito (`games.js`, `play-us.js`, `dc-gioca.css`, `play-us.css`, `i18n-en.js`): niente SQL, niente Edge. Tavola approvata dal founder il 07/12 («Gioca okay»).
+
+**Cosa cambia:**
+- I gettoni diventano un saldo piccolo in alto a destra, accanto al personaggio (tre cuori e «2/3»); un tocco apre la spiegazione, i giorni della settimana e la riga di Plus.
+- Play Us è in testa, chiaro e col suo nome, finché oggi non avete giocato (o c'è un invito o una partita aperta). Dopo la partita di oggi diventa la prima casella di «Tutti i giochi» con «Domani di nuovo»; con Plus «Ancora 2 oggi» e un tocco invita.
+- Oggi per voi ha carte più basse; La vostra domanda è una riga sopra i giochi col tasto «Scrivila»; Tutti i giochi sono righe compatte col solo nome (e il pallino quando tocca a te); Voi due è una riga sottile in fondo.
+- Tutto col tema chiaro e quello scuro.
+
+**Da provare:** Gioca prima e dopo una partita di Play Us, di giorno e di notte; tocco sul saldo dei gettoni.
 
 ### Ricordi: il «+» apre la galleria (07/12)
 
