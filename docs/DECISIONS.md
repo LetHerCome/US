@@ -820,3 +820,25 @@ Il founder: «è tutto troppo della stessa grandezza, i gettoni possono essere m
 - I gettoni sono un saldo piccolo nell'intestazione di Gioca, accanto al personaggio: tre cuori e «2/3» (con Plus «Illimitate»). Un tocco apre cosa vuol dire, la settimana e la riga Plus.
 - Play Us è il primo blocco, chiaro (niente sfondo nero), col nome «Play Us». Resta in testa finché oggi non avete giocato, o finché c'è un invito o una partita aperta. Dopo la partita di oggi è la prima casella di «Tutti i giochi»: «Domani di nuovo», con Plus «Ancora 2 oggi».
 - Poi Vi aspetta, Oggi per voi con carte più basse, La vostra domanda come riga sopra i giochi («Scrivila» quando tocca a te), Tutti i giochi in righe compatte, Voi due una riga sottile in fondo.
+
+## 2026-12-07 — Ricordi: i Preferiti al posto della Bacheca
+
+**Fonte:** founder, 07/12/2026, tavola dei preferiti approvata. Ramo `claude/ricordi-preferiti`, migrazione `20261207120000_ricordi_preferiti.sql`.
+
+- **La terza vista di Ricordi** si chiama «Preferiti»: le schede diventano Raccolta · Preferiti · Mappa. Nel codice la vista resta `board` e le righe restano in `us_bacheca_pins`.
+- **I preferiti li sceglie la coppia.** US non appende più niente da solo: il pianificatore della bacheca non fa più nulla, e con lui spariscono la push «ricorda_bacheca» e il fumetto «Vi ho appeso». Mettono e tolgono tutti e due, col cuore «Preferito» nel ricordo aperto, con una pressione lunga nella Raccolta o dalla lente.
+- **Limite:** 12 gratis, senza limite pratico con Plus (`private.us_bacheca_limit`). Al tredicesimo: «Ne avete già 12: togline uno o passa a Plus».
+- **Niente si perde.** Ciò che era appeso resta tra i preferiti. I post-it diventano la riga sotto la foto, insieme al mese e a «scelto da …».
+- **Condividi** crea «I nostri preferiti»: le ultime 6 foto, US e l'anno, mai luoghi o nomi.
+- **Il widget «Ricordi a pila»** prende un preferito al giorno; senza preferiti fa come prima. Il codice nativo non cambia.
+
+## 2026-12-07 — Noi: gli impegni dal calendario del telefono (opzione A)
+
+**Fonte:** founder, 07/12/2026, tavola approvata, opzione A: «il popup deve uscire, e lo puoi modificare da Noi in alto a destra se importare o no, e deve esserci per tutto sia in modalità bianco che in modalità scura». Ramo `claude/calendario-telefono`, migrazione `calendario_telefono`.
+
+- **Solo lettura:** US legge gli impegni dei calendari del telefono che la persona sceglie (dove c'è già Google Calendar) e non scrive, sposta o cancella mai niente lì. Android `READ_CALENDAR`, iPhone EventKit con accesso completo; plugin locale `native-plugins/us-phone-calendar`.
+- **60 giorni:** a ogni apertura (al massimo ogni 15 minuti) i prossimi 60 giorni sostituiscono tutti quelli inviati prima dalla stessa persona: spostato o cancellato nel calendario, cambia anche in Noi. Solo id, titolo, inizio, fine, tutto il giorno e id del calendario; mai luogo, invitati o note.
+- **«Solo «Impegnato»» non manda il titolo:** il titolo diventa null sul telefono, prima di partire; l'altra persona vede «Impegnato» e l'orario.
+- **Il foglio la prima volta** si apre una sola volta aprendo Noi nell'app; dopo «Non ora» non torna da solo, si cambia dal tasto in alto a destra in Noi. Le scelte stanno sul telefono (localStorage, per persona): i calendari sono di quel telefono.
+- **Personali:** si cancellano scollegando, eliminando l'account o uscendo dalla coppia. La tabella è chiusa all'app, si passa solo dalle tre RPC.
+- **Rimandati:** «Liberi insieme» con gli impegni del telefono; l'opzione C (il calendario di Noi dentro Google Calendar).
