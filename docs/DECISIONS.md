@@ -814,6 +814,24 @@ Il founder: «io ho bisogno di sceglierle, ci devono stare le categorie separate
 - **Acquisti di US Plus:** la 1.7.0, prima versione pubblica, esce senza chiavi RevenueCat (il founder, 07/12: «b per gli acquisti»). Plus resta «In arrivo · avvisatemi». A gennaio una 1.7.1 (AAB + TestFlight) porta le chiavi; `plus_quotas_on` e la vendita (`plus_on_sale_*`) si accendono solo dopo che la 1.7.1 è negli store, altrimenti chi ha la 1.7.0 troverebbe i limiti senza poter comprare.
 - **Ricordi › «+» su Android:** apre la galleria di sistema (photo picker, `MediaStore.ACTION_PICK_IMAGES`, Android 13+) invece del selettore di documenti (il founder, 07/12: «non apre la galleria, dovrebbe aprire la galleria»). La posizione delle foto per la mappa la chiede la galleria stessa (`EXTRA_REQUEST_LOCATION_METADATA_ACCESS`), solo dopo il sì nella spiegazione di US; se la persona dice no nella galleria il ricordo resta senza posto. Sotto Android 13 resta il selettore di documenti col permesso `ACCESS_MEDIA_LOCATION`.
 
+## 2026-12-07 — Gioca con una gerarchia
+
+Il founder: «è tutto troppo della stessa grandezza, i gettoni possono essere messi più piccoli in alto a destra» e «ricordati Play Us una volta al giorno è importante». Tavola approvata il 07/12 («Gioca okay»).
+- I gettoni sono un saldo piccolo nell'intestazione di Gioca, accanto al personaggio: tre cuori e «2/3» (con Plus «Illimitate»). Un tocco apre cosa vuol dire, la settimana e la riga Plus.
+- Play Us è il primo blocco, chiaro (niente sfondo nero), col nome «Play Us». Resta in testa finché oggi non avete giocato, o finché c'è un invito o una partita aperta. Dopo la partita di oggi è la prima casella di «Tutti i giochi»: «Domani di nuovo», con Plus «Ancora 2 oggi».
+- Poi Vi aspetta, Oggi per voi con carte più basse, La vostra domanda come riga sopra i giochi («Scrivila» quando tocca a te), Tutti i giochi in righe compatte, Voi due una riga sottile in fondo.
+
+## 2026-12-07 — Ricordi: i Preferiti al posto della Bacheca
+
+**Fonte:** founder, 07/12/2026, tavola dei preferiti approvata. Ramo `claude/ricordi-preferiti`, migrazione `20261207120000_ricordi_preferiti.sql`.
+
+- **La terza vista di Ricordi** si chiama «Preferiti»: le schede diventano Raccolta · Preferiti · Mappa. Nel codice la vista resta `board` e le righe restano in `us_bacheca_pins`.
+- **I preferiti li sceglie la coppia.** US non appende più niente da solo: il pianificatore della bacheca non fa più nulla, e con lui spariscono la push «ricorda_bacheca» e il fumetto «Vi ho appeso». Mettono e tolgono tutti e due, col cuore «Preferito» nel ricordo aperto, con una pressione lunga nella Raccolta o dalla lente.
+- **Limite:** 12 gratis, senza limite pratico con Plus (`private.us_bacheca_limit`). Al tredicesimo: «Ne avete già 12: togline uno o passa a Plus».
+- **Niente si perde.** Ciò che era appeso resta tra i preferiti. I post-it diventano la riga sotto la foto, insieme al mese e a «scelto da …».
+- **Condividi** crea «I nostri preferiti»: le ultime 6 foto, US e l'anno, mai luoghi o nomi.
+- **Il widget «Ricordi a pila»** prende un preferito al giorno; senza preferiti fa come prima. Il codice nativo non cambia.
+
 ## 2026-12-07 — Noi: gli impegni dal calendario del telefono (opzione A)
 
 **Fonte:** founder, 07/12/2026, tavola approvata, opzione A: «il popup deve uscire, e lo puoi modificare da Noi in alto a destra se importare o no, e deve esserci per tutto sia in modalità bianco che in modalità scura». Ramo `claude/calendario-telefono`, migrazione `calendario_telefono`.

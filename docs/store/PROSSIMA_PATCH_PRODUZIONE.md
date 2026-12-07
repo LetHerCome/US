@@ -4,7 +4,7 @@
 
 ### Noi: gli impegni dal calendario del telefono (07/12)
 
-**Stato:** sul ramo `claude/calendario-telefono`, PR verso staging (non aperta: la decide il founder). Tavola approvata il 07/12, opzione A. Serve la migrazione nuova `20261207164740_calendario_telefono.sql` (prima su US-STAGING, non applicata) e l'AAB + TestFlight della 1.7.0: il plugin nativo `us-phone-calendar` non c'è nelle build già installate, dove tasto e foglio restano nascosti. Swift non compilato su Windows: lo controlla la CI (simulator-build).
+**Stato:** sul ramo `claude/calendario-telefono`, PR #358 verso staging. Tavola approvata il 07/12, opzione A. Serve la migrazione nuova `20261207164740_calendario_telefono.sql` (prima su US-STAGING, non applicata) e l'AAB + TestFlight della 1.7.0: il plugin nativo `us-phone-calendar` non c'è nelle build già installate, dove tasto e foglio restano nascosti. Swift non compilato su Windows: lo controlla la CI (simulator-build).
 
 **Cosa cambia:**
 - **Noi legge il calendario del telefono** (dove c'è già Google Calendar) e mostra gli impegni a tutti e due, nel giorno, nella griglia e nella lavagna della settimana: più chiari di quelli di Noi, con un telefonino e la riga «dal calendario di Bea · 09:00–18:00» («dal tuo calendario» per i propri). Non si modificano in US; i propri, toccati, si aprono nell'app Calendario del telefono.
@@ -17,6 +17,46 @@
 - **Non c'è:** «Liberi insieme» con gli impegni del telefono (rimandato).
 
 **Da provare:** Android e iPhone con la build nuova: aprire Noi, il foglio; «Collega il calendario», permesso, scelta calendari, chiudere: gli impegni compaiono anche sul telefono dell'altra persona (anche dal browser); «Solo «Impegnato»»: l'altra persona vede «Impegnato»; spostare o cancellare un impegno nel calendario e riaprire US dopo 15 minuti; «Non ora» e riaprire Noi: niente foglio; «Scollega il calendario»: spariscono per tutti e due; modalità chiara e scura.
+
+### Ricordi: Preferiti al posto della Bacheca (07/12)
+
+**Stato:** sul ramo `claude/ricordi-preferiti`, PR #357 verso staging. Sito, SQL, dati del widget, Edge function delle notifiche e testo della notifica Android (va nella build della 1.7.0). Il codice nativo dei widget non cambia. La migrazione non è applicata da nessuna parte.
+
+**Migrazione:** `20261207120000_ricordi_preferiti.sql`. US non appende più niente da solo (`private.us_bacheca_plan` e `private.us_bacheca_add` non fanno più nulla). Nuova `public.bacheca_preferito_v1(ref, on)` per mettere e togliere un preferito, con le stesse regole di permessi della bacheca. Il limite resta `private.us_bacheca_limit` (12 gratis, senza limite pratico con Plus).
+
+**Cosa cambia:**
+- In Ricordi le schede diventano **Raccolta · Preferiti · Mappa**. «I vostri preferiti», con sotto «7 su 12 · scelti da voi due» (con Plus «7 · scelti da voi due»).
+- La vista è una griglia di polaroid a due colonne, col cuore pieno. Sotto ogni foto c'è la sua riga e «agosto · scelto da Beatrice» (o «scelto da te»). L'ultima casella tratteggiata, «Scegli dai ricordi», riporta alla Raccolta.
+- **I preferiti li sceglie la coppia.** Si mettono col cuore «Preferito» nel ricordo aperto, con una pressione lunga nella Raccolta o dal risultato della lente. Mettono e tolgono tutti e due.
+  - Il toast dice «Tra i vostri preferiti · 8 su 12».
+  - Al tredicesimo dice «Ne avete già 12: togline uno o passa a Plus», con la riga di US Plus.
+- **Niente si perde:** ciò che era appeso resta tra i preferiti, e i post-it diventano la riga sotto la foto, da scrivere nel foglio del preferito.
+- **Condividi** crea l'immagine «I nostri preferiti»: le ultime 6 foto in una griglia 3×2, con US e l'anno, senza luoghi né nomi. L'immagine va al foglio di condivisione del telefono.
+- Il widget «Ricordi a pila» prende un preferito al giorno. Senza preferiti fa come prima.
+- La notifica del post-it ora dice «US. · Preferiti» e «Bea ha scritto su un vostro preferito» (in inglese «US. · Favourites», «wrote on one of your favourites»). Il testo del post-it non va mai nella notifica.
+- Spariscono il sughero, il «fai spazio» e la push serale «Vi ho appeso…».
+
+**Da provare:**
+1. Su un ricordo aperto, Preferito: il cuore si riempie, poi lo trovate in Preferiti con «scelto da te».
+2. Dal telefono di lei lo vedete con «scelto da Beatrice», e lo può togliere.
+3. Pressione lunga su una foto della Raccolta.
+4. Il tredicesimo preferito senza Plus.
+5. Condividi, e controllate l'immagine nel foglio di condivisione.
+6. Giorno e Notte.
+7. La lente di Ricordi col cuore nei risultati.
+8. Il widget Ricordi a pila con e senza preferiti (serve una build per i telefoni).
+
+### Gioca con una gerarchia (07/12)
+
+**Stato:** sul ramo `claude/gioca-gerarchia`, PR #356 verso staging. Solo sito (`games.js`, `play-us.js`, `dc-gioca.css`, `play-us.css`, `i18n-en.js`): niente SQL, niente Edge. Tavola approvata dal founder il 07/12 («Gioca okay»).
+
+**Cosa cambia:**
+- I gettoni diventano un saldo piccolo in alto a destra, accanto al personaggio (tre cuori e «2/3»); un tocco apre la spiegazione, i giorni della settimana e la riga di Plus.
+- Play Us è in testa, chiaro e col suo nome, finché oggi non avete giocato (o c'è un invito o una partita aperta). Dopo la partita di oggi diventa la prima casella di «Tutti i giochi» con «Domani di nuovo»; con Plus «Ancora 2 oggi» e un tocco invita.
+- Oggi per voi ha carte più basse; La vostra domanda è una riga sopra i giochi col tasto «Scrivila»; Tutti i giochi sono righe compatte col solo nome (e il pallino quando tocca a te); Voi due è una riga sottile in fondo.
+- Tutto col tema chiaro e quello scuro.
+
+**Da provare:** Gioca prima e dopo una partita di Play Us, di giorno e di notte; tocco sul saldo dei gettoni.
 
 ### Ricordi: il «+» apre la galleria (07/12)
 
