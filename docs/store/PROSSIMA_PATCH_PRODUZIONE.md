@@ -2,9 +2,19 @@
 
 ## Dopo la 1.6.0 (in raccolta)
 
+### Le X al centro (08/12)
+
+**Stato:** in staging (#360, merge 02170d6e, 08/12). Solo sito.
+
+**Perché:** il founder: «alcune X sono centrate male». Misurati con Playwright tutti i pulsanti con la sola icona (quelli delle pagine e dei fogli che si aprono): tre X erano storte. Il Look e la X delle voci dei Post-it non azzeravano il margine che `styles.css` dà a ogni pulsante (13×16 px), così l’icona usciva di 3,5–4 px a destra; Il vostro mese chiudeva con la lettera «×», non con l’icona.
+
+**Cosa cambia:** le X di Look, Post-it e Il vostro mese stanno al centro del cerchio; Il vostro mese usa la X di Phosphor come il resto dell’app.
+
+**Da provare:** Oggi › Look, un Post-it con una lista (la X di una voce), Il vostro mese (la X in alto).
+
 ### Preferiti mostra solo i preferiti (08/12)
 
-**Stato:** sul ramo `claude/preferiti-solo`, PR verso staging. Solo sito (`dc-ricordi.css`).
+**Stato:** in staging (#359, 08/12). Solo sito (`dc-ricordi.css`).
 
 **Perché:** il founder, dall’APK 1796693172: «preferiti deve mostrare solo i preferiti non anche le altre foto». Sotto Preferiti (e sotto la Mappa) restava la Raccolta mese per mese: una regola di `dc-ricordi.css` più forte vinceva su quella che la nasconde.
 
