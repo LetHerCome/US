@@ -2,6 +2,16 @@
 
 ## Dopo la 1.6.0 (in raccolta)
 
+### Le X al centro (08/12)
+
+**Stato:** sul ramo `claude/icone-centrate`, PR verso staging. Solo sito.
+
+**Perché:** il founder: «alcune X sono centrate male». Misurati con Playwright tutti i pulsanti con la sola icona (quelli delle pagine e dei fogli che si aprono): tre X erano storte. Il Look e la X delle voci dei Post-it non azzeravano il margine che `styles.css` dà a ogni pulsante (13×16 px), così l’icona usciva di 3,5–4 px a destra; Il vostro mese chiudeva con la lettera «×», non con l’icona.
+
+**Cosa cambia:** le X di Look, Post-it e Il vostro mese stanno al centro del cerchio; Il vostro mese usa la X di Phosphor come il resto dell’app.
+
+**Da provare:** Oggi › Look, un Post-it con una lista (la X di una voce), Il vostro mese (la X in alto).
+
 ### Noi: gli impegni dal calendario del telefono (07/12)
 
 **Stato:** sul ramo `claude/calendario-telefono`, PR #358 verso staging. Tavola approvata il 07/12, opzione A. Serve la migrazione nuova `20261207164740_calendario_telefono.sql` (prima su US-STAGING, non applicata) e l'AAB + TestFlight della 1.7.0: il plugin nativo `us-phone-calendar` non c'è nelle build già installate, dove tasto e foglio restano nascosti. Swift non compilato su Windows: lo controlla la CI (simulator-build).
