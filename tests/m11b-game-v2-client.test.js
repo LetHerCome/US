@@ -348,7 +348,9 @@ test('M11B client: static contract — one Gioca surface, Phosphor icons, no leg
   const art = games.slice(artFrom, artTo);
   assert.deepEqual([...art.matchAll(/^  ([a-z_]+): '/gm)].map((m) => m[1]).sort(),
   // Natale (02/12/2026): la scheda delle feste has its own drawing in the two colours.
-  ['confrontatevi', 'natale', 'pacchetto', 'per_voi', 'quanto_mi_conosci', 'ridete', 'rivivete', 'scopritevi', 'swipe']);
+  // Selezione A (08/12/2026): each theme of US Plus has its drawing too.
+  ['confrontatevi', 'natale', 'pacchetto', 'per_voi', 'quanto_mi_conosci', 'ridete', 'rivivete', 'scopritevi', 'swipe',
+    'tema_amici', 'tema_annonuovo', 'tema_casa', 'tema_cibo', 'tema_desideri', 'tema_futuro', 'tema_infanzia', 'tema_musica', 'tema_piccante', 'tema_tenerezza', 'tema_viaggi']);
   assert.doesNotMatch(games.slice(0, artFrom) + games.slice(artTo) + read('games.css'), /<svg|<path/, 'no other hand-drawn icons');
 });
 

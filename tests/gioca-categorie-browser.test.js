@@ -2,8 +2,9 @@
 // (founder, 06/12/2026): with Plus a section «Le vostre categorie» holds one
 // tile per theme (the hot ones first, at least five questions, not the pack of
 // the month, not the Questo o quello cards) and its button starts
-// start_game_round('tema_<theme>'); without Plus there is no section and the
-// vetrina stays.
+// start_game_round('tema_<theme>'). Since selezione A (08/12/2026) they are
+// the chapter «Di cosa parlare» of Tutti i giochi; without Plus the same
+// themes are seen locked, and the old vetrina is gone.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
@@ -49,10 +50,12 @@ test('Le vostre categorie: one tile per theme with Plus, plays that theme; none 
   if (!h) return t.skip('Playwright unavailable');
   try {
     const plus = await gioca(h, true);
-    const tiles = await plus.page.evaluate(() => [...document.querySelectorAll('#quizHub .us-gv2-temi .us-gv2-tema')].map((b) => ({ family: b.dataset.gv2Family, text: b.innerText, hot: b.classList.contains('is-hot') })));
+    const tiles = await plus.page.evaluate(() => [...document.querySelectorAll('#quizHub .us-gv2-temi .us-gv2-tema')].map((b) => ({ family: b.dataset.gv2Family, text: b.innerText, label: b.getAttribute('aria-label'), art: Boolean(b.querySelector('.us-gv2-art path')), hot: b.classList.contains('is-hot') })));
     assert.deepEqual(tiles.map((x) => x.family), ['tema_piccante', 'tema_desideri', 'tema_casa', 'tema_viaggi'], JSON.stringify(tiles));
     assert.match(tiles[0].text, /Piccante/);
-    assert.match(tiles[0].text, /21 domande/, 'the Questo o quello cards are not counted');
+    assert.match(tiles[0].label, /21 domande/, 'the Questo o quello cards are not counted');
+    assert.match(tiles[0].text, /5 domande · 3 min/);
+    assert.ok(tiles.every((x) => x.art), 'every theme has its drawing (selezione A)');
     assert.ok(tiles[0].hot && tiles[1].hot && !tiles[2].hot);
     assert.match(tiles[1].text, /Rispondi/, 'the open round of a category shows on its tile');
     assert.equal(await plus.page.evaluate(() => document.querySelectorAll('#quizHub .us-gv2-plus').length), 0, 'no vetrina with Plus');
@@ -68,8 +71,13 @@ test('Le vostre categorie: one tile per theme with Plus, plays that theme; none 
     await plus.ctx.close();
 
     const free = await gioca(h, false);
-    assert.equal(await free.page.evaluate(() => document.querySelectorAll('#quizHub .us-gv2-temi').length), 0, 'no categories without Plus');
-    assert.equal(await free.page.evaluate(() => document.querySelectorAll('#quizHub .us-gv2-plus').length), 1, 'the vetrina stays');
+    // Selezione A (08/12/2026): without Plus the themes are seen, locked, in
+    // «Di cosa parlare»; a tap opens US Plus; the old vetrina is gone.
+    const locked = await free.page.evaluate(() => [...document.querySelectorAll('#quizHub .us-gv2-all .us-gv2-temi[data-gv2-temi="locked"] .us-gv2-tema')].map((b) => ({ theme: b.dataset.gv2Theme, family: b.dataset.gv2Family || '', action: b.dataset.gv2Action, text: b.innerText })));
+    assert.deepEqual(locked.map((x) => x.theme), ['piccante', 'desideri', 'casa', 'viaggi'], JSON.stringify(locked));
+    assert.ok(locked.every((x) => x.action === 'plus-join' && !x.family && /con Plus/.test(x.text)), 'locked, they never start a round');
+    assert.match(await free.page.evaluate(() => document.querySelector('#quizHub .us-gv2-temi-plus').innerText), /US Plus arriva presto[\s\S]*Avvisatemi/);
+    assert.equal(await free.page.evaluate(() => document.querySelectorAll('#quizHub .us-gv2-plus').length), 0, 'no vetrina any more');
     assert.deepEqual(free.errors, []);
     await free.ctx.close();
   } finally { await h.close(); }
