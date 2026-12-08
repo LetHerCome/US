@@ -50,6 +50,7 @@ function ensureUi(){
             <div class="us-album-caption-postit" id="usAlbumCoverNote" hidden><p id="usAlbumCoverCaption" translate="no"></p><small id="usAlbumCoverAuthor"></small></div>
             <div class="us-album-photo-actions">
               <button type="button" class="us-album-solo" id="usAlbumSolo" aria-pressed="false" aria-label="Solo la foto"><span class="us-icon" data-us-icon="eye-slash" aria-hidden="true"></span></button>
+              <button type="button" class="us-album-fav" id="usAlbumFav" aria-pressed="false" hidden><span class="us-icon" data-us-icon="heart" aria-hidden="true"></span><span class="us-album-fav-label">Preferito</span></button>
               <button type="button" class="us-album-save-photo" id="usAlbumSavePhoto"><span class="us-icon" data-us-icon="download-simple" aria-hidden="true"></span><span>Salva sul telefono</span></button>
             </div>
             <p class="us-album-carousel-status" id="usAlbumCarouselStatus" role="status" aria-live="polite" hidden></p>
@@ -87,7 +88,6 @@ function ensureUi(){
             </div>
             <div class="us-album-grid" id="usAlbumGrid"></div>
           </section>
-          <section class="us-album-bacheca" id="usAlbumBacheca" hidden></section>
         </div>
       </div>
     </div>
@@ -948,9 +948,9 @@ async function openAlbum(card,{focusDelete=false}={}){
   if(author)author.textContent=currentAlbum.caption?`Aggiunto da ${currentAlbum.author}`:currentAlbum.author;
   if(note)note.hidden=!currentAlbum.caption;
   renderAlbumStory();
-  // La bacheca, fase 2 (27/11/2026): US's post-it and yours, also when it is not pinned.
-  const board=document.getElementById('usAlbumBacheca');
-  if(board){board.hidden=true;board.innerHTML='';window.UsBacheca?.memoryRow?.(board,{ref:`moment:${id}`,title:currentAlbum.caption||currentAlbum.date||'Un ricordo',mini:true});}
+  // I vostri preferiti (07/12/2026): the heart «Preferito», top left on the photo (bacheca.js).
+  const fav=document.getElementById('usAlbumFav');
+  if(fav){fav.hidden=true;window.UsBacheca?.favButton?.(fav,{ref:`moment:${id}`,title:currentAlbum.caption||currentAlbum.date||'Un ricordo'});}
   setSoloFoto(false);
   overlay?.classList.add('show');
   // The modal bookkeeping (background inert, focus, page scroll lock) restyles
@@ -977,7 +977,7 @@ async function openAlbum(card,{focusDelete=false}={}){
     }
   }
 }
-// La bacheca: «Vedilo in bacheca» and «fai spazio» close the open memory first.
+// I vostri preferiti: «Vedilo nei preferiti» closes the open memory first.
 window.closeMomentAlbum=function(){if(document.getElementById('usAlbumOverlay')?.classList.contains('show'))closeAlbum();};
 window.refreshOpenMomentAlbum=function(){
   if(currentAlbum?.id&&document.getElementById('usAlbumOverlay')?.classList.contains('show'))return loadAlbum(currentAlbum.id);

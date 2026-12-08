@@ -510,15 +510,38 @@
 
   // ---------- Ricordi a pila ----------
 
-  // The photos of this day in a past year ("Un anno fa", the oldest year
-  // first, as Rivivi), or else the newest three. rows: newest first.
-  function memoriesPick(rows, todayISO) {
+  // I vostri preferiti (07/12/2026): with favourites, one of them a day (the
+  // others behind it), «I vostri preferiti». Without, as before: the photos of
+  // this day in a past year ("Un anno fa", the oldest year first, as Rivivi),
+  // or else the newest three. rows: newest first; favorites: memory ids in
+  // the order they were chosen.
+  function favoritesPick(photos, favorites, todayISO) {
+    const byId = new Map(photos.map((row) => [String(row.id), row]));
+    const favs = (Array.isArray(favorites) ? favorites : []).map((id) => byId.get(String(id))).filter(Boolean);
+    if (!favs.length) return null;
+    const day = Math.floor(Date.UTC(Number(todayISO.slice(0, 4)), Number(todayISO.slice(5, 7)) - 1, Number(todayISO.slice(8, 10))) / 86400000);
+    const first = ((day % favs.length) + favs.length) % favs.length;
+    const stack = Array.from({ length: Math.min(3, favs.length) }, (_, i) => favs[(first + i) % favs.length]);
+    const top = stack[0];
+    return {
+      label: 'I vostri preferiti',
+      anniversary: false,
+      day: todayISO,
+      date: top.date,
+      title: cleanText(top.place || top.caption || '', 60),
+      count: photos.filter((row) => row.date === top.date).length,
+      rows: stack
+    };
+  }
+  function memoriesPick(rows, todayISO, favorites = []) {
     const civil = /^\d{4}-\d{2}-\d{2}$/;
     if (!civil.test(String(todayISO || ''))) return null;
     const photos = (Array.isArray(rows) ? rows : [])
       .filter((row) => row && civil.test(String(row.date || '')) && row.date <= todayISO && typeof row.path === 'string' && row.path)
       .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
     if (!photos.length) return null;
+    const favs = favoritesPick(photos, favorites, todayISO);
+    if (favs) return favs;
     const past = photos.filter((row) => row.date.slice(5) === todayISO.slice(5) && row.date < todayISO);
     const anniversary = past.length > 0;
     let stack;
@@ -662,7 +685,7 @@
         if (!force && fresh && memories.day === localDay()) return false;
         const data = await api.memories();
         if (token !== generation || !data) return false;
-        const pick = memoriesPick(data.rows, data.today);
+        const pick = memoriesPick(data.rows, data.today, data.favorites);
         memoriesSyncedAt = Date.now();
         if (!pick) {
           if (memories.state === 'none') return false;
@@ -1113,6 +1136,8 @@
     // A new shape, colour or look, yours or theirs: the widgets draw it too.
     window.addEventListener('us-identity-change', () => { setTimeout(() => { syncCharacters().catch(() => {}); }, 300); });
     window.addEventListener('us:moments-updated', () => { syncMemories({ force: true }).catch(() => {}); });
+    // I vostri preferiti (07/12/2026): a heart put or taken away, the stack follows.
+    window.addEventListener('us:preferiti-changed', () => { syncMemories({ force: true }).catch(() => {}); });
     document.addEventListener('visibilitychange', () => {
       // Back after a few seconds away (index.html, UsForeground): nothing to send them.
       if (document.hidden || !ownerHash || window.UsForeground?.shortAway?.()) return;

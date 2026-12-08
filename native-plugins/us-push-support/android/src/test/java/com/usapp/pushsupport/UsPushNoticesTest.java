@@ -85,11 +85,11 @@ public class UsPushNoticesTest {
     @Test
     public void aPostItOnTheBoardSaysWhoWroteNeverTheTextAndOpensRicordi() {
         UsPushNotices.Notice it = UsPushNotices.forKind("bacheca_postit", "Bea", IT);
-        assertEquals("US. · Bacheca", it.title);
-        assertEquals("Bea ha scritto su un ricordo in bacheca", it.body);
+        assertEquals("US. · Preferiti", it.title);
+        assertEquals("Bea ha scritto su un vostro preferito", it.body);
         assertEquals("ricordi", it.page);
-        assertEquals("Bea wrote on a memory on your board", UsPushNotices.forKind("bacheca_postit", "Bea", EN).body);
-        assertEquals("La tua persona ha scritto su un ricordo in bacheca", UsPushNotices.forKind("bacheca_postit", null, IT).body);
+        assertEquals("Bea wrote on one of your favourites", UsPushNotices.forKind("bacheca_postit", "Bea", EN).body);
+        assertEquals("La tua persona ha scritto su un vostro preferito", UsPushNotices.forKind("bacheca_postit", null, IT).body);
     }
 
     @Test
