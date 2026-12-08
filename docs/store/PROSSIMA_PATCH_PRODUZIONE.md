@@ -4,7 +4,7 @@
 
 ### Le X al centro (08/12)
 
-**Stato:** sul ramo `claude/icone-centrate`, PR verso staging. Solo sito.
+**Stato:** in staging (#360, merge 02170d6e, 08/12). Solo sito.
 
 **Perché:** il founder: «alcune X sono centrate male». Misurati con Playwright tutti i pulsanti con la sola icona (quelli delle pagine e dei fogli che si aprono): tre X erano storte. Il Look e la X delle voci dei Post-it non azzeravano il margine che `styles.css` dà a ogni pulsante (13×16 px), così l’icona usciva di 3,5–4 px a destra; Il vostro mese chiudeva con la lettera «×», non con l’icona.
 
@@ -12,9 +12,19 @@
 
 **Da provare:** Oggi › Look, un Post-it con una lista (la X di una voce), Il vostro mese (la X in alto).
 
+### Preferiti mostra solo i preferiti (08/12)
+
+**Stato:** in staging (#359, 08/12). Solo sito (`dc-ricordi.css`).
+
+**Perché:** il founder, dall’APK 1796693172: «preferiti deve mostrare solo i preferiti non anche le altre foto». Sotto Preferiti (e sotto la Mappa) restava la Raccolta mese per mese: una regola di `dc-ricordi.css` più forte vinceva su quella che la nasconde.
+
+**Cosa cambia:** Preferiti, Mappa e Carte mostrano solo se stessi; i mesi restano in Raccolta.
+
+**Da provare:** Ricordi › Preferiti, poi Mappa, poi di nuovo Raccolta.
+
 ### Noi: gli impegni dal calendario del telefono (07/12)
 
-**Stato:** sul ramo `claude/calendario-telefono`, PR #358 verso staging. Tavola approvata il 07/12, opzione A. Serve la migrazione nuova `20261207164740_calendario_telefono.sql` (prima su US-STAGING, non applicata) e l'AAB + TestFlight della 1.7.0: il plugin nativo `us-phone-calendar` non c'è nelle build già installate, dove tasto e foglio restano nascosti. Swift non compilato su Windows: lo controlla la CI (simulator-build).
+**Stato:** in staging (#358, merge f77c5369, 08/12). Tavola approvata il 07/12, opzione A. Serve la migrazione nuova `20261207164740_calendario_telefono.sql` (applicata su US-STAGING l’08/12, run 47961794475) e l'AAB + TestFlight della 1.7.0: il plugin nativo `us-phone-calendar` non c'è nelle build già installate, dove tasto e foglio restano nascosti. Swift non compilato su Windows: lo controlla la CI (simulator-build).
 
 **Cosa cambia:**
 - **Noi legge il calendario del telefono** (dove c'è già Google Calendar) e mostra gli impegni a tutti e due, nel giorno, nella griglia e nella lavagna della settimana: più chiari di quelli di Noi, con un telefonino e la riga «dal calendario di Bea · 09:00–18:00» («dal tuo calendario» per i propri). Non si modificano in US; i propri, toccati, si aprono nell'app Calendario del telefono.
@@ -30,7 +40,7 @@
 
 ### Ricordi: Preferiti al posto della Bacheca (07/12)
 
-**Stato:** sul ramo `claude/ricordi-preferiti`, PR #357 verso staging. Sito, SQL, dati del widget, Edge function delle notifiche e testo della notifica Android (va nella build della 1.7.0). Il codice nativo dei widget non cambia. La migrazione non è applicata da nessuna parte.
+**Stato:** in staging (#357, merge 526fb929, 08/12). Sito, SQL, dati del widget, Edge function delle notifiche e testo della notifica Android (va nella build della 1.7.0). Il codice nativo dei widget non cambia. Migrazione applicata su US-STAGING l’08/12 (run 47961732351), `send-web-push` ripubblicata su staging (run 47961948106).
 
 **Migrazione:** `20261207120000_ricordi_preferiti.sql`. US non appende più niente da solo (`private.us_bacheca_plan` e `private.us_bacheca_add` non fanno più nulla). Nuova `public.bacheca_preferito_v1(ref, on)` per mettere e togliere un preferito, con le stesse regole di permessi della bacheca. Il limite resta `private.us_bacheca_limit` (12 gratis, senza limite pratico con Plus).
 
@@ -58,7 +68,7 @@
 
 ### Gioca con una gerarchia (07/12)
 
-**Stato:** sul ramo `claude/gioca-gerarchia`, PR #356 verso staging. Solo sito (`games.js`, `play-us.js`, `dc-gioca.css`, `play-us.css`, `i18n-en.js`): niente SQL, niente Edge. Tavola approvata dal founder il 07/12 («Gioca okay»).
+**Stato:** in staging (#356, merge 29248110, 08/12). Solo sito (`games.js`, `play-us.js`, `dc-gioca.css`, `play-us.css`, `i18n-en.js`): niente SQL, niente Edge. Tavola approvata dal founder il 07/12 («Gioca okay»).
 
 **Cosa cambia:**
 - I gettoni diventano un saldo piccolo in alto a destra, accanto al personaggio (tre cuori e «2/3»); un tocco apre la spiegazione, i giorni della settimana e la riga di Plus.

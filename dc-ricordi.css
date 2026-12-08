@@ -82,6 +82,8 @@
 #moments .ricordi-story-head h3{margin:0;font-family:var(--us-font-ui)!important;font-size:11px!important;font-weight:700!important;letter-spacing:.14em!important;text-transform:uppercase;color:var(--us-ambra)!important}
 
 #moments #momentsGrid.moment-grid.ricordi-story{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important;align-items:start!important;padding:0}
+/* Preferiti, Mappa e Carte mostrano solo se stessi (08/12/2026): the months stay in Raccolta. */
+#moments.page.ricordi-map-on #momentsGrid.moment-grid.ricordi-story,#moments.page.ricordi-map-on #ricordiChapters.ricordi-chapters{display:none!important}
 #moments #momentsGrid.ricordi-story .ricordi-period{grid-column:1/-1;display:flex;align-items:baseline;gap:6px;margin:20px 0 4px;padding:0;border:0}
 #moments #momentsGrid.ricordi-story .ricordi-period:first-child{margin-top:0}
 #moments #momentsGrid.ricordi-story .ricordi-period b{font-family:var(--us-font-display);font-style:italic;font-weight:400;font-size:21px;line-height:1.5;letter-spacing:0;color:var(--us-color-text)}
