@@ -279,27 +279,50 @@ function resetLine(iso, now = Date.now()) {
   return `tra ${h && m ? `${hours} e ${mins}` : h ? hours : mins}`;
 }
 const TOKEN_HEART = icon('heart-straight-fill');
+// Gioca con una gerarchia (founder, 07/12/2026: «i gettoni possono essere messi
+// più piccoli in alto a destra»; tavola approvata): the tokens are a small
+// balance beside your character in the page's head (mountTokens), three
+// hearts and «2/3»; a tap opens the rest (what a token is, the week, Plus).
 function tokensCard() {
   const a = allowance();
   if (!a) return '';
+  const pill = (face, label, panel, attrs) => `<section class="us-gv2-tokens" id="usGv2Tokens"${attrs} data-s aria-label="Le partite di oggi">
+    <details class="us-gv2-tokens-pop"><summary class="us-gv2-tokens-pill" aria-label="${esc(label)}">${face}</summary>
+    <div class="us-gv2-tokens-panel">${panel}</div></details>
+  </section>`;
   if (a.plus) {
     // Plus: no tokens and no row, the games do not end (tavola, «Righe»).
     const open = a.free_available !== false;
-    return `<section class="us-gv2-tokens" id="usGv2Tokens" data-gv2-plus="true" data-gv2-left="${open ? 1 : 0}" data-s aria-label="Le partite di oggi">
-    <div class="us-gv2-tokens-row"><span class="us-gv2-tokens-copy" role="status"><b>${open ? 'Giocate quanto volete' : 'Per oggi basta così'}</b><small>${esc(open ? 'con US Plus' : resetLine(a.resets_on))}</small></span></div>${weekRow()}
-  </section>`;
+    const title = open ? 'Giocate quanto volete' : 'Per oggi basta così';
+    return pill(`<span class="us-gv2-tokens-count">${esc(open ? 'Illimitate' : 'Domani')}</span>`, title,
+      `<div class="us-gv2-tokens-row"><span class="us-gv2-tokens-copy" role="status"><b>${title}</b><small>${esc(open ? 'con US Plus' : resetLine(a.resets_on))}</small></span></div>${weekRow()}`,
+      ` data-gv2-plus="true" data-gv2-left="${open ? 1 : 0}"`);
   }
   const limit = Math.max(1, Number(a.free_limit) || 1);
   const left = Math.min(limit, freeLeft());
-  const tokens = Array.from({ length: limit }, (_, i) => (i < left ? `<span class="us-gv2-token is-on" data-gv2-token>${TOKEN_HEART}</span>` : '<span class="us-gv2-token"></span>')).join('');
+  const tokens = Array.from({ length: limit }, (_, i) => (i < left ? `<span class="us-gv2-token is-on" data-gv2-token>${TOKEN_HEART}</span>` : `<span class="us-gv2-token">${TOKEN_HEART}</span>`)).join('');
   const aria = left ? `${left} ${left === 1 ? 'gettone' : 'gettoni'} su ${limit}` : 'Nessun gettone rimasto';
   const title = left ? `Ancora ${left} su ${limit} oggi` : (limit === 1 ? 'Domani un’altra partita' : `Domani altre ${limit}`);
   const line = left ? 'Ogni partita nuova usa un gettone' : resetLine(a.resets_on);
   const plus = !left ? (window.UsPlus?.row?.('Con US Plus giocate quanto volete', 'gioca') || '') : '';
-  return `<section class="us-gv2-tokens" id="usGv2Tokens" data-gv2-left="${left}" data-s aria-label="Le partite di oggi">
-    <div class="us-gv2-tokens-row"><span class="us-gv2-token-row" role="img" aria-label="${esc(aria)}">${tokens}</span><span class="us-gv2-tokens-copy" role="status"><b>${esc(title)}</b>${line ? `<small>${esc(line)}</small>` : ''}</span></div>${weekRow()}${plus}
-  </section>`;
+  return pill(`<span class="us-gv2-token-row" role="img" aria-label="${esc(aria)}">${tokens}</span><span class="us-gv2-tokens-count" aria-hidden="true">${left}/${limit}</span>`, aria,
+    `<div class="us-gv2-tokens-row"><span class="us-gv2-tokens-copy" role="status"><b>${esc(title)}</b>${line ? `<small>${esc(line)}</small>` : ''}</span></div>${weekRow()}${plus}`,
+    ` data-gv2-left="${left}"`);
 }
+// The balance lives in the head of Gioca, between the title and your
+// character; the hub paints it, then it is moved there (one at a time).
+function mountTokens(root) {
+  const head = document.querySelector?.('#quiz .us-page-head');
+  const pill = root?.querySelector?.('#usGv2Tokens');
+  if (!head?.insertBefore) return;
+  head.querySelectorAll?.('.us-gv2-tokens').forEach((n) => { if (n !== pill) n.remove(); });
+  if (pill) head.insertBefore(pill, head.querySelector('.us-me'));
+}
+// A tap anywhere else closes the balance again.
+document.addEventListener?.('click', (e) => {
+  const open = document.querySelector?.('#usGv2Tokens details[open]');
+  if (open && !open.contains(e.target)) open.open = false;
+});
 // D4: the days of this week a round was finished by both, beside the tokens.
 // A dot lights up; an empty day takes nothing away.
 function weekRow() {
@@ -417,7 +440,7 @@ function weeklyCard(w) {
   if (w.my_turn) {
     return `<section class="us-gv2-weekly is-open" data-s aria-label="La domanda della settimana">
       ${head('feather', 'Tocca a te', 'Scrivi tu la domanda di questa settimana.')}
-      <button type="button" class="primary us-gv2-weekly-cta" data-us-feedback="tap" data-gv2-action="weekly-create">Crea la domanda</button>
+      <button type="button" class="primary us-gv2-weekly-cta" data-us-feedback="tap" data-gv2-action="weekly-create">Scrivila</button>
     </section>`;
   }
   return `<section class="us-gv2-weekly is-locked" data-s aria-label="La domanda della settimana">
@@ -607,10 +630,13 @@ const GENRES = Object.freeze([
   { id: 'ricordare', name: 'Per ricordare' },
 ]);
 const GENRE_SPLIT_AT = 6;
+// Play Us comes back here, first, once today's game is played (play-us.js
+// paints #usPlayUsTile; display:contents, so an empty slot takes no cell).
+const PLAY_US_TILE = '<div id="usPlayUsTile" class="us-play-tile-slot"></div>';
 function allGames(tiles) {
-  const grid = (list) => `<div class="us-gv2-game-grid" data-s>${list.map((t) => t.html).join('')}</div>`;
-  if (tiles.length <= GENRE_SPLIT_AT) return grid(tiles);
-  return GENRES.map((g) => {
+  const grid = (list, lead = '') => `<div class="us-gv2-game-grid" data-s>${lead}${list.map((t) => t.html).join('')}</div>`;
+  if (tiles.length <= GENRE_SPLIT_AT) return grid(tiles, PLAY_US_TILE);
+  return grid([], PLAY_US_TILE) + GENRES.map((g) => {
     const list = tiles.filter((t) => t.genre === g.id);
     return list.length ? `<div class="us-gv2-genre"><h4 class="us-gv2-genre-title">${esc(g.name)}</h4>${grid(list)}</div>` : '';
   }).join('');
@@ -732,34 +758,37 @@ function renderHub() {
  const fam=(id)=>intesaData?.families?.[id]||null;
  const metaOf=(id)=>{const f=fam(id);if(!f||!G)return[];return[G.lastPlayedLine(f.last_at,new Date()),G.sameShare(f)].filter(Boolean);};
  const tiles=OFFERED.map(f=>({genre:f.genre,html:gameCard({id:f.id,name:f.name,kind:f.kind,status:tileStatus(f),meta:metaOf(f.id)})}));
- // D1 (grill 27/11/2026): tokens and the week, Voi due, what waits for you,
- // Oggi per voi, Cosa avete scoperto, Tutti i giochi, then the rest and the
- // diary of your rounds at the bottom.
+ // Gioca con una gerarchia (founder, 07/12/2026: «il resto può avere
+ // dimensioni differenti in base all'importanza»; tavola approvata): the
+ // tokens go up in the head; Play Us first (one a day), what waits for you,
+ // Oggi per voi in smaller cards, La vostra domanda as a row, Tutti i giochi
+ // compact, then the rest; Voi due a thin row near the bottom.
  const html=`
   <h2 class="us-gv2-sr">Gioca</h2>
-  <div id="usPlayUsCard" class="us-play-slot"></div>
   ${tokensCard()}
-  ${voiDueCard(home)}
+  <div id="usPlayUsCard" class="us-play-slot"></div>
   ${rileggeteSection()}
   ${waitingSection(home)}
   <section class="us-gv2-choose" aria-labelledby="usGv2ChooseTitle">
    <div class="us-gv2-section-head" data-s><h3 class="us-gv2-section-title" id="usGv2ChooseTitle">Oggi per voi</h3><small>${spent?'tornano domani':'scorri e scegli'}</small></div>
    ${giostra(order.map((id)=>cards[id]).filter(Boolean))}
   </section>
-  ${discoveriesSection()}
+  ${weeklyCard(home?.weekly)}
   <section class="us-gv2-all" aria-labelledby="usGv2AllTitle">
    <div class="us-gv2-section-head" data-s><h3 class="us-gv2-section-title" id="usGv2AllTitle">Tutti i giochi</h3><small>${spent?'tornano domani':'bastano pochi minuti'}</small></div>
    ${allGames(tiles)}
   </section>
   ${temiSection(tileStatus)}
+  ${discoveriesSection()}
   ${plusTile()}
-  ${weeklyCard(home?.weekly)}
+  ${voiDueCard(home)}
   ${continueSection(home,onTiles)}
   ${doneSection(home)}`;
  // The 45 s refresh paints the same hub again: keep the cards where they are.
  if(html===lastHubHtml&&root.querySelector?.('.us-gv2-giostra'))return void window.UsDailyQuestionHub?.paintCard?.();
  lastHubHtml=html;
  root.innerHTML=html;
+ mountTokens(root);
  settleGiostra();
  window.UsDailyQuestionHub?.paintCard?.();
  // Play Us (28/11/2026): its card on top of Gioca, painted by play-us.js.

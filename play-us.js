@@ -116,10 +116,28 @@
     return left ? `Ancora ${left} oggi.` : 'Domani altre tre.';
   }
   const plusRow = () => (plusDay() ? '' : (w.UsPlus?.row?.('Con US Plus tre al giorno', 'play_us') || ''));
+  // Gioca con una gerarchia (founder, 07/12/2026: «appena si è fatta una
+  // partita al giorno scompare da in evidenza e torna nei giochi normali»):
+  // the big card stays on top until today's first game is played, or while an
+  // invite or a game is open; then Play Us is the first tile of «Tutti i
+  // giochi» (#usPlayUsTile), «Domani di nuovo», or «Ancora 2 oggi» with Plus.
+  const playedToday = () => Number(today?.spent_today) > 0;
+  const liveSession = () => ['invited', 'playing'].includes(session?.status);
+  function paintTile() {
+    const slot = d.getElementById('usPlayUsTile');
+    if (!slot) return false;
+    const show = Boolean(today) && playedToday() && !liveSession();
+    if (!show) { slot.innerHTML = ''; return false; }
+    const left = plusDay() ? dayLeft() : 0;
+    const line = left ? `Ancora ${left} oggi` : 'Domani di nuovo';
+    slot.innerHTML = `<button type="button" class="us-gv2-game us-play-tile" data-play="${left ? 'invite' : 'played'}" data-us-feedback="tap" data-gv2-chip="${left ? 'ready' : 'tomorrow'}" aria-label="Play Us: ${esc(line)}"><span class="us-gv2-game-copy"><b>Play Us</b><small>${esc(line)}</small></span></button>`;
+    return true;
+  }
   function paintCard() {
     const slot = d.getElementById('usPlayUsCard');
     if (!slot) return;
-    if (!today) { slot.innerHTML = ''; return; }
+    if (!today) { slot.innerHTML = ''; paintTile(); return; }
+    if (paintTile()) { slot.innerHTML = ''; return; }
     const name = esc(partnerName());
     const s = session, mine = s && s.invited_by === me();
     let line = 'Insieme, adesso. 8 tappe in 6 minuti: domande lampo, una foto da ritoccare, una sfida.';
@@ -574,7 +592,8 @@
         paintCard();
       } else if (act === 'cancel') {
         adopt(await rpc('play_us_abandon', { p_session: session.id })); close();
-      } else if (act === 'open') open();
+      } else if (act === 'played') { feedback('tap'); toastMsg('Avete già giocato oggi. Domani un’altra partita.'); }
+      else if (act === 'open') open();
       else if (act === 'close') close();
       else if (act === 'skip-photo') { if (await send(2, 'photo', 0, { skipped: true })) done(2); }
       else if (act === 'edit-done') await saveEdit();
