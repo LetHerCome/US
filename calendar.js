@@ -754,11 +754,18 @@ async function readNoiRange(start, end) {
       return (data||[]).filter(p=>p.couple_id===viewer.couple_id);
     }catch(error){console.warn('[US Noi] profile names',error);return [];}
   };
-  const [appointments,eventResult,coupleResult,profileRows]=await Promise.all([
+  // Calendario del telefono (07/12/2026): the commitments both of you brought
+  // from the phone (phone-calendar.js), read only; a failed read shows none.
+  const phoneRead=async()=>{
+    try{return await window.UsPhoneCalendar?.readCouple?.(start,end)||[];}
+    catch(error){console.warn('[US Noi] phone calendar',error);return [];}
+  };
+  const [appointments,eventResult,coupleResult,profileRows,phone]=await Promise.all([
     fetchEntriesForRange(viewer.couple_id,start,end),
     sb.from('shared_events').select('id,title,event_date,event_time,recurs_yearly').eq('couple_id',viewer.couple_id),
     sb.from('couples').select('started_on').eq('id',viewer.couple_id).maybeSingle(),
-    profileRead()
+    profileRead(),
+    phoneRead()
   ]);
   if(window.usProfile!==viewer||window.usProfile?.couple_id!==viewer.couple_id)return null;
   if(eventResult.error)throw eventResult.error;
@@ -767,6 +774,7 @@ async function readNoiRange(start, end) {
     appointments:appointments.map(entry=>({...entry,dates:entryDatesTouched(entry)})),
     events:eventResult.data||[],
     profiles:profileRows,
+    phone:Array.isArray(phone)?phone:[],
     startedOn:coupleResult.data?.started_on||null
   };
 }

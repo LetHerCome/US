@@ -116,7 +116,7 @@ test('Info.plist: salvare in Galleria non chiude l\'app, permessi in italiano e 
   assert.equal(plistString(plist, 'CFBundleDevelopmentRegion'), 'en', 'fuori dall\'italiano vale l\'inglese, come i18n.js');
   assert.match(read('i18n.js'), /return first\.startsWith\('it'\) \? 'it' : 'en';/);
   const usage = keys.filter((key) => /^NS.*UsageDescription$/.test(key)).sort();
-  assert.deepEqual(usage, ['NSCameraUsageDescription', 'NSFaceIDUsageDescription', 'NSLocationWhenInUseUsageDescription',
+  assert.deepEqual(usage, ['NSCalendarsFullAccessUsageDescription', 'NSCalendarsUsageDescription', 'NSCameraUsageDescription', 'NSFaceIDUsageDescription', 'NSLocationWhenInUseUsageDescription',
     'NSMicrophoneUsageDescription', 'NSPhotoLibraryAddUsageDescription', 'NSPhotoLibraryUsageDescription']);
   const it = stringsFile('ios/App/App/it.lproj/InfoPlist.strings');
   const en = stringsFile('ios/App/App/en.lproj/InfoPlist.strings');

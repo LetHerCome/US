@@ -1,0 +1,17 @@
+{
+  "name": "@us/phone-calendar",
+  "version": "1.0.0",
+  "private": true,
+  "description": "US: Noi, gli impegni dal calendario del telefono. Reads (never writes) the next days of the calendars the user chose: Android CalendarContract with READ_CALENDAR, iOS EventKit full access.",
+  "capacitor": {
+    "android": {
+      "src": "android"
+    },
+    "ios": {
+      "src": "ios"
+    }
+  },
+  "peerDependencies": {
+    "@capacitor/core": "8.5.0"
+  }
+}

@@ -84,6 +84,7 @@
 <link rel="stylesheet" href="/dc-settings.css?v=us-rilascio-20261128-110"/>
 <link rel="stylesheet" href="/struttura.css?v=us-rilascio-20261128-110"/>
 <link rel="stylesheet" href="/colori.css?v=us-rilascio-20261128-110"/>
+<link rel="stylesheet" href="/phone-calendar.css?v=us-rilascio-20261128-110"/>
 <link rel="stylesheet" href="/giorno.css?v=us-rilascio-20261128-110"/>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="preconnect" href="https://iiakdfsxpywdkxravqjh.supabase.co" crossorigin>
@@ -1033,6 +1034,8 @@ html.us-launch-play .us-launch-intro{display:block}
         <header class="us-noi-v2-top">
           <h2>Noi</h2>
           <div class="us-noi-v2-tools">
+            <!-- Calendario del telefono (07/12/2026): only in the app, where the plugin is (phone-calendar.js). -->
+            <button type="button" class="us-noi-v2-phone" id="usNoiV2PhoneCal" aria-label="Calendario del telefono" aria-haspopup="dialog" hidden><span class="us-icon" data-us-icon="calendar-dots" aria-hidden="true"></span></button>
             <button type="button" class="us-noi-v2-add" id="usNoiV2AddTop" data-noi-add aria-label="Aggiungi un impegno nel giorno selezionato" title="Aggiungi impegno"><span class="us-icon" data-us-icon="plus" aria-hidden="true"></span></button>
             <button type="button" class="us-me us-noi-v2-me" data-us-self onclick="go('settings',{nav:true})" aria-label="Il tuo profilo e le Impostazioni" hidden></button>
           </div>
@@ -1721,6 +1724,35 @@ html.us-launch-play .us-launch-intro{display:block}
   </section>
 </div>
 
+<!-- Noi, calendario del telefono (founder, 07/12/2026, opzione A): the first offer and the settings (phone-calendar.js). -->
+<div class="us-cal-sheet-overlay us-phone-cal us-phone-cal-intro" id="usPhoneCalIntro" aria-hidden="true" data-us-modal data-us-motion-surface>
+  <div class="us-cal-sheet-backdrop us-modal-backdrop" data-phone-cal-intro="later"></div>
+  <section class="us-cal-sheet us-sheet is-bottom us-phone-cal-intro-sheet" role="dialog" aria-modal="true" aria-labelledby="usPhoneCalIntroTitle" aria-describedby="usPhoneCalIntroText" data-us-modal-panel>
+    <span class="us-phone-cal-mark" aria-hidden="true"><span class="us-icon" data-us-icon="calendar-dots"></span></span>
+    <h3 id="usPhoneCalIntroTitle">Porta i tuoi impegni in Noi</h3>
+    <p class="us-phone-cal-lead" id="usPhoneCalIntroText">Così la tua persona vede quando sei a lavoro o in palestra, senza chiedertelo. Scegli tu quali calendari, e se mostrare il titolo o solo «Impegnato».</p>
+    <ul class="us-phone-cal-points">
+      <li><span class="us-icon" data-us-icon="check" aria-hidden="true"></span><span>US legge, non cambia né cancella niente</span></li>
+      <li><span class="us-icon" data-us-icon="check" aria-hidden="true"></span><span>Solo i prossimi 60 giorni</span></li>
+      <li><span class="us-icon" data-us-icon="check" aria-hidden="true"></span><span>Lo cambi quando vuoi da Noi, in alto a destra</span></li>
+    </ul>
+    <div class="us-phone-cal-actions">
+      <button type="button" class="primary" data-phone-cal-intro="connect">Collega il calendario</button>
+      <button type="button" class="ghost" data-phone-cal-intro="later" data-us-modal-close>Non ora</button>
+    </div>
+  </section>
+</div>
+<div class="us-cal-sheet-overlay us-phone-cal" id="usPhoneCalSheet" aria-hidden="true" data-us-modal data-us-motion-surface>
+  <div class="us-cal-sheet-backdrop us-modal-backdrop" data-phone-cal-close></div>
+  <section class="us-cal-sheet us-sheet is-bottom us-phone-cal-sheet" role="dialog" aria-modal="true" aria-labelledby="usPhoneCalTitle" data-us-modal-panel>
+    <header class="us-cal-sheet-head">
+      <div class="us-cal-sheet-titles"><small class="tiny us-cal-sheet-kicker">Noi</small><h3 id="usPhoneCalTitle">Calendario del telefono</h3></div>
+      <button type="button" class="us-cal-sheet-close us-modal-close us-icon-center" data-phone-cal-close data-us-modal-close aria-label="Chiudi"><span class="us-icon" data-us-icon="x" aria-hidden="true"></span></button>
+    </header>
+    <div class="us-phone-cal-body" id="usPhoneCalBody" aria-live="polite"></div>
+  </section>
+</div>
+
 <!-- Noi calendar editors: the day detail and the "+" form open over Noi. -->
 <div class="us-cal-sheet-overlay" id="usCalendarDetailSheet" aria-hidden="true" data-us-modal data-us-motion-surface>
   <div class="us-cal-sheet-backdrop us-modal-backdrop" id="usCalendarDetailBackdrop"></div>
@@ -1804,6 +1836,7 @@ html.us-launch-play .us-launch-intro{display:block}
 <script defer src="/ricordi-inline-carousel.js?v=us-rilascio-20261128-110"></script>
 <script defer src="/calendar-domain.js?v=us-rilascio-20261128-110"></script>
 <script defer src="/calendar.js?v=us-rilascio-20261128-110"></script>
+<script defer src="/phone-calendar.js?v=us-rilascio-20261128-110"></script>
 <script defer src="/noi-v2.js?v=us-rilascio-20261128-110"></script>
 <script defer src="/oggi-fx.js?v=us-rilascio-20261128-110"></script>
 <script defer src="/feste.js?v=us-rilascio-20261128-110"></script>
