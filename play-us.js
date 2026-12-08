@@ -130,7 +130,8 @@
     if (!show) { slot.innerHTML = ''; return false; }
     const left = plusDay() ? dayLeft() : 0;
     const line = left ? `Ancora ${left} oggi` : 'Domani di nuovo';
-    slot.innerHTML = `<button type="button" class="us-gv2-game us-play-tile" data-play="${left ? 'invite' : 'played'}" data-us-feedback="tap" data-gv2-chip="${left ? 'ready' : 'tomorrow'}" aria-label="Play Us: ${esc(line)}"><span class="us-gv2-game-copy"><b>Play Us</b><small>${esc(line)}</small></span></button>`;
+    // Selezione A (08/12/2026): the same card as the other games.
+    slot.innerHTML = `<button type="button" class="us-gv2-game us-play-tile is-scheda" data-play="${left ? 'invite' : 'played'}" data-us-feedback="tap" data-gv2-chip="${left ? 'ready' : 'tomorrow'}" aria-label="Play Us: ${esc(line)}"><span class="us-gv2-game-copy"><b>Play Us</b><small>${esc(line)}</small></span><span class="us-gv2-carta-foot" aria-hidden="true"><span class="us-gv2-carta-meta">8 tappe · 6 min</span><span class="us-gv2-carta-cta" data-cost="false">${left ? 'Gioca' : 'Domani'}</span></span></button>`;
     return true;
   }
   function paintCard() {

@@ -254,7 +254,10 @@ test('Gioca giostra: Per voi, the game of the day, Questo o quello; the tiles st
   assert.match(a.track, /<span class="us-gv2-carta-cta" data-cost="true">Gioca<span class="us-gv2-costo"/);
   assert.deepEqual((await at('2026-11-26')).slides, ['per_voi', 'quanto_mi_conosci', 'swipe'], 'tomorrow, the next one');
   const all = a.html.slice(a.html.indexOf('class="us-gv2-all"'));
-  assert.doesNotMatch(all, /data-gv2-slide|us-gv2-carta-desc|us-gv2-carta-cta/, 'the tiles are the ones from before');
+  // Selezione A (08/12/2026): the tiles are the cards of the categories, with
+  // the length and the button, but not the giostra's stage or description.
+  assert.doesNotMatch(all, /data-gv2-slide|us-gv2-carta-desc/, 'not cards of the giostra');
+  assert.match(all, /class="us-gv2-game is-scheda"[\s\S]*?<span class="us-gv2-carta-meta">5 domande · 3 min<\/span><span class="us-gv2-carta-cta" data-cost="true">Gioca/, 'each game says how long and plays');
   assert.doesNotMatch(all, /us-gv2-genre/, 'five games: one grid, no genre titles yet');
 });
 

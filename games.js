@@ -50,8 +50,12 @@ const icon = (name) => `<span class="us-gv2-icon" data-gv2-icon="${esc(name)}" a
 // paper: f-tu/s-tu yours, f-pa/s-pa the other one's (dc-gioca.css).
 const GAME_ART = Object.freeze({
   per_voi: '<path class="f-tu s-tu" d="M24 4.5c1.6-2.4 5.4-1.2 5.4 1.7 0 2.6-3.4 4.6-5.4 5.8-2-1.2-5.4-3.2-5.4-5.8 0-2.9 3.8-4.1 5.4-1.7Z" stroke-width="1.6" stroke-linejoin="round"/><circle class="f-tu s-tu" cx="15" cy="30" r="12" stroke-width="2.2"/><rect class="f-pa s-pa" x="24" y="18" width="21" height="24" rx="8" stroke-width="2.2"/><circle class="f-ink" cx="11.5" cy="30" r="1.8"/><circle class="f-ink" cx="18" cy="30" r="1.8"/><circle class="f-ink" cx="31" cy="30" r="1.8"/><circle class="f-ink" cx="38" cy="30" r="1.8"/>',
-  swipe: '<rect class="f-tu s-tu" x="6" y="9" width="20" height="28" rx="6" stroke-width="2.2" transform="rotate(-10 16 23)"/><rect class="f-pa s-pa" x="22" y="11" width="20" height="28" rx="6" stroke-width="2.2" transform="rotate(10 32 25)"/><circle class="f-ink" cx="13.5" cy="22" r="1.7"/><circle class="f-ink" cx="19" cy="21" r="1.7"/><circle class="f-ink" cx="29.5" cy="23.5" r="1.7"/><circle class="f-ink" cx="35" cy="24.5" r="1.7"/>',
-  scopritevi: '<path class="s-pa" d="M31 31 L42 42" fill="none" stroke-width="5.5" stroke-linecap="round"/><circle class="f-pa s-pa" cx="21" cy="21" r="14" stroke-width="2.2"/><circle class="f-carta s-pa" cx="21" cy="21" r="9.5" stroke-width="1.6"/><circle class="f-ink" cx="17.5" cy="21" r="2"/><circle class="f-ink" cx="24.5" cy="21" r="2"/>',
+  // Le carte che si scelgono (tavola «Le icone dell'app», 08/12/2026): your
+  // card and theirs, and under them where to drag.
+  swipe: '<g transform="rotate(-14 14 18)"><rect class="f-tu s-tu" x="5" y="5" width="18" height="26" rx="5.5" stroke-width="2.2"/><circle class="f-ink" cx="11" cy="16" r="1.6"/><circle class="f-ink" cx="16.5" cy="16" r="1.6"/><path class="s-tu" d="M11.5 20.5q2.2 1.8 4.4 0" fill="none" stroke-width="1.6" stroke-linecap="round"/></g><g transform="rotate(14 34 18)"><rect class="f-pa s-pa" x="25" y="5" width="18" height="26" rx="5.5" stroke-width="2.2"/><circle class="f-ink" cx="31.5" cy="16" r="1.6"/><circle class="f-ink" cx="37" cy="16" r="1.6"/><path class="s-pa" d="M32 20.5q2.2 1.8 4.4 0" fill="none" stroke-width="1.6" stroke-linecap="round"/></g><path class="s-tu" d="M21 41H6m4.5-4.5L6 41l4.5 4.5" fill="none" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path class="s-pa" d="M27 41h15m-4.5-4.5L42 41l-4.5 4.5" fill="none" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>',
+  // La carta girata (08/12/2026, «mi piace la b»): a card with a ? and the
+  // other one turned, a heart inside: what you still do not know of each other.
+  scopritevi: '<g transform="rotate(-10 17 25)"><rect class="f-pa s-pa" x="5" y="10" width="22" height="30" rx="6" stroke-width="2.2"/><path class="s-chiaro" d="M12.6 21.5a3.6 3.6 0 1 1 5.2 3.2c-1 .5-1.6 1.2-1.6 2.3" fill="none" stroke-width="2.4" stroke-linecap="round"/><circle class="f-carta" cx="16.2" cy="31.5" r="1.5"/></g><g transform="rotate(9 32 25)"><rect class="f-tu s-tu" x="21" y="9" width="22" height="30" rx="6" stroke-width="2.2"/><path class="f-carta s-tu" d="M32 30.5s-5.6-3.4-5.6-7c0-2 1.5-3.3 3.1-3.3 1.1 0 1.9.6 2.5 1.5.6-.9 1.4-1.5 2.5-1.5 1.6 0 3.1 1.3 3.1 3.3 0 3.6-5.6 7-5.6 7Z" stroke-width="1.6" stroke-linejoin="round"/><circle class="f-ink" cx="28.5" cy="15.5" r="1.5"/><circle class="f-ink" cx="35.5" cy="15.5" r="1.5"/></g>',
   confrontatevi: '<path class="f-tu s-tu" d="M12 5h16a7 7 0 0 1 7 7v6a7 7 0 0 1-7 7h-9l-6 5v-5.3A7 7 0 0 1 5 18v-6a7 7 0 0 1 7-7Z" stroke-width="2.2" stroke-linejoin="round"/><path class="f-pa s-pa" d="M36 21h-14a7 7 0 0 0-7 7v5a7 7 0 0 0 7 7h8l6 5v-5.3A7 7 0 0 0 43 33v-5a7 7 0 0 0-7-7Z" stroke-width="2.2" stroke-linejoin="round"/><circle class="f-ink" cx="25" cy="30.5" r="1.7"/><circle class="f-ink" cx="33" cy="30.5" r="1.7"/>',
   ridete: '<circle class="f-tu s-tu" cx="24" cy="25" r="17" stroke-width="2.2"/><path class="s-ink" d="M14 21q3.5-4 7 0M27 21q3.5-4 7 0" fill="none" stroke-width="2.2" stroke-linecap="round"/><path class="f-bocca s-ink" d="M16 27h16a8 8 0 0 1-16 0Z" stroke-width="2" stroke-linejoin="round"/>',
   quanto_mi_conosci: '<rect class="f-pa s-pa" x="5" y="14" width="30" height="30" rx="10" stroke-width="2.2"/><circle class="f-ink" cx="15" cy="29" r="2"/><circle class="f-ink" cx="25" cy="29" r="2"/><circle class="f-tu s-tu" cx="37" cy="12" r="9.5" stroke-width="2.2"/><path class="s-ink" d="M34.3 10.3a2.8 2.8 0 1 1 3.9 2.6c-.7.3-1.1.8-1.1 1.6" fill="none" stroke-width="2" stroke-linecap="round"/><circle class="f-ink" cx="37.1" cy="17.2" r="1.2"/>',
@@ -59,6 +63,19 @@ const GAME_ART = Object.freeze({
   pacchetto: '<rect class="f-pa s-pa" x="9" y="20" width="30" height="20" rx="3" stroke-width="2.2"/><rect class="f-tu s-tu" x="7" y="14" width="34" height="8" rx="2.5" stroke-width="2.2"/><path class="f-carta s-pa" d="M21 14 h6 v26 h-6 Z" stroke-width="1.8"/><path class="f-tu s-tu" d="M24 14 C18 5 10 9 15 13.5 Z M24 14 C30 5 38 9 33 13.5 Z" stroke-width="1.8" stroke-linejoin="round"/><path class="f-tu s-tu" d="M40 3l1.2 2.6 2.8.4-2 2 .5 2.8-2.5-1.3-2.5 1.3.5-2.8-2-2 2.8-.4Z" stroke-width="1" stroke-linejoin="round"/>',
   natale: '<path class="f-pa s-pa" d="M24 7 L36 22 H30 L39 34 H9 L18 22 H12 Z" stroke-width="2.2" stroke-linejoin="round"/><rect class="f-carta s-pa" x="21" y="34" width="6" height="7" rx="1.5" stroke-width="2"/><circle class="f-tu s-tu" cx="20" cy="28" r="2.6" stroke-width="1.4"/><circle class="f-tu s-tu" cx="28.5" cy="20" r="2.2" stroke-width="1.4"/><circle class="f-tu s-tu" cx="31" cy="30" r="2.4" stroke-width="1.4"/><path class="f-tu s-tu" d="M24 1.5l1.6 3.1 3.4.5-2.5 2.4.6 3.4-3.1-1.6-3.1 1.6.6-3.4-2.5-2.4 3.4-.5Z" stroke-width="1.2" stroke-linejoin="round"/>',
   rivivete: '<g transform="rotate(-6 24 26)"><rect class="f-carta s-carta" x="8" y="7" width="32" height="37" rx="3" stroke-width="2"/><rect class="f-pa" x="12" y="11" width="24" height="22" rx="1.5"/><circle class="f-tu s-tu" cx="19" cy="27" r="6" stroke-width="1.6"/><circle class="f-ink" cx="17.2" cy="27" r="1.1"/><circle class="f-ink" cx="20.8" cy="27" r="1.1"/></g><rect class="f-tu" x="17" y="2.5" width="14" height="6" opacity=".85" transform="rotate(-9 24 5)"/>',
+  // The themes of US Plus (selezione A, 08/12/2026): a thing of the theme, in
+  // the same hand, with your two colours and the characters' eyes.
+  tema_piccante: '<path class="s-tu" d="M30 12.5l2-4M34 16l3.8-2.2M35.5 21l4.2-.4" fill="none" stroke-width="2.2" stroke-linecap="round"/><path class="f-tu s-tu" d="M9 18C7 31 20 42 43 41c-3-2-11-5-14.5-11-3-5-4-10-5-14.5C21 11 12 11 9 18Z" stroke-width="2.2" stroke-linejoin="round"/><path class="f-pa s-pa" d="M7.5 18c1-4.5 9-7 15.5-3.5 1.4.8 1 2.6-.6 2.8-4.5.5-9 .6-13.3 1.6-1.2.3-1.9-.1-1.6-.9Z" stroke-width="1.7" stroke-linejoin="round"/><path class="s-pa" d="M15.5 12.5c-.5-3.5 1.5-7 5.5-8.5" fill="none" stroke-width="2.6" stroke-linecap="round"/><circle class="f-ink" cx="13.5" cy="24.5" r="1.8"/><path class="s-ink" d="M17.6 23.6q1.8 1.8 3.6 0" fill="none" stroke-width="1.8" stroke-linecap="round"/><path class="s-ink" d="M13.5 29.5q3.2 2.6 6.6.4" fill="none" stroke-width="1.8" stroke-linecap="round"/>',
+  tema_desideri: '<path class="f-pa s-pa" d="M22.07 10A16 16 0 1 0 37.16 31.12A13 13 0 1 1 22.07 10Z" stroke-width="2.2" stroke-linejoin="round"/><path class="s-ink" d="M8.6 27.2q2 2 4.2.6M14.2 32.6q2.2 1.8 4.4-.2" fill="none" stroke-width="1.9" stroke-linecap="round"/><ellipse class="f-tu" cx="12" cy="35.5" rx="2.4" ry="1.5" opacity=".85"/><path class="f-tu s-tu" d="M38 4l1.5 4.2 4.3 1.5-4.3 1.5L38 15.4l-1.5-4.2-4.3-1.5 4.3-1.5Z" stroke-width="1.4" stroke-linejoin="round"/><path class="f-tu" d="M44 20l.9 2.2 2.2.9-2.2.9-.9 2.2-.9-2.2-2.2-.9 2.2-.9Z"/><path class="f-pa" d="M30 3l.7 1.7 1.7.7-1.7.7-.7 1.7-.7-1.7-1.7-.7 1.7-.7Z"/>',
+  tema_viaggi: '<path class="s-pa" d="M18 16v-4a3 3 0 0 1 3-3h6a3 3 0 0 1 3 3v4" fill="none" stroke-width="2.4"/><rect class="f-pa s-pa" x="7" y="16" width="34" height="25" rx="7" stroke-width="2.2"/><circle class="f-ink" cx="17" cy="29" r="1.9"/><circle class="f-ink" cx="24.5" cy="29" r="1.9"/><path class="f-tu s-tu" d="M34 27.5s-4-2.4-4-5c0-1.4 1-2.4 2.2-2.4.8 0 1.4.4 1.8 1.1.4-.7 1-1.1 1.8-1.1 1.2 0 2.2 1 2.2 2.4 0 2.6-4 5-4 5Z" stroke-width="1.3" stroke-linejoin="round"/>',
+  tema_casa: '<path class="f-pa s-pa" d="M7 22 24 8l17 14v19H7Z" stroke-width="2.2" stroke-linejoin="round"/><rect class="f-tu s-tu" x="20" y="29" width="9" height="12" rx="3" stroke-width="2"/><circle class="f-ink" cx="16" cy="24" r="1.9"/><circle class="f-ink" cx="32" cy="24" r="1.9"/>',
+  tema_infanzia: '<path class="s-pa" d="M24 31c-3 3 3 5 0 8s3 5 0 8" fill="none" stroke-width="2.2" stroke-linecap="round"/><path class="f-tu s-tu" d="M24 3 37 17 24 31 11 17Z" stroke-width="2.2" stroke-linejoin="round"/><path class="s-tu" d="M24 3v28M11 17h26" fill="none" stroke-width="1.4"/><circle class="f-ink" cx="20.5" cy="14" r="1.7"/><circle class="f-ink" cx="27.5" cy="14" r="1.7"/>',
+  tema_cibo: '<path class="s-tu" d="M18 6c-2 3 2 5 0 8M24 4c-2 3 2 5 0 8M30 6c-2 3 2 5 0 8" fill="none" stroke-width="2.2" stroke-linecap="round"/><path class="f-pa s-pa" d="M6 22h36a18 16 0 0 1-36 0Z" stroke-width="2.2" stroke-linejoin="round"/><circle class="f-ink" cx="19" cy="30" r="1.9"/><circle class="f-ink" cx="29" cy="30" r="1.9"/>',
+  tema_musica: '<path class="s-ink" d="M10 29v-5a14 14 0 0 1 28 0v5" fill="none" stroke-width="2.6" stroke-linecap="round"/><rect class="f-tu s-tu" x="4" y="25" width="12" height="17" rx="6" stroke-width="2.2"/><circle class="f-ink" cx="8" cy="33" r="1.5"/><circle class="f-ink" cx="12" cy="33" r="1.5"/><rect class="f-pa s-pa" x="32" y="25" width="12" height="17" rx="6" stroke-width="2.2"/><circle class="f-ink" cx="36" cy="33" r="1.5"/><circle class="f-ink" cx="40" cy="33" r="1.5"/><path class="f-ink s-ink" d="M21 27.5 29.5 33 21 38.5Z" stroke-width="1.6" stroke-linejoin="round"/>',
+  tema_futuro: '<circle class="f-tu s-tu" cx="24" cy="22" r="9" stroke-width="2.2"/><path class="s-tu" d="M24 7v3M12.5 11.5l2 2M35.5 11.5l-2 2" fill="none" stroke-width="2.2" stroke-linecap="round"/><path class="f-pa s-pa" d="M3 32c8-7 34-7 42 0v11H3Z" stroke-width="2.2" stroke-linejoin="round"/><path class="f-carta s-carta" d="M21 43c-1-4 4-6 2-10h2.5c3 4-2 6 0 10Z" stroke-width="1.2" stroke-linejoin="round"/>',
+  tema_amici: '<circle class="f-carta s-carta" cx="24" cy="15" r="8" stroke-width="2"/><circle class="f-ink" cx="21.5" cy="15" r="1.4"/><circle class="f-ink" cx="26.5" cy="15" r="1.4"/><circle class="f-tu s-tu" cx="14" cy="32" r="10" stroke-width="2.2"/><circle class="f-ink" cx="11" cy="32" r="1.8"/><circle class="f-ink" cx="17" cy="32" r="1.8"/><rect class="f-pa s-pa" x="25" y="22" width="19" height="20" rx="7" stroke-width="2.2"/><circle class="f-ink" cx="31" cy="32" r="1.8"/><circle class="f-ink" cx="38" cy="32" r="1.8"/>',
+  tema_tenerezza: '<circle class="f-tu s-tu" cx="12" cy="12" r="6" stroke-width="2.2"/><circle class="f-tu s-tu" cx="36" cy="12" r="6" stroke-width="2.2"/><circle class="f-carta" cx="12" cy="12" r="2.6"/><circle class="f-carta" cx="36" cy="12" r="2.6"/><circle class="f-tu s-tu" cx="24" cy="26" r="15" stroke-width="2.2"/><circle class="f-ink" cx="18" cy="23" r="1.8"/><circle class="f-ink" cx="30" cy="23" r="1.8"/><ellipse class="f-carta s-carta" cx="24" cy="31" rx="7" ry="5.5" stroke-width="1.8"/><path class="f-ink" d="M21.6 28.8h4.8c0 1.9-1.3 2.9-2.4 2.9s-2.4-1-2.4-2.9Z"/><path class="s-ink" d="M24 31.6v1.4M21.6 33.6q2.4 1.6 4.8 0" fill="none" stroke-width="1.5" stroke-linecap="round"/><path class="f-pa s-pa" d="M38 46s-6.4-3.8-6.4-7.8c0-2.1 1.6-3.6 3.4-3.6 1.3 0 2.3.7 3 1.7.7-1 1.7-1.7 3-1.7 1.8 0 3.4 1.5 3.4 3.6 0 4-6.4 7.8-6.4 7.8Z" stroke-width="1.7" stroke-linejoin="round"/>',
+  tema_annonuovo: '<path class="s-tu" d="M24 4v8M24 36v8M4 24h8M36 24h8M10 10l5.5 5.5M32.5 32.5 38 38M38 10l-5.5 5.5M15.5 32.5 10 38" fill="none" stroke-width="2.4" stroke-linecap="round"/><circle class="f-pa s-pa" cx="24" cy="24" r="9" stroke-width="2.2"/><circle class="f-ink" cx="21" cy="24" r="1.6"/><circle class="f-ink" cx="27" cy="24" r="1.6"/>',
 });
 // A seasonal card lives only inside its window (month-day of the Rome day, the
 // server's day when known; the window may cross the new year).
@@ -594,7 +611,9 @@ function cardAction(card, id) {
 }
 // big: a card of the giostra (description, length, the button and its cost);
 // otherwise the small tile of «Tutti i giochi», as before.
-function gameCard({ id, name, kind, action, extraClass = '', status, line: own = '', attrs = '', big = false, badge = '', meta = [] }) {
+// scheda: the card of «Tutti i giochi» (selezione A, 08/12/2026): icon and
+// name, a line, how long it is and the button, without the big stage.
+function gameCard({ id, name, kind, action, extraClass = '', status, line: own = '', attrs = '', big = false, scheda = false, badge = '', meta = [] }) {
   const card = cardState(status);
   const locked = card.state === 'locked';
   const data = action === 'swipe' ? 'data-gv2-action="swipe"' : action === 'per-voi' ? 'data-gv2-action="per-voi"' : `data-gv2-family="${id}"`;
@@ -604,10 +623,10 @@ function gameCard({ id, name, kind, action, extraClass = '', status, line: own =
   const first = card.tone === 'ready' || card.tone === 'turn' ? ' data-gv2-first' : '';
   const slide = big ? ` data-gv2-slide="${esc(id)}"${first}` : '';
   const chip = card.chip === 'ready' ? '' : `<span class="us-gv2-stato" aria-hidden="true">${card.chip === 'played' ? CHIP_CHECK : ''}${CHIP_TEXT[card.chip]}</span>`;
-  const extra = big ? `
-      <span class="us-gv2-carta-desc" aria-hidden="true">${esc(GAME_DESC[id] || '')}</span>
+  const extra = big || scheda ? `${big ? `
+      <span class="us-gv2-carta-desc" aria-hidden="true">${esc(GAME_DESC[id] || '')}</span>` : ''}
       <span class="us-gv2-carta-foot" aria-hidden="true"><span class="us-gv2-carta-meta">${esc(GAME_META[id] || '5 domande · 3 min')}</span><span class="us-gv2-carta-cta" data-cost="${act.cost}">${esc(act.text)}${act.cost ? TOKEN_MINI : ''}</span></span>` : '';
-  return `<button type="button" data-us-tile data-us-feedback="tap" class="us-gv2-game${extraClass}" ${data} data-gv2-mode-state="${esc(card.state)}" data-gv2-chip="${card.chip}"${round}${attrs}${locked ? ' aria-disabled="true"' : ''} aria-label="${esc(name)}: ${esc(kind)}. ${esc(card.text)}"${act.cost ? ' aria-description="Usa un gettone"' : ''}${slide}>
+  return `<button type="button" data-us-tile data-us-feedback="tap" class="us-gv2-game${scheda ? ' is-scheda' : ''}${extraClass}" ${data} data-gv2-mode-state="${esc(card.state)}" data-gv2-chip="${card.chip}"${round}${attrs}${locked ? ' aria-disabled="true"' : ''} aria-label="${esc(name)}: ${esc(kind)}. ${esc(card.text)}"${act.cost ? ' aria-description="Usa un gettone"' : ''}${slide}>
       <span class="us-gv2-game-top">${badge ? `<span class="us-gv2-carta-badge" aria-hidden="true">${esc(badge)}</span>` : ''}<span class="us-gv2-glyph" aria-hidden="true">${gameArt(id)}</span>${chip}</span>
       <span class="us-gv2-game-copy"><b>${esc(name)}</b><small>${esc(line)}</small>${meta.length ? `<span class="us-gv2-game-meta">${meta.map((m) => `<i>${esc(m)}</i>`).join('')}</span>` : ''}</span>${extra}
     </button>`;
@@ -633,10 +652,13 @@ const GENRE_SPLIT_AT = 6;
 // Play Us comes back here, first, once today's game is played (play-us.js
 // paints #usPlayUsTile; display:contents, so an empty slot takes no cell).
 const PLAY_US_TILE = '<div id="usPlayUsTile" class="us-play-tile-slot"></div>';
+// Selezione A (founder, 08/12/2026: «vai con A»): the games are the first
+// chapter, «Come giocare»; the themes follow in «Di cosa parlare».
+const CHAPTER_GAMES = '<div class="us-gv2-chapter-head"><h4 class="us-gv2-chapter">Come giocare</h4></div>';
 function allGames(tiles) {
   const grid = (list, lead = '') => `<div class="us-gv2-game-grid" data-s>${lead}${list.map((t) => t.html).join('')}</div>`;
-  if (tiles.length <= GENRE_SPLIT_AT) return grid(tiles, PLAY_US_TILE);
-  return grid([], PLAY_US_TILE) + GENRES.map((g) => {
+  if (tiles.length <= GENRE_SPLIT_AT) return CHAPTER_GAMES + grid(tiles, PLAY_US_TILE);
+  return CHAPTER_GAMES + grid([], PLAY_US_TILE) + GENRES.map((g) => {
     const list = tiles.filter((t) => t.genre === g.id);
     return list.length ? `<div class="us-gv2-genre"><h4 class="us-gv2-genre-title">${esc(g.name)}</h4>${grid(list)}</div>` : '';
   }).join('');
@@ -757,7 +779,7 @@ function renderHub() {
  // you answered the same, once the server knows.
  const fam=(id)=>intesaData?.families?.[id]||null;
  const metaOf=(id)=>{const f=fam(id);if(!f||!G)return[];return[G.lastPlayedLine(f.last_at,new Date()),G.sameShare(f)].filter(Boolean);};
- const tiles=OFFERED.map(f=>({genre:f.genre,html:gameCard({id:f.id,name:f.name,kind:f.kind,status:tileStatus(f),meta:metaOf(f.id)})}));
+ const tiles=OFFERED.map(f=>({genre:f.genre,html:gameCard({id:f.id,name:f.name,kind:f.kind,status:tileStatus(f),meta:metaOf(f.id),scheda:true})}));
  // Gioca con una gerarchia (founder, 07/12/2026: «il resto può avere
  // dimensioni differenti in base all'importanza»; tavola approvata): the
  // tokens go up in the head; Play Us first (one a day), what waits for you,
@@ -777,10 +799,9 @@ function renderHub() {
   <section class="us-gv2-all" aria-labelledby="usGv2AllTitle">
    <div class="us-gv2-section-head" data-s><h3 class="us-gv2-section-title" id="usGv2AllTitle">Tutti i giochi</h3><small>${spent?'tornano domani':'bastano pochi minuti'}</small></div>
    ${allGames(tiles)}
+   ${temiSection(tileStatus,fam)}
   </section>
-  ${temiSection(tileStatus)}
   ${discoveriesSection()}
-  ${plusTile()}
   ${voiDueCard(home)}
   ${continueSection(home,onTiles)}
   ${doneSection(home)}`;
@@ -827,8 +848,8 @@ async function meseEvento() {
 document.addEventListener?.('visibilitychange', () => { if (!document.hidden && !window.UsForeground?.shortAway?.()) { meseEv.shown.clear(); meseEv.checked = false; meseEv.timer = meseLater(meseEvento, 2500); } });
 
 // US Plus in vetrina (founder, 28/11/2026): the Plus questions are played only
-// with Plus, but they are seen here: a tile «Sbloccabili con US Plus» and,
-// inside, every one of them with a lock, by theme. With Plus the tile goes.
+// with Plus, but they are seen here, by theme: since selezione A (08/12/2026)
+// as the locked cards of «Di cosa parlare» (temiSection).
 const PLUS_THEMES = Object.freeze({ annonuovo: 'Buon anno nuovo', piccante: 'Piccante', desideri: 'Desideri', viaggi: 'Viaggi e sogni', casa: 'Casa e abitudini', infanzia: 'Infanzia', cibo: 'A tavola', musica: 'Musica e film', futuro: 'Il vostro futuro', amici: 'Amici e famiglia', tenerezza: 'Tenerezza' });
 // Le categorie di US Plus (founder, 06/12/2026: «io ho bisogno di sceglierle,
 // ci devono stare le categorie separate»): with Plus each theme is a game of
@@ -839,15 +860,6 @@ const HOT_THEMES = new Set(['piccante', 'desideri']);
 function themeOf(id) {
   const key = /^tema_([a-z]+)$/.exec(String(id || ''))?.[1];
   return key ? { key, name: PLUS_THEMES[key] || key.charAt(0).toUpperCase() + key.slice(1), line: THEME_LINE[key] || '' } : null;
-}
-// The themes a couple with Plus can play: at least the five questions of a
-// round (the cards of Questo o quello stay in their game), the hot ones first.
-// The pack of the month has its own card while it is in the spotlight.
-function playableThemes() {
-  const d = plusPreview.data;
-  if (!d?.has_plus || !Array.isArray(d.items)) return [];
-  const packKey = d.pack?.key || '';
-  return plusThemes(d.items.filter((i) => i.family !== 'swipe'), packKey).filter(([t, n]) => n >= 5 && t !== packKey);
 }
 const plusPreview = { data: null, at: 0 };
 async function loadPlusPreview() {
@@ -869,35 +881,61 @@ function plusThemes(items, packKey = '') {
   const rank = (t) => (t === packKey ? -1 : t === 'piccante' ? 0 : t === 'desideri' ? 1 : 2);
   return [...count.entries()].sort((a, b) => (rank(a[0]) - rank(b[0])) || b[1] - a[1]);
 }
-function plusTile() {
+// «Di cosa parlare» (selezione A, founder 08/12/2026: «approvo selezione
+// icone vai con A»; tavola «Gioca: giochi e temi in una selezione»): the
+// second chapter of Tutti i giochi. A theme is what you talk about, a game how
+// you play; each theme on the same card as the games. With Plus they play
+// (start_game_round('tema_<theme>')): first those you play most, then Piccante
+// and Desideri, then the rest; six in sight, «Altri N temi» opens the others.
+// Without Plus they are seen with the lock and a dashed edge, and a tap opens
+// US Plus; the old box of the locked questions is gone, a row closes the
+// chapter instead. The pack of the month has its own card with Plus.
+const THEMES_IN_SIGHT = 6;
+function themeList(fam) {
   const d = plusPreview.data;
-  if (!d || d.has_plus || !Array.isArray(d.items) || !d.items.length) return '';
+  if (!d || !Array.isArray(d.items) || !d.items.length) return [];
   const packKey = d.pack?.key || '';
-  const themes = plusThemes(d.items, packKey);
-  const label = (t) => (t === packKey && d.pack?.title ? d.pack.title : PLUS_THEMES[t] || t);
-  return `<section class="us-gv2-plus" aria-label="Sbloccabili con US Plus: ${d.items.length} domande in più">
-    <span class="us-gv2-plus-top"><span class="us-gv2-plus-k">${icon('lock-simple')}Sbloccabili con US Plus</span><b>${d.items.length} domande in più per i vostri giochi</b></span>
-    <span class="us-gv2-plus-themes">${themes.map(([t, n]) => t === packKey ? `<i class="is-new">${esc(label(t))} · nuovo <small>${n}</small></i>` : `<i class="${t === 'piccante' || t === 'desideri' ? 'is-hot' : ''}">${esc(label(t))} <small>${n}</small></i>`).join('')}</span>
-    <button type="button" class="us-gv2-plus-go" data-gv2-action="plus-join">Avvisatemi quando arriva</button></section>`;
+  const all = plusThemes(d.items.filter((i) => i.family !== 'swipe'), packKey).filter(([t, n]) => n >= 5);
+  if (!d.has_plus) return all;
+  const played = (t) => Number(fam?.(`tema_${t}`)?.compared) || 0;
+  return all.filter(([t]) => t !== packKey).map((row, i) => [row, i]).sort((a, b) => (played(b[0][0]) - played(a[0][0])) || (a[1] - b[1])).map(([row]) => row);
 }
-function temiSection(tileStatus) {
-  const list = playableThemes();
-  if (!list.length) return '';
-  const spent = Boolean(allowance() && !freeLeft());
-  const tile = ([key, n]) => {
-    const t = themeOf(`tema_${key}`);
-    const card = cardState(tileStatus({ id: `tema_${key}` }));
-    const act = cardAction(card, `tema_${key}`);
-    const hot = HOT_THEMES.has(key) ? ' is-hot' : '';
-    return `<button type="button" data-us-tile data-us-feedback="tap" class="us-gv2-tema${hot}" data-gv2-family="tema_${esc(key)}" data-gv2-mode-state="${esc(card.state)}"${card.session ? ` data-gv2-session="${esc(card.session)}" data-tone="${esc(card.tone || '')}"` : ''}${card.state === 'locked' ? ' aria-disabled="true"' : ''} aria-label="${esc(t.name)}: ${esc(t.line)}. ${n} domande. ${esc(card.text)}"${act.cost ? ' aria-description="Usa un gettone"' : ''}>
-      <b>${esc(t.name)}</b><small>${esc(t.line)}</small>
-      <span class="us-gv2-tema-foot" aria-hidden="true"><i>${n} domande</i><span class="us-gv2-carta-cta" data-cost="${act.cost}">${esc(act.text)}${act.cost ? TOKEN_MINI : ''}</span></span>
+function themeCard([key, n], tileStatus, open) {
+  const d = plusPreview.data;
+  const t = themeOf(`tema_${key}`);
+  const name = key === d?.pack?.key && d.pack?.title ? d.pack.title : t.name;
+  const hot = HOT_THEMES.has(key) ? ' is-hot' : '';
+  const art = `<span class="us-gv2-glyph" aria-hidden="true">${gameArt(`tema_${key}`)}</span>`;
+  if (!open) {
+    return `<button type="button" data-us-feedback="tap" class="us-gv2-tema is-locked${hot}" data-gv2-action="plus-join" data-gv2-theme="${esc(key)}" aria-label="${esc(name)}: ${esc(t.line)}. Con US Plus">
+      <span class="us-gv2-tema-head">${art}<b>${esc(name)}</b></span><small>${esc(t.line)}</small>
+      <span class="us-gv2-tema-foot" aria-hidden="true"><i>${icon('lock-simple')}${key === d?.pack?.key ? 'Nuovo · ' : ''}5 domande · con Plus</i></span>
     </button>`;
-  };
-  return `<section class="us-gv2-temi" aria-labelledby="usGv2TemiTitle">
-   <div class="us-gv2-section-head" data-s><h3 class="us-gv2-section-title" id="usGv2TemiTitle">Le vostre categorie</h3><small>${spent ? 'tornano domani' : 'US Plus · 5 domande a tema'}</small></div>
-   <div class="us-gv2-temi-grid" data-s>${list.map(tile).join('')}</div>
-  </section>`;
+  }
+  const card = cardState(tileStatus({ id: `tema_${key}` }));
+  const act = cardAction(card, `tema_${key}`);
+  return `<button type="button" data-us-tile data-us-feedback="tap" class="us-gv2-tema${hot}" data-gv2-family="tema_${esc(key)}" data-gv2-mode-state="${esc(card.state)}"${card.session ? ` data-gv2-session="${esc(card.session)}" data-tone="${esc(card.tone || '')}"` : ''}${card.state === 'locked' ? ' aria-disabled="true"' : ''} aria-label="${esc(name)}: ${esc(t.line)}. ${n} domande. ${esc(card.text)}"${act.cost ? ' aria-description="Usa un gettone"' : ''}>
+      <span class="us-gv2-tema-head">${art}<b>${esc(name)}</b></span><small>${esc(t.line)}</small>
+      <span class="us-gv2-tema-foot" aria-hidden="true"><i>5 domande · 3 min</i><span class="us-gv2-carta-cta" data-cost="${act.cost}">${esc(act.text)}${act.cost ? TOKEN_MINI : ''}</span></span>
+    </button>`;
+}
+function temiSection(tileStatus, fam) {
+  const d = plusPreview.data;
+  const list = themeList(fam);
+  if (!list.length) return '';
+  const open = Boolean(d.has_plus);
+  const spent = Boolean(allowance() && !freeLeft());
+  const cards = (rows) => rows.map((row) => themeCard(row, tileStatus, open)).join('');
+  const rest = list.slice(THEMES_IN_SIGHT);
+  const more = rest.length ? `<details class="us-gv2-temi-more"><summary>Altri ${rest.length} temi</summary><div class="us-gv2-temi-grid">${cards(rest)}</div></details>` : '';
+  const sale = window.UsPlus?.mode?.() === 'sale';
+  const plusRow = open ? '' : `<div class="us-gv2-temi-plus"><span><b>${sale ? 'I temi sono di US Plus' : 'US Plus arriva presto'}</b><small>I temi e 3 partite di Play Us al giorno</small></span><button type="button" class="us-gv2-plus-go" data-gv2-action="plus-join">${sale ? 'Scopri US Plus' : 'Avvisatemi'}</button></div>`;
+  const note = open ? (spent ? 'tornano domani' : '5 domande a tema') : 'con US Plus';
+  return `<div class="us-gv2-temi" data-gv2-temi="${open ? 'plus' : 'locked'}">
+    <div class="us-gv2-chapter-head"><h4 class="us-gv2-chapter">Di cosa parlare</h4><small>${note}</small></div>
+    <div class="us-gv2-temi-grid" data-s>${cards(list.slice(0, THEMES_IN_SIGHT))}</div>
+    ${more}${plusRow}
+   </div>`;
 }
 async function joinPlusWaitlist(button) {
   if (button) button.disabled = true;

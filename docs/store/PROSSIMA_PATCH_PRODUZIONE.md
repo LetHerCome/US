@@ -2,6 +2,19 @@
 
 ## Dopo la 1.6.0 (in raccolta)
 
+### Gioca: giochi e temi in una selezione, con le icone nuove (08/12)
+
+**Stato:** ramo `claude/gioca-selezione-a`, PR verso staging. Solo sito (`games.js`, `dc-gioca.css`, `play-us.js`, `i18n-en.js`): niente SQL, niente Edge. Tavole approvate dal founder l'08/12: «approvo selezione icone vai con A» (tavola «Gioca: giochi e temi in una selezione», opzione A; tavola «Le icone dell'app»).
+
+**Cosa cambia:**
+- **Tutti i giochi** ha due capitoli: «Come giocare» (i 5 giochi, e Play Us primo dopo la partita del giorno) e «Di cosa parlare» (i temi di US Plus). Al posto delle righe strette, ogni gioco e ogni tema ha la sua scheda: icona e nome, una riga, «5 domande · 3 min» e il tasto Gioca col gettone.
+- **Con US Plus** i temi si giocano dalla scheda: prima quelli che giocate di più, poi Piccante e Desideri, poi gli altri. Se ne vedono 6, «Altri N temi» apre il resto. Il pacchetto del mese resta nella sua carta in Oggi per voi.
+- **Senza US Plus** (la 1.7.0) i temi si vedono col lucchetto e il bordo tratteggiato, «5 domande · con Plus»; un tocco apre US Plus. Il pacchetto del mese è il primo, «Nuovo». Sparisce il riquadro «Sbloccabili con US Plus»: chiude il capitolo la riga «US Plus arriva presto · I temi e 3 partite di Play Us al giorno» con «Avvisatemi».
+- **Icone nuove:** Scopritevi diventa la carta girata (una carta col punto di domanda, l'altra col cuore); Questo o quello due carte coi personaggi e le frecce sotto; ogni tema ha la sua icona nello stesso stile (Piccante il peperoncino che fa l'occhiolino, Desideri la luna che dorme, Viaggi la valigia, Casa, Infanzia l'aquilone, A tavola, Musica e film le cuffie, Il vostro futuro il sole che sorge, Amici e famiglia, Tenerezza l'orsetto, Buon anno nuovo).
+- Inglese per tutti i testi nuovi e per le righe dei temi.
+
+**Da provare:** Gioca con e senza US Plus, di giorno e di notte: le schede di Come giocare e Di cosa parlare, «Altri N temi», un tocco su un tema col lucchetto (si apre US Plus), un tema con Plus che parte; Play Us dopo la partita del giorno come prima scheda.
+
 ### Le X al centro (08/12)
 
 **Stato:** in staging (#360, merge 02170d6e, 08/12). Solo sito.
