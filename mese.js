@@ -387,7 +387,7 @@
     const pack = state.pack, per = period(pack), me = myRole(), other = otherRole();
     const total = pack.cards.length;
     const whoLine = pack.partner ? `<span class="pk-who">${w.UsPersonaggi?.character?.(other, { size: 22 }) || ''}<span>${pack.partner_opened ? `<span translate="no">${esc(partnerName())}</span> l’ha già aperto` : `<span translate="no">${esc(partnerName())}</span> non l’ha ancora aperto`}</span></span>` : '';
-    l.innerHTML = `<button type="button" class="um-close" data-um="close" aria-label="Chiudi">×</button>
+    l.innerHTML = `<button type="button" class="um-close" data-um="close" aria-label="Chiudi"><span class="us-icon" data-us-icon="x" aria-hidden="true"></span></button>
       <div class="um-stage">
         <div data-um-part="pack">
           <div class="pk-head"><small>${per.gold ? 'Il vostro anno' : 'Il vostro mese'}</small><b>${per.titleHTML}</b>${whoLine}</div>
@@ -595,7 +595,7 @@
     const per = period(pack);
     const sub = !pack.partner ? T('Le vostre carte') : pack.partner_opened ? T('Aperto da tutti e due') : T('Tu l’hai aperto · {name} non ancora', { name: partnerName() });
     const gone = pack.cards.some((c) => c.gone);
-    l.innerHTML = `<button type="button" class="um-close" data-um="close" aria-label="Chiudi">×</button><header><b>${per.titleHTML}</b><p>${esc(sub)}${gone ? ` · ${esc(T('una carta è di un ricordo che non c’è più'))}` : ''}</p></header>
+    l.innerHTML = `<button type="button" class="um-close" data-um="close" aria-label="Chiudi"><span class="us-icon" data-us-icon="x" aria-hidden="true"></span></button><header><b>${per.titleHTML}</b><p>${esc(sub)}${gone ? ` · ${esc(T('una carta è di un ricordo che non c’è più'))}` : ''}</p></header>
       <div class="um-stage"><div class="fan" data-um="fan" style="top:220px"></div><p class="fan-hint" style="top:428px">Tocca una carta</p><div class="actions"><button class="um-btn main" type="button" data-um="share">Condividi il mese</button></div></div>`;
     l.querySelector('[data-um="close"]').onclick = () => back();
     l.querySelector('[data-um="share"]').onclick = () => openShare();
@@ -606,7 +606,7 @@
   function openViewer(index) {
     const l = push('viewer');
     state.idx = Math.max(0, Math.min(index, state.pack.cards.length - 1));
-    l.innerHTML = `<div class="um-vtop"><span data-um="vcount" aria-live="polite"></span></div><button type="button" class="um-close" data-um="close" aria-label="Chiudi">×</button>
+    l.innerHTML = `<div class="um-vtop"><span data-um="vcount" aria-live="polite"></span></div><button type="button" class="um-close" data-um="close" aria-label="Chiudi"><span class="us-icon" data-us-icon="x" aria-hidden="true"></span></button>
       <div class="um-vstage" data-um="vstage"><button type="button" class="um-vnav prev" data-um="prev" aria-label="Carta precedente">‹</button><div class="um-vbox" data-um="vbox"></div><button type="button" class="um-vnav next" data-um="next" aria-label="Carta successiva">›</button></div>
       <div class="um-vacts" data-um="vacts"></div>`;
     l.querySelector('[data-um="close"]').onclick = () => back();
@@ -708,7 +708,7 @@
     const rw = Math.max(180, Math.min(300, vw - 64, (vh - 330) * 9 / 16));
     l.style.setProperty('--rw', `${Math.round(rw)}px`);
     const me = myRole(), other = otherRole();
-    l.innerHTML = `<button type="button" class="um-close" data-um="close" aria-label="Chiudi">×</button><h2>Condividi il mese</h2>
+    l.innerHTML = `<button type="button" class="um-close" data-um="close" aria-label="Chiudi"><span class="us-icon" data-us-icon="x" aria-hidden="true"></span></button><h2>Condividi il mese</h2>
       <div class="reel" data-um="reel" aria-hidden="true"><div class="dots" data-um="dots"></div><div class="slide on cover"><div class="cover"><span class="lg${per.gold ? ' gold' : ''}"></span><span class="duo">${who(me, 56)}${who(other, 56)}</span><b>${per.gold ? `Il nostro ${esc(per.year)}` : `Il nostro<br>${esc(per.lower)}`}</b><span class="cnt">${cardsHTML(cards.length)} · 1 rara</span></div></div>${cards.map((c) => `<div class="slide">${cardHTML(c, pack, { up: true })}</div>`).join('')}<span class="wm" translate="no">US · uscouple.app</span></div>
       <div class="share-ctl">
         <label class="sw"><span>Mostra le foto</span><input type="checkbox" data-um="photos"></label>
