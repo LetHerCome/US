@@ -735,7 +735,63 @@
       if (options.single) cancelButton.remove(); else cancelButton.textContent = text(options.cancelLabel || 'Annulla');
       root.querySelector('[data-us-confirm="ok"]').textContent = text(options.confirmLabel || (options.single ? 'Chiudi' : 'Conferma'));
       let settled = false;
-      const finish = (value) => {
+      let finish = () => {};
+      // Scorri per confermare (09/12/2026): only for a danger confirm that asks
+      // for it (slide:true), things that never come back. The red button becomes
+      // a track: the paper drop is dragged to the end; let go halfway, it springs
+      // back. A keyboard or a screen reader presses it like a normal button.
+      if (danger && options.slide && !options.single) {
+        const okButton = root.querySelector('[data-us-confirm="ok"]');
+        const slide = documentRef.createElement('div');
+        slide.className = 'us-confirm-slide';
+        slide.innerHTML = '<span class="us-confirm-slide-label" aria-hidden="true"></span><button type="button" class="us-confirm-slide-thumb"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg></button>';
+        slide.firstElementChild.textContent = text(options.slideLabel || 'Scorri per confermare');
+        const thumb = slide.querySelector('button');
+        thumb.setAttribute('aria-label', okButton.textContent);
+        okButton.replaceWith(slide);
+        const label = slide.firstElementChild;
+        let drag = null;
+        const room = () => Math.max(0, slide.clientWidth - thumb.offsetWidth - 10);
+        const place = (x) => {
+          thumb.style.transform = `translateX(${x}px)`;
+          label.style.opacity = String(Math.max(0, 1 - x / Math.max(1, room() * 0.6)));
+        };
+        const back = () => { slide.classList.remove('is-dragging'); place(0); };
+        thumb.addEventListener('pointerdown', (event) => {
+          if (settled) return;
+          drag = { start: event.clientX, x: 0, id: event.pointerId };
+          slide.classList.add('is-dragging');
+          try { thumb.setPointerCapture(event.pointerId); } catch (_) { /* capture is a nicety */ }
+        });
+        thumb.addEventListener('pointermove', (event) => {
+          if (!drag || event.pointerId !== drag.id) return;
+          drag.x = Math.min(room(), Math.max(0, event.clientX - drag.start));
+          place(drag.x);
+        });
+        const release = () => {
+          if (!drag) return;
+          const done = drag.x >= room() * 0.92 && room() > 0;
+          drag = null;
+          if (!done) { back(); return; }
+          slide.classList.remove('is-dragging');
+          slide.classList.add('is-done');
+          place(room());
+          environment.UsFeedback?.success?.();
+          environment.setTimeout ? environment.setTimeout(() => finish(true), 180) : finish(true);
+        };
+        thumb.addEventListener('pointerup', release);
+        thumb.addEventListener('pointercancel', () => { drag = null; back(); });
+        // A click with no pointer behind it (Enter, Space, a screen reader)
+        // confirms; a tap that did not drag only nudges the drop.
+        thumb.addEventListener('click', (event) => {
+          if (event.detail === 0) { finish(true); return; }
+          if (slide.classList.contains('is-done')) return;
+          slide.classList.remove('is-nudge');
+          void slide.offsetWidth;
+          slide.classList.add('is-nudge');
+        });
+      }
+      finish = (value) => {
         if (settled) return;
         settled = true;
         openConfirm = null;

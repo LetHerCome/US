@@ -609,7 +609,7 @@ async function startMomentDelete(){
   confirmingDelete=true;
   let confirmed=false;
   try{
-    confirmed=await usConfirm({title:'Eliminare questo ricordo?',body:'Sparisce per tutti e due, con tutte le foto del suo album.',confirmLabel:'Elimina',tone:'danger',icon:'trash'});
+    confirmed=await usConfirm({title:'Eliminare questo ricordo?',body:'Sparisce per tutti e due, con tutte le foto del suo album.',confirmLabel:'Elimina',tone:'danger',icon:'trash',slide:true,slideLabel:'Scorri per eliminare'});
   }finally{confirmingDelete=false;}
   if(!confirmed||currentAlbum?.id!==id||!canDeleteCurrentAlbum()||pendingDelete?.id===id)return;
   // A second Moment deleted inside another's grace commits the first now.

@@ -2,9 +2,19 @@
 
 ## Dopo la 1.6.0 (in raccolta)
 
+### Il vetro su barra e toast, scorri per confermare (09/12)
+
+**Stato:** ramo `claude/vetro-barra-toast`, PR verso staging. Solo sito (`vetro.css` nuovo, `dc-popup.css`, `ui-foundation.js`, `phone-calendar.js`, `moments-albums.js`, `i18n-en.js`, elenco dei file in `index.html`, `service-worker.js` e negli script di build): niente SQL, niente Edge. Tavola «US · Il vetro» (https://claude.ai/artifact/B2b9133z7pTJ1zet4wZmNr) approvata dal founder il 09/12: «approvo mettimelo in staging».
+
+- **Barra in basso e toast:** vetro scuro di notte, vetro latte di giorno: la pagina si intravede sfocata e scurita, la voce scelta della barra è una lente nel suo colore. Il toast si legge anche sopra una scheda chiara.
+- **Scorri per confermare:** su «Scollega il calendario» (prima non chiedeva conferma) e su «Eliminare questo ricordo» il pulsante rosso diventa una goccia color carta da trascinare fino in fondo; lasciata a metà torna indietro. Un tocco non conferma; con la tastiera o il lettore dello schermo è un pulsante normale. Si accende con `confirm({tone:'danger', slide:true})`.
+- **Interruttori:** invariati, avevano già la molla e il pallino che si allunga.
+- **Telefoni vecchi:** senza sfocatura, con le animazioni ridotte o con la trasparenza ridotta, barra e toast restano come prima.
+- **Controlli:** test `tests/vetro-scorri-browser.test.js`.
+
 ### Gioca: giochi e temi in una selezione, con le icone nuove (08/12)
 
-**Stato:** ramo `claude/gioca-selezione-a`, PR verso staging. Solo sito (`games.js`, `dc-gioca.css`, `play-us.js`, `i18n-en.js`): niente SQL, niente Edge. Tavole approvate dal founder l'08/12: «approvo selezione icone vai con A» (tavola «Gioca: giochi e temi in una selezione», opzione A; tavola «Le icone dell'app»).
+**Stato:** in staging (#361, merge `ff11e6f2`, 08/12; APK di staging 1796741694). Solo sito (`games.js`, `dc-gioca.css`, `play-us.js`, `i18n-en.js`): niente SQL, niente Edge. Tavole approvate dal founder l'08/12: «approvo selezione icone vai con A» (tavola «Gioca: giochi e temi in una selezione», opzione A; tavola «Le icone dell'app»).
 
 **Cosa cambia:**
 - **Tutti i giochi** ha due capitoli: «Come giocare» (i 5 giochi, e Play Us primo dopo la partita del giorno) e «Di cosa parlare» (i temi di US Plus). Al posto delle righe strette, ogni gioco e ogni tema ha la sua scheda: icona e nome, una riga, «5 domande · 3 min» e il tasto Gioca col gettone.
@@ -167,7 +177,7 @@
 
 ### I rifiuti di Apple e Google finiscono nei log (04/12)
 
-**Stato:** sul ramo `claude/push-rifiuti-apple`, PR verso staging. Tocca solo il codice condiviso delle Edge (`_shared/native-push-transport.mjs`, `_shared/native-push-env.ts`). Niente SQL, niente build delle app. Diventa attivo solo quando si ripubblicano le Edge che mandano notifiche: in produzione con l'uscita.
+**Stato:** in staging (#348, merge `f8fb51d9`, 04/12). Tocca solo il codice condiviso delle Edge (`_shared/native-push-transport.mjs`, `_shared/native-push-env.ts`). Niente SQL, niente build delle app. Diventa attivo solo quando si ripubblicano le Edge che mandano notifiche: in produzione con l'uscita.
 
 **Perché:** il 04/12 le notifiche non arrivavano sull'iPhone di Bea. In produzione `APNS_KEY_ID` era sbagliato e `APNS_PRIVATE_KEY` era la chiave dell'API di App Store Connect (`JS8GNYGY56`), non quella delle notifiche (`JK874L5L2C`). Apple rispondeva 403 `InvalidProviderToken` a ogni invio, ma il trasporto lo trattava come «config» senza scriverlo da nessuna parte. In più la vecchia iscrizione web di Bea faceva risultare l'invio riuscito. I due segreti sono stati corretti in produzione il 04/12, col via del founder, e il Ti penso è arrivato.
 
@@ -355,7 +365,7 @@ Niente SQL, niente Edge, niente build delle app.
 
 ### Intro e busta del mese su Android (01/12)
 
-**Stato:** ramo `claude/intro-carte-mese` da staging (`d252b9f9`). Richiesta del founder il 01/12, guardando l'app su Android: nell'intro il tasto della bolla «esce fuori e non è ben centrato»; la busta delle carte «non si taglia bene».
+**Stato:** in staging (#336, merge `742eb9a4`, 01/12). Richiesta del founder il 01/12, guardando l'app su Android: nell'intro il tasto della bolla «esce fuori e non è ben centrato»; la busta delle carte «non si taglia bene».
 
 **Cosa cambia nel sito:**
 - **Intro:** con tutte le tappe i puntini da soli erano larghi circa 180 px, e su un telefono da 360 px il tasto (Andiamo, Avanti, Fine) usciva dalla bolla fino a 35 px. Ora i puntini stanno su una riga loro, centrati, e sotto ci sono «Salta» a sinistra e il tasto a destra, dentro la bolla su qualunque telefono.
@@ -369,7 +379,7 @@ Solo sito: niente SQL, niente Edge, niente app nuove.
 
 ### Nuovo livello coi personaggi e tastiera più pulita (30/11)
 
-**Stato:** ramo `claude/level-up-keyboard-mobile-dd3055` da staging (`3c6f0d29`), verso il ramo fisso di staging. Richiesta del founder il 30/11: l'aumento di livello era ancora col disegno vecchio («ci devi mettere gli omini, i personaggi, no i cerchi»), controllare il resto, migliorare l'apertura della tastiera su Android e soprattutto su iPhone.
+**Stato:** in staging (#335, merge `d252b9f9`, 01/12). Richiesta del founder il 30/11: l'aumento di livello era ancora col disegno vecchio («ci devi mettere gli omini, i personaggi, no i cerchi»), controllare il resto, migliorare l'apertura della tastiera su Android e soprattutto su iPhone.
 
 **Cosa cambia nel sito:**
 - **Nuovo livello:** via i due cerchi che giravano e si fondevano in «Noi». Ora i vostri due personaggi entrano dai lati, saltano insieme con la festa, partono i coriandoli nei vostri due colori e il numero del livello gira sopra di loro. Sopra il titolo «Il vostro angolo», non più «Nuovo livello di Sintonia»; lo sfondo prende i vostri due colori. Di giorno e di notte; col movimento ridotto si vede subito la festa.
@@ -391,7 +401,7 @@ Niente SQL, niente Edge.
 
 ### Icona nuova anche su iPhone (28/11)
 
-**Stato:** ramo `claude/icona-iphone` da staging (`c1e23d1d`), verso il ramo fisso di staging. Richiesta del founder il 28/11: «la devi mettere anche nell'apk e nel file ios».
+**Stato:** in staging (#333, merge `09d401df`, 29/11). Richiesta del founder il 28/11: «la devi mettere anche nell'apk e nel file ios».
 
 **Cosa cambia:** l'iPhone mostra la stessa icona di Android 1.6.0, cioè il simbolo con la cornice su bianco, con la cornice sul bordo dell'icona (scelta del 25/11). Prima aveva ancora il logo senza cornice del 04/11. `scripts/build-ios-brand-assets.py` ricava `AppIcon-1024.png` da `us_adaptive_foreground_v3` (il derivato Android del simbolo approvato `us-symbol-master-v1`). Le icone a scelta Notte, Oro e Neon e la splash non cambiano. Su Android l'icona è già nell'AAB 1.6.0.
 
@@ -401,7 +411,7 @@ Niente SQL, niente Edge.
 
 ### Tre ritocchi visti nelle schermate per Play (28/11)
 
-**Stato:** ramo `claude/ritocchi-1-6-0` da staging (`5c927d8e`, = main dopo la 1.6.0), verso il ramo fisso di staging. Difetti trovati dalla chat Produzione facendo le schermate per Play (app vera nel browser, 360×640 @3x); il founder: «Sì, passali». Solo stile e un calcolo di altezza, niente server.
+**Stato:** in staging (#332, merge `c1e23d1d`, 28/11). Difetti trovati dalla chat Produzione facendo le schermate per Play (app vera nel browser, 360×640 @3x); il founder: «Sì, passali». Solo stile e un calcolo di altezza, niente server.
 
 **Cosa cambia:**
 - **Oggi:** il titolo del countdown («giorni · Il nostro viaggio…») e la didascalia della foto non hanno più il rettangolo scuro dietro le parole. Tagliavano la loro ombra sfocata insieme al testo troppo lungo; ora l'ombra ha spazio dentro il riquadro, i «…» restano e niente si sposta. In Notte e in Giorno.

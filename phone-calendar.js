@@ -386,6 +386,9 @@
   }
 
   async function unlink() {
+    // It does not come back: the drop is dragged to the end (09/12/2026).
+    const ok = await (w.UsUiFoundation?.confirm?.({ kicker: 'CALENDARIO', title: 'Scollegare il calendario?', body: 'I tuoi impegni spariscono da Noi, anche per la tua persona.', confirmLabel: 'Scollega', tone: 'danger', slide: true, slideLabel: 'Scorri per scollegare' }) ?? Promise.resolve(true));
+    if (!ok) return;
     savePrefs({ ...readPrefs(), enabled: false, calendars: [], lastSyncAt: 0, asked: true });
     state.dirty = false;
     state.calendars = null;
