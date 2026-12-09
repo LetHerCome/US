@@ -114,8 +114,19 @@ test('app: the first sheet, the permission, the calendars, «Solo Impegnato» wi
     await page.waitForTimeout(400);
     await shot(page, 'impostazioni-giorno');
 
-    // «Scollega il calendario» deletes what was sent.
+    // «Scollega il calendario» asks first (scorri per scollegare, 09/12/2026),
+    // then deletes what was sent. Cancel keeps everything.
     await page.evaluate(() => document.querySelector('[data-phone-cal-unlink]').click());
+    await page.waitForSelector('.us-confirm.open .us-confirm-slide-thumb', { timeout: 4000 });
+    assert.equal(await page.locator('.us-confirm-slide-label').textContent(), 'Scorri per scollegare');
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(500);
+    assert.equal(await page.evaluate(() => window.__QA.cleared || 0), 0, 'cancel keeps the calendar');
+    await page.evaluate(() => document.querySelector('[data-phone-cal-unlink]').click());
+    await page.waitForSelector('.us-confirm.open .us-confirm-slide-thumb', { timeout: 4000 });
+    await page.waitForTimeout(450);
+    await page.locator('.us-confirm.open .us-confirm-slide-thumb').focus();
+    await page.keyboard.press('Enter');
     await page.waitForFunction(() => window.__QA.cleared > 0, null, { timeout: 4000 });
     assert.deepEqual(errors, []);
     await ctx.close();

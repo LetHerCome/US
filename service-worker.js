@@ -110,6 +110,7 @@ const APP_SHELL = [
   versioned("/colori.css"),
   versioned("/phone-calendar.css"),
   versioned("/giorno.css"),
+  versioned("/vetro.css"),
   versioned("/due-colori.js"),
   versioned("/i18n.js"),
   versioned("/i18n-en.js"),

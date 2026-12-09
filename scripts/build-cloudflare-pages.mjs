@@ -100,6 +100,7 @@ const RUNTIME_FILES = [
   'colori.css',
   'phone-calendar.css',
   'giorno.css',
+  'vetro.css',
   'due-colori.js',
   'i18n.js',
   'i18n-en.js',

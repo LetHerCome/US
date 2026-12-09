@@ -1,0 +1,42 @@
+/* Il vetro in due punti (tavola «US · Il vetro», approvata il 09/12/2026).
+   Glass only on what floats over the page: the bottom bar and the toast.
+   Switches and «scorri per confermare» stay inside the cards, without glass
+   (the slide lives in ui-foundation.css). Dark glass at night, «vetro latte»
+   by day: both come from the surface colour. Where backdrop-filter is
+   missing, with reduced motion or reduced transparency, it stays as before. */
+
+@supports ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))){
+  /* The bar: the page shows through, blurred and darkened, so a pink button
+     passing under it does not muddy the labels. */
+  :root:not([data-us-motion="reduced"]) .us-nav.us-nav-premium{
+    background:linear-gradient(180deg,color-mix(in srgb,var(--us-color-surface) 72%,transparent),color-mix(in srgb,var(--us-color-surface) 82%,transparent))!important;
+    -webkit-backdrop-filter:blur(26px) saturate(150%)!important;
+    backdrop-filter:blur(26px) saturate(150%)!important;
+    border-color:color-mix(in srgb,var(--us-color-text) 16%,transparent)!important;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 12px 30px rgba(10,4,12,.32)!important;
+  }
+  /* The chosen tab is a lens: the tab colour, a light from above, a rim. */
+  :root:not([data-us-motion="reduced"]) .us-nav.us-nav-premium .us-nav-indicator{
+    opacity:1!important;
+    background:radial-gradient(120% 90% at 50% 0%,rgba(255,255,255,.16),transparent 62%),color-mix(in srgb,var(--us-nav-blob,var(--us-tab)) 20%,transparent)!important;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.3),inset 0 0 0 1px rgba(255,255,255,.1),0 4px 12px rgba(0,0,0,.16)!important;
+  }
+
+  /* The toast: the same glass, the words in the text colour, readable even
+     over a light card. */
+  :root:not([data-us-motion="reduced"]) #toast.toast{
+    background:linear-gradient(180deg,color-mix(in srgb,var(--us-color-surface) 74%,transparent),color-mix(in srgb,var(--us-color-surface) 84%,transparent))!important;
+    color:var(--us-color-text)!important;
+    -webkit-backdrop-filter:blur(26px) saturate(150%);
+    backdrop-filter:blur(26px) saturate(150%);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.18),inset 0 0 0 1px color-mix(in srgb,var(--us-color-text) 14%,transparent),0 12px 30px rgba(10,4,12,.34)!important;
+  }
+  :root:not([data-us-motion="reduced"]) #toast.toast .us-toast-act{background:var(--us-color-text);color:var(--us-color-surface)}
+}
+
+@media (prefers-reduced-transparency:reduce){
+  .us-nav.us-nav-premium{background:color-mix(in srgb,var(--us-color-surface) 94%,transparent)!important;box-shadow:none!important}
+  .us-nav.us-nav-premium .us-nav-indicator{opacity:.16!important;background:var(--us-nav-blob,var(--us-tab))!important;box-shadow:none!important}
+  #toast.toast{background:var(--us-latte)!important;color:var(--us-inchiostro)!important;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:0 12px 30px rgba(0,0,0,.35)!important}
+  #toast.toast.is-quiet{background:var(--us-color-elevated)!important;color:var(--us-color-text)!important}
+}
