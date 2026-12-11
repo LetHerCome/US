@@ -317,7 +317,7 @@
       if (avCache.size > 80) avCache.clear();
       avCache.set(key, inner);
     }
-    const uid = `uav${(++avSeq).toString(36)}`;
+    const uid = `uav${++avSeq}`;
     const back = reaction === 'festa' ? `<g transform="${AV_OLD}">${reactionBack('festa', 'palla', accent)}</g>` : '';
     const wave = reaction === 'saluta' ? `<g class="us-char-wave"><path d="M176 138 C170 126 172 112 180 108 C184 106 187 109 186 114 L185 120 C188 112 194 110 197 114 C199 117 197 122 194 127 C199 124 203 127 202 132 C201 137 194 146 186 150 C180 152 178 146 176 138 Z" fill="${(AV.SKINS[a.skin] || AV.SKINS.latte)}"/><path d="M180 140 C182 134 186 130 190 128" fill="none" stroke="rgba(120,60,60,.25)" stroke-width="2.4" stroke-linecap="round"/></g>` : '';
     const coccola = reaction === 'coccola' ? '<path class="us-char-coccola" d="M168 40 C156 32 160 20 168 27 C176 20 180 32 168 40 Z" fill="#FF7C96"/>' : '';

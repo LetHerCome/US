@@ -2802,7 +2802,9 @@ function renderDailyRitual(model){
   const cta=model.ctaHtml??`<span class="btn-primary us-daily-ritual-cta">${escapeHtml(model.cta)}<span class="us-daily-ritual-arrow" aria-hidden="true"></span></span>`;
   const html=`${dailyRitualRingMarkup(model)}<span class="eyebrow us-daily-ritual-kicker">${escapeHtml(model.kicker)}</span><span class="dq-q us-daily-ritual-question"${dailyQuestionLengthAttr(model.question)}>${escapeHtml(model.question)}</span>${model.subHtml||''}<span class="dq-foot">${foot}${cta}</span>${model.state==='revealed'?`<span class="us-daily-ritual-swipe">${escapeHtml('Scorri di lato per toglierla')}</span>`:''}`;
   // Same words, same circles: leave the card (and a running animation) alone.
-  if(card.hidden||card.usDailyHtml!==html){card.innerHTML=html;card.usDailyHtml=html;}
+  // The avatars' own ids change at every drawing (personaggi.js uav<n>): compared without them.
+  const same=html.replace(/uav\d+/g,'uav');
+  if(card.hidden||card.usDailyHtml!==same){card.innerHTML=html;card.usDailyHtml=same;}
   card.hidden=false;
   if(typeof paintDailyRitualClose==='function')paintDailyRitualClose(card);
   // I just sent my answer: the characters tell it, once; if the other had

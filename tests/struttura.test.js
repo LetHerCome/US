@@ -55,7 +55,9 @@ test('the Profilo: your card on top, the back arrow to where you came from', () 
   const settings = html.slice(html.indexOf('<main id="settings"'), html.indexOf('<!-- US-SETTINGS-ORGANIZE-01'));
   assert.match(settings, /onclick="usSettingsReturn\(\)"[\s\S]*?<span id="usSettingsFromLabel">Oggi<\/span>/);
   assert.match(settings, /<h2 data-s>Profilo<\/h2>/);
-  assert.match(settings, /id="usProfileChar"[\s\S]*?id="usProfileName"[\s\S]*?id="usProfileShape"[\s\S]*?id="usProfileColor"[\s\S]*?id="usProfileMood" hidden/);
+  // Gli avatar (11/12/2026): the shape chip left; «Cambia avatar» opens the editor.
+  assert.match(settings, /id="usProfileChar"[\s\S]*?id="usProfileName"[\s\S]*?id="usProfileColor"[\s\S]*?id="usProfileMood" hidden[\s\S]*?<button type="button" class="us-profile-look" data-us-avatar-editor>Cambia avatar<\/button>/);
+  assert.doesNotMatch(settings, /id="usProfileShape"/);
   const app = read('app.js');
   assert.match(app, /if\(id==='settings'&&current&&current!=='settings'\)\{window\.usSettingsFrom=current;document\.documentElement\.dataset\.usFrom=current;window\.usPaintSettingsBack\?\.\(\);\}/);
   const settingsJs = read('settings.js');
@@ -85,7 +87,8 @@ test('the new files ship in every build and in the service worker', () => {
 });
 
 test('personaggi.js draws a role in its colour, its shape and what it wears', () => {
-  const api = require('../personaggi.js');
+  // Without the avatars (avatar.js missing) the old shapes stay as the fallback.
+  const api = require('./helpers/personaggi-forme').loadShapes();
   const ball = api.character('francesco', { size: 34 });
   assert.match(ball, /^<svg class="us-char" viewBox="-4 6 108 100"/);
   // Stile unico (24/11/2026): the outline in the dark of its own colour, never black.
@@ -102,4 +105,24 @@ test('personaggi.js draws a role in its colour, its shape and what it wears', ()
   assert.doesNotMatch(drop, /us-char-eyes/); // tired: eyes closed
   assert.equal(api.SHAPE_NAMES.nuvola, 'Nuvola');
   assert.match(api.slot('quadrato', 40), /stroke-dasharray="7 6"/);
+});
+
+test('personaggi.js draws a role as its avatar: the starting one, in the head\'s box, ids never shared', () => {
+  const api = require('../personaggi.js');
+  const norm = (svg) => svg.replace(/uav[0-9a-z]+/g, 'U');
+  const me = api.character('francesco', { size: 34 });
+  assert.match(me, /^<svg class="us-char us-avatar" xmlns="http:\/\/www\.w3\.org\/2000\/svg" viewBox="10 22 180 168" overflow="visible" style="--av-size:34px" width="34" height="32"/);
+  assert.deepEqual(api.avatarOf('francesco'), api.AVATAR_START.francesco);
+  assert.deepEqual(api.avatarOf('beatrice'), api.AVATAR_START.beatrice);
+  assert.equal(api.hasAvatar('francesco'), false);
+  // Two drawings of the same avatar never share an id (gradients, clips).
+  const again = api.character('francesco', { size: 34 });
+  assert.notEqual(me, again);
+  assert.equal(norm(me), norm(again));
+  // Someone not a member yet: the shape chooses Lui or Lei.
+  assert.equal(norm(api.character({ shape: 'quadrato', color: '#a98bff' }, { size: 40 })), norm(api.character({ avatar: api.AVATAR_START.beatrice, color: '#a98bff' }, { size: 40 })));
+  assert.equal(api.avatarValid({ face: 'lei_dolce', hair: 'mossi', hairColor: 'nero', skin: 'ambra' }), true);
+  assert.equal(api.avatarValid({ face: 'boh', hair: 'mossi', hairColor: 'nero', skin: 'ambra' }), false);
+  assert.equal(api.wideBox(me).includes('viewBox="-14 -6 228 211"'), true);
+  assert.match(api.slot('quadrato', 40), /stroke-dasharray/);
 });

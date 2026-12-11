@@ -73,7 +73,8 @@ test('wiring: the bubble out of the island, the sheet, Voi, the switch, back, ca
   assert.match(p, /function parla\(\{ text, speaker = 'me', cta = '', reaction, onTap, onHold, ms = 8000 \} = \{\}\)/);
   assert.match(p, /w\.UsAngolo = Object\.freeze\(\{ open: openAngolo, close: closeAngolo, tab: showTab, isola: setIsola, parla, cuoriVerso, riceviCuori, cuoriArrivo, accogli, eccoti \}\);/);
   assert.ok(read('app.js').includes("if(typeof window!=='undefined')window.dispatchEvent?.(new CustomEvent('us:tocca-a-te',{detail:{daily:Boolean(daily),game:Boolean(game)}}));"));
-  assert.match(read('settings.js'), /<b>Le voci dei personaggi<\/b>/);
+  // Gli avatar (11/12/2026): the characters became avatars.
+  assert.match(read('settings.js'), /<b>Le voci degli avatar<\/b>/);
   assert.match(read('navigation.js'), /name:'battuta',\s*find:\(\)=>document\.getElementById\('usBattuta'\)/);
   assert.ok(read('service-worker.js').includes('versioned("/us-ricorda.js")'));
   for (const f of ['scripts/build-cloudflare-pages.mjs', 'scripts/build-capacitor-web.mjs']) assert.ok(read(f).includes("'us-ricorda.js'"), f);

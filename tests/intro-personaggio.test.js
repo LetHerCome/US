@@ -121,7 +121,13 @@ test('intro: in the real app it walks the eight stops and is not shown twice', a
 // the angolo. Who already made it goes straight to the tour.
 test('intro: «crea» before the tour, shapes and colours only, saved with the usual rules', () => {
   // A shape or a colour picked at the first opening counts, also before the couple is read again.
-  assert.ok(intro.includes('const made = () => Boolean(mine()?.character_shape || mine()?.person_color || w.usProfile?.character_shape || w.usProfile?.person_color);'));
+  // Gli avatar (11/12/2026): on a server with the avatar column, «made» means an avatar built;
+  // on an older one, a shape or a colour (also before the couple is read again).
+  assert.ok(intro.includes("const avatarsOn = () => Boolean(w.UsAvatarEditor && P()?.hasAvatar && mine() && 'character_avatar' in mine());"));
+  assert.ok(intro.includes('const made = () => (avatarsOn() ? P().hasAvatar(me()) : Boolean(mine()?.character_shape || mine()?.person_color || w.usProfile?.character_shape || w.usProfile?.person_color));'));
+  // With avatars the maker is one button that opens the editor, instead of the shapes.
+  assert.match(intro, /data-intro-avatar>\$\{character\(role, '', 48\)\}<span><b>\$\{P\(\)\.hasAvatar\(role\) \? 'Il tuo avatar' : 'Componi il tuo avatar'\}<\/b>/);
+  assert.match(intro, /w\.UsAvatarEditor\?\.open\(\{ mode: P\(\)\?\.hasAvatar\?\.\(me\(\)\) \? 'edit' : 'first'/);
   assert.match(intro, /const maker = canMake\(\) && \(force \|\| !made\(\)\);/);
   assert.match(intro, /save\('set_my_character_shape', \{ p_shape: shape \}\)/);
   assert.match(intro, /save\('set_my_color', \{ p_color: colour \}\)/);
@@ -155,7 +161,7 @@ test('intro: in the real app you make your character, then the tour; once made, 
     await page.waitForTimeout(300);
     const after = await page.evaluate(() => {
       const r = document.getElementById('usIntro');
-      return { calls: window.__QA.calls, pressed: r.querySelector('[data-intro-shape][aria-pressed="true"]')?.dataset.introShape, colour: r.querySelector('[data-intro-colour][aria-pressed="true"]')?.dataset.introColour, guide: (() => { const t = document.createElement('div'); t.innerHTML = window.UsPersonaggi.character('francesco', { size: 72, reaction: 'saluta', shape: 'nuvola' }); return r.querySelector('[data-intro-guide]').innerHTML === t.innerHTML; })(), tu: ['#6f9bff', '#8faad6'].includes(getComputedStyle(document.documentElement).getPropertyValue('--us-rosa').trim().toLowerCase()) };
+      return { calls: window.__QA.calls, pressed: r.querySelector('[data-intro-shape][aria-pressed="true"]')?.dataset.introShape, colour: r.querySelector('[data-intro-colour][aria-pressed="true"]')?.dataset.introColour, guide: (() => { const t = document.createElement('div'); t.innerHTML = window.UsPersonaggi.character('francesco', { size: 72, reaction: 'saluta', shape: 'nuvola' }); const norm = (x) => x.replace(/uav[0-9a-z]+/g, 'U'); return norm(r.querySelector('[data-intro-guide]').innerHTML) === norm(t.innerHTML); })(), tu: ['#6f9bff', '#8faad6'].includes(getComputedStyle(document.documentElement).getPropertyValue('--us-rosa').trim().toLowerCase()) };
     });
     assert.deepEqual(after, { calls: [['shape', 'nuvola'], ['color', 'blu']], pressed: 'nuvola', colour: 'blu', guide: true, tu: true });
     await page.click('[data-intro-next]');

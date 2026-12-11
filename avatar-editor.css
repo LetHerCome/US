@@ -94,3 +94,5 @@ html.us-onboarding-active:root body > div#usAvatarEditor#usAvatarEditor{visibili
 .ov-duo:has(.us-avatar.is-long){padding-bottom:32px}
 /* Hats stand above the head's box: room under the sheet's title; in the scrolling sheet the duo never shrinks under its avatars. */
 .us-angolo-duo:has(.us-avatar){padding-top:20px;flex-shrink:0}
+/* The island's two avatars are 28 px (personaggi.js): the bubble's tail under the centre of yours. */
+.top.us-premium-top:has(#usIsola .us-avatar) .us-fumetto[data-speaker="me"]{--us-fumetto-tail:calc(min(262px,calc(100vw - 48px)) / 2 + 14px - var(--us-isola-group-w,177px) / 2)}

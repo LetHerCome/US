@@ -11,6 +11,9 @@
 })(typeof window !== 'undefined' ? window : null, function (w) {
   'use strict';
 
+  // The avatars' own ids change at every drawing (personaggi.js uav<n>): a face is the same without them.
+  const sameHtml = (html) => String(html).replace(/uav\d+/g, 'uav');
+
   // The same keys, emoji and words as the SQL check and the widget.
   const STATUSES = Object.freeze([
     { key: 'innamorato', emoji: '🥰', m: 'innamorato', f: 'innamorata', n: 'col cuore pieno' },
@@ -224,7 +227,7 @@
       if (!her.hidden) {
         const face = her.querySelector('[data-status-face]');
         const html = faceOf(26);
-        if (face && face.__usHtml !== html) { face.innerHTML = html; face.__usHtml = html; }
+        if (face && face.__usHtml !== sameHtml(html)) { face.innerHTML = html; face.__usHtml = sameHtml(html); }
         her.querySelector('[data-status-name]').textContent = shortName(name);
         her.querySelector('[data-status-her-word]').textContent = partner ? t(partner.word) : '?';
         her.dataset.state = partner ? 'set' : 'none';
@@ -290,7 +293,7 @@
     const sent = sentToPartner();
     const char = $('usStatusPersonChar');
     const html = faceOf(96);
-    if (char && char.__usHtml !== html) { char.innerHTML = html; char.__usHtml = html; }
+    if (char && char.__usHtml !== sameHtml(html)) { char.innerHTML = html; char.__usHtml = sameHtml(html); }
     const title = $('usStatusPersonTitle');
     if (title) title.textContent = partner ? personLine(partner, name) : t('{name} non ha ancora detto come sta', { name });
     const line = $('usStatusPersonSince');
