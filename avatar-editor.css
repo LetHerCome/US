@@ -88,5 +88,9 @@
 html.us-onboarding-active:root body > div#usAvatarEditor#usAvatarEditor{visibility:visible!important;pointer-events:auto!important}
 /* «Chi sei in US?»: long hair hangs below and beside the head, the names stay clear. */
 .ov-duo:has(.us-avatar){gap:34px}
-/* Long hair hangs below the head: the name under it moves down by as much (personaggi.js AV_BELOW). */
-.us-duo-one>.us-avatar,.ov-char>.us-avatar{margin-bottom:var(--av-below,0px)}
+/* Long hair hangs below the head (personaggi.js AV_BELOW, is-long): the room under it is the
+   same for both, so the two heads stay level and the names on one line, clear of the hair. */
+[data-us-duo="big"]:has(.us-avatar.is-long)>.us-duo-one>.us-avatar{margin-bottom:calc(var(--av-size,60px) * .34)}
+.ov-duo:has(.us-avatar.is-long){padding-bottom:32px}
+/* Hats stand above the head's box: room under the sheet's title; in the scrolling sheet the duo never shrinks under its avatars. */
+.us-angolo-duo:has(.us-avatar){padding-top:20px;flex-shrink:0}

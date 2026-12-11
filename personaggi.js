@@ -323,7 +323,7 @@
     const coccola = reaction === 'coccola' ? '<path class="us-char-coccola" d="M168 40 C156 32 160 20 168 27 C176 20 180 32 168 40 Z" fill="#FF7C96"/>' : '';
     const prop = thing && thing !== 'fascia' ? `<g class="us-char-thing" data-thing="${thing}"><g transform="${AV_OLD}">${thingSvg(thing, 'palla')}</g></g>` : '';
     const aria = label ? ` role="img" aria-label="${esc(label)}"` : ' aria-hidden="true"';
-    return `<svg class="us-char us-avatar${size >= 90 ? ' is-big' : ''}${className ? ` ${esc(className)}` : ''}" xmlns="http://www.w3.org/2000/svg"${reaction ? ` data-reaction="${reaction}"` : ''} viewBox="${AV_BOX.join(' ')}" overflow="visible" style="--av-size:${size}px;--av-below:${Math.round(size * (AV_BELOW[a && a.hair] || 0) / 180)}px" width="${size}" height="${Math.round(size * AV_BOX[3] / AV_BOX[2])}"${aria} focusable="false">`
+    return `<svg class="us-char us-avatar${size >= 90 ? ' is-big' : ''}${AV_BELOW[a && a.hair] ? ' is-long' : ''}${className ? ` ${esc(className)}` : ''}" xmlns="http://www.w3.org/2000/svg"${reaction ? ` data-reaction="${reaction}"` : ''} viewBox="${AV_BOX.join(' ')}" overflow="visible" style="--av-size:${size}px;--av-below:${Math.round(size * (AV_BELOW[a && a.hair] || 0) / 180)}px" width="${size}" height="${Math.round(size * AV_BOX[3] / AV_BOX[2])}"${aria} focusable="false">`
       + back + inner.replace(/UAVQ/g, uid) + wave + coccola + prop + '</svg>';
   }
 
@@ -665,7 +665,7 @@
     const mine = myRole(), duoRoles = [mine, mine === 'beatrice' ? 'francesco' : 'beatrice'];
     // Receiving the hearts, the other person keeps their heart eyes (and their hop) until the island closes.
     if (!duo || (receiving && duo.dataset.receiving)) return;
-    duo.innerHTML = duoRoles.map((role) => character(role, { size: AV ? 32 : 38, ...(receiving && role !== mine ? { reaction: 'cuore' } : reaction ? { reaction } : { react: true }) })).join('');
+    duo.innerHTML = duoRoles.map((role) => character(role, { size: AV ? 28 : 38, ...(receiving && role !== mine ? { reaction: 'cuore' } : reaction ? { reaction } : { react: true }) })).join('');
     if (receiving) duo.dataset.receiving = '1'; else delete duo.dataset.receiving;
   }
   function labelIsola() {
@@ -724,7 +724,8 @@
     const them = at.button?.getAttribute?.('aria-expanded') === 'true' ? at.button.querySelectorAll?.('[data-us-isola-duo] .us-char')?.[1] : null;
     const r = them?.getBoundingClientRect?.();
     if (r && r.width && r.height) return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) };
-    return { x: Math.round(at.x - measureIsola(at.button) / 2 + 26 + 19), y: Math.round(at.y - 2) };
+    // Avatars (11/12/2026): two of 28 px, 8.4 px apart (avatar-editor.css): 36.4 + 14 px in.
+    return { x: Math.round(at.x - measureIsola(at.button) / 2 + (AV ? 50 : 26 + 19)), y: Math.round(at.y - 2) };
   }
   // Free for a moment of its own: there to see, no hearts arriving, no bubble, not in Impostazioni.
   function isolaLibera(options) {
