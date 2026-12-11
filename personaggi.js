@@ -320,7 +320,7 @@
     const coccola = reaction === 'coccola' ? '<path class="us-char-coccola" d="M168 40 C156 32 160 20 168 27 C176 20 180 32 168 40 Z" fill="#FF7C96"/>' : '';
     const prop = thing && thing !== 'fascia' ? `<g class="us-char-thing" data-thing="${thing}"><g transform="${AV_OLD}">${thingSvg(thing, 'palla')}</g></g>` : '';
     const aria = label ? ` role="img" aria-label="${esc(label)}"` : ' aria-hidden="true"';
-    return `<svg class="us-char us-avatar${size >= 90 ? ' is-big' : ''}${className ? ` ${esc(className)}` : ''}" xmlns="http://www.w3.org/2000/svg"${reaction ? ` data-reaction="${reaction}"` : ''} viewBox="${AV_BOX.join(' ')}" overflow="visible" width="${size}" height="${Math.round(size * AV_BOX[3] / AV_BOX[2])}"${aria} focusable="false">`
+    return `<svg class="us-char us-avatar${size >= 90 ? ' is-big' : ''}${className ? ` ${esc(className)}` : ''}" xmlns="http://www.w3.org/2000/svg"${reaction ? ` data-reaction="${reaction}"` : ''} viewBox="${AV_BOX.join(' ')}" overflow="visible" style="--av-size:${size}px" width="${size}" height="${Math.round(size * AV_BOX[3] / AV_BOX[2])}"${aria} focusable="false">`
       + back + inner.replace(/UAVQ/g, uid) + wave + coccola + prop + '</svg>';
   }
 

@@ -13,10 +13,10 @@
 .us-ave-save{height:44px;padding:0 18px;border:0;border-radius:22px;background:#ff7c96;color:#2a0f1c!important;font-weight:800!important}
 
 /* the big avatar */
-.us-ave-stage{position:relative;height:236px;padding-top:12px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;flex:none}
+.us-ave-stage{position:relative;height:252px;padding-top:12px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;flex:none}
 .us-ave-glow{position:absolute;width:214px;height:214px;border-radius:50%;background:radial-gradient(circle,rgba(255,124,150,.30) 0%,rgba(255,124,150,0) 68%)}
-.us-ave-shadow{position:absolute;bottom:14px;left:50%;width:140px;height:16px;border-radius:50%;background:rgba(0,0,0,.28);transform:translateX(-50%)}
-.us-ave-big{position:relative;border:0;padding:0;background:none;width:214px;height:214px;display:flex;align-items:center;justify-content:center}
+.us-ave-shadow{position:absolute;bottom:40px;left:50%;width:140px;height:16px;border-radius:50%;background:rgba(0,0,0,.28);transform:translateX(-50%)}
+.us-ave-big{position:relative;border:0;padding:0;background:none;width:220px;height:236px;display:flex;align-items:center;justify-content:center}
 .us-ave-big [data-ave-big]{display:block;transform-origin:50% 82%}
 .us-ave-big svg{display:block}
 .us-ave-hint{margin:0;text-align:center;font:600 12px Figtree,sans-serif;color:#cdbfc6;height:18px;flex:none}
@@ -71,7 +71,7 @@
 /* Gli avatar non si sovrappongono mai (founder, 11/12/2026): the shapes leaned on
    each other with negative margins; two heads side by side keep a little air,
    wherever they are (the island, the bubble, Noi, Gioca, the door, the angolo). */
-.us-char.us-avatar+.us-char.us-avatar{margin-left:6px!important}
+.us-char.us-avatar+.us-char.us-avatar{margin-left:max(6px,calc(var(--av-size,40px) * .3))!important}
 .us-duo-one:has(>.us-avatar)+.us-duo-one{margin-left:max(10px,var(--us-vicini,10px))!important}
 .us-gv2-duo:has(.us-avatar) .is-pa{margin-left:6px!important;transform:none!important}
 .us-gv2-duo:has(.us-avatar) .is-tu{transform:none!important}
@@ -83,3 +83,8 @@
 .us-ob-avatar b{font:800 15px/1.2 var(--us-font-ui,'Figtree',sans-serif)}
 .us-ob-avatar small{font:600 12.5px/1.3 var(--us-font-ui,'Figtree',sans-serif);opacity:.72}
 .us-ob-avatar:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+/* During the first access the onboarding hides everything but its own sheet (onboarding.css):
+   the editor opens over it, so it stays visible (specificity above that rule's). */
+html.us-onboarding-active:root body > div#usAvatarEditor#usAvatarEditor{visibility:visible!important;pointer-events:auto!important}
+/* «Chi sei in US?»: long hair hangs below and beside the head, the names stay clear. */
+.ov-duo:has(.us-avatar){gap:34px;padding-bottom:30px}

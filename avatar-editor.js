@@ -156,8 +156,12 @@
     let expr = pose.expr || 'normale';
     if (state.blink && !['felice', 'dorme', 'innamorato', 'stanco', 'bacio', 'ride', 'sbadiglio', 'commosso', 'chiusi'].includes(expr)) expr = 'chiusi';
     const key = JSON.stringify([state.avatar, state.head, state.face, look, expr]);
-    if (host.__key !== key) { host.innerHTML = draw(state.avatar, { size: 168, look, expr }); host.__key = key; }
-    const k = 168 / 180;
+    // The whole avatar in its box (the longest hair reaches y 250): it stays inside the stage, off the hint below.
+    if (host.__key !== key) {
+      host.innerHTML = draw(state.avatar, { size: 220, look, expr }).replace(/^(<svg[^>]*?)viewBox="[^"]*"([^>]*?)width="\d+" height="\d+"/, '$1viewBox="-24 -14 248 266"$2width="220" height="236"');
+      host.__key = key;
+    }
+    const k = 220 / 248;
     host.style.transform = `translate(${(pose.tx * k).toFixed(1)}px, ${(pose.ty * k).toFixed(1)}px) rotate(${pose.rot.toFixed(1)}deg) scale(${pose.sx.toFixed(3)}, ${pose.sy.toFixed(3)})`;
     const sh = root.querySelector('[data-ave-shadow]');
     if (sh) sh.style.transform = `translateX(-50%) scale(${(1 + pose.ty / 90).toFixed(3)})`;

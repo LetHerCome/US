@@ -11,32 +11,25 @@
 -- Null: the app shows a starting avatar from the role and opens the editor.
 
 -- ---------------------------------------------------------------- the value
-create or replace function private.avatar_ok(p jsonb)
-returns boolean
-language sql
-immutable
-set search_path = ''
-as $$
-  select p is null or (
-    pg_catalog.jsonb_typeof(p) = 'object'
-    and not exists (
-      select 1 from pg_catalog.jsonb_object_keys(p) k
-      where k not in ('face', 'hair', 'hairColor', 'skin', 'earrings')
-    )
-    and (p ->> 'face') in ('lei_dolce', 'lei_sognante', 'lei_birichina', 'lei_tenera', 'lei_assonnata',
-                           'lui_tranquillo', 'lui_sveglio', 'lui_dolce', 'lui_assonnato', 'lui_deciso')
-    and (p ->> 'hair') in ('lisci', 'mossi', 'caschetto', 'chignon', 'coda', 'codini', 'frangia', 'corti',
-                           'corti_lui', 'ciuffo', 'ricci', 'rasati', 'spettinati', 'lunghi_lui', 'raccolti', 'rasato')
-    and (p ->> 'hairColor') in ('castano', 'nero', 'biondo', 'rosso', 'grigio', 'rosa', 'lilla', 'blu')
-    and (p ->> 'skin') in ('latte', 'pesca', 'miele', 'ambra', 'cacao', 'ebano')
-    and (p -> 'earrings' is null or pg_catalog.jsonb_typeof(p -> 'earrings') = 'null'
-         or (p ->> 'earrings') in ('perla', 'cerchio', 'cuore'))
-  );
-$$;
-revoke all on function private.avatar_ok(jsonb) from public, anon, authenticated, service_role;
-
+-- Checked in the column itself (no function: whoever may write a profile row
+-- must never need a grant on the private schema to pass the check).
 alter table public.profiles add column if not exists character_avatar jsonb
-  constraint profiles_character_avatar_check check (private.avatar_ok(character_avatar));
+  constraint profiles_character_avatar_check check (
+    character_avatar is null or (
+      pg_catalog.jsonb_typeof(character_avatar) = 'object'
+      and (character_avatar - array['face', 'hair', 'hairColor', 'skin', 'earrings']) = '{}'::jsonb
+      -- every piece there (a missing one would read null and pass a check)
+      and character_avatar ?& array['face', 'hair', 'hairColor', 'skin']
+      and (character_avatar ->> 'face') in ('lei_dolce', 'lei_sognante', 'lei_birichina', 'lei_tenera', 'lei_assonnata',
+                                            'lui_tranquillo', 'lui_sveglio', 'lui_dolce', 'lui_assonnato', 'lui_deciso')
+      and (character_avatar ->> 'hair') in ('lisci', 'mossi', 'caschetto', 'chignon', 'coda', 'codini', 'frangia', 'corti',
+                                            'corti_lui', 'ciuffo', 'ricci', 'rasati', 'spettinati', 'lunghi_lui', 'raccolti', 'rasato')
+      and (character_avatar ->> 'hairColor') in ('castano', 'nero', 'biondo', 'rosso', 'grigio', 'rosa', 'lilla', 'blu')
+      and (character_avatar ->> 'skin') in ('latte', 'pesca', 'miele', 'ambra', 'cacao', 'ebano')
+      and (character_avatar -> 'earrings' is null or pg_catalog.jsonb_typeof(character_avatar -> 'earrings') = 'null'
+           or (character_avatar ->> 'earrings') in ('perla', 'cerchio', 'cuore'))
+    )
+  );
 
 comment on column public.profiles.character_avatar is
   'The avatar of this person (face, hair, hairColor, skin, earrings). Null: not built yet; the app starts from the role.';
@@ -55,7 +48,8 @@ declare
 begin
   select * into me from public.profiles where id = auth.uid();
   if me.id is null then raise exception 'not signed in'; end if;
-  if p_avatar is null or not private.avatar_ok(p_avatar) then raise exception 'invalid avatar'; end if;
+  if p_avatar is null or pg_catalog.jsonb_typeof(p_avatar) <> 'object' then raise exception 'invalid avatar'; end if;
+  -- The column's check refuses anything else (check_violation).
   update public.profiles set character_avatar = p_avatar where id = me.id;
   return jsonb_build_object('avatar', p_avatar);
 end;
