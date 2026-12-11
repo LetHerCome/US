@@ -30,7 +30,9 @@ const firstVisible = (selector) => [...d.querySelectorAll(selector)].find(visibl
 // where its pieces unlock. «Rivedi l'intro» shows it too, with what you have now.
 const profiles = () => { try { return w.UsCoupleContext?.snapshot?.()?.profiles || []; } catch (_) { return []; } };
 const mine = () => profiles().find((p) => p?.id && p.id === w.usProfile?.id) || null;
-const made = () => Boolean(mine()?.character_shape || mine()?.person_color || w.usProfile?.character_shape || w.usProfile?.person_color);
+// Gli avatar (11/12/2026): with a server that has them, made means the avatar is built.
+const avatarsOn = () => Boolean(w.UsAvatarEditor && P()?.hasAvatar && mine() && 'character_avatar' in mine());
+const made = () => (avatarsOn() ? P().hasAvatar(me()) : Boolean(mine()?.character_shape || mine()?.person_color || w.usProfile?.character_shape || w.usProfile?.person_color));
 const client = () => (typeof sb !== 'undefined' ? sb : null); // eslint-disable-line no-undef
 const canMake = () => Boolean(client()?.rpc && w.usProfile?.couple_id && P()?.character && P()?.SHAPES?.length);
 
@@ -41,8 +43,8 @@ function steps({ force = false } = {}) {
   const maker = canMake() && (force || !made());
   return [
     // Whole sentences, with and without the name, so the English dictionary finds each one.
-    ...(maker ? [{ id: 'crea', maker: true, say: name ? `Prima del giro, crea me, ${name}: sono il tuo personaggio. Scegli la mia forma e il mio colore. Ti seguo in tutta l’app, anche nei widget.` : 'Prima del giro, crea me: sono il tuo personaggio. Scegli la mia forma e il mio colore. Ti seguo in tutta l’app, anche nei widget.', cta: 'Eccomi', reaction: 'saluta' }] : []),
-    { id: 'ciao', say: maker ? 'Eccomi! Ora ti faccio fare un giro di US: ci vuole un minuto.' : name ? `Ciao ${name}! Sono il tuo personaggio. Ti faccio fare un giro di US: ci vuole un minuto.` : 'Ciao! Sono il tuo personaggio. Ti faccio fare un giro di US: ci vuole un minuto.', cta: 'Andiamo', reaction: maker ? 'festa' : 'saluta' },
+    ...(maker ? [{ id: 'crea', maker: true, say: name ? `Prima del giro, crea me, ${name}: sono il tuo avatar. Componimi come sei e scegli il mio colore. Ti seguo in tutta l’app, anche nei widget.` : 'Prima del giro, crea me: sono il tuo avatar. Componimi come sei e scegli il mio colore. Ti seguo in tutta l’app, anche nei widget.', cta: 'Eccomi', reaction: 'saluta' }] : []),
+    { id: 'ciao', say: maker ? 'Eccomi! Ora ti faccio fare un giro di US: ci vuole un minuto.' : name ? `Ciao ${name}! Sono il tuo avatar. Ti faccio fare un giro di US: ci vuole un minuto.` : 'Ciao! Sono il tuo avatar. Ti faccio fare un giro di US: ci vuole un minuto.', cta: 'Andiamo', reaction: maker ? 'festa' : 'saluta' },
     { id: 'domanda', target: () => firstVisible('#usDailyRitual'), say: 'Ogni giorno qui c’è una domanda per voi due: rispondete, poi leggete cosa ha scritto l’altra persona.' },
     // Distanza, batteria e Come stai (founder, 27/11/2026).
     { id: 'distanza', target: () => firstVisible('#distanceWidget'), pill: true, say: `Qui vedi quanto siete lontani. Se lo condividete, anche la batteria di ${theirs}: così sai se un silenzio è solo un telefono scarico.` },
@@ -96,6 +98,7 @@ function build() {
   root.addEventListener('click', (event) => {
     if (event.target.closest('[data-intro-next]')) { next(); return; }
     if (event.target.closest('[data-intro-skip]')) { finish(); return; }
+    if (event.target.closest('[data-intro-avatar]')) { w.UsAvatarEditor?.open({ mode: P()?.hasAvatar?.(me()) ? 'edit' : 'first', onClose: () => { if (root) repaintMe(); } }); return; }
     const shape = event.target.closest('[data-intro-shape]');
     if (shape) { pickShape(shape.dataset.introShape); return; }
     const colour = event.target.closest('[data-intro-colour]');
@@ -142,7 +145,8 @@ function makerMarkup() {
   const takenLabel = (c) => (theirName ? `${c.name}, è di ${theirName}` : `${c.name}, è della tua persona`);
   const shapes = (P()?.SHAPES || []).map((s) => `<button type="button" class="us-intro-shape" data-intro-shape="${esc(s)}" aria-pressed="${s === myShape()}">${character(role, '', 40, s)}<span>${esc(names[s] || s)}</span></button>`).join('');
   const colours = (w.UsPersonColors?.choices?.(coupleNow(), w.usProfile?.id) || []).map((c) => `<button type="button" class="us-intro-swatch" data-intro-colour="${esc(c.id)}" aria-pressed="${c.mine}" aria-label="${esc(c.taken ? takenLabel(c) : c.name)}"${c.taken ? ' disabled' : ''}><i style="background:${esc(c.hex)}"></i></button>`).join('');
-  return `<p class="us-intro-maker-label">La forma</p><div class="us-intro-shapes" role="group" aria-label="La forma">${shapes}</div>`
+  const avatar = avatarsOn() ? `<p class="us-intro-maker-label">Il tuo avatar</p><button type="button" class="us-ob-avatar us-intro-avatar" data-intro-avatar>${character(role, '', 48)}<span><b>${P().hasAvatar(role) ? 'Il tuo avatar' : 'Componi il tuo avatar'}</b><small>${P().hasAvatar(role) ? 'Tocca per cambiarlo' : 'Faccia, capelli e colori'}</small></span></button>` : '';
+  return (avatar || `<p class="us-intro-maker-label">La forma</p><div class="us-intro-shapes" role="group" aria-label="La forma">${shapes}</div>`)
     + (colours ? `<p class="us-intro-maker-label">Il colore</p><div class="us-intro-swatches" role="group" aria-label="Il colore">${colours}</div>` : '')
     + '<p class="us-intro-maker-note">Gli accessori arrivano dopo: li sbloccate insieme, nel vostro angolo.</p>';
 }
