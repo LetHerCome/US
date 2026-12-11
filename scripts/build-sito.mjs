@@ -51,25 +51,26 @@ const COPY = {
 // (approved assets are never redrawn), coloured through the CSS palette so
 // they follow Notte and Giorno.
 const NIGHT = { rosa: '#ff7c96', lilla: '#a98bff', blu: '#6f9bff', salvia: '#8fd49b', pesca: '#ff9f6e', prugna: '#c98bd6', menta: '#6fd6c8', perla: '#e8e1f0' };
+// Gli avatar (11/12/2026): the twelve are avatars now, many faces, hair and skins.
 export const CHARACTERS = [
-  ['palla', 'rosa', { reaction: 'saluta', head: 'cappello' }],
-  ['quadrato', 'lilla', { reaction: 'cuore' }],
-  ['goccia', 'menta', { reaction: 'festa', head: 'festa' }],
-  ['nuvola', 'pesca', { head: 'cuffie', face: 'occhiali' }],
-  ['triangolo', 'blu', { reaction: 'cuore', head: 'fiocco' }],
-  ['palla', 'salvia', { face: 'sole', thing: 'valigia', mood: 'viaggio' }],
-  ['quadrato', 'prugna', { reaction: 'festa', head: 'corona' }],
-  ['goccia', 'perla', { face: 'macchinetta' }],
-  ['nuvola', 'rosa', { reaction: 'saluta', face: 'gala' }],
-  ['quadrato', 'pesca', { head: 'cappello' }],
-  ['palla', 'lilla', { reaction: 'cuore', head: 'fiocco' }],
-  ['triangolo', 'salvia', { reaction: 'festa', head: 'festa' }],
+  [{ face: 'lui_tranquillo', hair: 'corti_lui', hairColor: 'castano', skin: 'miele' }, 'rosa', { reaction: 'saluta', head: 'cappello' }],
+  [{ face: 'lei_dolce', hair: 'mossi', hairColor: 'nero', skin: 'latte', earrings: 'perla' }, 'lilla', { reaction: 'cuore' }],
+  [{ face: 'lei_birichina', hair: 'codini', hairColor: 'rosa', skin: 'cacao' }, 'menta', { reaction: 'festa', head: 'festa' }],
+  [{ face: 'lui_dolce', hair: 'ricci', hairColor: 'castano', skin: 'ambra' }, 'pesca', { head: 'cuffie', face: 'occhiali' }],
+  [{ face: 'lei_sognante', hair: 'caschetto', hairColor: 'biondo', skin: 'pesca' }, 'blu', { head: 'fiocco' }],
+  [{ face: 'lui_sveglio', hair: 'ciuffo', hairColor: 'nero', skin: 'ebano' }, 'salvia', { face: 'sole' }],
+  [{ face: 'lei_tenera', hair: 'chignon', hairColor: 'rosso', skin: 'latte' }, 'prugna', { reaction: 'festa', head: 'corona' }],
+  [{ face: 'lui_assonnato', hair: 'spettinati', hairColor: 'grigio', skin: 'pesca' }, 'perla', { face: 'macchinetta' }],
+  [{ face: 'lei_assonnata', hair: 'lisci', hairColor: 'lilla', skin: 'miele', earrings: 'cerchio' }, 'rosa', { reaction: 'saluta' }],
+  [{ face: 'lui_deciso', hair: 'rasati', hairColor: 'castano', skin: 'cacao' }, 'pesca', { head: 'cappello' }],
+  [{ face: 'lei_dolce', hair: 'frangia', hairColor: 'blu', skin: 'ambra', earrings: 'cuore' }, 'lilla', { reaction: 'cuore', head: 'fiocco' }],
+  [{ face: 'lui_tranquillo', hair: 'lunghi_lui', hairColor: 'biondo', skin: 'latte' }, 'salvia', { reaction: 'festa', head: 'festa' }],
 ];
 
 export function characterSvgs() {
   const P = createRequire(import.meta.url)(path.join(ROOT, 'personaggi.js'));
-  return CHARACTERS.map(([shape, colour, opts]) => {
-    const svg = P.character({ shape, color: NIGHT[colour] }, { size: 120, mood: '', ...opts });
+  return CHARACTERS.map(([avatar, colour, opts]) => {
+    const svg = P.character({ avatar, color: NIGHT[colour] }, { size: 120, mood: '', ...opts });
     return `<div class="tr">${svg.split(NIGHT[colour]).join(`var(--${colour})`)}</div>`;
   });
 }
