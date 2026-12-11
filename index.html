@@ -324,7 +324,7 @@ html.us-launch-play .us-launch-intro{display:block}
     // Your two characters as they were last time (personaggi.js keeps them); none yet: the logo alone.
     let saved = null;
     try { saved = JSON.parse(localStorage.getItem('us:launch-duo:v1') || 'null'); } catch (_) { saved = null; }
-    const safe = (svg) => typeof svg === 'string' && svg.length < 20000 && svg.startsWith('<svg class="us-char') && !/<script|<foreignObject|<image|\son[a-z]+\s*=|javascript:|href\s*=/i.test(svg);
+    const safe = (svg) => typeof svg === 'string' && svg.length < 240000 && svg.startsWith('<svg class="us-char') && !/<script|<foreignObject|<image|\son[a-z]+\s*=|javascript:|href\s*=/i.test(svg);
     const bg = intro.querySelector('.bg'), logo = intro.querySelector('.logo'), duo = intro.querySelector('.duo');
     const me = duo.querySelector('.me'), them = duo.querySelector('.them'), heart = duo.querySelector('.heart');
     const two = Boolean(saved && safe(saved.me) && safe(saved.them));

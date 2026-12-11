@@ -956,8 +956,9 @@
       if (!profileOf(me) || !profileOf(them)) return;
       const css = w.getComputedStyle?.(d.documentElement);
       const solid = (svg) => svg.replace(/var\((--us-[a-z-]+)\)/g, (all, name) => (css?.getPropertyValue(name) || '').trim() || all);
-      const duo = { me: solid(character(me, { size: 50, reaction: '', mood: '' })), them: solid(character(them, { size: 50, reaction: '', mood: '' })) };
-      w.localStorage.setItem('us:launch-duo:v1', JSON.stringify(duo));
+      // The avatars weigh more than the shapes did: written only when they change.
+      const duo = JSON.stringify({ me: solid(character(me, { size: 50, reaction: '', mood: '' })).replace(/uav[0-9a-z]+/g, 'uavl1'), them: solid(character(them, { size: 50, reaction: '', mood: '' })).replace(/uav[0-9a-z]+/g, 'uavl2') });
+      if (w.localStorage.getItem('us:launch-duo:v1') !== duo) w.localStorage.setItem('us:launch-duo:v1', duo);
       let since = '';
       try { since = String(w.UsCoupleContext?.snapshot?.()?.couple?.started_on || ''); } catch (_) { since = ''; }
       // The couple's row can arrive after the profiles: a date already kept stays until a new one is known.
