@@ -302,6 +302,9 @@
   // the wider box, same proportions, keeps the hats and most of the long hair.
   const AV_WIDE = [-14, -6, 228, 211];
   const wideBox = (svg) => String(svg || '').replace(`viewBox="${AV_BOX.join(' ')}"`, `viewBox="${AV_WIDE.join(' ')}"`);
+  // How far each hairstyle hangs below the box (units of 180, measured on the tavola):
+  // the names under a duo keep that room (avatar-editor.css, --av-below).
+  const AV_BELOW = { lisci: 54, mossi: 54, caschetto: 7, chignon: 18, coda: 60, codini: 61, frangia: 61, lunghi_lui: 22 };
   const avCache = new Map();
   let avSeq = 0;
   function avatarSvg(a, { size = 56, expr = 'normale', look = [0, 0], color, role = '', head = null, face = null, reaction = '', thing = '', label = '', className = '' } = {}) {
@@ -320,7 +323,7 @@
     const coccola = reaction === 'coccola' ? '<path class="us-char-coccola" d="M168 40 C156 32 160 20 168 27 C176 20 180 32 168 40 Z" fill="#FF7C96"/>' : '';
     const prop = thing && thing !== 'fascia' ? `<g class="us-char-thing" data-thing="${thing}"><g transform="${AV_OLD}">${thingSvg(thing, 'palla')}</g></g>` : '';
     const aria = label ? ` role="img" aria-label="${esc(label)}"` : ' aria-hidden="true"';
-    return `<svg class="us-char us-avatar${size >= 90 ? ' is-big' : ''}${className ? ` ${esc(className)}` : ''}" xmlns="http://www.w3.org/2000/svg"${reaction ? ` data-reaction="${reaction}"` : ''} viewBox="${AV_BOX.join(' ')}" overflow="visible" style="--av-size:${size}px" width="${size}" height="${Math.round(size * AV_BOX[3] / AV_BOX[2])}"${aria} focusable="false">`
+    return `<svg class="us-char us-avatar${size >= 90 ? ' is-big' : ''}${className ? ` ${esc(className)}` : ''}" xmlns="http://www.w3.org/2000/svg"${reaction ? ` data-reaction="${reaction}"` : ''} viewBox="${AV_BOX.join(' ')}" overflow="visible" style="--av-size:${size}px;--av-below:${Math.round(size * (AV_BELOW[a && a.hair] || 0) / 180)}px" width="${size}" height="${Math.round(size * AV_BOX[3] / AV_BOX[2])}"${aria} focusable="false">`
       + back + inner.replace(/UAVQ/g, uid) + wave + coccola + prop + '</svg>';
   }
 

@@ -87,4 +87,6 @@
    the editor opens over it, so it stays visible (specificity above that rule's). */
 html.us-onboarding-active:root body > div#usAvatarEditor#usAvatarEditor{visibility:visible!important;pointer-events:auto!important}
 /* «Chi sei in US?»: long hair hangs below and beside the head, the names stay clear. */
-.ov-duo:has(.us-avatar){gap:34px;padding-bottom:30px}
+.ov-duo:has(.us-avatar){gap:34px}
+/* Long hair hangs below the head: the name under it moves down by as much (personaggi.js AV_BELOW). */
+.us-duo-one>.us-avatar,.ov-char>.us-avatar{margin-bottom:var(--av-below,0px)}
