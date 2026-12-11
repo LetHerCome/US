@@ -1,0 +1,294 @@
+/* L'editor dell'avatar (founder, grill del 10/12/2026; tavola «Avatar di US»:
+   Editor, Primo accesso, Chi ha già l'app). One full-screen sheet with three
+   ways in:
+   - 'edit'      from the angolo and the Profilo: change your avatar and outfit;
+   - 'first'     the first time (onboarding, intro): Lui or Lei, then the editor;
+                 «Più tardi» gives a random avatar, saved;
+   - 'existing'  once after the update: your character became an avatar, start
+                 from it («Sistemalo») or keep it («Va bene così»).
+   The avatar follows your finger and nods when touched; it blinks. Saving goes
+   through UsPersonaggi.saveAvatar (set_my_avatar, set_my_character_look). */
+(function (w) {
+  'use strict';
+  if (!w || !w.document) return;
+  const d = w.document;
+  const A = () => w.UsAvatar;
+  const P = () => w.UsPersonaggi;
+  const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+  const reduced = () => d.documentElement.dataset.usMotion === 'reduced' || Boolean(w.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
+  const SEEN_KEY = (id) => `us:avatar-esistenti:v1:${id || ''}`;
+
+  let root = null, state = null, raf = 0, blinkTimer = 0, onDone = null;
+
+  const genderOf = (face) => (String(face || '').startsWith('lui_') ? 'lui' : 'lei');
+  const pick = (list) => list[Math.floor(Math.random() * list.length)];
+  // «Più tardi»: an avatar at random, from where they started (Lui or Lei).
+  function randomAvatar(gender) {
+    const a = A();
+    const g = gender === 'lui' || gender === 'lei' ? gender : pick(['lui', 'lei']);
+    return { face: pick(a.FACES[g]).id, hair: pick(a.HAIRS[g]).id, hairColor: pick(['castano', 'castano', 'nero', 'biondo', 'rosso']), skin: pick(Object.keys(a.SKINS)) };
+  }
+  const STARTS = () => ({
+    lui: { face: 'lui_tranquillo', hair: 'corti_lui', hairColor: 'castano', skin: 'miele' },
+    lei: { face: 'lei_dolce', hair: 'mossi', hairColor: 'nero', skin: 'latte' }
+  });
+
+  function colorOf() {
+    const role = P()?.myRole?.() || 'francesco';
+    const v = getComputedStyle(d.documentElement).getPropertyValue(role === 'beatrice' ? '--us-lilla' : '--us-rosa').trim();
+    return /^#[0-9a-f]{6}$/i.test(v) ? v : (role === 'beatrice' ? '#A98BFF' : '#FF7C96');
+  }
+  // One avatar as an inline SVG (UsPersonaggi.avatarSvg caches and gives unique ids).
+  function draw(a, { size, expr = 'normale', look = [0, 0], head = state?.head, face = state?.face } = {}) {
+    return P().avatarSvg(a, { size, expr, look, color: colorOf(), head, face });
+  }
+
+  // ------------------------------------------------------------------ markup
+  function shell() {
+    const el = d.createElement('div');
+    el.className = 'us-ave';
+    el.id = 'usAvatarEditor';
+    el.setAttribute('role', 'dialog');
+    el.setAttribute('aria-modal', 'true');
+    el.setAttribute('aria-label', 'Il tuo avatar');
+    d.body.appendChild(el);
+    el.addEventListener('click', onClick);
+    el.addEventListener('pointermove', onMove);
+    el.addEventListener('pointerleave', () => setLook([0, 0]));
+    el.addEventListener('keydown', (e) => { if (e.key === 'Escape' && state?.step === 'edit' && state.mode === 'edit') close(false); });
+    return el;
+  }
+
+  function stagePrimo() {
+    const s = STARTS();
+    const card = (g, label) => `<button type="button" class="us-ave-card" data-ave-gender="${g}" aria-pressed="${state.gender === g}"><span class="us-ave-card-art" data-ave-card="${g}">${draw(s[g], { size: 132, head: null, face: null, expr: state.gender === g ? 'felice' : 'normale' })}</span><b>${label}</b></button>`;
+    return `<div class="us-ave-primo">
+      <p class="us-ave-kicker">IL TUO AVATAR</p>
+      <h2 class="us-ave-h">Come sei?</h2>
+      <p class="us-ave-p">Scegli da dove partire. Faccia, capelli e colori li sistemi subito dopo.</p>
+      <div class="us-ave-cards">${card('lui', 'Lui')}${card('lei', 'Lei')}</div>
+      <button type="button" class="us-ave-go" data-ave-go${state.gender ? '' : ' disabled'}>${state.gender ? 'Componi il tuo avatar' : 'Scegli Lui o Lei'}</button>
+      <button type="button" class="us-ave-later" data-ave-later>Più tardi</button>
+      <p class="us-ave-note">Lo cambi quando vuoi, dall'angolo di noi.</p>
+    </div>`;
+  }
+
+  function stageEsistenti() {
+    return `<div class="us-ave-primo is-esistenti">
+      <div class="us-ave-hello" data-ave-big>${draw(state.avatar, { size: 160, look: [-0.25, 0.05] })}</div>
+      <h2 class="us-ave-h">Il tuo personaggio è diventato un avatar</h2>
+      <p class="us-ave-p">Siamo partiti dal tuo: stesso colore, stesso cappello. Sistemalo come vuoi, oppure tienilo così.</p>
+      <button type="button" class="us-ave-go" data-ave-fix>Sistemalo</button>
+      <button type="button" class="us-ave-later" data-ave-keep>Va bene così</button>
+      <p class="us-ave-note">Si apre una volta sola, dopo l'aggiornamento.</p>
+    </div>`;
+  }
+
+  function tiles(list, key, selected, extra = {}) {
+    return list.map((o) => {
+      const over = { ...state.avatar, ...o.over };
+      const art = draw(over, { size: o.size || 60, head: 'head' in o ? o.head : (extra.items ? state.head : null), face: 'face' in o ? o.face : (extra.items ? state.face : null) });
+      return `<button type="button" class="us-ave-tile${o.locked ? ' is-locked' : ''}" data-ave-set="${key}" data-ave-val="${esc(o.val)}" aria-pressed="${selected === o.val}"${o.locked ? ' aria-disabled="true"' : ''} aria-label="${esc(o.locked ? `${o.name}: si sblocca con ${o.locked}` : o.name)}">${art}<span>${esc(o.name)}</span>${o.locked ? `<small>${esc(o.locked)}</small>` : ''}</button>`;
+    }).join('');
+  }
+
+  function panel() {
+    const a = A(), av = state.avatar, g = state.gender || genderOf(av.face), other = g === 'lei' ? 'lui' : 'lei';
+    const sw = (key, map, names, prefix) => Object.keys(map).map((k) => `<button type="button" class="us-ave-sw" data-ave-set="${key}" data-ave-val="${k}" aria-pressed="${av[key] === k}" aria-label="${esc(`${prefix} ${names[k]}`)}" style="background:${map[k]}"></button>`).join('');
+    if (state.tab === 'faccia') {
+      return `<div class="us-ave-genders">${[['lei', 'Lei'], ['lui', 'Lui']].map(([k, l]) => `<button type="button" class="us-ave-pill" data-ave-gender-tab="${k}" aria-pressed="${g === k}">${l}</button>`).join('')}</div>
+        <div class="us-ave-grid is-5">${tiles(a.FACES[g].map((f) => ({ val: f.id, name: f.name, over: { face: f.id } })), 'face', av.face)}</div>
+        <p class="us-ave-label">CARNAGIONE</p>
+        <div class="us-ave-sws">${sw('skin', a.SKINS, a.SKIN_NAMES, 'Carnagione')}</div>`;
+    }
+    if (state.tab === 'capelli') {
+      return `<p class="us-ave-label">COLORE</p>
+        <div class="us-ave-sws">${sw('hairColor', a.HAIR_COLORS, a.HAIR_COLOR_NAMES, 'Capelli')}</div>
+        <div class="us-ave-grid is-4">${tiles([...a.HAIRS[g], ...a.HAIRS[other]].map((h) => ({ val: h.id, name: h.name, size: 66, over: { hair: h.id } })), 'hair', av.hair)}</div>`;
+    }
+    // Oggetti: the wardrobe (unlocked with the Sintonia or a moment) and the earrings (free).
+    const p = P(), open = p.unlockedLook?.() || new Set();
+    const lockOf = (item) => (open.has(item) ? '' : p.LOOK_LEVELS?.[item] ? `Livello ${p.LOOK_LEVELS[item]}` : p.LOOK_MOMENTS?.[item] || '');
+    const inSeason = (k) => !p.lookInSeason || p.lookInSeason(k);
+    const heads = [{ val: '', name: 'Niente', head: null }, ...p.LOOK_HEAD.filter(inSeason).map((k) => ({ val: k, name: p.LOOK_NAMES[k], head: k, locked: lockOf(k) }))];
+    const faces = [{ val: '', name: 'Niente', face: null }, ...p.LOOK_FACE.filter(inSeason).map((k) => ({ val: k, name: p.LOOK_NAMES[k], face: k, locked: lockOf(k) }))];
+    const ears = [{ val: '', name: 'Niente', over: { earrings: undefined } }, ...Object.entries(a.EARRINGS).map(([k, o]) => ({ val: k, name: o.name, over: { earrings: k } }))];
+    return `<p class="us-ave-label">IN TESTA</p><div class="us-ave-grid is-4">${tiles(heads.map((o) => ({ ...o, face: state.face })), 'head', state.head || '', { items: true })}</div>
+      <p class="us-ave-label">SUL VISO</p><div class="us-ave-grid is-4">${tiles(faces.map((o) => ({ ...o, head: state.head })), 'faceItem', state.face || '', { items: true })}</div>
+      <p class="us-ave-label">ORECCHINI</p><div class="us-ave-grid is-4">${tiles(ears, 'earrings', av.earrings || '', { items: true })}</div>`;
+  }
+
+  function stageEdit() {
+    const first = state.mode !== 'edit';
+    return `<header class="us-ave-top">
+        <button type="button" class="us-ave-icon" data-ave-back aria-label="${first ? 'Indietro' : 'Chiudi senza salvare'}"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <b>Il tuo avatar</b>
+        <button type="button" class="us-ave-save" data-ave-save>${first ? 'Fatto' : 'Salva'}</button>
+      </header>
+      <div class="us-ave-stage">
+        <span class="us-ave-glow" aria-hidden="true"></span>
+        <span class="us-ave-shadow" aria-hidden="true" data-ave-shadow></span>
+        <button type="button" class="us-ave-big" data-ave-poke aria-label="Il tuo avatar. Toccalo per salutarlo"><span data-ave-big></span></button>
+      </div>
+      <p class="us-ave-hint">Muovi il dito: ti guarda. Toccalo: annuisce.</p>
+      <div class="us-ave-tabs" role="tablist" aria-label="Parti dell'avatar">${[['faccia', 'Faccia'], ['capelli', 'Capelli'], ['oggetti', 'Oggetti']].map(([k, l]) => `<button type="button" role="tab" class="us-ave-tab" data-ave-tab="${k}" aria-selected="${state.tab === k}">${l}</button>`).join('')}</div>
+      <div class="us-ave-panel" data-ave-panel>${panel()}</div>`;
+  }
+
+  function render() {
+    if (!root) return;
+    const scroll = root.querySelector('[data-ave-panel]')?.scrollTop || 0;
+    root.dataset.step = state.step;
+    root.innerHTML = `<div class="us-ave-in">${state.step === 'primo' ? stagePrimo() : state.step === 'esistenti' ? stageEsistenti() : stageEdit()}</div>`;
+    const p = root.querySelector('[data-ave-panel]');
+    if (p) p.scrollTop = scroll;
+    paintBig();
+  }
+
+  // ------------------------------------------------------------------ the big one
+  const q = (v) => Math.round(Math.max(-1, Math.min(1, v)) * 8) / 8;
+  function paintBig() {
+    const host = root?.querySelector('.us-ave-stage [data-ave-big]');
+    if (!host) return;
+    const a = A();
+    const pose = state.anim ? a.pose(state.anim.id, state.anim.t) : a.pose('', 0);
+    const look = [q(state.look[0] + pose.look[0]), q(state.look[1] + pose.look[1])];
+    let expr = pose.expr || 'normale';
+    if (state.blink && !['felice', 'dorme', 'innamorato', 'stanco', 'bacio', 'ride', 'sbadiglio', 'commosso', 'chiusi'].includes(expr)) expr = 'chiusi';
+    const key = JSON.stringify([state.avatar, state.head, state.face, look, expr]);
+    if (host.__key !== key) { host.innerHTML = draw(state.avatar, { size: 214, look, expr }); host.__key = key; }
+    const k = 214 / 200;
+    host.style.transform = `translate(${(pose.tx * k).toFixed(1)}px, ${(pose.ty * k).toFixed(1)}px) rotate(${pose.rot.toFixed(1)}deg) scale(${pose.sx.toFixed(3)}, ${pose.sy.toFixed(3)})`;
+    const sh = root.querySelector('[data-ave-shadow]');
+    if (sh) sh.style.transform = `translateX(-50%) scale(${(1 + pose.ty / 90).toFixed(3)})`;
+  }
+  function setLook(look) {
+    if (!state || state.step !== 'edit') return;
+    if (q(look[0]) === q(state.look[0]) && q(look[1]) === q(state.look[1])) return;
+    state.look = look;
+    if (!raf) raf = requestAnimationFrame(() => { raf = 0; paintBig(); });
+  }
+  function onMove(e) {
+    if (reduced() || state?.step !== 'edit') return;
+    const stage = root.querySelector('.us-ave-stage');
+    if (!stage) return;
+    const r = stage.getBoundingClientRect();
+    setLook([(e.clientX - (r.left + r.width / 2)) / 150, (e.clientY - (r.top + r.height / 2)) / 200]);
+  }
+  function play(id) {
+    const a = A().ANIMS[id];
+    if (!a || reduced()) return;
+    const t0 = performance.now();
+    const step = (now) => {
+      if (!state) return;
+      const t = (now - t0) / a.dur;
+      if (t >= 1) { state.anim = null; paintBig(); return; }
+      state.anim = { id, t };
+      paintBig();
+      requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }
+
+  // ------------------------------------------------------------------ actions
+  async function save(avatar, look) {
+    const ok = await P().saveAvatar(avatar, look);
+    if (ok) close(true);
+  }
+  function onClick(e) {
+    const t = e.target.closest?.('button');
+    if (!t || !root.contains(t)) return;
+    const ds = t.dataset;
+    if ('aveGender' in ds) { state.gender = ds.aveGender; render(); return; }
+    if ('aveGo' in ds) { if (!state.gender) return; state.avatar = { ...STARTS()[state.gender] }; state.step = 'edit'; state.tab = 'faccia'; render(); return; }
+    if ('aveLater' in ds) { save(randomAvatar(state.gender), null); return; }
+    if ('aveFix' in ds) { state.step = 'edit'; render(); return; }
+    if ('aveKeep' in ds) { save(state.avatar, null); return; }
+    if ('aveBack' in ds) {
+      if (state.mode === 'first') { state.step = 'primo'; render(); return; }
+      if (state.mode === 'existing') { state.step = 'esistenti'; render(); return; }
+      close(false); return;
+    }
+    if ('aveSave' in ds) { save(state.avatar, { head: state.head || null, face: state.face || null }); return; }
+    if ('avePoke' in ds) { play('annuisce'); return; }
+    if ('aveTab' in ds) { state.tab = ds.aveTab; root.querySelector('[data-ave-panel]')?.scrollTo?.(0, 0); render(); return; }
+    if ('aveGenderTab' in ds) {
+      const g = ds.aveGenderTab;
+      if (g !== (state.gender || genderOf(state.avatar.face))) { state.gender = g; state.avatar = { ...state.avatar, face: A().FACES[g][0].id }; render(); }
+      return;
+    }
+    if ('aveSet' in ds) {
+      if (t.getAttribute('aria-disabled') === 'true') { w.toast?.(`Si sblocca con ${t.querySelector('small')?.textContent || 'la Sintonia'}`); return; }
+      const key = ds.aveSet, val = ds.aveVal || '';
+      if (key === 'head') state.head = val || null;
+      else if (key === 'faceItem') state.face = val || null;
+      else if (key === 'earrings') { const next = { ...state.avatar }; if (val) next.earrings = val; else delete next.earrings; state.avatar = next; }
+      else state.avatar = { ...state.avatar, [key]: val };
+      w.UsFeedback?.selection?.();
+      render();
+    }
+  }
+
+  function open({ mode = 'edit', onClose } = {}) {
+    const p = P();
+    if (!A() || !p?.avatarSvg) return false;
+    if (root) return true;
+    const role = p.myRole();
+    const look = p.lookOf(role);
+    state = {
+      mode,
+      step: mode === 'first' ? 'primo' : mode === 'existing' ? 'esistenti' : 'edit',
+      avatar: p.avatarOf(role), gender: mode === 'first' ? '' : '',
+      head: look.head || null, face: look.face || null,
+      tab: 'faccia', look: [0, 0], anim: null, blink: false
+    };
+    state.gender = mode === 'first' ? '' : genderOf(state.avatar.face);
+    onDone = typeof onClose === 'function' ? onClose : null;
+    p.refreshLookUnlocks?.().then(() => { if (state?.step === 'edit' && state.tab === 'oggetti') render(); });
+    root = shell();
+    render();
+    d.documentElement.classList.add('us-ave-open');
+    requestAnimationFrame(() => root?.classList.add('is-in'));
+    root.querySelector('button')?.focus({ preventScroll: true });
+    blinkTimer = setInterval(() => {
+      if (!state || state.anim || reduced() || d.hidden) return;
+      state.blink = true; paintBig();
+      setTimeout(() => { if (state) { state.blink = false; paintBig(); } }, 150);
+    }, 3600);
+    return true;
+  }
+  function close(saved) {
+    clearInterval(blinkTimer);
+    const el = root, done = onDone, mode = state?.mode;
+    root = null; state = null; onDone = null;
+    d.documentElement.classList.remove('us-ave-open');
+    if (mode === 'existing') { try { w.localStorage?.setItem(SEEN_KEY(w.usProfile?.id), '1'); } catch (_) {} }
+    if (el) { el.classList.remove('is-in'); setTimeout(() => el.remove(), reduced() ? 0 : 260); }
+    if (done) done(Boolean(saved));
+  }
+
+  // Chi ha già l'app (D: «dopo l'aggiornamento si apre da solo l'editor, una volta»):
+  // a member with a couple and no avatar yet, once per account and phone, on Oggi.
+  function maybeExisting() {
+    const p = P();
+    if (root || !p || !A() || !w.usProfile?.id || !w.usProfile?.couple_id) return;
+    if (w.UsIntro?.isOpen?.() || d.documentElement.classList.contains('us-intro-open')) return;
+    let seen = false;
+    try { seen = w.localStorage?.getItem(SEEN_KEY(w.usProfile.id)) === '1'; } catch (_) { seen = false; }
+    const mine = (w.UsCoupleContext?.snapshot?.()?.profiles || []).find((row) => row?.id === w.usProfile.id);
+    if (seen || !mine || !('character_avatar' in mine) || p.hasAvatar(p.myRole())) return;
+    if (!d.getElementById('home')?.classList.contains('active')) return;
+    open({ mode: 'existing' });
+  }
+  w.addEventListener('us-identity-change', () => setTimeout(maybeExisting, 1200));
+  w.addEventListener('us:intro-done', () => setTimeout(maybeExisting, 800));
+
+  d.addEventListener('click', (e) => {
+    const t = e.target?.closest?.('[data-us-avatar-editor]');
+    if (!t) return;
+    e.preventDefault();
+    open({ mode: 'edit' });
+  });
+
+  w.UsAvatarEditor = Object.freeze({ open, close: () => close(false), isOpen: () => Boolean(root), randomAvatar });
+})(typeof window !== 'undefined' ? window : null);

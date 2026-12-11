@@ -83,6 +83,7 @@
 <link rel="stylesheet" href="/dc-primo.css?v=us-rilascio-20261128-110"/>
 <link rel="stylesheet" href="/dc-settings.css?v=us-rilascio-20261128-110"/>
 <link rel="stylesheet" href="/struttura.css?v=us-rilascio-20261128-110"/>
+<link rel="stylesheet" href="/avatar-editor.css?v=us-rilascio-20261128-110"/>
 <link rel="stylesheet" href="/colori.css?v=us-rilascio-20261128-110"/>
 <link rel="stylesheet" href="/phone-calendar.css?v=us-rilascio-20261128-110"/>
 <link rel="stylesheet" href="/giorno.css?v=us-rilascio-20261128-110"/>
@@ -227,6 +228,7 @@ html.us-returning-device .auth-overlay{
 <script defer src="/avatar-oggetti.js?v=us-rilascio-20261128-110"></script>
 <script defer src="/avatar.js?v=us-rilascio-20261128-110"></script>
 <script defer src="/personaggi.js?v=us-rilascio-20261128-110"></script>
+<script defer src="/avatar-editor.js?v=us-rilascio-20261128-110"></script>
 <script defer src="/us-ricorda.js?v=us-rilascio-20261128-110"></script>
 <script defer src="/bacheca.js?v=us-rilascio-20261128-110"></script>
 <script defer src="/app-lock.js?v=us-rilascio-20261128-110"></script>
@@ -621,7 +623,7 @@ html.us-launch-play .us-launch-intro{display:block}
       </form>
       <div id="mc3Color" class="us-ob-color" hidden>
         <div class="us-ob-venn" id="mc3Venn" aria-hidden="true"></div>
-        <div class="us-ob-shapes" id="mc3Shapes" role="group" aria-label="La forma" hidden></div>
+        <div class="us-ob-shapes" id="mc3Shapes" role="group" aria-label="Il tuo avatar" hidden></div>
         <div class="us-ob-colors" id="mc3Colors" role="group" aria-label="Il tuo colore" hidden></div>
         <p class="us-auth-lede" id="mc3ColorCopy"></p>
         <button type="button" id="mc3ColorNext" class="primary us-auth-primary">Invita la tua persona</button>
@@ -679,7 +681,7 @@ html.us-launch-play .us-launch-intro{display:block}
     <div class="us-setup-body" id="usSetupBody">
       <h2 id="usSetupTitle" tabindex="-1"></h2>
       <div class="us-ob-venn" id="usSetupVenn" aria-hidden="true" hidden></div>
-      <div class="us-ob-shapes" id="usSetupShapes" role="group" aria-label="La forma" hidden></div>
+      <div class="us-ob-shapes" id="usSetupShapes" role="group" aria-label="Il tuo avatar" hidden></div>
       <div class="us-ob-colors" id="usSetupColors" role="group" aria-label="Il tuo colore" hidden></div>
       <div class="us-setup-push" id="usSetupPushVis" aria-hidden="true" hidden>
         <div class="us-setup-note"><span class="us-setup-note-icon"></span><span><small>US · adesso</small><b id="usSetupPushPartner">La tua persona ti pensa ♡</b>Tocca per rispondere.</span></div>
@@ -1203,13 +1205,13 @@ html.us-launch-play .us-launch-intro{display:block}
         <div class="us-settings2-bar" data-s><button type="button" class="us-settings2-back" onclick="usSettingsReturn()"><span class="us-icon" data-us-icon="caret-left" aria-hidden="true"></span><span id="usSettingsFromLabel">Oggi</span></button>
         <div class="us-settings2-device-dot" id="usSettingsDeviceDot" role="status" aria-label="Stato sincronizzazione"><i aria-hidden="true"></i><span id="usSettingsSyncLabel">Sincronizzato</span></div></div>
         <h2 data-s>Profilo</h2>
-        <!-- Profilo (redesign definitivo, 23/11/2026, D6): your character, name, shape, colour and Come stai (personaggi.js). -->
+        <!-- Profilo (redesign definitivo, 23/11/2026, D6): your avatar, name, colour and Come stai (personaggi.js); «Cambia avatar» opens the editor (avatar-editor.js). -->
         <div class="us-profile-card" data-s>
           <span class="us-profile-char" id="usProfileChar"></span>
           <span class="us-profile-who">
             <b id="usProfileName" translate="no">Tu</b>
-            <span class="us-profile-chips"><span id="usProfileShape">Tondo</span><span class="us-profile-color"><i aria-hidden="true"></i><span id="usProfileColor">Rosa</span></span><span id="usProfileMood" hidden></span></span>
-            <button type="button" class="us-profile-look" data-us-angolo="look">Cambia look</button>
+            <span class="us-profile-chips"><span class="us-profile-color"><i aria-hidden="true"></i><span id="usProfileColor">Rosa</span></span><span id="usProfileMood" hidden></span></span>
+            <button type="button" class="us-profile-look" data-us-avatar-editor>Cambia avatar</button>
           </span>
         </div>
       </div>

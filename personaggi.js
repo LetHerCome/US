@@ -407,7 +407,7 @@
     const name = d.getElementById('usProfileName');
     if (name) name.textContent = identity.ownName || 'Tu';
     const shape = d.getElementById('usProfileShape');
-    if (shape) shape.textContent = SHAPE_NAMES[shapeOf(role)];
+    if (shape) { shape.textContent = SHAPE_NAMES[shapeOf(role)]; shape.hidden = Boolean(AV); }
     const color = d.getElementById('usProfileColor');
     if (color) color.textContent = colorName(role);
     const mood = d.getElementById('usProfileMood');
@@ -518,6 +518,34 @@
       paintAll();
     }
   }
+  // The avatar editor saves here (avatar-editor.js): the avatar, then the outfit if it
+  // changed. Only my own profile; the server checks both (set_my_avatar, set_my_character_look).
+  async function saveAvatar(avatar, look) {
+    const db = client();
+    if (!db?.rpc || saving) return false;
+    saving = true;
+    try {
+      if (avatar) {
+        const r = await db.rpc('set_my_avatar', { p_avatar: avatarClean(avatar) });
+        if (r?.error) throw r.error;
+      }
+      const now = lookOf(myRole());
+      if (look && (look.head !== now.head || look.face !== now.face)) {
+        const r = await db.rpc('set_my_character_look', { p_head: look.head || null, p_face: look.face || null });
+        if (r?.error) { w.toast?.(/locked/.test(String(r.error.message || '')) ? 'Questo non è ancora sbloccato' : 'Non riesco a salvare il guardaroba, riprova'); }
+        else if (Array.isArray(r?.data?.unlocked)) lookUnlocks = r.data.unlocked;
+      }
+      await Promise.resolve(w.UsCoupleContext?.hydrate?.()).catch(() => {});
+      w.UsFeedback?.selection?.();
+      return true;
+    } catch (_) {
+      w.toast?.('Non riesco a salvare il tuo avatar, riprova');
+      return false;
+    } finally {
+      saving = false;
+      paintAll();
+    }
+  }
   function wardrobeMarkup() {
     const role = myRole(), mine = lookOf(role), open = unlockedLook(), shapeNow = shapeOf(role);
     const lockOf = (item) => (LOOK_LEVELS[item] ? `Livello ${LOOK_LEVELS[item]}` : LOOK_MOMENTS[item] || '');
@@ -541,7 +569,7 @@
       nextRow = `<p class="us-look-next"><b>${esc(`Prossimo: ${LOOK_NAMES[next[0]]}`)}</b>${left > 0 ? `<span>${esc(left === 1 ? 'manca 1 punto' : `mancano ${left} punti`)}</span>` : ''}<span class="us-look-meter" role="progressbar" aria-label="${esc(`Verso ${LOOK_NAMES[next[0]]}`)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><i style="width:${pct}%"></i></span></p>`;
     }
     return `<h3 class="us-look-title">Il tuo guardaroba</h3>`
-      + `<div class="us-look-row"><b>La forma</b><div class="us-look-chips">${Object.keys(SHAPES).map(shapeChip).join('')}</div></div>`
+      + (AV ? `<div class="us-look-row us-look-avatar"><b>Il tuo avatar</b><button type="button" class="us-look-edit" data-us-avatar-editor>${character(role, { size: 44, reaction: '', thing: '' })}<span>Cambia faccia, capelli e colori</span></button></div>` : `<div class="us-look-row"><b>La forma</b><div class="us-look-chips">${Object.keys(SHAPES).map(shapeChip).join('')}</div></div>`)
       + `<div class="us-look-row"><b>In testa</b><div class="us-look-chips">${[null, ...LOOK_HEAD.filter((k) => lookInSeason(k))].map((k) => chip('head', k)).join('')}</div></div>`
       + `<div class="us-look-row"><b>Sul viso o al collo</b><div class="us-look-chips">${[null, ...LOOK_FACE.filter((k) => lookInSeason(k))].map((k) => chip('face', k)).join('')}</div></div>`
       + nextRow;
@@ -630,7 +658,7 @@
     const mine = myRole(), duoRoles = [mine, mine === 'beatrice' ? 'francesco' : 'beatrice'];
     // Receiving the hearts, the other person keeps their heart eyes (and their hop) until the island closes.
     if (!duo || (receiving && duo.dataset.receiving)) return;
-    duo.innerHTML = duoRoles.map((role) => character(role, { size: 38, ...(receiving && role !== mine ? { reaction: 'cuore' } : reaction ? { reaction } : { react: true }) })).join('');
+    duo.innerHTML = duoRoles.map((role) => character(role, { size: AV ? 32 : 38, ...(receiving && role !== mine ? { reaction: 'cuore' } : reaction ? { reaction } : { react: true }) })).join('');
     if (receiving) duo.dataset.receiving = '1'; else delete duo.dataset.receiving;
   }
   function labelIsola() {
@@ -1013,5 +1041,5 @@
     w.UsAngolo = Object.freeze({ open: openAngolo, close: closeAngolo, tab: showTab, isola: setIsola, parla, cuoriVerso, riceviCuori, cuoriArrivo, accogli, eccoti });
   }
 
-  return Object.freeze({ SHAPES: Object.keys(SHAPES), SHAPE_NAMES, THING, thingSvg, LOOK_HEAD, LOOK_FACE, LOOK_NAMES, LOOK_LEVELS, LOOK_MOMENTS, LOOK_SEASON, lookInSeason, character, slot, shapeOf, lookOf, avatarOf, hasAvatar, avatarValid, AVATAR_START, avatarSvg, colorName, myRole, reactionOf, unlockedLook, paintMe, paintDuo, paintWardrobe });
+  return Object.freeze({ SHAPES: Object.keys(SHAPES), SHAPE_NAMES, THING, thingSvg, LOOK_HEAD, LOOK_FACE, LOOK_NAMES, LOOK_LEVELS, LOOK_MOMENTS, LOOK_SEASON, lookInSeason, character, slot, shapeOf, lookOf, avatarOf, hasAvatar, avatarValid, AVATAR_START, avatarSvg, saveAvatar, refreshLookUnlocks, colorName, myRole, reactionOf, unlockedLook, paintMe, paintDuo, paintWardrobe });
 });
