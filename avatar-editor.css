@@ -13,7 +13,7 @@
 .us-ave-save{height:44px;padding:0 18px;border:0;border-radius:22px;background:#ff7c96;color:#2a0f1c!important;font-weight:800!important}
 
 /* the big avatar */
-.us-ave-stage{position:relative;height:232px;display:flex;align-items:center;justify-content:center;flex:none}
+.us-ave-stage{position:relative;height:236px;padding-top:12px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;flex:none}
 .us-ave-glow{position:absolute;width:214px;height:214px;border-radius:50%;background:radial-gradient(circle,rgba(255,124,150,.30) 0%,rgba(255,124,150,0) 68%)}
 .us-ave-shadow{position:absolute;bottom:14px;left:50%;width:140px;height:16px;border-radius:50%;background:rgba(0,0,0,.28);transform:translateX(-50%)}
 .us-ave-big{position:relative;border:0;padding:0;background:none;width:214px;height:214px;display:flex;align-items:center;justify-content:center}
@@ -39,8 +39,8 @@
 .us-ave-tile span{font:700 11px Figtree,sans-serif;color:#f7efe9;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .us-ave-tile small{font:600 10px Figtree,sans-serif;color:#cdbfc6}
 .us-ave-tile.is-locked svg{opacity:.38;filter:grayscale(.6)}
-.us-ave-sws{display:flex;gap:12px;flex-wrap:wrap}
-.us-ave-sw{width:40px;height:40px;border:0;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}
+.us-ave-sws{display:flex;gap:8px;flex-wrap:wrap}
+.us-ave-sw{width:36px;height:36px;border:0;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}
 .us-ave-sw[aria-pressed="true"]{box-shadow:0 0 0 3px #170d17,0 0 0 5px #ff7c96}
 
 /* Primo accesso, Chi ha già l'app */
