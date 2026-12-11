@@ -2,6 +2,21 @@
 
 ## Dopo la 1.6.0 (in raccolta)
 
+### Gli avatar al posto dei personaggi (11/12)
+
+**Stato:** ramo `claude/avatar-ovunque`, PR verso staging. Sito, widget nativi (Android e iPhone) e **una migrazione** (`20261211183252_avatar_profilo.sql`: colonna `profiles.character_avatar` con il controllo dei pezzi, RPC `set_my_avatar`, il trigger dei look che avvisa il partner). La migrazione va su US-STAGING solo col via del founder; in produzione mai senza un sì a parte. Le app 1.6 continuano a vedere le forme (`character_shape` resta).
+
+**Cosa cambia:**
+- **Ovunque:** le palline e i quadratini blu e rosa diventano gli avatar della tavola «Avatar di US» (teste chibi): Oggi, l'angolo di noi, Noi, Ricordi, Gioca, Play Us, Profilo, Ti penso, il mese, l'apertura, le feste, il sito vetrina (12 avatar diversi). Niente disco colorato dietro («senza colore»); due avatar vicini non si toccano mai, e chi ha i capelli lunghi lascia il posto al nome sotto.
+- **L'editor:** faccia (5 Lui, 5 Lei, mescolabili), carnagione, 16 pettinature, 8 colori, orecchini; gli oggetti in testa e sul viso restano quelli del guardaroba, coi lucchetti di sempre. L'avatar grande ti segue col dito e annuisce.
+- **Primo accesso:** «Chi sei in US?» e l'intro aprono l'editor (Lui o Lei da dove partire, «Più tardi» ne salva uno a caso). **Chi ha già l'app** trova una volta «Il tuo personaggio è diventato un avatar» (Sistemalo / Va bene così).
+- **Widget:** l'app disegna l'avatar di ognuno come immagine (una per faccia: normale, felice, dorme, innamorato, giù, malato, stanco, teso, festa, occhiolino) e i widget Android e iPhone la mostrano; senza immagine, la forma di prima.
+- Testi: «personaggio» e «forma» diventano «avatar», inglese compreso.
+
+**Da provare:** primo accesso con un account nuovo (Lui e Lei, Più tardi), un account vecchio (il foglio che si apre una volta), l'editor da Profilo › Cambia avatar e dal guardaroba, Come stai e le reazioni sulle facce, l'apertura dell'app installata, i widget dopo aver cambiato avatar (Android e iPhone), il sito vetrina.
+
+**Peso:** la cache del sito supera i 4 MB (circa 4,86 MB): limite da alzare col via del founder, le app native non lo pagano.
+
 ### Il vetro su barra e toast, scorri per confermare (09/12)
 
 **Stato:** ramo `claude/vetro-barra-toast`, PR verso staging. Solo sito (`vetro.css` nuovo, `dc-popup.css`, `ui-foundation.js`, `phone-calendar.js`, `moments-albums.js`, `i18n-en.js`, elenco dei file in `index.html`, `service-worker.js` e negli script di build): niente SQL, niente Edge. Tavola «US · Il vetro» (https://claude.ai/artifact/B2b9133z7pTJ1zet4wZmNr) approvata dal founder il 09/12: «approvo mettimelo in staging».
