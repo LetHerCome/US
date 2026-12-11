@@ -15,7 +15,7 @@
 
 **Da provare:** primo accesso con un account nuovo (Lui e Lei, Più tardi), un account vecchio (il foglio che si apre una volta), l'editor da Profilo › Cambia avatar e dal guardaroba, Come stai e le reazioni sulle facce, l'apertura dell'app installata, i widget dopo aver cambiato avatar (Android e iPhone), il sito vetrina.
 
-**Peso:** la cache del sito supera i 4 MB (circa 4,86 MB): limite da alzare col via del founder, le app native non lo pagano.
+**Peso:** la cache del sito arriva a circa 4,86 MB; il founder ha alzato il limite da 4 a 5 MB (11/12). Le app native non lo pagano.
 
 ### Il vetro su barra e toast, scorri per confermare (09/12)
 

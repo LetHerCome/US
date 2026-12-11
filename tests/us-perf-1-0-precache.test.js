@@ -133,5 +133,7 @@ test('perf 1.0 precache: no approved master is precached or loaded; the size bud
   // Il vostro mese): the founder raised the budget (27/11: «alza il limite»).
   // The native apps do not use the service worker (platform.js canUseServiceWorker),
   // only the browser/PWA pays it; the card images stay out of the precache: 3.55 -> 4 MB.
-  assert.ok(total <= 4 * 1024 * 1024, `precache is ${total} bytes: stays under 4 MB`);
+  // Gli avatar al posto dei personaggi (11/12/2026): the avatar module and its traced hair and
+  // wardrobe (~700 KB) cross it; the founder raised the budget (11/12: «Sì, alza a 5 MB»): 4 -> 5 MB.
+  assert.ok(total <= 5 * 1024 * 1024, `precache is ${total} bytes: stays under 5 MB`);
 });
