@@ -15,6 +15,13 @@ final class UsWidgetStore {
     /// "me" and "partner": the round portraits; "memories", "memories_wide": the
     /// stack of Ricordi a pila; "lavagna", "lavagna_night": the couple's drawing.
     static let portraitSlots = ["pair", "me", "partner", "memories", "memories_wide", "lavagna", "lavagna_night"]
+    /// Gli avatar (11/12/2026): each person's head as US paints it, one small
+    /// transparent picture per face (avatar_me_felice, avatar_partner_dorme...).
+    static let avatarSlots: [String] = UsCharacterShapes.avatarFaces.map { UsWidgetStore.avatarSlot(me: true, face: $0) }
+        + UsCharacterShapes.avatarFaces.map { UsWidgetStore.avatarSlot(me: false, face: $0) }
+    static let maxAvatarBytes = 256 * 1024
+
+    static func avatarSlot(me: Bool, face: String) -> String { "avatar_\(me ? "me" : "partner")_\(face)" }
 
     let directory: URL
     private let media: URL
@@ -76,7 +83,7 @@ final class UsWidgetStore {
         remove(mediaFile("photo-meta.json"))
         let names = (try? FileManager.default.contentsOfDirectory(atPath: media.path)) ?? []
         for name in names where name.hasPrefix("photo-") && name.hasSuffix(".jpg") { remove(mediaFile(name)) }
-        for slot in Self.portraitSlots {
+        for slot in Self.portraitSlots + Self.avatarSlots {
             remove(portraitFile(slot))
             remove(portraitMetaFile(slot))
         }
@@ -287,7 +294,7 @@ final class UsWidgetStore {
 
     // MARK: - Portraits and pictures prepared by the WebView (never a URL)
 
-    static func validPortraitSlot(_ slot: String) -> Bool { portraitSlots.contains(slot) }
+    static func validPortraitSlot(_ slot: String) -> Bool { portraitSlots.contains(slot) || avatarSlots.contains(slot) }
 
     private func portraitFile(_ slot: String) -> URL {
         mediaFile(slot == "pair" ? "noi-portrait.jpg" : "noi-portrait-\(slot).png")
@@ -299,8 +306,8 @@ final class UsWidgetStore {
 
     @discardableResult
     func writePortrait(ownerHash: String, slot: String, bytes: Data?) -> Bool {
-        guard Self.validPortraitSlot(slot), let bytes = bytes, Self.isImage(bytes),
-              bytes.count >= 64, bytes.count <= Self.maxPhotoBytes else { return false }
+        guard Self.validPortraitSlot(slot), let bytes = bytes, Self.isImage(bytes), bytes.count >= 64,
+              bytes.count <= (Self.avatarSlots.contains(slot) ? Self.maxAvatarBytes : Self.maxPhotoBytes) else { return false }
         lock.lock(); defer { lock.unlock() }
         let owner = ownerLocked()
         guard !owner.isEmpty, owner == ownerHash, write(portraitFile(slot), bytes),

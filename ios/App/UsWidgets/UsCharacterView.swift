@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 import WidgetKit
 
 /// A character of US in a widget (widget del redesign, 26/11/2026): the steps
@@ -6,6 +7,11 @@ import WidgetKit
 /// bright at night and dusty on paper. In the tinted Home and on the lock
 /// screen iOS paints in one tint, so the character turns into its outline:
 /// a white body with dark eyes, mouth and lines (mono).
+///
+/// Gli avatar (11/12/2026): when US has painted the person's avatar for this
+/// phone (avatar_me_<face>, avatar_partner_<face> in the App Group), that
+/// picture takes the place of the shape, in the same frame; it already wears
+/// their hat and glasses. Without it, the shape as before.
 struct UsCharacterView: View {
     let person: UsWidgetModels.Person
     var face: String = "felice"
@@ -20,8 +26,19 @@ struct UsCharacterView: View {
     /// The app's viewBox with room for hats, hands and confetti: x -10..114, y -14..106.
     static let box = CGRect(x: -10, y: -14, width: 124, height: 120)
 
+    @ViewBuilder
     var body: some View {
         let scale = size / 108
+        if let avatar = UsAvatar.image(me: person.me, face: UsCharacterShapes.avatarFace(face, reaction: reaction)) {
+            UsAvatar.view(avatar)
+                .frame(width: Self.box.width * scale, height: Self.box.height * scale)
+                .accessibilityHidden(true)
+        } else {
+            drawn(scale: scale)
+        }
+    }
+
+    private func drawn(scale: CGFloat) -> some View {
         let oneTint = mono || renderingMode != .fullColor
         let ops = UsCharacterShapes.draw(person.shape, color: scheme == .dark ? person.night : person.day, face: face,
                                          reaction: reaction, head: person.head, faceItem: person.face,
@@ -56,6 +73,31 @@ struct UsCharacterView: View {
                                     dash: (op.dash ?? []).map { CGFloat($0) })
             context.stroke(path, with: .color(Color(argb: op.stroke)), style: style)
         }
+    }
+}
+
+/// Gli avatar (11/12/2026): the person's picture for this face, else their
+/// calm one ("normale"), from the App Group like the other pictures US paints.
+enum UsAvatar {
+    static func image(me: Bool, face: String) -> UIImage? {
+        guard let store = UsWidgetStore.shared() else { return nil }
+        let data = store.readPortrait(UsWidgetStore.avatarSlot(me: me, face: face))
+            ?? store.readPortrait(UsWidgetStore.avatarSlot(me: me, face: "normale"))
+        return UsArt.downsampled(data, maxPixels: 256)
+    }
+
+    /// Fitted in the shape's frame; in the tinted Home it turns grey rather than one flat tint.
+    @ViewBuilder
+    static func view(_ avatar: UIImage) -> some View {
+        let image = Image(uiImage: avatar).resizable()
+        Group {
+            if #available(iOS 18.0, *) {
+                image.widgetAccentedRenderingMode(.desaturated)
+            } else {
+                image
+            }
+        }
+        .aspectRatio(contentMode: .fit)
     }
 }
 

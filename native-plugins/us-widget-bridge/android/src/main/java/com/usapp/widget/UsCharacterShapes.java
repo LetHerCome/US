@@ -109,6 +109,38 @@ final class UsCharacterShapes {
         }
     }
 
+    // ---------------------------------------------------------------- the avatars
+
+    /**
+     * Gli avatar (11/12/2026): the chibi heads US paints as pictures, one per
+     * face, written as avatar_me_<face> and avatar_partner_<face> (me and
+     * partner from this phone, like couple.characters).
+     */
+    static final String[] AVATAR_FACES = { "normale", "felice", "dorme", "innamorato", "giu", "malato", "stanco", "teso", "festa", "occhiolino" };
+
+    /**
+     * The widget's face (a Come stai key, a face name, or "" when nothing was
+     * said) and the reaction → the avatar's face. The reaction wins; what they
+     * are doing (lavoro, studio, palestra, viaggio, tavola) and nothing said
+     * keep the calm face.
+     */
+    static String avatarFace(String face, String reaction) {
+        String f = face == null ? "" : face;
+        switch (reaction == null ? "" : reaction) {
+            case "cuore": return "innamorato";
+            case "festa": return "festa";
+            case "saluta": case "coccola": return "felice";
+            case "sera": if (!"malato".equals(f)) return "dorme"; break;
+            default: break;
+        }
+        switch (f) {
+            case "dorme": case "malato": case "giu": case "stanco": case "teso":
+            case "innamorato": case "festa": case "occhiolino": case "felice": return f;
+            case "nervoso": return "teso";
+            default: return "normale";
+        }
+    }
+
     // ---------------------------------------------------------------- the drawing
 
     /**

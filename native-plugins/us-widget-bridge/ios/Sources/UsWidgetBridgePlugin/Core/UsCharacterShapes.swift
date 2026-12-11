@@ -101,6 +101,32 @@ enum UsCharacterShapes {
         }
     }
 
+    // MARK: - The avatars
+
+    /// Gli avatar (11/12/2026): the chibi heads US paints as pictures, one per
+    /// face, written as avatar_me_<face> and avatar_partner_<face> (me and
+    /// partner from this phone, like couple.characters).
+    static let avatarFaces = ["normale", "felice", "dorme", "innamorato", "giu", "malato", "stanco", "teso", "festa", "occhiolino"]
+
+    /// The widget's face (a Come stai key, a face name, or "" when nothing was
+    /// said) and the reaction → the avatar's face. The reaction wins; what they
+    /// are doing (lavoro, studio, palestra, viaggio, tavola) and nothing said
+    /// keep the calm face.
+    static func avatarFace(_ face: String, reaction: String = "") -> String {
+        switch reaction {
+        case "cuore": return "innamorato"
+        case "festa": return "festa"
+        case "saluta", "coccola": return "felice"
+        case "sera" where face != "malato": return "dorme"
+        default: break
+        }
+        switch face {
+        case "dorme", "malato", "giu", "stanco", "teso", "innamorato", "festa", "occhiolino", "felice": return face
+        case "nervoso": return "teso"
+        default: return "normale"
+        }
+    }
+
     // MARK: - The drawing
 
     /// - Parameters:

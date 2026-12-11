@@ -454,7 +454,8 @@ extension UsWidgetModels {
 
     /// The mood of the moment (personaggi.js reactionOf, FACE and THING): asleep
     /// from 22 to 6 on the phone's clock, else their Come stai (its face and
-    /// what they hold, D8 of 27/11/2026), else happy; not feeling well never
+    /// what they hold, D8 of 27/11/2026), else "" (nothing said: the shape
+    /// smiles, the avatar keeps its calm face, 11/12/2026); not feeling well never
     /// falls asleep. UsCharacterShapes.draw turns a Come stai key into its
     /// face and thing. And when it next changes.
     static func face(_ snapshot: [String: Any]?, me: Bool, now: Date, calendar: Calendar = .current) -> (face: String, next: Date?) {
@@ -466,7 +467,7 @@ extension UsWidgetModels {
         let person = statusPerson(snapshot, me: me, now: now)
         let next: Date? = person.shown ? [edge, person.nextChange].compactMap { $0 }.min() : edge
         if hour >= 22 || hour < 6 { return (person.shown && person.key == "malato" ? "malato" : "dorme", next) }
-        guard person.shown else { return ("felice", edge) }
+        guard person.shown else { return ("", edge) }
         return (person.key, next)
     }
 
@@ -624,6 +625,8 @@ extension UsWidgetModels {
         var day: UInt32 = 0xFFE7_A1AB
         var head = ""
         var face = ""
+        /// Gli avatar (11/12/2026): this phone's person (avatar_me_*) or the other one (avatar_partner_*).
+        var me = true
     }
 
     /// me or partner from the snapshot; without a choice, the role's shape and rosa/lilla.
@@ -637,6 +640,7 @@ extension UsWidgetModels {
                       night: color(UsWidgetContract.string(input["color"]), me ? 0xFFFF_7C96 : 0xFFA9_8BFF),
                       day: color(UsWidgetContract.string(input["day"]), me ? 0xFFE7_A1AB : 0xFFAB_9DDB),
                       head: UsWidgetContract.string(input["head"]),
-                      face: UsWidgetContract.string(input["face"]))
+                      face: UsWidgetContract.string(input["face"]),
+                      me: me)
     }
 }

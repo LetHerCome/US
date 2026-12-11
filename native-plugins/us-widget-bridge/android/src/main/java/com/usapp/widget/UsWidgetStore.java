@@ -79,6 +79,10 @@ final class UsWidgetStore {
             portraitFile(slot).delete();
             portraitMetaFile(slot).delete();
         }
+        for (String slot : AVATAR_SLOTS) {
+            portraitFile(slot).delete();
+            portraitMetaFile(slot).delete();
+        }
     }
 
     // ---------- semantic snapshot ----------
@@ -311,10 +315,33 @@ final class UsWidgetStore {
     // as one picture for the 2x2 and one for the 4x2. "lavagna" and
     // "lavagna_night": the couple's drawing in Pastello and Midnight ink.
     static final String[] PORTRAIT_SLOTS = { "pair", "me", "partner", "memories", "memories_wide", "lavagna", "lavagna_night" };
+    // Gli avatar (11/12/2026): each person's head as US paints it, one small
+    // transparent picture per face (avatar_me_felice, avatar_partner_dorme...).
+    static final String[] AVATAR_SLOTS = avatarSlots();
+    static final int MAX_AVATAR_BYTES = 256 * 1024;
+
+    private static String[] avatarSlots() {
+        String[] faces = UsCharacterShapes.AVATAR_FACES;
+        String[] out = new String[faces.length * 2];
+        for (int i = 0; i < faces.length; i++) {
+            out[i] = avatarSlot(true, faces[i]);
+            out[faces.length + i] = avatarSlot(false, faces[i]);
+        }
+        return out;
+    }
+
+    static String avatarSlot(boolean me, String face) {
+        return "avatar_" + (me ? "me" : "partner") + "_" + face;
+    }
+
+    static boolean isAvatarSlot(String slot) {
+        for (String known : AVATAR_SLOTS) if (known.equals(slot)) return true;
+        return false;
+    }
 
     static boolean validPortraitSlot(String slot) {
         for (String known : PORTRAIT_SLOTS) if (known.equals(slot)) return true;
-        return false;
+        return isAvatarSlot(slot);
     }
 
     private AtomicFile portraitFile(String slot) {
@@ -327,7 +354,7 @@ final class UsWidgetStore {
 
     synchronized boolean writeNoiPortrait(String ownerHash, String slot, byte[] bytes) {
         if (!validPortraitSlot(slot) || !owner().equals(ownerHash) || ownerHash.isEmpty() || bytes == null ||
-            bytes.length < 64 || bytes.length > MAX_PHOTO_BYTES || !isImage(bytes)) return false;
+            bytes.length < 64 || bytes.length > (isAvatarSlot(slot) ? MAX_AVATAR_BYTES : MAX_PHOTO_BYTES) || !isImage(bytes)) return false;
         AtomicFile file = portraitFile(slot);
         FileOutputStream output = null;
         try {
