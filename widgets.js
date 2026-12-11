@@ -449,6 +449,65 @@
     return scheduleWrite();
   }
 
+  // Gli avatar nei widget (founder, 11/12/2026: «anche widget», drawn by the app as
+  // pictures). For each person one PNG per face the widgets can show (their Come
+  // stai, asleep at night, a reaction), written with the portraits' channel
+  // (writeNoiPortrait, slots avatar_me_<face> / avatar_partner_<face>). The native
+  // widgets draw these when present; the shapes stay as the fallback.
+  const AVATAR_FACES = Object.freeze(['normale', 'felice', 'dorme', 'innamorato', 'giu', 'malato', 'stanco', 'teso', 'festa', 'occhiolino']);
+  let avatarImagesSignature = '', avatarImagesSync = null;
+  function avatarPng(svg, width = 192) {
+    return new Promise((resolve) => {
+      const P = window.UsPersonaggi;
+      const wide = P?.wideBox ? P.wideBox(svg) : svg;
+      const img = new Image();
+      img.onload = () => {
+        try {
+          const h = Math.round(width * 211 / 228);
+          const canvas = document.createElement('canvas');
+          canvas.width = width; canvas.height = h;
+          canvas.getContext('2d').drawImage(img, 0, 0, width, h);
+          resolve(canvas.toDataURL('image/png').split(',')[1] || '');
+        } catch (_) { resolve(''); }
+      };
+      img.onerror = () => resolve('');
+      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(wide);
+    });
+  }
+  function syncAvatarImages({ force = false } = {}) {
+    if (!nativeEnabled || !ownerHash || !platform?.writeWidgetNoiPortrait || !window.usProfile?.couple_id) return Promise.resolve(false);
+    const P = window.UsPersonaggi;
+    if (!P?.avatarOf || !window.UsAvatar) return Promise.resolve(false);
+    if (avatarImagesSync) return avatarImagesSync;
+    const me = myRoleNow(), them = me === 'beatrice' ? 'francesco' : 'beatrice';
+    const profiles = window.UsCoupleContext?.snapshot?.()?.profiles || [];
+    if (!profiles.some((p) => p?.role === them)) return Promise.resolve(false);
+    const people = [['me', me], ['partner', them]];
+    const signature = JSON.stringify(people.map(([, role]) => [P.avatarOf(role), P.lookOf(role), couple.characters?.[role === me ? 'me' : 'partner']?.color || '']));
+    if (!force && signature === avatarImagesSignature) return Promise.resolve(false);
+    const token = generation, owner = ownerHash;
+    avatarImagesSync = (async () => {
+      try {
+        for (const [slot, role] of people) {
+          const color = couple.characters?.[slot]?.color || '';
+          for (const face of AVATAR_FACES) {
+            const svg = P.character(role, { size: 192, expr: face, mood: '', reaction: '', thing: '', ...(color ? { color } : {}) });
+            const data = await avatarPng(svg);
+            if (token !== generation) return false;
+            if (data) await platform.writeWidgetNoiPortrait(owner, data, `avatar_${slot}_${face}`);
+          }
+        }
+        avatarImagesSignature = signature;
+        scheduleWrite();
+        return true;
+      } catch (error) {
+        console.warn('[US Widget] avatar pictures', error);
+        return false;
+      } finally { avatarImagesSync = null; }
+    })();
+    return avatarImagesSync;
+  }
+
   // Come stai (member-status.js): what the app shows, for the widget.
   function syncStatus() {
     if (!ownerHash) return Promise.resolve(false);
@@ -965,7 +1024,7 @@
     setTimeout(() => {
       syncPhoto({ force: true }).catch(() => {});
       syncNoiPortrait({ force: true }).catch(() => {});
-      syncCharacters().catch(() => {});
+      syncCharacters().then(() => syncAvatarImages()).catch(() => {});
       syncMemories().catch(() => {});
       // The board is read once, so a placed Post-it widget is fresh without opening Noi.
       installed().then((placed) => { if (placed?.installed?.postit) window.UsCoupleNotes?.refresh?.(); }).catch(() => {});
@@ -1134,7 +1193,7 @@
     // Ricordi changed (a photo added, moved or deleted): the stack follows.
     window.addEventListener('us:member-status-changed', () => { syncStatus().catch(() => {}); });
     // A new shape, colour or look, yours or theirs: the widgets draw it too.
-    window.addEventListener('us-identity-change', () => { setTimeout(() => { syncCharacters().catch(() => {}); }, 300); });
+    window.addEventListener('us-identity-change', () => { setTimeout(() => { syncCharacters().then(() => syncAvatarImages()).catch(() => {}); }, 300); });
     window.addEventListener('us:moments-updated', () => { syncMemories({ force: true }).catch(() => {}); });
     // I vostri preferiti (07/12/2026): a heart put or taken away, the stack follows.
     window.addEventListener('us:preferiti-changed', () => { syncMemories({ force: true }).catch(() => {}); });
@@ -1151,7 +1210,7 @@
         syncCouple().catch(() => {});
         syncNoiDistance().catch(() => {});
         syncNoiPortrait().catch(() => {});
-        syncCharacters().catch(() => {});
+        syncCharacters().then(() => syncAvatarImages()).catch(() => {});
         syncPhoto().catch(() => {});
         syncMemories().catch(() => {});
       }, 2000);
