@@ -108,7 +108,7 @@
     archivio: { title: 'Le vostre domande, tutte', text: 'Con US Plus rileggete ogni domanda e le vostre risposte, e rispondete a quelle che avete perso.' },
     lasciato: { title: 'Le parole restano sempre libere', text: 'Questo mese hai lasciato 10 cose con foto, voce, video o musica. Con US Plus non c’è limite, per tutti e due. Un biglietto scritto puoi lasciarlo anche adesso.', alt: 'Scrivi un biglietto' },
     foto: { title: 'I vostri ricordi, tutti', text: 'Avete 40 foto nei Ricordi. Con US Plus non c’è limite, per tutti e due; quelle che avete restano sempre vostre.' },
-    icone: { title: 'L’icona che volete', text: 'Con US Plus scegliete l’icona di US sul telefono, e i vestiti in più per i vostri personaggi.' },
+    icone: { title: 'L’icona che volete', text: 'Con US Plus scegliete l’icona di US sul telefono, e i vestiti in più per i vostri avatar.' },
     plus: { title: 'Di più, per voi due', text: 'Una persona paga, vale per tutti e due. Quello che usate oggi resta gratis, per sempre.' },
   });
   const copyOf = (reason) => COPY[reason] || COPY.plus;
@@ -121,9 +121,9 @@
     ['Foto dei Ricordi senza limite', 'gratis 40 per coppia'],
     ['Preferiti senza limite', 'gratis 12'],
     ['L’archivio delle vostre risposte', 'tutte le domande, rilette quando volete'],
-    ['Colori, icone e vestiti in più', 'per i vostri personaggi e per l’app'],
+    ['Colori, icone e vestiti in più', 'per i vostri avatar e per l’app'],
   ];
-  const ALWAYS_FREE = 'Ti penso, la domanda di oggi, Come stai, i biglietti scritti, il calendario, Noi, i widget, la cosa di oggi, i premi e il vostro personaggio.';
+  const ALWAYS_FREE = 'Ti penso, la domanda di oggi, Come stai, i biglietti scritti, il calendario, Noi, i widget, la cosa di oggi, i premi e il vostro avatar.';
 
   const pure = { RULES, COUNTER_FROM, PRICE, COPY, canAutoSheet, modeOf, counterLine, quotaFromError, romeParts, saving };
   if (!w || !w.document) return Object.freeze({ ...pure });

@@ -402,7 +402,7 @@ function vociToggle(ricorda){
   if(!window.UsRicorda?.setVoci)return '';
   const on=ricorda?ricorda.voci!==false:window.UsRicorda.voci?.()!==false;
   return `<button type="button" class="us-settings2-toggle-row" data-us-voci aria-pressed="${on?'true':'false'}">
-    <span><b>Le voci dei personaggi</b><small>Ogni tanto vi ricordano le vostre cose</small></span>
+    <span><b>Le voci degli avatar</b><small>Ogni tanto vi ricordano le vostre cose</small></span>
     <i class="${on?'on':''}"><u></u></i>
   </button>`;
 }

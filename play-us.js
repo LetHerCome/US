@@ -375,7 +375,7 @@
   // ---------------------------------------------------------------- 3 · retouch the other's photo
   const STICKERS = ['me', 'her', 'heart', 'star'];
   // Giro 02/12: each sticker its own name for screen readers (all four were «Adesivo»).
-  const STICKER_NAMES = { me: 'Adesivo: il tuo personaggio', her: 'Adesivo: il suo personaggio', heart: 'Adesivo: cuore', star: 'Adesivo: stella' };
+  const STICKER_NAMES = { me: 'Adesivo: il tuo avatar', her: 'Adesivo: il suo avatar', heart: 'Adesivo: cuore', star: 'Adesivo: stella' };
   function stickerSvg(k, size) {
     if (k === 'heart') return `<svg viewBox="-12 -12 24 24" width="${size}" height="${size}"><path d="M0 8 C-12 -1 -9 -11 0 -4 C9 -11 12 -1 0 8Z" fill="#ff5a7a" stroke="#2a1220" stroke-width="1.6"/></svg>`;
     if (k === 'star') return `<svg viewBox="-12 -12 24 24" width="${size}" height="${size}"><path d="M0 -10 L3 -3 L10 -3 L4.5 1.5 L6.5 9 L0 4.5 L-6.5 9 L-4.5 1.5 L-10 -3 L-3 -3Z" fill="#f3d27a" stroke="#2a1220" stroke-width="1.4"/></svg>`;
