@@ -111,7 +111,7 @@ test('personaggi.js draws a role as its avatar: the starting one, in the head\'s
   const api = require('../personaggi.js');
   const norm = (svg) => svg.replace(/uav[0-9a-z]+/g, 'U');
   const me = api.character('francesco', { size: 34 });
-  assert.match(me, /^<svg class="us-char us-avatar" xmlns="http:\/\/www\.w3\.org\/2000\/svg" viewBox="10 22 180 168" overflow="visible" style="--av-size:34px" width="34" height="32"/);
+  assert.match(me, /^<svg class="us-char us-avatar" xmlns="http:\/\/www\.w3\.org\/2000\/svg" viewBox="10 22 180 168" overflow="visible" style="--av-size:34px;--av-below:0px" width="34" height="32"/);
   assert.deepEqual(api.avatarOf('francesco'), api.AVATAR_START.francesco);
   assert.deepEqual(api.avatarOf('beatrice'), api.AVATAR_START.beatrice);
   assert.equal(api.hasAvatar('francesco'), false);
