@@ -185,9 +185,10 @@ async function hydrateUsCoupleContext(){
   try{
     [coupleResult,profilesResult]=await Promise.all([
       sb.from('couples').select('id,name,started_on,sky_city,sky_minutes,created_at').eq('id',coupleId).maybeSingle(),
-      // The characters' shape and outfit (migrations 20261115183900 and 20261120232852):
-      // a server without them answers what it has, as before.
-      sb.from('profiles').select('id,display_name,role,couple_id,person_color,character_shape,character_head,character_face').eq('couple_id',coupleId).order('created_at',{ascending:true})
+      // The avatar, the shape and the outfit (migrations 20261211183252, 20261115183900 and
+      // 20261120232852): a server without them answers what it has, as before.
+      sb.from('profiles').select('id,display_name,role,couple_id,person_color,character_shape,character_head,character_face,character_avatar').eq('couple_id',coupleId).order('created_at',{ascending:true})
+        .then(r=>r?.error?sb.from('profiles').select('id,display_name,role,couple_id,person_color,character_shape,character_head,character_face').eq('couple_id',coupleId).order('created_at',{ascending:true}):r)
         .then(r=>r?.error?sb.from('profiles').select('id,display_name,role,couple_id,person_color').eq('couple_id',coupleId).order('created_at',{ascending:true}):r)
     ]);
   }catch(error){
@@ -218,13 +219,15 @@ async function hydrateUsCoupleContext(){
 // The other person's character on this phone (audit 27/11/2026): their shape, colour and outfit
 // were read only at boot. Back in the foreground the looks are read again, and the whole couple
 // context (with us-identity-change: Oggi, angolo, widgets) only when one of them changed.
-const USC_LOOK_FIELDS=['id','role','person_color','character_shape','character_head','character_face'];
-const uscLookKey=rows=>JSON.stringify((rows||[]).map(row=>USC_LOOK_FIELDS.map(field=>row?.[field]??null)).sort());
+const USC_LOOK_FIELDS=['id','role','person_color','character_shape','character_head','character_face','character_avatar'];
+const uscLookKey=rows=>JSON.stringify((rows||[]).map(row=>USC_LOOK_FIELDS.map(field=>field==='character_avatar'?JSON.stringify(row?.[field]??null):row?.[field]??null)).sort());
 async function refreshUsCoupleLooks(){
   const profile=window.usProfile,coupleId=profile?.couple_id;
   if(!profile?.id||!coupleId||usCoupleContextState.identityKey!==`${profile.id}:${coupleId}`)return false;
   try{
-    const {data,error}=await sb.from('profiles').select(USC_LOOK_FIELDS.join(',')).eq('couple_id',coupleId);
+    let {data,error}=await sb.from('profiles').select(USC_LOOK_FIELDS.join(',')).eq('couple_id',coupleId);
+    // A server without the avatar yet (20261211183252): the looks it has.
+    if(error)({data,error}=await sb.from('profiles').select(USC_LOOK_FIELDS.filter(field=>field!=='character_avatar').join(',')).eq('couple_id',coupleId));
     if(error||!Array.isArray(data)||window.usProfile!==profile)return false;
     if(uscLookKey(data)===uscLookKey(usCoupleContextState.profiles))return false;
     await hydrateUsCoupleContext();

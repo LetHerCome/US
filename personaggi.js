@@ -244,10 +244,105 @@
     return lp(`${heart(a)} ${heart(b)}`, '#FF4F6F', 1.8);
   }
 
-  // who: a role ('francesco' | 'beatrice') or { shape, color } for a character
-  // that is not a member yet (the intro, Fase 7). o.react: the reaction of the
-  // moment (reactionOf); o.reaction: a given one.
+  // ---------------------------------------------------------------- gli avatar
+  // Gli avatar al posto dei personaggi (founder, grill del 10/12/2026, tavola
+  // «Avatar di US»; «sostituisci ovunque», 11/12/2026). The same character()
+  // every screen already calls now draws the person's avatar (avatar.js): a
+  // chibi head with their face, skin, hair and earrings (profiles.character_avatar),
+  // the outfit of the wardrobe (character_head/face) and the face of the moment
+  // (Come stai, the reactions). The shapes stay only as the fallback without avatar.js.
+  const AV = (() => {
+    if (w?.UsAvatar) return w.UsAvatar;
+    try { return typeof require === 'function' ? require('./avatar.js') : null; } catch (_) { return null; }
+  })();
+  // The starting avatar of each role, until the person builds their own (the editor opens once).
+  const AVATAR_START = Object.freeze({
+    francesco: Object.freeze({ face: 'lui_tranquillo', hair: 'corti_lui', hairColor: 'castano', skin: 'latte' }),
+    beatrice: Object.freeze({ face: 'lei_dolce', hair: 'mossi', hairColor: 'castano', skin: 'latte' })
+  });
+  const AVATAR_KEYS = ['face', 'hair', 'hairColor', 'skin', 'earrings'];
+  function avatarValid(a) {
+    if (!AV || !a || typeof a !== 'object') return false;
+    const faces = [...AV.FACES.lei, ...AV.FACES.lui].map((f) => f.id), hairs = [...AV.HAIRS.lei, ...AV.HAIRS.lui].map((h) => h.id);
+    return faces.includes(a.face) && hairs.includes(a.hair) && Boolean(AV.HAIR_COLORS[a.hairColor]) && Boolean(AV.SKINS[a.skin])
+      && (a.earrings == null || Boolean(AV.EARRINGS[a.earrings]));
+  }
+  const avatarClean = (a) => Object.fromEntries(AVATAR_KEYS.filter((k) => a[k] != null).map((k) => [k, a[k]]));
+  function avatarOf(role) {
+    const own = profileOf(role)?.character_avatar;
+    return avatarValid(own) ? avatarClean(own) : { ...(AVATAR_START[role] || AVATAR_START.francesco) };
+  }
+  // Did this person build their avatar? (the editor opens once for whoever has not)
+  const hasAvatar = (role) => avatarValid(profileOf(role)?.character_avatar);
+  // Someone who is not a member yet ({ shape } of the intro and the tour): Lui for the
+  // first one, Lei for the second, as the shapes were (palla / quadrato).
+  const avatarForShape = (shape) => ({ ...(shape === 'quadrato' || shape === 'goccia' ? AVATAR_START.beatrice : AVATAR_START.francesco) });
+  // The person's colour as a hex (the outfit's accent is mixed from it).
+  function colorHex(color, role) {
+    const fallback = role === 'beatrice' ? '#A98BFF' : '#FF7C96';
+    const v = String(color || '');
+    if (/^#[0-9a-f]{6}$/i.test(v)) return v;
+    const m = /^var\((--[\w-]+)/.exec(v);
+    if (m && d?.documentElement && typeof w.getComputedStyle === 'function') {
+      const got = String(w.getComputedStyle(d.documentElement).getPropertyValue(m[1]) || '').trim();
+      if (/^#[0-9a-f]{6}$/i.test(got)) return got;
+      const rgb = /^rgba?\((\d+)[ ,]+(\d+)[ ,]+(\d+)/.exec(got);
+      if (rgb) return '#' + rgb.slice(1, 4).map((n) => (+n).toString(16).padStart(2, '0')).join('');
+    }
+    return fallback;
+  }
+  // The face of the moment: Come stai, then the reactions over it.
+  const MOOD_EXPR = Object.freeze({ dorme: 'dorme', occhiolino: 'occhiolino', felice: 'felice', festa: 'festa', innamorato: 'innamorato', giu: 'giu', malato: 'malato', stanco: 'stanco', nervoso: 'teso' });
+  const REACTION_EXPR = Object.freeze({ festa: 'festa', cuore: 'innamorato', saluta: 'felice', coccola: 'felice', sera: 'dorme' });
+  // The avatar's box: the head, framed like the shapes were (108 × 100); hats and long hair overflow it.
+  const AV_BOX = [10, 22, 180, 168];
+  // The old drawings (confetti, the things) live in the shapes' box: the same place on the head.
+  const AV_OLD = `translate(${AV_BOX[0]} ${AV_BOX[1]}) scale(${(AV_BOX[2] / 108).toFixed(4)} ${(AV_BOX[3] / 100).toFixed(4)}) translate(4 -6)`;
+  const avCache = new Map();
+  let avSeq = 0;
+  function avatarSvg(a, { size = 56, expr = 'normale', look = [0, 0], color, role = '', head = null, face = null, reaction = '', thing = '', label = '', className = '' } = {}) {
+    const accent = colorHex(color, role);
+    const key = JSON.stringify([a, expr, look, accent, head, face]);
+    let inner = avCache.get(key);
+    if (inner === undefined) {
+      const full = AV.svg({ ...a, color: accent, headItem: head || undefined, faceItem: face || undefined }, { expr, look, size: 100, uid: 'UAVQ' });
+      inner = full.replace(/^<svg[^>]*>/, '').replace(/<\/svg>\s*$/, '');
+      if (avCache.size > 80) avCache.clear();
+      avCache.set(key, inner);
+    }
+    const uid = `uav${(++avSeq).toString(36)}`;
+    const back = reaction === 'festa' ? `<g transform="${AV_OLD}">${reactionBack('festa', 'palla', accent)}</g>` : '';
+    const wave = reaction === 'saluta' ? `<g class="us-char-wave"><path d="M176 138 C170 126 172 112 180 108 C184 106 187 109 186 114 L185 120 C188 112 194 110 197 114 C199 117 197 122 194 127 C199 124 203 127 202 132 C201 137 194 146 186 150 C180 152 178 146 176 138 Z" fill="${(AV.SKINS[a.skin] || AV.SKINS.latte)}"/><path d="M180 140 C182 134 186 130 190 128" fill="none" stroke="rgba(120,60,60,.25)" stroke-width="2.4" stroke-linecap="round"/></g>` : '';
+    const coccola = reaction === 'coccola' ? '<path class="us-char-coccola" d="M168 40 C156 32 160 20 168 27 C176 20 180 32 168 40 Z" fill="#FF7C96"/>' : '';
+    const prop = thing && thing !== 'fascia' ? `<g class="us-char-thing" data-thing="${thing}"><g transform="${AV_OLD}">${thingSvg(thing, 'palla')}</g></g>` : '';
+    const aria = label ? ` role="img" aria-label="${esc(label)}"` : ' aria-hidden="true"';
+    return `<svg class="us-char us-avatar${size >= 90 ? ' is-big' : ''}${className ? ` ${esc(className)}` : ''}" xmlns="http://www.w3.org/2000/svg"${reaction ? ` data-reaction="${reaction}"` : ''} viewBox="${AV_BOX.join(' ')}" overflow="visible" width="${size}" height="${Math.round(size * AV_BOX[3] / AV_BOX[2])}"${aria} focusable="false">`
+      + back + inner.replace(/UAVQ/g, uid) + wave + coccola + prop + '</svg>';
+  }
+
+  // who: a role ('francesco' | 'beatrice') or { shape, color } / { avatar, color } for
+  // someone who is not a member yet (the intro, the tour). o.react: the reaction of
+  // the moment (reactionOf); o.reaction: a given one. o.avatar: an avatar to show
+  // instead of the person's (the editor's previews). o.look: where the head turns.
   function character(who, o = {}) {
+    if (!AV) return shapeCharacter(who, o);
+    const role = typeof who === 'string' ? who : '';
+    const a = o.avatar && avatarValid(o.avatar) ? avatarClean(o.avatar)
+      : who?.avatar && avatarValid(who.avatar) ? avatarClean(who.avatar)
+        : role ? avatarOf(role) : avatarForShape(o.shape || who?.shape);
+    const mood = o.mood !== undefined ? o.mood : (role ? moodOf(role).status : '');
+    const asked = o.reaction !== undefined ? o.reaction : (o.react && role ? reactionOf(role) : '');
+    const reaction = asked === 'sera' && mood === 'malato' ? '' : asked;
+    const expr = o.expr || REACTION_EXPR[reaction] || MOOD_EXPR[mood] || 'normale';
+    const thing = o.thing !== undefined ? o.thing : (expr === 'dorme' ? '' : THING[mood] || '');
+    const worn = role ? lookOf(role) : { head: null, face: null };
+    return avatarSvg(a, {
+      size: o.size || 56, expr, look: o.look || [0, 0], color: o.color || who?.color || colorVar(role), role,
+      head: o.head !== undefined ? o.head : worn.head, face: o.face !== undefined ? o.face : worn.face,
+      reaction, thing, label: o.label || '', className: o.className || ''
+    });
+  }
+  function shapeCharacter(who, o = {}) {
     const role = typeof who === 'string' ? who : '';
     const shape = SHAPES[o.shape] ? o.shape : SHAPES[who?.shape] ? who.shape : shapeOf(role);
     const color = o.color || who?.color || colorVar(role);
@@ -286,6 +381,10 @@
   }
   // The place of someone who has not arrived yet: the same shape, dashed.
   function slot(shape, size, q = true) {
+    if (AV) {
+      const h = Math.round(size * AV_BOX[3] / AV_BOX[2]);
+      return `<svg class="us-char us-char-slot" viewBox="${AV_BOX.join(' ')}" width="${size}" height="${h}" aria-hidden="true" focusable="false"><path d="M100 40 C148 40 176 74 176 118 C176 160 144 186 100 186 C56 186 24 160 24 118 C24 74 52 40 100 40 Z" fill="rgba(247,239,233,.04)" stroke="rgba(247,239,233,.4)" stroke-width="5" stroke-dasharray="12 10"/>${q ? '<text x="100" y="140" text-anchor="middle" font-family="Figtree,sans-serif" font-weight="800" font-size="56" fill="rgba(247,239,233,.4)">?</text>' : ''}</svg>`;
+    }
     const s = SHAPES[shape] || SHAPES.quadrato;
     return `<svg class="us-char us-char-slot" viewBox="-4 6 108 100" width="${size}" height="${Math.round(size * 100 / 108)}" aria-hidden="true" focusable="false"><path d="${s.body}" fill="rgba(247,239,233,.04)" stroke="rgba(247,239,233,.4)" stroke-width="3" stroke-dasharray="7 6" stroke-linejoin="round"/>${q ? `<text x="50" y="${s.ey + 12}" text-anchor="middle" font-family="Figtree,sans-serif" font-weight="800" font-size="30" fill="rgba(247,239,233,.4)">?</text>` : ''}</svg>`;
   }
@@ -914,5 +1013,5 @@
     w.UsAngolo = Object.freeze({ open: openAngolo, close: closeAngolo, tab: showTab, isola: setIsola, parla, cuoriVerso, riceviCuori, cuoriArrivo, accogli, eccoti });
   }
 
-  return Object.freeze({ SHAPES: Object.keys(SHAPES), SHAPE_NAMES, THING, thingSvg, LOOK_HEAD, LOOK_FACE, LOOK_NAMES, LOOK_LEVELS, LOOK_MOMENTS, LOOK_SEASON, lookInSeason, character, slot, shapeOf, lookOf, colorName, myRole, reactionOf, unlockedLook, paintMe, paintDuo, paintWardrobe });
+  return Object.freeze({ SHAPES: Object.keys(SHAPES), SHAPE_NAMES, THING, thingSvg, LOOK_HEAD, LOOK_FACE, LOOK_NAMES, LOOK_LEVELS, LOOK_MOMENTS, LOOK_SEASON, lookInSeason, character, slot, shapeOf, lookOf, avatarOf, hasAvatar, avatarValid, AVATAR_START, avatarSvg, colorName, myRole, reactionOf, unlockedLook, paintMe, paintDuo, paintWardrobe });
 });
