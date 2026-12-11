@@ -645,11 +645,19 @@
   // Rosa (role francesco, who created the couple) on the left, lilla on the
   // right, in each person's colour; my shape as I chose it.
   const DUO_SIZE=92;
+  // Gli avatar (11/12/2026): a member of the couple shows their own avatar; a place
+  // still empty shows the starting one of that side (Lui for rosa, Lei for lilla).
+  const memberRole=side=>{
+    const role=side==='a'?'francesco':'beatrice';
+    let rows=[];try{rows=globalThis.UsCoupleContext?.snapshot?.()?.profiles||[];}catch(_e){rows=[];}
+    return rows.some(p=>p?.role===role)||globalThis.usProfile?.role===role?role:'';
+  };
   function duoChar(side,{shape,reaction=''}={}){
     const draw=globalThis.UsPersonaggi?.character;
     const color=side==='a'?'var(--us-rosa)':'var(--us-lilla)';
     if(typeof draw!=='function')return '';
-    try{return draw({shape,color},{size:DUO_SIZE,reaction});}catch(_e){return '';}
+    const role=globalThis.UsAvatar?memberRole(side):'';
+    try{return role?draw(role,{size:DUO_SIZE,reaction,color}):draw({shape,color},{size:DUO_SIZE,reaction});}catch(_e){return '';}
   }
   const defaultShape=side=>side==='a'?'palla':'quadrato';
   // Primo accesso col redesign (02/12/2026, tavola «US · Primo accesso col
@@ -726,6 +734,7 @@
   const shapeLabel=shape=>globalThis.UsPersonaggi?.SHAPE_NAMES?.[shape]||SHAPE_LABEL_FALLBACK[shape]||shape;
   function mountShapePicker(host,{profile,redraw=()=>{}}){
     if(!host)return;
+    if(globalThis.UsAvatarEditor&&globalThis.UsAvatar)return mountAvatarMaker(host,{profile,redraw});
     const draw=globalThis.UsPersonaggi?.character;
     if(typeof draw!=='function'||!profile?.id||!profile?.couple_id||!colourIO){host.hidden=true;return;}
     const side=profile.role==='beatrice'?'b':'a';
@@ -743,6 +752,23 @@
       if(error){profile.character_shape=before;paint();redraw();globalThis.toast?.('Non riesco a salvare la forma. Riprova.');return;}
       globalThis.UsFeedback?.selection?.();
       Promise.resolve(globalThis.UsCoupleContext?.hydrate?.()).catch(()=>{});
+    };
+    paint();
+  }
+  // Gli avatar (11/12/2026, tavola «Primo accesso: come sei?»): at the first opening
+  // you build your avatar (Lui or Lei, then face, hair, colours) where the shapes were.
+  function mountAvatarMaker(host,{profile,redraw}){
+    const P=globalThis.UsPersonaggi;
+    if(!profile?.id||!P?.character){host.hidden=true;return;}
+    const role=profile.role==='beatrice'?'beatrice':'francesco';
+    const paint=()=>{
+      const done=P.hasAvatar?.(role);
+      host.innerHTML=`<button type="button" class="us-ob-avatar" data-ob-avatar>${P.character(role,{size:48,reaction:'',thing:''})}<span><b>${done?'Il tuo avatar':'Componi il tuo avatar'}</b><small>${done?'Tocca per cambiarlo':'Faccia, capelli e colori'}</small></span></button>`;
+      host.hidden=false;
+    };
+    host.onclick=event=>{
+      if(!event.target.closest?.('[data-ob-avatar]'))return;
+      globalThis.UsAvatarEditor.open({mode:P.hasAvatar?.(role)?'edit':'first',onClose:()=>{paint();redraw();}});
     };
     paint();
   }
@@ -1017,7 +1043,7 @@
     function copyFor(step){
       const partner=partnerName(),role=profile?.role;
       if(step==='noi')return 'Da qui vi trovate i Ricordi, la domanda di oggi e i vostri giochi.';
-      if(step==='color')return 'Scegli forma e colore: sarà il tuo personaggio, in tutta l’app.';
+      if(step==='color')return 'Componi il tuo avatar e scegli il tuo colore: sarai così in tutta l’app.';
       if(step==='push')return 'Solo per le cose vostre, anche a US chiusa. Cosa ricevere lo scegli tu.';
       if(step==='place')return 'Se la attivi, in Oggi vedete la distanza tra voi.';
       return mode==='device'?'Su questo telefono è tutto a posto.':'';
@@ -1473,7 +1499,7 @@
         choice:me.name?`${me.name}, ora crea il vostro spazio o raggiungi la tua persona.`:'Ora crea il vostro spazio o raggiungi la tua persona.',
         create:'Da questa data partono i giorni insieme, il mesiversario e l’anniversario.',
         join:'Scrivi il codice che ti ha mandato la tua persona.',
-        color:'Scegli forma e colore: sarà il tuo personaggio, in tutta l’app.',
+        color:'Componi il tuo avatar e scegli il tuo colore: sarai così in tutta l’app.',
         waiting:state.code?`${ownName}, manda questo codice alla tua persona.`:`${ownName}, invita la tua persona. Quando entrerà, troverete qui il vostro spazio.`,
         error:'Il tuo accesso resta valido: puoi riprovare o uscire.'
       }[view];

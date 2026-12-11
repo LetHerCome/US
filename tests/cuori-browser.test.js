@@ -144,8 +144,8 @@ test('the hug button shows the couple’s own characters, and follows a change o
     });
     const drawn = () => page.evaluate(() => {
       const glyph = document.querySelector('#thinkArrival [data-think-reaction="hug"] .think-reaction-hug');
-      const P = window.UsPersonaggi, same = (role) => { const d = document.createElement('div'); d.innerHTML = P.character(role, { size: 30, reaction: '', mood: 'innamorato', className: 'think-hug-char' }); return d.innerHTML; };
-      return { me: glyph.querySelector('.think-hug-me').innerHTML === same('francesco'), them: glyph.querySelector('.think-hug-them').innerHTML, expected: same('beatrice'), chars: glyph.querySelectorAll('svg.us-char').length, heart: glyph.querySelectorAll('.think-hug-heart path').length, label: glyph.closest('button').getAttribute('aria-label') };
+      const P = window.UsPersonaggi, norm = (x) => x.replace(/uav[0-9a-z]+/g, 'U'), same = (role) => { const d = document.createElement('div'); d.innerHTML = P.character(role, { size: 30, reaction: '', mood: 'innamorato', className: 'think-hug-char' }); return norm(d.innerHTML); };
+      return { me: norm(glyph.querySelector('.think-hug-me').innerHTML) === same('francesco'), them: norm(glyph.querySelector('.think-hug-them').innerHTML), expected: same('beatrice'), chars: glyph.querySelectorAll('svg.us-char').length, heart: glyph.querySelectorAll('.think-hug-heart path').length, label: glyph.closest('button').getAttribute('aria-label') };
     });
     await open();
     await page.waitForSelector('#thinkArrival.open');
@@ -173,11 +173,12 @@ test('the hug button shows the couple’s own characters, and follows a change o
     assert.equal(await page.locator('[data-think-reaction="hug"]').isDisabled(), true, 'the reaction stays one');
 
     const before = g.them;
-    await page.evaluate(() => { window.__QA.tables.profiles[1].character_shape = window.__QA.tables.profiles[1].character_shape === 'nuvola' ? 'palla' : 'nuvola'; return window.UsCoupleContext.hydrate(); });
+    // Gli avatar (11/12/2026): the partner builds a new avatar, the hug follows.
+    await page.evaluate(() => { window.__QA.tables.profiles[1].character_avatar = { face: 'lei_birichina', hair: 'codini', hairColor: 'rosa', skin: 'cacao' }; return window.UsCoupleContext.hydrate(); });
     await page.waitForTimeout(300);
     await open();
     g = await drawn();
-    assert.notEqual(g.them, before, 'a new shape, a new hug');
+    assert.notEqual(g.them, before, 'a new avatar, a new hug');
     assert.equal(g.them, g.expected);
     assert.deepEqual(errors, []);
     await ctx.close();

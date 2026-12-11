@@ -30,6 +30,8 @@ test('natale: the hat and the scarf live from 20 December to 6 January (Rome), e
 });
 
 test('natale: the hat (version A) and the knitted scarf are drawn on every shape', () => {
+  // The shapes are the fallback without avatar.js (gli avatar, 11/12/2026).
+  const P = require('./helpers/personaggi-forme').loadShapes();
   for (const shape of P.SHAPES) {
     const hat = P.character('', { shape, color: '#FF9F6B', mood: '', reaction: '', thing: '', head: 'natale', face: null });
     assert.match(hat, /fill="#E8484A"/, `${shape}: the red hat`);
@@ -40,9 +42,22 @@ test('natale: the hat (version A) and the knitted scarf are drawn on every shape
   }
   // The wardrobe shows them only in their season; worn out of it they are not drawn.
   const src = read('personaggi.js');
+
   assert.match(src, /LOOK_HEAD\.filter\(\(k\) => lookInSeason\(k\)\)/);
   assert.match(src, /LOOK_FACE\.filter\(\(k\) => lookInSeason\(k\)\)/);
   assert.match(src, /list\.includes\(item\) && lookInSeason\(item\) \? item : null/);
+});
+
+test('natale: the avatars wear the hat and the knitted scarf too', () => {
+  const A = require('../avatar.js');
+  assert.ok(A.HEAD_ITEMS.natale && A.FACE_ITEMS.sciarpa_natale);
+  const norm = (svg) => svg.replace(/uav[0-9a-z]+/g, 'U');
+  const base = { color: '#FF9F6B', mood: '', reaction: '', thing: '' };
+  for (const avatar of [P.AVATAR_START.francesco, P.AVATAR_START.beatrice]) {
+    const bare = norm(P.character({ avatar }, { ...base, head: null, face: null }));
+    assert.notEqual(norm(P.character({ avatar }, { ...base, head: 'natale', face: null })), bare, 'the hat');
+    assert.notEqual(norm(P.character({ avatar }, { ...base, head: null, face: 'sciarpa_natale' })), bare, 'the scarf');
+  }
 });
 
 test('natale: la scheda «Natale» is first in the giostra in its season, never a tile, and says when it is out of season', () => {

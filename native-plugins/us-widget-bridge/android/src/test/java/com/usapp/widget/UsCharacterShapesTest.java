@@ -73,6 +73,47 @@ public class UsCharacterShapesTest {
     }
 
     @Test
+    public void theAvatarsFaceFollowsTheReactionThenComeStai() {
+        // Gli avatar (11/12/2026): the reaction first.
+        assertEquals("innamorato", UsCharacterShapes.avatarFace("lavoro", "cuore"));
+        assertEquals("festa", UsCharacterShapes.avatarFace("", "festa"));
+        assertEquals("felice", UsCharacterShapes.avatarFace("giu", "saluta"));
+        assertEquals("felice", UsCharacterShapes.avatarFace("", "coccola"));
+        assertEquals("dorme", UsCharacterShapes.avatarFace("felice", "sera"));
+        assertEquals("malato", UsCharacterShapes.avatarFace("malato", "sera"));
+        // Then Come stai; what they are doing and nothing said: the calm face.
+        String[][] pairs = { { "dorme", "dorme" }, { "malato", "malato" }, { "giu", "giu" }, { "stanco", "stanco" },
+            { "nervoso", "teso" }, { "teso", "teso" }, { "innamorato", "innamorato" }, { "festa", "festa" },
+            { "occhiolino", "occhiolino" }, { "felice", "felice" }, { "", "normale" }, { "lavoro", "normale" },
+            { "studio", "normale" }, { "palestra", "normale" }, { "viaggio", "normale" }, { "tavola", "normale" } };
+        for (String[] pair : pairs) assertEquals(pair[0], pair[1], UsCharacterShapes.avatarFace(pair[0], ""));
+        assertEquals("normale", UsCharacterShapes.avatarFace(null, null));
+        for (String face : new String[] { "", "lavoro", "felice", "nervoso", "../x" }) {
+            for (String reaction : REACTIONS) {
+                assertTrue(java.util.Arrays.asList(UsCharacterShapes.AVATAR_FACES).contains(UsCharacterShapes.avatarFace(face, reaction)));
+            }
+        }
+        // Nothing said still smiles in the shape (the widget's face is "" then).
+        assertEquals("felice", UsCharacterShapes.faceOf(""));
+    }
+
+    @Test
+    public void onlyTheTwentyAvatarSlotsAreKept() {
+        assertEquals(20, UsWidgetStore.AVATAR_SLOTS.length);
+        for (String face : UsCharacterShapes.AVATAR_FACES) {
+            assertTrue(UsWidgetStore.validPortraitSlot("avatar_me_" + face));
+            assertTrue(UsWidgetStore.validPortraitSlot("avatar_partner_" + face));
+            assertEquals("avatar_partner_" + face, UsWidgetStore.avatarSlot(false, face));
+        }
+        for (String slot : new String[] { "avatar_me_", "avatar_me_lavoro", "avatar_them_felice", "avatar_me_felice.png",
+            "avatar_me_../felice", "AVATAR_ME_FELICE", "avatar_me_felice ", null }) {
+            assertFalse(String.valueOf(slot), UsWidgetStore.validPortraitSlot(slot));
+        }
+        assertTrue(UsWidgetStore.validPortraitSlot("lavagna_night"));
+        assertTrue(UsWidgetStore.MAX_AVATAR_BYTES < UsWidgetStore.MAX_PHOTO_BYTES);
+    }
+
+    @Test
     public void withoutAChoiceTheRolesShape() {
         assertEquals("palla", UsCharacterShapes.shapeOr("", false));
         assertEquals("quadrato", UsCharacterShapes.shapeOr("", true));

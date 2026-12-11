@@ -21,7 +21,7 @@
     { kind: 'daily', name: 'La domanda di oggi', copy: 'La domanda di oggi e a chi tocca rispondere. Mai le risposte.', shape: 'wide' },
     { kind: 'message', name: 'Lasciato per te', copy: 'Il Lasciato per te ancora chiuso: solo che cosa è e quando.', shape: 'square' },
     { kind: 'memories', name: 'Ricordi a pila', copy: 'Le vostre foto di questo giorno, un anno fa. Altrimenti le più recenti.', shape: 'square' },
-    { kind: 'status', name: 'Come stai', copy: 'Come state tu e la tua persona: i vostri personaggi con la faccia del momento. Dura 12 ore.', shape: 'wide' },
+    { kind: 'status', name: 'Come stai', copy: 'Come state tu e la tua persona: i vostri avatar con la faccia del momento. Dura 12 ore.', shape: 'wide' },
     { kind: 'lavagna', name: 'Lavagna', copy: 'L’ultimo disegno sulla vostra lavagna. Toccalo per disegnare.', shape: 'square' }
   ]);
   window.UsWidgetCatalog = CATALOG;

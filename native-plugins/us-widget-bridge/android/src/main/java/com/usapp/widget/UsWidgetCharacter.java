@@ -2,6 +2,7 @@ package com.usapp.widget;
 
 import android.content.Context;
 import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
 import android.graphics.DashPathEffect;
 import android.graphics.LinearGradient;
@@ -22,6 +23,11 @@ import org.json.JSONObject;
  * in a night and a paper form; from Android 12 the launcher switches them with
  * the phone's theme by itself (setIcon with two icons), before it the form of
  * the theme at render time.
+ *
+ * Gli avatar (11/12/2026): when US has painted the person's avatar for this
+ * phone (avatar_me_<face>, avatar_partner_<face>), that picture takes the
+ * place of the shape, in the same box, the same by day and by night; it
+ * already wears their hat and glasses. Without it, the shape as before.
  */
 final class UsWidgetCharacter {
     /** The app's viewBox with room for hats, hands and confetti: x -10..114, y -14..106. */
@@ -38,6 +44,8 @@ final class UsWidgetCharacter {
         int day;
         String head = "";
         String face = "";
+        /** This phone's person (avatar_me_*) or the other one (avatar_partner_*). */
+        boolean me;
     }
 
     static final int ROSA = 0xFFFF7C96, LILLA = 0xFFA98BFF, ROSA_DAY = 0xFFE7A1AB, LILLA_DAY = 0xFFAB9DDB;
@@ -51,6 +59,7 @@ final class UsWidgetCharacter {
         p.day = color(in.optString("day", ""), me ? ROSA_DAY : LILLA_DAY);
         p.head = in.optString("head", "");
         p.face = in.optString("face", "");
+        p.me = me;
         return p;
     }
 
@@ -58,7 +67,8 @@ final class UsWidgetCharacter {
      * The mood of the moment, as the app's (personaggi.js reactionOf, FACE and
      * THING): asleep from 22 to 6 on the phone's clock, otherwise their Come
      * stai while its twelve hours last (its face and what they hold, D8 of
-     * 27/11/2026), otherwise happy. Not feeling well never falls asleep.
+     * 27/11/2026), otherwise "" (nothing said): the shape smiles, the avatar
+     * keeps its calm face (11/12/2026). Not feeling well never falls asleep.
      * UsCharacterShapes.draw turns a Come stai key into its face and thing.
      * Asks the next refresh for the moment it changes.
      */
@@ -74,6 +84,12 @@ final class UsWidgetCharacter {
         if (person.shown) state.needsUpdateAt(person.nextChange);
         String key = person.shown ? status.optString("status", "") : "";
         if (hour >= 22 || hour < 6) return "malato".equals(key) ? key : "dorme";
+        return key;
+    }
+
+    /** The shape's face: nothing said, happy (the avatar keeps its calm face instead). */
+    static String shapeFace(String key) {
+        if (key == null) return "felice";
         return key.isEmpty() ? "felice" : key;
     }
 
@@ -88,6 +104,12 @@ final class UsWidgetCharacter {
      */
     static void put(RemoteViews views, Context context, int id, Person p, String face, String reaction, float widthDp) {
         float density = UsWidgets.density(context);
+        Bitmap avatar = avatar(context, p, face, reaction, widthDp * density);
+        if (avatar != null) {
+            // One picture for both themes: the avatar has its own colours.
+            views.setImageViewBitmap(id, avatar);
+            return;
+        }
         Bitmap night = paint(context, p, p.night, face, reaction, widthDp * density, 0xFFF7EFE9);
         Bitmap day = paint(context, p, p.day, face, reaction, widthDp * density, 0xFF231B1D);
         themed(views, context, id, day, night);
@@ -105,7 +127,7 @@ final class UsWidgetCharacter {
 
     static Bitmap paint(Context context, Person p, int color, String face, String reaction, float unitsWidthPx, int zz) {
         try {
-            List<UsCharacterShapes.Op> ops = UsCharacterShapes.draw(p.shape, color, face, reaction, p.head, p.face, zz);
+            List<UsCharacterShapes.Op> ops = UsCharacterShapes.draw(p.shape, color, shapeFace(face), reaction, p.head, p.face, zz);
             float scale = Math.max(0.2f, unitsWidthPx / 108f);
             int w = Math.max(1, Math.round(BOX_W * scale)), h = Math.max(1, Math.round(BOX_H * scale));
             Bitmap out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
@@ -114,6 +136,33 @@ final class UsWidgetCharacter {
             canvas.translate(-BOX_X, -BOX_Y);
             Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
             for (UsCharacterShapes.Op op : ops) draw(context, canvas, paint, op);
+            return out;
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    /**
+     * Gli avatar (11/12/2026): the person's picture for this face (or their
+     * calm one), fitted and centred in the box the shape would fill, so the
+     * layouts stay as they are. null: no picture, the shape is drawn.
+     */
+    static Bitmap avatar(Context context, Person p, String face, String reaction, float unitsWidthPx) {
+        try {
+            UsWidgetStore store = new UsWidgetStore(context);
+            byte[] bytes = store.readNoiPortrait(UsWidgetStore.avatarSlot(p.me, UsCharacterShapes.avatarFace(face, reaction)));
+            if (bytes == null) bytes = store.readNoiPortrait(UsWidgetStore.avatarSlot(p.me, "normale"));
+            if (bytes == null) return null;
+            Bitmap picture = BitmapFactory.decodeByteArray(bytes, 0, bytes.length);
+            if (picture == null || picture.getWidth() < 1 || picture.getHeight() < 1) return null;
+            float scale = Math.max(0.2f, unitsWidthPx / 108f);
+            int w = Math.max(1, Math.round(BOX_W * scale)), h = Math.max(1, Math.round(BOX_H * scale));
+            Bitmap out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+            float fit = Math.min(w / (float) picture.getWidth(), h / (float) picture.getHeight());
+            float dw = picture.getWidth() * fit, dh = picture.getHeight() * fit;
+            RectF into = new RectF((w - dw) / 2f, (h - dh) / 2f, (w + dw) / 2f, (h + dh) / 2f);
+            new Canvas(out).drawBitmap(picture, null, into, new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG));
+            picture.recycle();
             return out;
         } catch (Throwable ignored) {
             return null;

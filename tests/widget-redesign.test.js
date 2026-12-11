@@ -95,7 +95,17 @@ test('Lavagna and Post-it come in 4x2 too', () => {
 test('the app hands over both characters and writes again when a shape, colour or look changes', async () => {
   const source = read('widgets.js');
   assert.match(source, /const emptyCharacter = \(\) => \(\{ shape: '', head: '', face: '', color: '', day: '' \}\);/);
-  assert.match(source, /window\.addEventListener\('us-identity-change', \(\) => \{ setTimeout\(\(\) => \{ syncCharacters\(\)\.catch\(\(\) => \{\}\); \}, 300\); \}\);/);
+  // Gli avatar (11/12/2026): after the characters, the avatar pictures (one PNG per face) for the widgets.
+  assert.match(source, /window\.addEventListener\('us-identity-change', \(\) => \{ setTimeout\(\(\) => \{ syncCharacters\(\)\.then\(\(\) => syncAvatarImages\(\)\)\.catch\(\(\) => \{\}\); \}, 300\); \}\);/);
+  assert.equal((source.match(/syncCharacters\(\)\.then\(\(\) => syncAvatarImages\(\)\)/g) || []).length, 3, 'wherever the characters are written again');
+  assert.match(source, /const AVATAR_FACES = Object\.freeze\(\['normale', 'felice', 'dorme', 'innamorato', 'giu', 'malato', 'stanco', 'teso', 'festa', 'occhiolino'\]\);/);
+  assert.match(source, /await platform\.writeWidgetNoiPortrait\(owner, data, `avatar_\$\{slot\}_\$\{face\}`\);/);
+  const platformJs = read('platform.js');
+  const slotRule = new RegExp(platformJs.match(/const avatarSlot = \/(.+)\/\.test\(slot\);/)[1]);
+  for (const face of ['normale', 'felice', 'dorme', 'innamorato', 'giu', 'malato', 'stanco', 'teso', 'festa', 'occhiolino']) {
+    assert.ok(slotRule.test(`avatar_me_${face}`) && slotRule.test(`avatar_partner_${face}`), face);
+  }
+  for (const bad of ['avatar_me_', 'avatar_lui_felice', 'avatar_me_felice2', 'xavatar_me_felice', 'avatar_partner_nervoso']) assert.equal(slotRule.test(bad), false, bad);
   const roleLook = source.match(/  const ROLE_LOOK = Object\.freeze\(\{[\s\S]*?\n  \}\);\n/)[0];
   const body = roleLook + source.match(/  function syncCharacters\(\) \{[\s\S]*?\n  \}\n/)[0];
   let writes = 0;

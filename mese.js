@@ -758,7 +758,8 @@
     if (!w.UsPersonaggi?.character) return Promise.resolve(null);
     const color = cssVar(role === 'beatrice' ? '--us-lilla' : '--us-rosa', role === 'beatrice' ? '#a98bff' : '#ff7c96');
     let svg = w.UsPersonaggi.character(role, { size: 216, color, ...o });
-    svg = svg.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ').replace(/currentColor/g, '#2c2030');
+    svg = w.UsPersonaggi.wideBox ? w.UsPersonaggi.wideBox(svg) : svg;
+    svg = svg.replace(/^<svg (?![^>]*xmlns=)/, '<svg xmlns="http://www.w3.org/2000/svg" ').replace(/currentColor/g, '#2c2030');
     return loadImg(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`);
   }
   // A private photo for the canvas: fetched by its signed URL into a blob

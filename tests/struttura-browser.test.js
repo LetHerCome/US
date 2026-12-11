@@ -10,9 +10,9 @@ test('your character opens the Profilo from Ricordi, and the arrow goes back to 
   if (!h) return t.skip('Playwright unavailable');
   try {
     const { page, ctx, errors } = await pageFor(h, { width: 390, height: 844 });
-    // Your shape from the profile (migration 20261115183900): a cloud.
-    await page.evaluate(() => { window.__QA.tables.profiles[0].character_shape = 'nuvola'; return window.UsCoupleContext.hydrate(); });
-    await page.waitForFunction(() => document.querySelector('.top [data-us-self] svg path:nth-of-type(2)')?.getAttribute('d')?.startsWith('M27 52'));
+    // Gli avatar (11/12/2026): your avatar from the profile (migration *_avatar_profilo), top right.
+    await page.evaluate(() => { window.__QA.tables.profiles[0].character_avatar = { face: 'lui_deciso', hair: 'ricci', hairColor: 'nero', skin: 'ambra' }; return window.UsCoupleContext.hydrate(); });
+    await page.waitForFunction(() => document.querySelector('.top [data-us-self] svg.us-avatar') && window.UsPersonaggi.hasAvatar('francesco') && window.UsPersonaggi.avatarOf('francesco').hair === 'ricci');
     // <html> keeps its role: painting the characters leaves the page alone.
     assert.equal(await page.evaluate(() => document.documentElement.dataset.usMe), 'francesco');
     assert.ok(await page.evaluate(() => Boolean(document.getElementById('home'))));
@@ -22,9 +22,10 @@ test('your character opens the Profilo from Ricordi, and the arrow goes back to 
     await page.click('#moments .us-moments-head-actions [data-us-self]');
     await page.waitForFunction(() => document.querySelector('.page.active')?.id === 'settings');
     assert.equal(await page.locator('#usSettingsFromLabel').innerText(), 'Ricordi');
-    assert.equal(await page.locator('#usProfileShape').innerText(), 'Nuvola');
+    assert.equal(await page.locator('#usProfileShape').count(), 0, 'no shape chip');
+    assert.equal(await page.locator('.us-profile-look[data-us-avatar-editor]').innerText(), 'Cambia avatar');
     assert.equal(await page.locator('#usProfileName').innerText(), 'Francesco');
-    assert.ok(await page.locator('#usProfileChar svg').count());
+    assert.ok(await page.locator('#usProfileChar svg.us-avatar').count());
 
     await page.click('.us-settings2-back');
     await page.waitForFunction(() => document.querySelector('.page.active')?.id === 'moments');

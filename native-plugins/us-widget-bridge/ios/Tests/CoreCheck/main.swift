@@ -188,6 +188,11 @@ check(store.write(snapshot: ["schemaVersion": 2, "ownerHash": owner, "photo": ["
 check(store.readPhoto(key1) == nil && store.readPhoto(key2) == jpeg, "photos the snapshot no longer names are pruned")
 check(store.writePortrait(ownerHash: owner, slot: "partner", bytes: jpeg) && store.readPortrait("partner") == jpeg, "portrait")
 check(!store.writePortrait(ownerHash: owner, slot: "../../x", bytes: jpeg), "unknown slot refused")
+// Gli avatar (11/12/2026): exactly twenty slots, small pictures only.
+check(UsWidgetStore.avatarSlots.count == 20 && UsWidgetStore.avatarSlot(me: false, face: "dorme") == "avatar_partner_dorme", "the avatar slots")
+check(store.writePortrait(ownerHash: owner, slot: "avatar_me_felice", bytes: jpeg) && store.readPortrait("avatar_me_felice") == jpeg, "avatar written")
+check(["avatar_me_", "avatar_me_lavoro", "avatar_them_felice", "avatar_me_felice.png", "AVATAR_ME_FELICE"].allSatisfy { !store.writePortrait(ownerHash: owner, slot: $0, bytes: jpeg) }, "unknown avatar slots refused")
+check(!store.writePortrait(ownerHash: owner, slot: "avatar_partner_normale", bytes: jpeg + Data(repeating: 7, count: UsWidgetStore.maxAvatarBytes)), "an avatar too big refused")
 check(store.writeAction(status: "sending", actionId: "id", reply: true), "action written")
 check(store.readAction()?["reply"] as? Bool == true, "reply kept")
 check(store.writeAction(status: "sent", actionId: "id") && UsWidgetContract.bool(store.readAction()?["reply"]), "reply carried over")
@@ -224,6 +229,7 @@ let device = store.deviceId()
 check(UUID(uuidString: device) != nil && store.deviceId() == device, "stable device id")
 check(store.activateAccount(other), "another account")
 check(store.readSnapshot() == nil && store.readPhoto(key2) == nil && store.readPortrait("partner") == nil && store.readAction() == nil, "account change wipes everything")
+check(store.readPortrait("avatar_me_felice") == nil, "account change wipes the avatars")
 store.clearAll()
 check(store.owner().isEmpty, "logout clears the owner")
 try? FileManager.default.removeItem(at: folder)
@@ -297,6 +303,19 @@ var rome = Calendar(identifier: .gregorian)
 rome.timeZone = UsWidgetModels.rome
 check(UsWidgetModels.face(redesign, me: false, now: sampleNow, calendar: rome).face == "innamorato", "the face of Come stai")
 check(UsWidgetModels.face(redesign, me: false, now: date("2026-11-26T22:30:00Z"), calendar: rome).face == "dorme", "asleep after 22")
+// Gli avatar (11/12/2026): the reaction first, then Come stai; nothing said or busy: the calm face.
+check(UsWidgetModels.face(nil, me: true, now: sampleNow, calendar: rome).face == "", "nothing said: no face")
+check(UsCharacterShapes.faceOf("") == "felice", "nothing said: the shape still smiles")
+let avatarCases: [(String, String, String)] = [
+    ("lavoro", "cuore", "innamorato"), ("", "festa", "festa"), ("giu", "saluta", "felice"), ("", "coccola", "felice"),
+    ("felice", "sera", "dorme"), ("malato", "sera", "malato"), ("dorme", "", "dorme"), ("malato", "", "malato"),
+    ("giu", "", "giu"), ("stanco", "", "stanco"), ("nervoso", "", "teso"), ("innamorato", "", "innamorato"),
+    ("festa", "", "festa"), ("occhiolino", "", "occhiolino"), ("felice", "", "felice"), ("", "", "normale"),
+    ("lavoro", "", "normale"), ("studio", "", "normale"), ("palestra", "", "normale"), ("viaggio", "", "normale"), ("tavola", "", "normale")
+]
+for (face, reaction, expected) in avatarCases {
+    check(UsCharacterShapes.avatarFace(face, reaction: reaction) == expected, "avatar face \(face) \(reaction)")
+}
 // Come stai che conta (27/11/2026, D8): the things in their hands or on their head; never asleep when not well.
 let plainOps = UsCharacterShapes.draw("palla", color: 0xFFFF_7C96, face: "felice", reaction: "", head: "", faceItem: "", zz: 0).count
 for status in ["lavoro", "studio", "palestra", "viaggio", "tavola", "malato"] {

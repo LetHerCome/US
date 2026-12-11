@@ -30,7 +30,9 @@ test('a new level shows the two characters jumping together, not the circles', a
         kicker: root.querySelector('.us-level-moment-kicker')?.textContent,
         characters: root.querySelectorAll('.lvx-one .us-char').length,
         party: root.querySelectorAll('.lvx-one .us-char[data-reaction="festa"]').length,
-        circles: root.querySelectorAll('.lvx-orbit, .lvx-ring, .lvx-noi, circle').length,
+        // Gli avatar (11/12/2026) are drawn with circles of their own (eyes, cheeks): only the old rings count.
+        circles: [...root.querySelectorAll('.lvx-orbit, .lvx-ring, .lvx-noi, circle')].filter((el) => !el.closest('.us-char')).length,
+        avatars: root.querySelectorAll('.lvx-one .us-char.us-avatar').length,
         title: root.querySelector('#usLevelMomentTitle')?.textContent,
         level: String(window.USProgression.getState().level),
         number: root.querySelector('.lvx-odo i:last-child')?.textContent,
@@ -38,6 +40,7 @@ test('a new level shows the two characters jumping together, not the circles', a
     });
     assert.equal(seen.kicker, 'Il vostro angolo');
     assert.equal(seen.characters, 2, 'the two of you');
+    assert.equal(seen.avatars, 2, 'as their avatars');
     assert.equal(seen.party, 2, 'reduced motion: straight to the party');
     assert.equal(seen.circles, 0, 'no circles left');
     assert.equal(seen.title, `Livello ${seen.level}`);

@@ -92,7 +92,7 @@
     const ctx = canvas.getContext('2d');
     const N = game.size, S = canvas.width / N;
     const img = new Image(), imgLove = new Image();
-    const asImg = (svg) => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(String(svg || '').replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" '));
+    const asImg = (svg) => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(String(svg || '').replace(/^<svg (?![^>]*xmlns=)/, '<svg xmlns="http://www.w3.org/2000/svg" '));
     if (me) { img.src = asImg(me.normal); imgLove.src = asImg(me.love || me.normal); }
     let sx = 0, sy = 0, raf = 0, last = 0, stopped = false;
     const down = (e) => { sx = e.clientX; sy = e.clientY; };

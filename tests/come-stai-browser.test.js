@@ -256,7 +256,9 @@ test('the six things on the characters, in the app as on the widgets; the faces 
       document.body.appendChild(board);
     });
     const things = await page.evaluate(() => [...document.querySelectorAll('#qaThings [data-thing]')].map((g) => g.dataset.thing));
-    assert.deepEqual(things, ['valigetta', 'libro', 'fascia', 'valigia', 'forchetta', 'termometro', 'termometro']);
+    // Gli avatar (11/12/2026): the headband is not drawn on an avatar (the hair is in the way).
+    assert.deepEqual(things, ['valigetta', 'libro', 'valigia', 'forchetta', 'termometro', 'termometro']);
+    assert.equal(await page.locator('#qaThings .us-char.us-avatar').count(), 9);
     assert.equal(await page.locator('#qaThings figure:nth-child(8) text').count(), 2, 'the others sleep');
     assert.equal(await page.locator('#qaThings figure:nth-child(7) text').count(), 0, 'not feeling well never sleeps');
     await shot(page, 'v2-oggetti');

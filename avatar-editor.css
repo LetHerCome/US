@@ -1,0 +1,98 @@
+/* L'editor dell'avatar (avatar-editor.js), as in the tavola «Avatar di US». */
+.us-ave{position:fixed;inset:0;z-index:calc(var(--us-layer-auth,10250) + 50);background:radial-gradient(120% 46% at 50% 0%,#401a35 0%,#170d17 62%);color:#f7efe9;font-family:Figtree,system-ui,sans-serif;opacity:0;transform:translateY(18px);transition:opacity .24s ease,transform .26s cubic-bezier(.2,.8,.2,1);overscroll-behavior:contain;touch-action:pan-y}
+.us-ave.is-in{opacity:1;transform:none}
+:root.us-ave-open{overflow:hidden}
+.us-ave-in{position:absolute;inset:0;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);box-sizing:border-box;max-width:520px;margin:0 auto}
+.us-ave button{font:inherit;color:inherit;-webkit-tap-highlight-color:transparent;cursor:pointer}
+.us-ave button:focus-visible{outline:2px solid #ff9fb2;outline-offset:2px}
+
+/* top bar */
+.us-ave-top{display:flex;align-items:center;justify-content:space-between;height:60px;padding:10px 14px 0;box-sizing:border-box;flex:none}
+.us-ave-top b{font:800 17px Figtree,sans-serif}
+.us-ave-icon{width:44px;height:44px;border:0;border-radius:22px;background:rgba(255,255,255,.08);display:flex;align-items:center;justify-content:center}
+.us-ave-save{height:44px;padding:0 18px;border:0;border-radius:22px;background:#ff7c96;color:#2a0f1c!important;font-weight:800!important}
+
+/* the big avatar */
+.us-ave-stage{position:relative;height:252px;padding-top:12px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;flex:none}
+.us-ave-glow{position:absolute;width:214px;height:214px;border-radius:50%;background:radial-gradient(circle,rgba(255,124,150,.30) 0%,rgba(255,124,150,0) 68%)}
+.us-ave-shadow{position:absolute;bottom:40px;left:50%;width:140px;height:16px;border-radius:50%;background:rgba(0,0,0,.28);transform:translateX(-50%)}
+.us-ave-big{position:relative;border:0;padding:0;background:none;width:220px;height:236px;display:flex;align-items:center;justify-content:center}
+.us-ave-big [data-ave-big]{display:block;transform-origin:50% 82%}
+.us-ave-big svg{display:block}
+.us-ave-hint{margin:0;text-align:center;font:600 12px Figtree,sans-serif;color:#cdbfc6;height:18px;flex:none}
+
+/* tabs and panel */
+.us-ave-tabs{display:flex;gap:4px;margin:10px 16px 0;padding:4px;background:rgba(255,255,255,.06);border-radius:18px;flex:none}
+.us-ave-tab{flex:1;height:38px;border:0;border-radius:14px;background:transparent;color:#cdbfc6!important;font-weight:800!important;font-size:14px!important}
+.us-ave-tab[aria-selected="true"]{background:rgba(255,255,255,.14);color:#f7efe9!important}
+.us-ave-panel{flex:1;min-height:0;overflow-y:auto;padding:14px 16px 28px;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;-webkit-overflow-scrolling:touch}
+.us-ave-label{margin:0;font:800 12px Figtree,sans-serif;letter-spacing:.1em;color:#cdbfc6}
+.us-ave-genders{display:flex;gap:8px}
+.us-ave-pill{flex:1;height:44px;border:0;border-radius:22px;background:rgba(255,255,255,.08);font-weight:800!important;font-size:15px!important}
+.us-ave-pill[aria-pressed="true"]{background:#ff7c96;color:#2a0f1c!important}
+.us-ave-grid{display:grid;gap:8px}
+.us-ave-grid.is-5{grid-template-columns:repeat(5,minmax(0,1fr))}
+.us-ave-grid.is-4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.us-ave-tile{position:relative;border:0;border-radius:16px;background:rgba(255,255,255,.06);padding:6px 2px 8px;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0;box-shadow:inset 0 0 0 2px transparent}
+.us-ave-tile[aria-pressed="true"]{background:rgba(255,124,150,.18);box-shadow:inset 0 0 0 2px #ff7c96}
+.us-ave-tile svg{display:block;max-width:100%;height:auto}
+.us-ave-tile span{font:700 11px Figtree,sans-serif;color:#f7efe9;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.us-ave-tile small{font:600 10px Figtree,sans-serif;color:#cdbfc6}
+.us-ave-tile.is-locked svg{opacity:.38;filter:grayscale(.6)}
+.us-ave-sws{display:flex;gap:8px;flex-wrap:wrap}
+.us-ave-sw{width:36px;height:36px;border:0;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}
+.us-ave-sw[aria-pressed="true"]{box-shadow:0 0 0 3px #170d17,0 0 0 5px #ff7c96}
+
+/* Primo accesso, Chi ha già l'app */
+.us-ave-primo{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px 22px;box-sizing:border-box;text-align:center;gap:10px}
+.us-ave-kicker{margin:0;font:800 12px Figtree,sans-serif;letter-spacing:.14em;color:#ff9fb2}
+.us-ave-h{margin:0;font:600 34px/1.1 Fraunces,Georgia,serif}
+.is-esistenti .us-ave-h{font-size:27px;max-width:300px}
+.us-ave-p{margin:0 0 6px;font:500 15px/1.4 Figtree,sans-serif;color:#cdbfc6;max-width:320px}
+.us-ave-cards{display:flex;gap:12px;margin:10px 0 8px;width:100%;justify-content:center}
+.us-ave-card{flex:1;max-width:170px;border:0;border-radius:24px;background:rgba(255,255,255,.06);padding:12px 6px 14px;display:flex;flex-direction:column;align-items:center;gap:4px;box-shadow:inset 0 0 0 2px transparent}
+.us-ave-card[aria-pressed="true"]{background:rgba(255,124,150,.16);box-shadow:inset 0 0 0 2px #ff7c96}
+.us-ave-card b{font:800 17px Figtree,sans-serif}
+.us-ave-card svg{display:block}
+.us-ave-hello svg{display:block}
+.us-ave-go{width:100%;max-width:340px;height:54px;border:0;border-radius:27px;background:#ff7c96;color:#2a0f1c!important;font-weight:800!important;font-size:16px!important;margin-top:6px}
+.us-ave-go[disabled]{background:rgba(255,255,255,.1);color:#cdbfc6!important;cursor:default}
+.us-ave-later{border:0;background:none;color:#f7efe9;font-weight:700!important;font-size:15px!important;height:44px;padding:0 18px}
+.us-ave-note{margin:0;font:600 12px Figtree,sans-serif;color:#9d8e97}
+
+:root[data-us-motion="reduced"] .us-ave{transition:none}
+@media (prefers-reduced-motion:reduce){.us-ave{transition:none}}
+
+/* The angolo's wardrobe: the way into the editor, above the outfit */
+.us-look-edit{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;padding:8px 14px 8px 8px;border:1.5px solid color-mix(in srgb,var(--us-pg,var(--us-noi)) 55%,transparent);border-radius:18px;background:color-mix(in srgb,var(--us-pg,var(--us-noi)) 10%,transparent);color:var(--us-color-text,#f7efe9);font:700 14px/1.25 var(--us-font-ui,'Figtree',sans-serif);text-align:left;cursor:pointer}
+.us-look-edit .us-char{flex:none;display:block;overflow:visible}
+.us-look-edit:focus-visible{outline:2px solid var(--us-color-text,#f7efe9);outline-offset:2px}
+
+/* Gli avatar non si sovrappongono mai (founder, 11/12/2026): the shapes leaned on
+   each other with negative margins; two heads side by side keep a little air,
+   wherever they are (the island, the bubble, Noi, Gioca, the door, the angolo). */
+.us-char.us-avatar+.us-char.us-avatar{margin-left:max(6px,calc(var(--av-size,40px) * .3))!important}
+.us-duo-one:has(>.us-avatar)+.us-duo-one{margin-left:max(10px,var(--us-vicini,10px))!important}
+.us-gv2-duo:has(.us-avatar) .is-pa{margin-left:6px!important;transform:none!important}
+.us-gv2-duo:has(.us-avatar) .is-tu{transform:none!important}
+
+/* The way into the editor at the door and in the intro («Componi il tuo avatar») */
+.us-ob-avatar{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;padding:8px 16px 8px 10px;border:1.5px solid color-mix(in srgb,var(--us-tu,#ff7c96) 60%,transparent);border-radius:20px;background:color-mix(in srgb,var(--us-tu,#ff7c96) 12%,transparent);color:inherit;text-align:left;cursor:pointer;font-family:var(--us-font-ui,'Figtree',sans-serif)}
+.us-ob-avatar .us-char{flex:none;display:block;overflow:visible}
+.us-ob-avatar span{display:flex;flex-direction:column;gap:2px;min-width:0}
+.us-ob-avatar b{font:800 15px/1.2 var(--us-font-ui,'Figtree',sans-serif)}
+.us-ob-avatar small{font:600 12.5px/1.3 var(--us-font-ui,'Figtree',sans-serif);opacity:.72}
+.us-ob-avatar:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+/* During the first access the onboarding hides everything but its own sheet (onboarding.css):
+   the editor opens over it, so it stays visible (specificity above that rule's). */
+html.us-onboarding-active:root body > div#usAvatarEditor#usAvatarEditor{visibility:visible!important;pointer-events:auto!important}
+/* «Chi sei in US?»: long hair hangs below and beside the head, the names stay clear. */
+.ov-duo:has(.us-avatar){gap:34px}
+/* Long hair hangs below the head (personaggi.js AV_BELOW, is-long): the room under it is the
+   same for both, so the two heads stay level and the names on one line, clear of the hair. */
+[data-us-duo="big"]:has(.us-avatar.is-long)>.us-duo-one>.us-avatar{margin-bottom:calc(var(--av-size,60px) * .34)}
+.ov-duo:has(.us-avatar.is-long){padding-bottom:32px}
+/* Hats stand above the head's box: room under the sheet's title; in the scrolling sheet the duo never shrinks under its avatars. */
+.us-angolo-duo:has(.us-avatar){padding-top:20px;flex-shrink:0}
+/* The island's two avatars are 28 px (personaggi.js): the bubble's tail under the centre of yours. */
+.top.us-premium-top:has(#usIsola .us-avatar) .us-fumetto[data-speaker="me"]{--us-fumetto-tail:calc(min(262px,calc(100vw - 48px)) / 2 + 14px - var(--us-isola-group-w,177px) / 2)}

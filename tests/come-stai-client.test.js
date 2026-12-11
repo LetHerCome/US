@@ -86,12 +86,21 @@ test('US vi ricorda: giù, non sta bene or nervoso for two hours, once per state
 
 test('the things on the characters (D8); at night only who is not unwell sleeps; Come stai repaints at once', () => {
   assert.deepEqual({ ...P.THING }, { lavoro: 'valigetta', studio: 'libro', palestra: 'fascia', viaggio: 'valigia', tavola: 'forchetta', malato: 'termometro' });
-  for (const [status, thing] of Object.entries(P.THING)) {
-    for (const shape of P.SHAPES) {
-      const svg = P.character({ shape, color: '#ff7c96' }, { mood: status, reaction: '' });
+  // The shapes (the fallback without avatar.js): every thing on every shape.
+  const S = require('./helpers/personaggi-forme').loadShapes();
+  for (const [status, thing] of Object.entries(S.THING)) {
+    for (const shape of S.SHAPES) {
+      const svg = S.character({ shape, color: '#ff7c96' }, { mood: status, reaction: '' });
       assert.match(svg, new RegExp(`data-thing="${thing}"`), `${status} ${shape}`);
-      assert.ok(P.thingSvg(thing, shape).length > 40);
+      assert.ok(S.thingSvg(thing, shape).length > 40);
     }
+  }
+  // Gli avatar (11/12/2026): the same things by the head, except the headband (the hair is in the way).
+  for (const [status, thing] of Object.entries(P.THING)) {
+    const svg = P.character({ shape: 'palla', color: '#ff7c96' }, { mood: status, reaction: '' });
+    assert.match(svg, /class="us-char us-avatar/);
+    if (thing === 'fascia') assert.doesNotMatch(svg, /data-thing/, status);
+    else assert.match(svg, new RegExp(`data-thing="${thing}"`), status);
   }
   assert.doesNotMatch(P.character({ shape: 'palla', color: '#ff7c96' }, { mood: 'felice', reaction: '' }), /data-thing/);
   // Asleep: no thing; not feeling well: no sleep, the thermometer stays.

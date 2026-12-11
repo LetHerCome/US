@@ -44,7 +44,13 @@ test('the opening: markup, the safe saved characters, the timings and the way ou
 
 test('what the opening reads: kept by personaggi.js, forgotten at sign-out, in English too', () => {
   const p = read('personaggi.js');
-  assert.match(p, /w\.localStorage\.setItem\('us:launch-duo:v1', JSON\.stringify\(duo\)\);/);
+  // Gli avatar (11/12/2026): heavier than the shapes, written only when they change, with
+  // ids of their own (uavl1, uavl2) so the two saved drawings never share one.
+  assert.match(p, /\.replace\(\/uav\[0-9a-z\]\+\/g, 'uavl1'\)/);
+  assert.match(p, /\.replace\(\/uav\[0-9a-z\]\+\/g, 'uavl2'\)/);
+  assert.match(p, /if \(w\.localStorage\.getItem\('us:launch-duo:v1'\) !== duo\) w\.localStorage\.setItem\('us:launch-duo:v1', duo\);/);
+  // The opening accepts a saved avatar (up to 240 000 characters), still never a script or a link.
+  assert.match(launchScript(), /svg\.length < 240000 && svg\.startsWith\('<svg class="us-char'\)/);
   assert.match(p, /w\.localStorage\.setItem\('us:launch-hello:v1', JSON\.stringify\(hello\)\);/);
   assert.match(p, /if \(!profileOf\(me\) \|\| !profileOf\(them\)\) return;/, 'only a couple of two');
   assert.match(read('app.js'), /'us:launch-duo:v1',\n    'us:launch-hello:v1'\n  \];/, 'signing out forgets them');
