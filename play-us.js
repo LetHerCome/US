@@ -27,7 +27,7 @@
   // Drawn on a canvas (maze, stickers) an SVG has no page CSS: its theme colours are written in.
   function solidSvg(svg) {
     const css = w.getComputedStyle?.(d.documentElement);
-    return String(svg || '').replace(/var\((--[\w-]+)(?:,\s*([^)]+))?\)/g, (all, name, fallback) => (css?.getPropertyValue(name) || '').trim() || (fallback || '').trim() || '#ff9f6e');
+    return String(w.UsPersonaggi?.wideBox?.(svg) ?? svg ?? '').replace(/var\((--[\w-]+)(?:,\s*([^)]+))?\)/g, (all, name, fallback) => (css?.getPropertyValue(name) || '').trim() || (fallback || '').trim() || '#ff9f6e');
   }
   // Founder 06/12/2026: the gestures were the phone's emoji (different on every phone); now the
   // characters with their reaction, and the heart sticker.
@@ -381,7 +381,7 @@
     if (k === 'star') return `<svg viewBox="-12 -12 24 24" width="${size}" height="${size}"><path d="M0 -10 L3 -3 L10 -3 L4.5 1.5 L6.5 9 L0 4.5 L-6.5 9 L-4.5 1.5 L-10 -3 L-3 -3Z" fill="#f3d27a" stroke="#2a1220" stroke-width="1.4"/></svg>`;
     return character(k === 'me' ? myRole() : otherRole(), size);
   }
-  const svgImage = (svg) => new Promise((ok) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => ok(null); im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(String(svg).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ')); });
+  const svgImage = (svg) => new Promise((ok) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => ok(null); im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(String(svg).replace(/^<svg (?![^>]*xmlns=)/, '<svg xmlns="http://www.w3.org/2000/svg" ')); });
   async function photoToEdit() {
     const theirs = move(partnerId(), 2, 'photo');
     let path = theirs?.payload?.path || '';

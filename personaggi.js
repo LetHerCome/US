@@ -298,6 +298,10 @@
   const AV_BOX = [10, 22, 180, 168];
   // The old drawings (confetti, the things) live in the shapes' box: the same place on the head.
   const AV_OLD = `translate(${AV_BOX[0]} ${AV_BOX[1]}) scale(${(AV_BOX[2] / 108).toFixed(4)} ${(AV_BOX[3] / 100).toFixed(4)}) translate(4 -6)`;
+  // Drawn as an image (a canvas: the monthly pack, Play Us) an SVG cannot overflow its box:
+  // the wider box, same proportions, keeps the hats and most of the long hair.
+  const AV_WIDE = [-14, -6, 228, 211];
+  const wideBox = (svg) => String(svg || '').replace(`viewBox="${AV_BOX.join(' ')}"`, `viewBox="${AV_WIDE.join(' ')}"`);
   const avCache = new Map();
   let avSeq = 0;
   function avatarSvg(a, { size = 56, expr = 'normale', look = [0, 0], color, role = '', head = null, face = null, reaction = '', thing = '', label = '', className = '' } = {}) {
@@ -1041,5 +1045,5 @@
     w.UsAngolo = Object.freeze({ open: openAngolo, close: closeAngolo, tab: showTab, isola: setIsola, parla, cuoriVerso, riceviCuori, cuoriArrivo, accogli, eccoti });
   }
 
-  return Object.freeze({ SHAPES: Object.keys(SHAPES), SHAPE_NAMES, THING, thingSvg, LOOK_HEAD, LOOK_FACE, LOOK_NAMES, LOOK_LEVELS, LOOK_MOMENTS, LOOK_SEASON, lookInSeason, character, slot, shapeOf, lookOf, avatarOf, hasAvatar, avatarValid, AVATAR_START, avatarSvg, saveAvatar, refreshLookUnlocks, colorName, myRole, reactionOf, unlockedLook, paintMe, paintDuo, paintWardrobe });
+  return Object.freeze({ SHAPES: Object.keys(SHAPES), SHAPE_NAMES, THING, thingSvg, LOOK_HEAD, LOOK_FACE, LOOK_NAMES, LOOK_LEVELS, LOOK_MOMENTS, LOOK_SEASON, lookInSeason, character, slot, shapeOf, lookOf, avatarOf, hasAvatar, avatarValid, AVATAR_START, avatarSvg, saveAvatar, refreshLookUnlocks, wideBox, colorName, myRole, reactionOf, unlockedLook, paintMe, paintDuo, paintWardrobe });
 });
