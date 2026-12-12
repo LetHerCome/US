@@ -302,7 +302,13 @@
   }
   const hexSeen = new Map();
   // The face of the moment: Come stai, then the reactions over it.
-  const MOOD_EXPR = Object.freeze({ dorme: 'dorme', occhiolino: 'occhiolino', felice: 'felice', festa: 'festa', innamorato: 'innamorato', giu: 'giu', malato: 'malato', stanco: 'stanco', nervoso: 'teso' });
+  // Come stai coi personaggi (founder, 12/12/2026, «tutte le consigliate» on the tavola): nervi tesi
+  // is the angry face (the tense one read as worried), the gym the determined one, a trip and the
+  // table the happy one.
+  const MOOD_EXPR = Object.freeze({ dorme: 'dorme', occhiolino: 'occhiolino', felice: 'felice', festa: 'festa', innamorato: 'innamorato', giu: 'giu', malato: 'malato', stanco: 'stanco', nervoso: 'arrabbiato', palestra: 'concentrato', viaggio: 'felice', tavola: 'felice' });
+  // The avatars have their own things, drawn like them (avatar.js, THINGS); the shapes and the
+  // widgets keep the old ones under the same names.
+  const AV_THING = Object.freeze({ valigetta: 'portatile', libro: 'libro', fascia: 'palestra', valigia: 'valigia', forchetta: 'forchettata', termometro: 'termometro' });
   const REACTION_EXPR = Object.freeze({ festa: 'festa', cuore: 'innamorato', saluta: 'felice', coccola: 'felice', sera: 'dorme' });
   // The avatar's box: the head, framed like the shapes were (108 × 100); hats and long hair overflow it.
   const AV_BOX = [10, 22, 180, 168];
@@ -329,7 +335,8 @@
     // Avatar vivi (12/12/2026): only the lunetta (the isola, their home) and the editor's big
     // head come alive (avatar-vivo.js, live: true); everywhere else the face stays still
     // (founder, 12/12 sera: «nelle icone mettiamo la loro faccia ferma»).
-    const liveAttrs = !live ? '' : ` data-av="${esc(JSON.stringify(liveCfg(a, accent, head, face)))}"${role ? ` data-role="${role}"` : ''}${expr !== 'normale' ? ` data-expr="${esc(expr)}"` : ''}`;
+    const avThing = (thing && AV_THING[thing]) || '';
+    const liveAttrs = !live ? '' : ` data-av="${esc(JSON.stringify(liveCfg(a, accent, head, face)))}"${role ? ` data-role="${role}"` : ''}${expr !== 'normale' ? ` data-expr="${esc(expr)}"` : ''}${avThing ? ` data-thing="${avThing}"` : ''}`;
     const key = JSON.stringify([a, expr, look, accent, head, face]);
     let inner = avCache.get(key);
     if (inner === undefined) {
@@ -342,7 +349,8 @@
     const back = reaction === 'festa' ? `<g transform="${AV_OLD}">${reactionBack('festa', 'palla', accent)}</g>` : '';
     const wave = reaction === 'saluta' ? `<g class="us-char-wave"><path d="M176 138 C170 126 172 112 180 108 C184 106 187 109 186 114 L185 120 C188 112 194 110 197 114 C199 117 197 122 194 127 C199 124 203 127 202 132 C201 137 194 146 186 150 C180 152 178 146 176 138 Z" fill="${(AV.SKINS[a.skin] || AV.SKINS.latte)}"/><path d="M180 140 C182 134 186 130 190 128" fill="none" stroke="rgba(120,60,60,.25)" stroke-width="2.4" stroke-linecap="round"/></g>` : '';
     const coccola = reaction === 'coccola' ? '<path class="us-char-coccola" d="M168 40 C156 32 160 20 168 27 C176 20 180 32 168 40 Z" fill="#FF7C96"/>' : '';
-    const prop = thing && thing !== 'fascia' ? `<g class="us-char-thing" data-thing="${thing}"><g transform="${AV_OLD}">${thingSvg(thing, 'palla')}</g></g>` : '';
+    const parts = avThing && AV.thing ? AV.thing({ ...a, color: accent }, avThing) : null;
+    const prop = parts ? `<g class="us-char-thing" data-thing="${thing}">${parts.on}${parts.by}</g>` : '';
     const aria = label ? ` role="img" aria-label="${esc(label)}"` : ' aria-hidden="true"';
     return `<svg class="us-char us-avatar${size >= 90 ? ' is-big' : ''}${AV_BELOW[a && a.hair] ? ' is-long' : ''}${className ? ` ${esc(className)}` : ''}" xmlns="http://www.w3.org/2000/svg"${reaction ? ` data-reaction="${reaction}"` : ''} viewBox="${AV_BOX.join(' ')}" overflow="visible" style="--av-size:${size}px;--av-below:${Math.round(size * (AV_BELOW[a && a.hair] || 0) / 180)}px" width="${size}" height="${Math.round(size * AV_BOX[3] / AV_BOX[2])}"${aria} focusable="false"${liveAttrs}>`
       + back + inner.replace(/UAVQ/g, uid) + wave + coccola + prop + '</svg>';

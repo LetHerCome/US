@@ -91,7 +91,8 @@ test('the second row: their face and state, the red gesture, «✓ Mandato»; th
     const sheet = page.locator('#usStatusPerson.open');
     await sheet.waitFor({ state: 'visible' });
     assert.equal((await page.locator('#usStatusPersonTitle').innerText()).trim(), 'Beatrice è giù');
-    assert.match(await page.locator('#usStatusPersonSince').innerText(), /^😔 da 3 ore · fino alle \d\d:\d\d$/);
+    // Come stai coi personaggi (12/12/2026): the character above says how they are, no emoji here
+    assert.match(await page.locator('#usStatusPersonSince').innerText(), /^da 3 ore · fino alle \d\d:\d\d$/);
     assert.ok(await page.locator('#usStatusPersonChar svg').count());
     const respond = page.locator('#usStatusRespond');
     assert.equal((await respond.innerText()).trim(), '🤗 Manda un abbraccio');
@@ -133,7 +134,9 @@ test('the second row: their face and state, the red gesture, «✓ Mandato»; th
     await got.waitFor({ state: 'visible' });
     assert.equal(await got.getAttribute('title'), 'Beatrice ti dice «Riposati»');
     assert.match(await got.innerText(), /🌙\s*(da Beatrice)?/);
-    assert.match((await page.locator('#usOggiStatus').innerText()).replace(/\s+/g, ' '), /😴/);
+    // Come stai coi personaggi (12/12/2026): my tired face in the pill instead of 😴
+    assert.equal(await page.locator('#usOggiStatus [data-status-mine-emoji].is-char svg.us-avatar').count(), 1);
+    assert.doesNotMatch(await page.locator('#usOggiStatus').innerText(), /😴/);
     await page.waitForFunction(() => document.querySelector('.top [data-us-self] svg')?.dataset.reaction === 'coccola');
     await shot(page, 'v2-390-ricevuto');
     assert.deepEqual(errors, []);
@@ -256,8 +259,8 @@ test('the six things on the characters, in the app as on the widgets; the faces 
       document.body.appendChild(board);
     });
     const things = await page.evaluate(() => [...document.querySelectorAll('#qaThings [data-thing]')].map((g) => g.dataset.thing));
-    // Gli avatar (11/12/2026): the headband is not drawn on an avatar (the hair is in the way).
-    assert.deepEqual(things, ['valigetta', 'libro', 'valigia', 'forchetta', 'termometro', 'termometro']);
+    // Come stai coi personaggi (12/12/2026): the avatars have their own things, the headband too.
+    assert.deepEqual(things, ['valigetta', 'libro', 'fascia', 'valigia', 'forchetta', 'termometro', 'termometro']);
     assert.equal(await page.locator('#qaThings .us-char.us-avatar').count(), 9);
     assert.equal(await page.locator('#qaThings figure:nth-child(8) text').count(), 2, 'the others sleep');
     assert.equal(await page.locator('#qaThings figure:nth-child(7) text').count(), 0, 'not feeling well never sleeps');

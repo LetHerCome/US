@@ -778,5 +778,41 @@
     return L[key] ? `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">${defs}${L[key]}</svg>` : '';
   }
 
-  return { SKINS, SKIN_NAMES, HAIR_COLORS, HAIR_COLOR_NAMES, FACES, HAIRS, HEAD_ITEMS, FACE_ITEMS, EARRINGS, EXPRESSIONS, ANIMS, pose, HEAD, headMap, ORDER, layers, svg, layerSvg, mix };
+  // ---- the things of Come stai (founder, 12/12/2026: the avatar with a small thing instead of the
+  // emoji; chosen on the tavola of that day). Drawn like the avatars (flat, no ink line), in the
+  // avatar's own units. `on` is worn or held in the mouth and moves with the head; `by` stands in
+  // front of it or beside it. What takes the person's colour: book, suitcase, band, the laptop's heart.
+  const tdk = (c, t = 0.22) => mix(c, '#3A1830', t), tlt = (c, t = 0.4) => mix(c, '#FFFFFF', t);
+  const tLine = (d, c, sw, o = 1) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round"${o < 1 ? ` opacity="${o}"` : ''}/>`;
+  const tHeart = (x, y, s, fill) => `<path d="M${x} ${(y + 0.9 * s).toFixed(1)}C${(x - 1.7 * s).toFixed(1)} ${(y - 0.2 * s).toFixed(1)} ${(x - 0.9 * s).toFixed(1)} ${(y - 1.35 * s).toFixed(1)} ${x} ${(y - 0.45 * s).toFixed(1)}C${(x + 0.9 * s).toFixed(1)} ${(y - 1.35 * s).toFixed(1)} ${(x + 1.7 * s).toFixed(1)} ${(y - 0.2 * s).toFixed(1)} ${x} ${(y + 0.9 * s).toFixed(1)}Z" fill="${fill}"/>`;
+  const dumbbell = '<g transform="rotate(-24 176 184)"><rect x="150" y="179" width="52" height="10" rx="5" fill="#CFC6D8"/><rect x="143" y="164" width="15" height="40" rx="6" fill="#5B4868"/><rect x="135" y="171" width="10" height="26" rx="5" fill="#74607F"/><rect x="194" y="164" width="15" height="40" rx="6" fill="#5B4868"/><rect x="207" y="171" width="10" height="26" rx="5" fill="#74607F"/>' + tLine('M147 170V186', '#FFFFFF', 3, 0.3) + tLine('M198 170V186', '#FFFFFF', 3, 0.3) + '</g>';
+  const THINGS = Object.freeze({
+    // the lid of a laptop seen from the front: the eyes look over it
+    portatile: { name: 'Portatile', by: (c) => `<path d="M48 160Q48 151 57 151H143Q152 151 152 160V207H48Z" fill="#EFE9F3"/><path d="M48 198H152V207H48Z" fill="#DAD0E2"/>${tLine('M58 158H104', '#FFFFFF', 3, 0.7)}${tHeart(100, 177, 9, c)}<path d="M35 206H165Q168 206 167 209L164 214Q163 217 159 217H41Q37 217 36 214L33 209Q32 206 35 206Z" fill="#C9BED3"/>` },
+    // an open book held up: we see its cover
+    libro: { name: 'Libro', by: (c) => `<path d="M45 157Q72 146 100 157Q128 146 155 157V165Q128 154 100 165Q72 154 45 165Z" fill="#FFFDF7"/><path d="M43 162Q72 151 100 162Q128 151 157 162V210Q128 199 100 210Q72 199 43 210Z" fill="${c}"/><path d="M100 162Q128 151 157 162V210Q128 199 100 210Z" fill="${tdk(c, 0.14)}"/>${tLine('M100 162V210', tdk(c, 0.4), 4)}<path d="M56 175Q70 170 86 175V186Q70 181 56 186Z" fill="#FFFDF7" opacity=".92"/>${tLine('M52 168Q70 161 90 167', tlt(c, 0.55), 3, 0.8)}` },
+    // a sweatband round the forehead, as wide as the hair, knot on the side; a dumbbell beside
+    palestra: { name: 'Fascia e manubrio',
+      on: (c, [l, r]) => `<path d="M${r - 3} 104Q${r + 10} 112 ${r + 8} 132L${r - 1} 128Q${r + 1} 116 ${r - 8} 108Z" fill="${tdk(c, 0.16)}"/><path d="M${r} 102Q${r + 18} 106 ${r + 22} 124L${r + 12} 124Q${r + 9} 112 ${r - 4} 108Z" fill="${c}"/>${tLine(`M${l} 101Q100 86 ${r} 101`, c, 18)}${tLine(`M${l + 3} 95Q100 81 ${r - 3} 95`, tlt(c, 0.45), 3.4, 0.8)}<circle cx="${r}" cy="102" r="7" fill="${tdk(c, 0.2)}"/>`,
+      by: () => dumbbell },
+    valigia: { name: 'Valigia', by: (c) => `<g transform="rotate(7 178 186)">${tLine('M167 160V150Q167 146 171 146H185Q189 146 189 150V160', tdk(c, 0.45), 5)}<rect x="149" y="158" width="58" height="54" rx="10" fill="${c}"/><rect x="160" y="158" width="7" height="54" fill="${tdk(c, 0.18)}"/><rect x="189" y="158" width="7" height="54" fill="${tdk(c, 0.18)}"/>${tLine('M156 165H176', tlt(c, 0.5), 3, 0.8)}${tHeart(178, 186, 7.5, '#FFFDF7')}<circle cx="160" cy="214" r="4.5" fill="#4A3A55"/><circle cx="196" cy="214" r="4.5" fill="#4A3A55"/></g>` },
+    // a forkful of spaghetti near the mouth
+    forchettata: { name: 'Forchettata di spaghetti', by: () => `<g transform="translate(140 172) scale(1.4) translate(-140 -172)"><g transform="rotate(38 150 176)">${tLine('M150 190V226', '#E4DFEA', 7)}${tLine('M142 172V186Q142 192 150 192Q158 192 158 186V172M150 172V190', '#E4DFEA', 4.6)}</g><ellipse cx="139" cy="170" rx="17" ry="14" fill="#F8D780"/>${tLine('M127 168Q139 158 151 168M126 174Q139 164 152 174M131 180Q140 172 149 180', '#E2B24E', 2.6)}<circle cx="145" cy="163" r="4.6" fill="#E8563F"/><path d="M133 161Q136 155 141 159Q137 163 133 161Z" fill="#6BBF7B"/></g>` },
+    // a thermometer in the mouth
+    termometro: { name: 'Termometro', on: () => `${tLine('M101 161L138 187', '#FFFFFF', 10)}${tLine('M118 173L138 187', '#E8484A', 4)}<circle cx="140" cy="188.5" r="7.2" fill="#E8484A"/>${tLine('M106 162L114 168', '#D9D2E0', 2.4, 0.9)}<circle cx="138" cy="186.5" r="2" fill="#FFFFFF" opacity=".7"/>` }
+  });
+  // The two parts of a thing for this avatar ('' when it has none): { on, by }.
+  function thing(a, id) {
+    const t = THINGS[id];
+    if (!t) return { on: '', by: '' };
+    const c = (a && a.color) || '#FF7C96';
+    let span = [34, 166];
+    if (t.on && t.on.length > 1) {
+      const row = hairProfile(hairById(a && a.hair), faceById(a && a.face).shape).row(99);
+      if (row) span = [Math.round(row[0]) + 8, Math.round(row[1]) - 8]; // the round ends reach the edge of the hair
+    }
+    return { on: t.on ? t.on(c, span) : '', by: t.by ? t.by(c) : '' };
+  }
+
+  return { SKINS, SKIN_NAMES, HAIR_COLORS, HAIR_COLOR_NAMES, FACES, HAIRS, HEAD_ITEMS, FACE_ITEMS, EARRINGS, EXPRESSIONS, ANIMS, THINGS, thing, pose, HEAD, headMap, ORDER, layers, svg, layerSvg, mix };
 });

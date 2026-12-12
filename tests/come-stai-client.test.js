@@ -95,12 +95,12 @@ test('the things on the characters (D8); at night only who is not unwell sleeps;
       assert.ok(S.thingSvg(thing, shape).length > 40);
     }
   }
-  // Gli avatar (11/12/2026): the same things by the head, except the headband (the hair is in the way).
+  // Gli avatar: their own things, drawn like them (Come stai coi personaggi, 12/12/2026), the gym's
+  // headband too: it is as wide as the hair.
   for (const [status, thing] of Object.entries(P.THING)) {
     const svg = P.character({ shape: 'palla', color: '#ff7c96' }, { mood: status, reaction: '' });
     assert.match(svg, /class="us-char us-avatar/);
-    if (thing === 'fascia') assert.doesNotMatch(svg, /data-thing/, status);
-    else assert.match(svg, new RegExp(`data-thing="${thing}"`), status);
+    assert.match(svg, new RegExp(`data-thing="${thing}"`), status);
   }
   assert.doesNotMatch(P.character({ shape: 'palla', color: '#ff7c96' }, { mood: 'felice', reaction: '' }), /data-thing/);
   // Asleep: no thing; not feeling well: no sleep, the thermometer stays.

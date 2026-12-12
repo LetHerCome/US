@@ -539,16 +539,23 @@
     rows.sort((x, y) => x[1] - y[1]);
     await idb('readwrite', (st) => { rows.slice(0, rows.length - KEEP_LAYERS).forEach(([key]) => st.delete(key)); return null; }, LAYERS);
   }
+  // A face may come with the thing of Come stai that is worn or held in the mouth (the gym's band,
+  // the thermometer: avatar.js, THINGS.on): «expr+thing». It is painted over the hair with the
+  // marks of the expression, so it moves with the head.
+  const plain = (expr) => String(expr || 'normale').split('+')[0] || 'normale';
+  const thingIn = (expr) => String(expr || '').split('+')[1] || '';
+  const withThing = (E, svgText, th) => { const on = th && A.thing ? A.thing(E.a, th).on : ''; return on ? svgText.replace(/<\/g><\/svg>$/, on + '</g></svg>') : svgText; };
   // face / eyes / hair pictures of one expression of avatar.js
-  function exprLayers(E, expr) {
-    if (E.exprs.has(expr)) return E.exprs.get(expr);
+  function exprLayers(E, key) {
+    if (E.exprs.has(key)) return E.exprs.get(key);
+    const expr = plain(key), th = thingIn(key);
     const p = (async () => ({
       src: await picture(E, E.S.face(expr)),
       eyes: await picture(E, E.S.eyes(expr)),
-      hair: await picture(E, E.S.over(expr), true),
+      hair: await picture(E, withThing(E, E.S.over(expr), th), true),
     }))();
-    p.catch(() => E.exprs.delete(expr));
-    E.exprs.set(expr, p);
+    p.catch(() => E.exprs.delete(key));
+    E.exprs.set(key, p);
     return p;
   }
 
@@ -648,7 +655,8 @@
     if (!e || !E || reduced() || !visible(el)) return false;
     const token = {};
     el.__usavRun = token;
-    const steps = Array.isArray(e.expr) ? e.expr : [[0, e.expr]];
+    // what is worn stays on through the emote
+    const worn = thingIn(el.__usavHold), steps = (Array.isArray(e.expr) ? e.expr : [[0, e.expr]]).map(([t, x]) => [t, worn ? x + '+' + worn : x]);
     el.setAttribute('blink', 'off');
     try {
       // all pictures ready first, so the swaps don't lag behind the movement
@@ -708,7 +716,7 @@
   const AGAIN_MS = 20 * 60e3;
   const played = new Map();
   // The face of Come stai: when it changes, every head of that person plays its emote.
-  const EXPR_EMOTE = { felice: 'felice', innamorato: 'innamorato', festa: 'festa', dorme: 'dorme', stanco: 'stanco', giu: 'giu', malato: 'malato', teso: 'teso', occhiolino: 'occhiolino' };
+  const EXPR_EMOTE = { felice: 'felice', innamorato: 'innamorato', festa: 'festa', dorme: 'dorme', stanco: 'stanco', giu: 'giu', malato: 'malato', teso: 'teso', arrabbiato: 'arrabbiato', concentrato: 'concentrato', occhiolino: 'occhiolino' };
   const lastExpr = new Map(), changed = new Map();
   function emoteOnAppear(el, role, reaction, expr) {
     if (!role) return '';
@@ -767,11 +775,11 @@
   }
   const visible = (el) => (io ? onScreen.has(el) : el.isConnected);
   // what a repaint must match to keep the head that was there
-  const sigOf = (svg) => [svg.getAttribute('data-av'), svg.getAttribute('data-role') || '', svg.getAttribute('data-expr') || 'normale', svg.getAttribute('viewBox'), svg.getAttribute('width'), svg.getAttribute('class')].join('|');
+  const sigOf = (svg) => [svg.getAttribute('data-av'), svg.getAttribute('data-role') || '', svg.getAttribute('data-expr') || 'normale', svg.getAttribute('data-thing') || '', svg.getAttribute('viewBox'), svg.getAttribute('width'), svg.getAttribute('class')].join('|');
 
   function appear(el, svg, expr) {
     el.__usavHold = expr;
-    const id = emoteOnAppear(el, svg.getAttribute('data-role') || '', svg.getAttribute('data-reaction') || '', expr);
+    const id = emoteOnAppear(el, svg.getAttribute('data-role') || '', svg.getAttribute('data-reaction') || '', plain(expr));
     if (!id) return;
     el.__usavPending = id;
     el.__usavPendingAt = Date.now();
@@ -822,7 +830,19 @@
     el.__usav = E;
     el.__usavSig = sigOf(svg);
     placeOver(el, E, box, wpx / box[2]);
-    const expr = svg.getAttribute('data-expr') || 'normale';
+    // the thing of Come stai: what is worn goes with the face it holds, what stands in front or
+    // beside is a still drawing over the head (in the element's own shadow, in avatar units)
+    const th = svg.getAttribute('data-thing') || '', parts = th && A.thing ? A.thing(cfg, th) : null;
+    const expr = (svg.getAttribute('data-expr') || 'normale') + (parts && parts.on ? '+' + th : '');
+    if (parts && parts.by && el.shadowRoot) {
+      const k = VBW / SIZE, fr = E.frame, side = (OUT / fr.k) * k;
+      const over = d.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      over.setAttribute('viewBox', `${(VB0 + fr.x0 * k).toFixed(2)} ${(-24 + fr.y0 * k).toFixed(2)} ${side.toFixed(2)} ${side.toFixed(2)}`);
+      over.setAttribute('style', 'position:absolute;left:0;top:0;z-index:2;width:100%;height:100%;overflow:visible;pointer-events:none');
+      over.setAttribute('data-thing', th);
+      over.innerHTML = parts.by;
+      el.shadowRoot.appendChild(over);
+    }
     svg.replaceWith(el);
     live.add(el);
     if (io) io.observe(el);

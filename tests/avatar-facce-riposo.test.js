@@ -72,3 +72,53 @@ test('the names people read follow', () => {
   assert.match(read('i18n-en.js'), /'Antenne a cuore': 'Heart boppers',\n\s+"Corona d'alloro": 'Laurel wreath',/);
   for (const file of ['personaggi.js', 'i18n-en.js', 'avatar.js']) assert.doesNotMatch(read(file), /Fascia dei 100|Cappello da festa/, file);
 });
+
+// Come stai coi personaggi (founder, 12/12/2026, «tutte le consigliate»): the avatar with the face
+// and the thing of each state instead of the emoji.
+test('Come stai: every state has its face, and what you are doing has its thing', () => {
+  const P = require('../personaggi.js');
+  const who = { avatar: look(A.FACES.lui[0]), color: '#6F9BFF' };
+  const norm = (svg) => svg.replace(/uav\d+/g, 'U');
+  const of = (mood, more = {}) => norm(P.character(who, { mood, reaction: '', ...more }));
+  for (const [mood, expr] of [['innamorato', 'innamorato'], ['felice', 'felice'], ['stanco', 'stanco'], ['giu', 'giu'], ['nervoso', 'arrabbiato'], ['festa', 'festa'], ['viaggio', 'felice'], ['tavola', 'felice'], ['palestra', 'concentrato'], ['malato', 'malato']]) {
+    assert.equal(of(mood, { thing: '' }), norm(P.character(who, { expr, reaction: '', mood: '', thing: '' })), mood);
+  }
+  // the six things, flat like the avatar: no ink line of the old drawings
+  for (const [mood, id] of [['lavoro', 'portatile'], ['studio', 'libro'], ['palestra', 'palestra'], ['viaggio', 'valigia'], ['tavola', 'forchettata'], ['malato', 'termometro']]) {
+    const parts = A.thing({ ...who.avatar, color: who.color }, id);
+    assert.ok((parts.on + parts.by).length > 100, id);
+    assert.ok(of(mood).includes(parts.on + parts.by), mood + ' wears ' + id);
+    assert.doesNotMatch(parts.on + parts.by, /#2E1222|stroke="#1/, id);
+  }
+  assert.deepEqual(A.thing(who.avatar, 'niente'), { on: '', by: '' });
+  // what takes the person's colour
+  for (const id of ['portatile', 'libro', 'palestra', 'valigia']) {
+    const p1 = A.thing({ ...who.avatar, color: '#6F9BFF' }, id), p2 = A.thing({ ...who.avatar, color: '#FF7C96' }, id);
+    assert.notEqual(p1.on + p1.by, p2.on + p2.by, id);
+  }
+  // the band is as wide as the hair of each hairstyle, the dumbbell stays where it is
+  const band = (hair, face) => (A.thing({ ...look(face), hair }, 'palestra').on.match(/M(\d+) 101Q100 86 (\d+) 101/) || []).slice(1).map(Number);
+  const short = band('rasato', A.FACES.lui[0]), long = band('mossi', A.FACES.lei[0]);
+  assert.ok(short.length === 2 && long.length === 2);
+  assert.ok(long[1] - long[0] > short[1] - short[0], 'wider on long hair');
+  // worn (it moves with the head) or beside it (it stands still): the live head needs to know
+  assert.ok(A.thing(who.avatar, 'palestra').on && A.thing(who.avatar, 'palestra').by);
+  assert.ok(A.thing(who.avatar, 'termometro').on && !A.thing(who.avatar, 'termometro').by);
+  assert.ok(!A.thing(who.avatar, 'portatile').on && A.thing(who.avatar, 'portatile').by);
+});
+
+test('Come stai: my avatar in the sheet and in the pill, the emoji stay without the characters', () => {
+  const fs = require('node:fs'), path = require('node:path');
+  const read = (file) => fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
+  const js = read('member-status.js');
+  assert.match(js, /putFace\(button\.querySelector\('\.us-status-emoji'\), myFace\(s\.key, 54\), s\.emoji\)/);
+  assert.match(js, /putFace\(pill\.querySelector\('\[data-status-mine-emoji\]'\), mine \? myFace\(mine\.key, 26\) : '', mine \? mine\.emoji : ''\)/);
+  assert.match(js, /if \(!html\) \{ if \(el\.__usHtml !== emoji\) \{ el\.textContent = emoji;/);
+  assert.match(js, /if \(opened\(\)\) paintFaces\(\);/);
+  assert.match(read('member-status.css'), /\.us-status-emoji\.is-char\{/);
+  // the live head: what is worn goes with the face it holds, the rest is a still drawing over it
+  const vivo = read('avatar-vivo.js');
+  assert.match(vivo, /hair: await picture\(E, withThing\(E, E\.S\.over\(expr\), th\), true\)/);
+  assert.match(vivo, /svg\.getAttribute\('data-thing'\) \|\| '', svg\.getAttribute\('viewBox'\)/);
+  assert.match(vivo, /el\.shadowRoot\.appendChild\(over\);/);
+});
