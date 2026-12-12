@@ -39,9 +39,13 @@
     return /^#[0-9a-f]{6}$/i.test(v) ? v : (role === 'beatrice' ? '#A98BFF' : '#FF7C96');
   }
   // One avatar as an inline SVG (UsPersonaggi.avatarSvg caches and gives unique ids).
-  function draw(a, { size, expr = 'normale', look = [0, 0], head = state?.head, face = state?.face } = {}) {
-    return P().avatarSvg(a, { size, expr, look, color: colorOf(), head, face });
+  function draw(a, { size, expr = 'normale', look = [0, 0], head = state?.head, face = state?.face, still = false } = {}) {
+    return P().avatarSvg(a, { size, expr, look, color: colorOf(), head, face, still });
   }
+  // Avatar vivi (12/12/2026): the big one is a live head (avatar-vivo.js), which follows the finger,
+  // blinks and nods by itself; the drawn one (and its frame-by-frame animation) stays as the fallback.
+  const vivo = () => Boolean(w.UsAvatarVivo) && !reduced();
+  const liveBig = () => root?.querySelector('.us-ave-stage [data-ave-big] bot-avatar');
 
   // ------------------------------------------------------------------ markup
   function shell() {
@@ -87,7 +91,7 @@
   function tiles(list, key, selected, extra = {}) {
     return list.map((o) => {
       const over = { ...state.avatar, ...o.over };
-      const art = draw(over, { size: o.size || 60, head: 'head' in o ? o.head : (extra.items ? state.head : null), face: 'face' in o ? o.face : (extra.items ? state.face : null) });
+      const art = draw(over, { size: o.size || 60, head: 'head' in o ? o.head : (extra.items ? state.head : null), face: 'face' in o ? o.face : (extra.items ? state.face : null), still: true });
       return `<button type="button" class="us-ave-tile${o.locked ? ' is-locked' : ''}" data-ave-set="${key}" data-ave-val="${esc(o.val)}" aria-pressed="${selected === o.val}"${o.locked ? ' aria-disabled="true"' : ''} aria-label="${esc(o.locked ? `${o.name}: si sblocca con ${o.locked}` : o.name)}">${art}<span>${esc(o.name)}</span>${o.locked ? `<small>${esc(o.locked)}</small>` : ''}</button>`;
     }).join('');
   }
@@ -151,6 +155,16 @@
     const host = root?.querySelector('.us-ave-stage [data-ave-big]');
     if (!host) return;
     const a = A();
+    if (vivo()) {
+      // one drawing per look; avatar-vivo.js turns it into the live head
+      const key = JSON.stringify([state.avatar, state.head, state.face]);
+      if (host.__key !== key) {
+        host.innerHTML = draw(state.avatar, { size: 220 }).replace(/^(<svg[^>]*?)viewBox="[^"]*"([^>]*?)width="\d+" height="\d+"/, '$1viewBox="-24 -14 248 266"$2width="220" height="236"');
+        host.__key = key;
+      }
+      host.style.transform = '';
+      return;
+    }
     const pose = state.anim ? a.pose(state.anim.id, state.anim.t) : a.pose('', 0);
     const look = [q(state.look[0] + pose.look[0]), q(state.look[1] + pose.look[1])];
     let expr = pose.expr || 'normale';
@@ -173,7 +187,7 @@
     if (!raf) raf = requestAnimationFrame(() => { raf = 0; paintBig(); });
   }
   function onMove(e) {
-    if (reduced() || state?.step !== 'edit') return;
+    if (reduced() || vivo() || state?.step !== 'edit') return;
     const stage = root.querySelector('.us-ave-stage');
     if (!stage) return;
     const r = stage.getBoundingClientRect();
@@ -198,6 +212,8 @@
   async function save(avatar, look) {
     const ok = await P().saveAvatar(avatar, look);
     if (ok) close(true);
+    // the new avatar celebrates on the page (its heads are repainted after the save)
+    if (ok) setTimeout(() => w.UsAvatarVivo?.emote?.(P().myRole?.(), 'festa'), 900);
   }
   function onClick(e) {
     const t = e.target.closest?.('button');
@@ -214,7 +230,7 @@
       close(false); return;
     }
     if ('aveSave' in ds) { save(state.avatar, { head: state.head || null, face: state.face || null }); return; }
-    if ('avePoke' in ds) { play('annuisce'); return; }
+    if ('avePoke' in ds) { const el = liveBig(); if (el) w.UsAvatarVivo.play(el, 'annuisce'); else play('annuisce'); return; }
     if ('aveTab' in ds) { state.tab = ds.aveTab; root.querySelector('[data-ave-panel]')?.scrollTo?.(0, 0); render(); return; }
     if ('aveGenderTab' in ds) {
       const g = ds.aveGenderTab;

@@ -182,8 +182,9 @@
     arrabbiato: (x, y, s, o, uid) => lidEye(x, y + 1, o, x - o.rx - 1, s < 0 ? y - 11 : y - 1, x + o.rx + 1, s < 0 ? y - 1 : y - 11, uid),
     stanco: (x, y, s, o, uid) => lidEye(x, y + 1, o, x - o.rx - 1, y - 1, x + o.rx + 1, y - 1, uid, 2),
     malato: (x, y, s, o, uid) => lidEye(x, y + 2, o, x - o.rx - 1, s < 0 ? y - 2 : y + 1, x + o.rx + 1, s < 0 ? y + 1 : y - 2, uid, 2),
+    // closed sad eyes, a drop beading at the outer corner (the falling ones: ex.cry in faceParts)
     piange: (x, y, s, o) => cres(x - o.rx - 2, y - 1, x, y + 4, x + o.rx + 2, y - 1, 2.7)
-      + `<path d="M${P(x - 4, y + 2)}Q${P(x - 7, y + 22)} ${P(x - 3, y + 40)}L${P(x + 4, y + 40)}Q${P(x + 6, y + 22)} ${P(x + 4, y + 2)}Z" fill="${TEAR}"/><path d="M${P(x - 1.5, y + 6)}Q${P(x - 3, y + 20)} ${P(x - 1, y + 34)}" fill="none" stroke="${TEAR_HI}" stroke-width="1.6" stroke-linecap="round"/>`,
+      + drop(x + s * (o.rx + 1), y + 7, 0.62),
     innamorato: (x, y) => `<path d="${heartPath(x, y + 1, 1.05)}" fill="${RED}"/><ellipse cx="${x - 5}" cy="${y - 3}" rx="2.2" ry="1.5" fill="#fff" opacity=".85" transform="rotate(-35 ${x - 5} ${y - 3})"/>`,
   });
   const EXPR_BROWS = Object.freeze({
@@ -517,18 +518,18 @@
     innamorato: { name: 'Innamorato', eyes: 'innamorato', mouth: 'gatto', blush: 1.3, use: 'Come stai «Innamorato», reazione cuore' },
     bacio: { name: 'Bacio', eyes: 'chiusi', mouth: 'bacio', blush: 1.3, heart: true, use: 'Ti penso, reazione coccola' },
     imbarazzato: { name: 'Imbarazzato', eyeShift: [-4, 3], mouth: 'onda', blush: 1.5, hatch: true, sweat: true, use: 'un complimento, il partner ha indovinato' },
-    sorpreso: { name: 'Sorpreso', eyes: 'piccoli', brows: 'su', mouth: 'o', use: 'una novità, il partner ha risposto' },
-    curioso: { name: 'Curioso', eyeShift: [4, -4], brows: 'curioso', mouth: 'lato', use: 'la domanda del giorno, in attesa' },
-    concentrato: { name: 'Concentrato', eyes: 'concentrato', brows: 'deciso', mouth: 'piatta', use: 'durante una partita' },
+    sorpreso: { name: 'Sorpreso', eyes: 'piccoli', mouth: 'o', use: 'una novità, il partner ha risposto' },
+    curioso: { name: 'Curioso', eyeShift: [4, -4], mouth: 'lato', use: 'la domanda del giorno, in attesa' },
+    concentrato: { name: 'Concentrato', eyes: 'concentrato', mouth: 'piatta', use: 'durante una partita' },
     commosso: { name: 'Commosso', eyes: 'felice', tear: true, mouth: 'onda', blush: 1.25, use: 'Ricordi, anniversari, Lasciato per te' },
-    piange: { name: 'Piange', eyes: 'piange', brows: 'giu', mouth: 'piange', blush: 1.1, use: 'partita persa (per finta), mi manchi' },
-    giu: { name: 'Giù', eyes: 'triste', brows: 'giu', mouth: 'giu', use: 'Come stai «Giù»' },
-    broncio: { name: 'Broncio', brows: 'giu', mouth: 'broncio', blush: 1.45, puff: true, use: 'il partner non ha ancora risposto' },
+    piange: { name: 'Piange', eyes: 'piange', mouth: 'piange', blush: 1.1, cry: 0, use: 'partita persa (per finta), mi manchi' },
+    giu: { name: 'Giù', eyes: 'triste', mouth: 'giu', use: 'Come stai «Giù»' },
+    broncio: { name: 'Broncio', mouth: 'broncio', blush: 1.45, puff: true, use: 'il partner non ha ancora risposto' },
     stanco: { name: 'Stanco', eyes: 'stanco', mouth: 'piatta', bags: true, use: 'Come stai «Stanco»' },
     sbadiglio: { name: 'Sbadiglio', eyes: 'strizzati', mouth: 'sbadiglio', tear: true, use: 'la sera, prima di dormire' },
-    teso: { name: 'Teso', brows: 'giu', mouth: 'onda', sweat: true, use: 'Come stai «Nervoso»' },
+    teso: { name: 'Teso', mouth: 'onda', sweat: true, use: 'Come stai «Nervoso»' },
     malato: { name: 'Malato', eyes: 'malato', mouth: 'onda', gloom: true, sweat: true, blush: 0.6, use: 'Come stai «Malato»' },
-    arrabbiato: { name: 'Arrabbiato', eyes: 'arrabbiato', brows: 'arrabbiato', mouth: 'arrabbiato', blush: 1.35, vein: true, use: 'per gioco, una sfida persa' },
+    arrabbiato: { name: 'Arrabbiato', eyes: 'arrabbiato', mouth: 'arrabbiato', blush: 1.35, vein: true, use: 'per gioco, una sfida persa' },
     dorme: { name: 'Dorme', eyes: 'chiusi', mouth: 'dorme', zz: true, use: 'reazione sera, di notte' },
   });
   // The face for an expression: features under the hair, brows and marks over it.
@@ -546,7 +547,12 @@
     const bags = ex.bags ? EX.map((x) => stroke(`M${x - 6} ${EY + 13}Q${x} ${EY + 16} ${x + 6} ${EY + 13}`, 1.4, mix(skin, '#8A5A8C', 0.35))).join('') : '';
     const tear = ex.tear ? drop(EX[1] + eo.rx + 5, EY + 6, 0.62) : '';
     const heart = ex.heart ? `<path d="${heartPath(116, MY - 2, 0.42)}" fill="${RED}"/>` : '';
-    const features = blush + puff + hatch + bags + eyes + tear + heart + (ex.mouth ? MOUTHS[ex.mouth] : '');
+    // drops running down the cheeks: two per side, half a loop apart; ex.cry 0–3 is the frame
+    const cry = ex.cry == null ? '' : EX.map((x, i) => [0, 2].map((o) => {
+      const p = (ex.cry + o) % 4;
+      return drop(x + (i ? 8 : -8) + (i ? 1 : -1) * p * 0.8, EY + 18 + p * 8.5, 0.8 - p * 0.07);
+    }).join('')).join('');
+    const features = blush + puff + hatch + bags + eyes + tear + cry + heart + (ex.mouth ? MOUTHS[ex.mouth] : '');
     const h = mix(skin, '#ffffff', 0.15);
     const brows = (ex.brows ? EX.map((x, i) => EXPR_BROWS[ex.brows](x, i ? 1 : -1, h)).join('') : '')
       + (ex.sweat ? drop(152, 104, 0.85) : '')
@@ -590,7 +596,10 @@
     const skin = SKINS[a.skin] || SKINS.latte;
     const hc = HAIR_COLORS[a.hairColor] || HAIR_COLORS.castano;
     const accent = a.color || '#FF7C96';
-    const ex = EXPRESSIONS[exprId] || EXPRESSIONS.normale;
+    // 'piange@2': an expression at one frame of its animation (the falling drops)
+    const [eid, frame] = String(exprId).split('@');
+    const ex0 = EXPRESSIONS[eid] || EXPRESSIONS.normale;
+    const ex = frame != null && ex0.cry != null ? { ...ex0, cry: +frame % 4 } : ex0;
     const shade = mix(skin, '#B9707A', 0.2);
     const hBack = mix(hc, '#1A1020', 0.24), hStreak = mix(hc, '#1A1020', 0.3);
     const lx = (0.42 + 0.14 * (look[0] || 0)).toFixed(3), ly = (0.34 + 0.1 * (look[1] || 0)).toFixed(3);

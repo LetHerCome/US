@@ -307,8 +307,18 @@
   const AV_BELOW = { lisci: 54, mossi: 54, caschetto: 7, chignon: 18, coda: 60, codini: 61, frangia: 61, lunghi_lui: 22 };
   const avCache = new Map();
   let avSeq = 0;
-  function avatarSvg(a, { size = 56, expr = 'normale', look = [0, 0], color, role = '', head = null, face = null, reaction = '', thing = '', label = '', className = '' } = {}) {
+  // The look a live head is built from (avatar-vivo.js): the avatar, its outfit and its accent.
+  const liveCfg = (a, accent, head, face) => ({ ...a, color: accent, ...(head ? { headItem: head } : {}), ...(face ? { faceItem: face } : {}) });
+  function liveConfig(role) {
+    if (!AV || !role) return null;
+    const worn = lookOf(role);
+    return liveCfg(avatarOf(role), colorHex(colorVar(role), role), worn.head, worn.face);
+  }
+  function avatarSvg(a, { size = 56, expr = 'normale', look = [0, 0], color, role = '', head = null, face = null, reaction = '', thing = '', label = '', className = '', still = false } = {}) {
     const accent = colorHex(color, role);
+    // Avatari vivi (12/12/2026): every avatar comes alive (avatar-vivo.js) but the small
+    // choices of the wardrobe and the editor (still), and those that turn into pictures.
+    const live = still ? '' : ` data-av="${esc(JSON.stringify(liveCfg(a, accent, head, face)))}"${role ? ` data-role="${role}"` : ''}${expr !== 'normale' ? ` data-expr="${esc(expr)}"` : ''}`;
     const key = JSON.stringify([a, expr, look, accent, head, face]);
     let inner = avCache.get(key);
     if (inner === undefined) {
@@ -323,7 +333,7 @@
     const coccola = reaction === 'coccola' ? '<path class="us-char-coccola" d="M168 40 C156 32 160 20 168 27 C176 20 180 32 168 40 Z" fill="#FF7C96"/>' : '';
     const prop = thing && thing !== 'fascia' ? `<g class="us-char-thing" data-thing="${thing}"><g transform="${AV_OLD}">${thingSvg(thing, 'palla')}</g></g>` : '';
     const aria = label ? ` role="img" aria-label="${esc(label)}"` : ' aria-hidden="true"';
-    return `<svg class="us-char us-avatar${size >= 90 ? ' is-big' : ''}${AV_BELOW[a && a.hair] ? ' is-long' : ''}${className ? ` ${esc(className)}` : ''}" xmlns="http://www.w3.org/2000/svg"${reaction ? ` data-reaction="${reaction}"` : ''} viewBox="${AV_BOX.join(' ')}" overflow="visible" style="--av-size:${size}px;--av-below:${Math.round(size * (AV_BELOW[a && a.hair] || 0) / 180)}px" width="${size}" height="${Math.round(size * AV_BOX[3] / AV_BOX[2])}"${aria} focusable="false">`
+    return `<svg class="us-char us-avatar${size >= 90 ? ' is-big' : ''}${AV_BELOW[a && a.hair] ? ' is-long' : ''}${className ? ` ${esc(className)}` : ''}" xmlns="http://www.w3.org/2000/svg"${reaction ? ` data-reaction="${reaction}"` : ''} viewBox="${AV_BOX.join(' ')}" overflow="visible" style="--av-size:${size}px;--av-below:${Math.round(size * (AV_BELOW[a && a.hair] || 0) / 180)}px" width="${size}" height="${Math.round(size * AV_BOX[3] / AV_BOX[2])}"${aria} focusable="false"${live}>`
       + back + inner.replace(/UAVQ/g, uid) + wave + coccola + prop + '</svg>';
   }
 
@@ -346,7 +356,7 @@
     return avatarSvg(a, {
       size: o.size || 56, expr, look: o.look || [0, 0], color: o.color || who?.color || colorVar(role), role,
       head: o.head !== undefined ? o.head : worn.head, face: o.face !== undefined ? o.face : worn.face,
-      reaction, thing, label: o.label || '', className: o.className || ''
+      reaction, thing, label: o.label || '', className: o.className || '', still: Boolean(o.still)
     });
   }
   function shapeCharacter(who, o = {}) {
@@ -561,7 +571,7 @@
       const free = item === null || open.has(item);
       const name = item === null ? 'Niente' : LOOK_NAMES[item];
       const lock = free ? '' : lockOf(item);
-      const preview = character(role, { size: 44, reaction: '', thing: '', head: slot === 'head' ? item : mine.head, face: slot === 'face' ? item : mine.face });
+      const preview = character(role, { size: 44, reaction: '', thing: '', head: slot === 'head' ? item : mine.head, face: slot === 'face' ? item : mine.face, still: true });
       return `<button type="button" class="us-look-chip${free ? '' : ' is-locked'}" data-us-look="${slot}:${item || ''}" aria-pressed="${on}"${free ? '' : ' aria-disabled="true"'} aria-label="${esc(free ? name : `${name}: si sblocca con ${lock}`)}">${preview}<span class="us-look-name">${esc(name)}</span>${lock ? `<small>${esc(lock)}</small>` : ''}</button>`;
     };
     const shapeChip = (shape) => `<button type="button" class="us-look-chip" data-us-shape="${shape}" aria-pressed="${shape === shapeNow}">${character(role, { size: 44, reaction: '', thing: '', shape })}<span class="us-look-name">${esc(SHAPE_NAMES[shape])}</span></button>`;
@@ -1050,5 +1060,5 @@
     w.UsAngolo = Object.freeze({ open: openAngolo, close: closeAngolo, tab: showTab, isola: setIsola, parla, cuoriVerso, riceviCuori, cuoriArrivo, accogli, eccoti });
   }
 
-  return Object.freeze({ SHAPES: Object.keys(SHAPES), SHAPE_NAMES, THING, thingSvg, LOOK_HEAD, LOOK_FACE, LOOK_NAMES, LOOK_LEVELS, LOOK_MOMENTS, LOOK_SEASON, lookInSeason, character, slot, shapeOf, lookOf, avatarOf, hasAvatar, avatarValid, AVATAR_START, avatarSvg, saveAvatar, refreshLookUnlocks, wideBox, colorName, myRole, reactionOf, unlockedLook, paintMe, paintDuo, paintWardrobe });
+  return Object.freeze({ SHAPES: Object.keys(SHAPES), SHAPE_NAMES, THING, thingSvg, LOOK_HEAD, LOOK_FACE, LOOK_NAMES, LOOK_LEVELS, LOOK_MOMENTS, LOOK_SEASON, lookInSeason, character, slot, shapeOf, lookOf, avatarOf, liveConfig, hasAvatar, avatarValid, AVATAR_START, avatarSvg, saveAvatar, refreshLookUnlocks, wideBox, colorName, myRole, reactionOf, unlockedLook, paintMe, paintDuo, paintWardrobe });
 });

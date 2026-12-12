@@ -5563,7 +5563,7 @@ async function usSendThinkNow(taps){
   btn?.classList.add('sent');setTimeout(()=>btn?.classList.remove('sent'),2400);
   // The heart of the bar already played at the taps (usNavHeartTap).
   if(result?.duplicate){window.UsFeedback?.action?.();toast('Già inviato',{quiet:true});}
-  else{const name=partner.display_name||usIdentity().partnerName;toast(n>1?`Ti penso ×${n} inviato a ${name}`:`Ti penso inviato a ${name}`,{icon:'heart',quiet:false});}
+  else{const name=partner.display_name||usIdentity().partnerName;toast(n>1?`Ti penso ×${n} inviato a ${name}`:`Ti penso inviato a ${name}`,{icon:'heart',quiet:false});window.UsAvatarVivo?.emote?.(window.UsPersonaggi?.myRole?.(),'bacio');}
   await hydrateThink();
   // La cosa di oggi: my Ti penso of today, at once.
   window.UsCosaDiOggi?.refresh?.({force:true})?.catch?.(()=>{});
