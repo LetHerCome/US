@@ -82,6 +82,27 @@ function go(id,options={}){
   scrollTo({top:0,behavior:(options.swipe||options.motionCommit)?'auto':'smooth'});
   schedulePageHydration(id);
 }
+// Rientro (13/12/2026, index.html UsForeground.resumed): US closed by the phone
+// while away and opened again within 30 minutes comes back on the same tab,
+// already before the sign-in (hydrateCloud then fills that tab first), and at
+// the same scroll once the first screen is ready, unless the finger moved first.
+// A widget or a notification that opens another tab still wins.
+(function usResumeTab(){
+  const kept=window.UsForeground?.resumed;
+  if(!kept)return;
+  const id=kept.page;
+  if(id&&id!=='home'&&pages.includes(id)&&document.querySelector('.page.active')?.id==='home'){
+    pages.forEach(pageId=>document.getElementById(pageId)?.classList.toggle('active',pageId===id));
+    document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===id));
+  }
+  const y=Number(kept.y)||0;
+  if(y<=0||!pages.includes(id))return;
+  let moved=false;
+  ['touchstart','wheel','keydown'].forEach(type=>window.addEventListener(type,()=>{moved=true;},{once:true,passive:true}));
+  const back=()=>{if(!moved&&document.querySelector('.page.active')?.id===id)window.scrollTo({top:y,behavior:'auto'});};
+  // The tab grows while it fills: try again a little later.
+  window.addEventListener('us:app-ready',()=>[0,600,1600].forEach(ms=>setTimeout(back,ms)),{once:true});
+})();
 // Due colori: my colour follows my place in the couple, the same on both
 // phones. Whoever created the couple (role francesco) is rosa, whoever joined
 // with the code (role beatrice) is lilla. Presentation only, never authorization.

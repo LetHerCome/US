@@ -120,18 +120,42 @@
 //    event us:app-ready, once per launch: the hook for the entry animation.
 (() => {
   const w = window, d = document;
+  // 3. Rientro (13/12/2026, founder: «l'animazione solo all'apertura»): Android
+  //    and iOS may close US while it is away; it then loads from zero. Going to
+  //    the background keeps the tab and the scroll; a load within 30 minutes is
+  //    a return (UsForeground.resumed): no entry animation, the same tab (app.js).
+  const RESUME_KEY = 'us:resume:v1', RESUME_MS = 30 * 60 * 1000;
+  const TABS = ['home', 'bond', 'moments', 'quiz', 'settings'];
+  const keep = () => {
+    try {
+      const page = d.querySelector('.page.active')?.id || '';
+      w.localStorage.setItem(RESUME_KEY, JSON.stringify({ at: Date.now(), page, y: Math.round(Number(w.scrollY) || 0) }));
+    } catch (_) {}
+  };
+  const forget = () => { try { w.localStorage.removeItem(RESUME_KEY); } catch (_) {} };
+  let resumed = null;
+  try {
+    const kept = JSON.parse(w.localStorage.getItem(RESUME_KEY) || 'null');
+    const age = Date.now() - Number(kept?.at);
+    if (kept && age >= 0 && age < RESUME_MS) {
+      resumed = Object.freeze({ page: TABS.includes(kept.page) ? kept.page : '', y: Math.max(0, Math.round(Number(kept.y) || 0)), awayMs: age });
+    }
+  } catch (_) { resumed = null; }
   let hiddenAt = 0, away = Infinity;
   const onVisibility = () => {
-    if (d.hidden) { hiddenAt = Date.now(); return; }
+    if (d.hidden) { hiddenAt = Date.now(); keep(); return; }
+    // Back on screen without a reload: a crash later on is a real opening.
+    forget();
     if (!hiddenAt) return;
     const ms = Date.now() - hiddenAt;
     away = ms >= 0 ? ms : Infinity;
     hiddenAt = 0;
   };
   d.addEventListener('visibilitychange', onVisibility);
+  w.addEventListener('pagehide', keep);
   const SHORT_AWAY_MS = 30000;
   const awayMs = () => { if (!d.hidden && hiddenAt) onVisibility(); return away; };
-  w.UsForeground = Object.freeze({ SHORT_AWAY_MS, awayMs, shortAway: (limit = SHORT_AWAY_MS) => awayMs() < limit });
+  w.UsForeground = Object.freeze({ SHORT_AWAY_MS, awayMs, shortAway: (limit = SHORT_AWAY_MS) => awayMs() < limit, resumed });
 
   let ready = null, open;
   const whenReady = new Promise((resolve) => { open = resolve; });
@@ -279,6 +303,8 @@ html.us-launch-play .us-launch-intro{display:block}
   const native = Boolean(w.Capacitor?.isNativePlatform?.());
   const standalone = w.matchMedia?.('(display-mode: standalone)')?.matches || w.navigator.standalone === true;
   if (!intro || (!native && !standalone)) { intro?.remove(); return; }
+  // Back from the background after the phone closed US (UsForeground.resumed): no animation.
+  if (w.UsForeground?.resumed) { intro.remove(); return; }
   // Tempi del prototipo approvato (playNew): at least 1.4 s, at most 3.2 s; 0.9 s with Riduci movimento.
   const MIN_MS = 1400, MAX_MS = 3200, CALM_MIN_MS = 900, FLY_MS = 600;
   const SPRING = 'cubic-bezier(.22,1.45,.36,1)', OUT = 'cubic-bezier(.16,1,.3,1)';
