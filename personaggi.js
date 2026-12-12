@@ -284,13 +284,23 @@
     if (/^#[0-9a-f]{6}$/i.test(v)) return v;
     const m = /^var\((--[\w-]+)/.exec(v);
     if (m && d?.documentElement && typeof w.getComputedStyle === 'function') {
+      // Asked once per burst of drawings: every question makes the browser work out the styles
+      // of the whole page again when the page has just been written (a third of the app's own
+      // start, measured 13/12/2026). The answers are forgotten as soon as the burst ends.
+      const k = m[1] + '|' + role;
+      if (hexSeen.has(k)) return hexSeen.get(k);
+      if (!hexSeen.size) Promise.resolve().then(() => hexSeen.clear());
       const got = String(w.getComputedStyle(d.documentElement).getPropertyValue(m[1]) || '').trim();
-      if (/^#[0-9a-f]{6}$/i.test(got)) return got;
+      let hex = fallback;
       const rgb = /^rgba?\((\d+)[ ,]+(\d+)[ ,]+(\d+)/.exec(got);
-      if (rgb) return '#' + rgb.slice(1, 4).map((n) => (+n).toString(16).padStart(2, '0')).join('');
+      if (/^#[0-9a-f]{6}$/i.test(got)) hex = got;
+      else if (rgb) hex = '#' + rgb.slice(1, 4).map((n) => (+n).toString(16).padStart(2, '0')).join('');
+      hexSeen.set(k, hex);
+      return hex;
     }
     return fallback;
   }
+  const hexSeen = new Map();
   // The face of the moment: Come stai, then the reactions over it.
   const MOOD_EXPR = Object.freeze({ dorme: 'dorme', occhiolino: 'occhiolino', felice: 'felice', festa: 'festa', innamorato: 'innamorato', giu: 'giu', malato: 'malato', stanco: 'stanco', nervoso: 'teso' });
   const REACTION_EXPR = Object.freeze({ festa: 'festa', cuore: 'innamorato', saluta: 'felice', coccola: 'felice', sera: 'dorme' });

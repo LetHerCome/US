@@ -43,7 +43,13 @@
   const canvas = (n = SIZE) => { const c = d.createElement('canvas'); c.width = c.height = n; return c; };
   // Lag on the phone (founder, 12/12/2026): the drawing work waits for a quiet moment and
   // gives the page a frame between one picture and the next.
-  const breathe = () => new Promise((r) => (w.requestIdleCallback ? w.requestIdleCallback(() => r(), { timeout: 400 }) : setTimeout(r, 40)));
+  // between two steps of a build: the browser's turn; a build made in the background (calm) also
+  // stops while the couple is touching the app
+  const breathe = async () => {
+    await new Promise((r) => (w.requestIdleCallback ? w.requestIdleCallback(() => r(), { timeout: 400 }) : setTimeout(r, 40)));
+    for (let i = 0; calm && i < 40 && Date.now() - touched < 1500; i++) await new Promise((r) => setTimeout(r, 400));
+  };
+  let calm = false;
   // PNG encoded off the main thread when the browser can (toBlob)
   const toBlob = (c) => new Promise((r) => { try { c.toBlob((b) => r(b || null), 'image/png'); } catch (_) { r(null); } });
   async function raster(svgText) {
@@ -351,6 +357,37 @@
     }
   }
 
+  // A head is built (≈1 s of drawing on a phone, once per look) only when the couple is not using
+  // the app: a few seconds without a touch or a scroll, the app in front.
+  let touched = Date.now();
+  const stamp = () => { touched = Date.now(); };
+  d.addEventListener('pointerdown', stamp, { passive: true, capture: true });
+  d.addEventListener('scroll', stamp, { passive: true, capture: true });
+  const BORN = Date.now();
+  const quiet = () => !d.hidden && Date.now() - BORN > 12000 && Date.now() - touched > 4000;
+  const wanted = new Map(); // key -> avatar, built one at a time, each one starting in a quiet moment
+  let pumping = false;
+  async function pump() {
+    if (pumping) return;
+    pumping = true;
+    try {
+      while (wanted.size) {
+        while (!quiet()) await new Promise((r) => setTimeout(r, 1500));
+        const [key, a] = wanted.entries().next().value;
+        calm = true;
+        try { await entryFor(a); scan(d.body); } catch (_) {}
+        calm = false;
+        wanted.delete(key);
+      }
+    } finally { pumping = false; }
+  }
+  function buildWhenQuiet(a) {
+    const key = keyOf(a);
+    if (!wanted.has(key)) wanted.set(key, a);
+    pump();
+  }
+  const hasPack = async (a) => { const key = keyOf(a); return packs.has(key) || (await idb('readonly', (st) => st.getKey(key))) !== undefined; };
+
   const packs = new Map(); // key -> Promise<entry>
   let queue = Promise.resolve();
   // One build at a time (each is ~1 s of drawing on a phone), in the background.
@@ -543,7 +580,6 @@
     const token = {};
     el.__usavRun = token;
     const steps = Array.isArray(e.expr) ? e.expr : [[0, e.expr]];
-    const blink = el.getAttribute('blink');
     el.setAttribute('blink', 'off');
     try {
       // all pictures ready first, so the swaps don't lag behind the movement
@@ -563,7 +599,7 @@
     } finally {
       if (el.__usavRun === token) {
         el.__usavRun = null;
-        if (blink == null) el.removeAttribute('blink'); else el.setAttribute('blink', blink);
+        awake(el, visible(el));
         if (el.isConnected && visible(el)) show(el, el.__usavHold);
         else el.__usavShown = '';
       }
@@ -622,19 +658,44 @@
 
   // Only the heads on screen work (founder, 12/12/2026: the app lagged): those of the pages that
   // are not shown keep still, show their face and play their emotes when they come into view.
+  // A hidden head must not even blink: the library looks only at its rectangle in the window, so
+  // the two heads inside the closed lunetta (cut off by the isola, not off the screen) kept
+  // blinking, and every frame of a blink copies the WebGL canvas: a third of the phone's time with
+  // the app at rest (measured 13/12/2026). Its blinking is on only while it is really seen.
   const onScreen = new Set();
+  function awake(el, on) {
+    if (el.__usavRun) return; // an emote holds the blinking off; it calls back when it ends
+    if (on) el.removeAttribute('blink'); else el.setAttribute('blink', 'off');
+  }
   const io = w.IntersectionObserver ? new w.IntersectionObserver((list) => {
     for (const en of list) {
       const el = en.target;
+      if (el.localName === 'svg') { // a drawing that waits to come alive
+        if (en.isIntersecting && el.isConnected) { io.unobserve(el); later(el); }
+        continue;
+      }
       if (en.isIntersecting && el.isConnected) {
         onScreen.add(el);
+        awake(el, true);
         if ((el.__usavShown || 'normale') !== el.__usavHold && !el.__usavRun) show(el, el.__usavHold);
         const id = el.__usavPending;
         el.__usavPending = '';
         if (id && Date.now() - (el.__usavPendingAt || 0) < 4000) setTimeout(() => playOn(el, id), 300);
-      } else onScreen.delete(el);
+      } else { onScreen.delete(el); awake(el, false); }
     }
   }) : null;
+  // A drawing becomes a live head only once it is seen, and after a short pause: the lunetta's
+  // two stay drawings (nothing is built, nothing is loaded) until it opens, and the editor's big
+  // head is rebuilt when the choices stop, not at every tap.
+  // Never while the app is starting: the lunetta opens by itself at the start (the first glance),
+  // and two heads that load, come alive and wave took most of the first ten seconds. In the first
+  // glance they are the drawings; from then on, live.
+  const QUIET_FROM = Date.now() + 6000;
+  function later(svg) {
+    clearTimeout(svg.__usavWait);
+    const pause = Math.max(svg.closest('.us-ave-stage') ? 500 : 120, QUIET_FROM - Date.now());
+    svg.__usavWait = setTimeout(() => { if (svg.isConnected) upgrade(svg); }, pause);
+  }
   const visible = (el) => (io ? onScreen.has(el) : el.isConnected);
   // what a repaint must match to keep the head that was there
   const sigOf = (svg) => [svg.getAttribute('data-av'), svg.getAttribute('data-role') || '', svg.getAttribute('data-expr') || 'normale', svg.getAttribute('viewBox'), svg.getAttribute('width'), svg.getAttribute('class')].join('|');
@@ -669,6 +730,9 @@
     const cfg = cfgOf(svg);
     if (!cfg) return;
     svg.__usavBusy = true;
+    // not built yet: it stays a drawing now and is built when the app is quiet; only the editor's
+    // big head is built at once (its owner has just chosen and is looking at it)
+    if (!svg.closest('.us-ave-stage') && !(await hasPack(cfg).catch(() => true))) { svg.__usavBusy = false; buildWhenQuiet(cfg); return; }
     let E;
     try { E = await entryFor(cfg, () => svg.isConnected); } catch (_) { return; }
     if (!svg.isConnected || !svg.parentNode) return;
@@ -685,6 +749,7 @@
     // at rest it looks straight ahead, as in the drawing (the library's packs rest a little
     // up-right: «guardano sempre verso l'alto», founder 12/12/2026)
     el.setAttribute('idle', '0 0');
+    el.setAttribute('blink', 'off'); // until it is seen (awake)
     el.__usav = E;
     el.__usavSig = sigOf(svg);
     placeOver(el, E, box, wpx / box[2]);
@@ -698,7 +763,7 @@
 
   function scan(root, gone) {
     if (!root || !root.querySelectorAll) return;
-    const one = (svg) => { if (!reuse(svg, gone)) upgrade(svg); };
+    const one = (svg) => { if (reuse(svg, gone) || svg.__usavBusy) return; if (io) io.observe(svg); else later(svg); };
     if (root.matches && root.matches('svg.us-avatar[data-av]')) one(root);
     root.querySelectorAll('svg.us-avatar[data-av]').forEach(one);
   }
@@ -744,9 +809,11 @@
     }).observe(d.documentElement, { childList: true, subtree: true });
     d.addEventListener('pointerdown', onTap, { passive: true });
     d.addEventListener('pointerdown', (ev) => { if (!reduced()) glance(ev); }, { passive: true, capture: true });
-    // build the couple's two heads while the app starts, so they come alive at once
+    // The couple's two heads are built once per look (then they are in IndexedDB), well after the
+    // app has opened and only when the phone has nothing to do: never while it starts (13/12/2026:
+    // the build took most of the first ten seconds).
     const roles = ['francesco', 'beatrice'];
-    setTimeout(() => roles.forEach((r) => { try { const a = w.UsPersonaggi?.liveConfig?.(r); if (a) entryFor(a); } catch (_) {} }), 1200);
+    setTimeout(() => roles.forEach((r) => { try { const a = w.UsPersonaggi?.liveConfig?.(r); if (a) hasPack(a).then((h) => h || buildWhenQuiet(a), () => {}); } catch (_) {} }), 9000);
   }
 
   w.UsAvatarVivo = Object.freeze({ EMOTES, emote, play: playOn, hold, entryFor, scan, keyOf, _svgsFor: svgsFor });
