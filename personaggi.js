@@ -37,7 +37,7 @@
   // it comes back with «Il vostro angolo» (Fase 4).
   const LOOK_HEAD = Object.freeze(['cappello', 'fiocco', 'cuffie', 'corona', 'coroncina', 'festa', 'cento', 'natale', 'capodanno']);
   const LOOK_FACE = Object.freeze(['occhiali', 'sole', 'sciarpina', 'gala', 'macchinetta', 'sciarpa_natale']);
-  const LOOK_NAMES = Object.freeze({ cappello: 'Cappello', fiocco: 'Fiocco', cuffie: 'Cuffie', corona: 'Corona', coroncina: 'Coroncina', festa: 'Cappello da festa', cento: 'Fascia dei 100', natale: 'Cappello di Natale', capodanno: 'Cappello di Capodanno', occhiali: 'Occhiali', sole: 'Occhiali da sole', sciarpina: 'Sciarpina', gala: 'Gala', macchinetta: 'Macchinetta', sciarpa_natale: 'Sciarpa di Natale' });
+  const LOOK_NAMES = Object.freeze({ cappello: 'Cappello', fiocco: 'Fiocco', cuffie: 'Cuffie', corona: 'Corona', coroncina: 'Coroncina', festa: 'Antenne a cuore', cento: "Corona d'alloro", natale: 'Cappello di Natale', capodanno: 'Cappello di Capodanno', occhiali: 'Occhiali', sole: 'Occhiali da sole', sciarpina: 'Sciarpina', gala: 'Gala', macchinetta: 'Macchinetta', sciarpa_natale: 'Sciarpa di Natale' });
   // Natale (founder, 02/12/2026; tavola «Natale in US» approvata): the hat and
   // the scarf of Natale are for everyone, free, from 20 December to 6 January
   // (Europe/Rome, every year; the server's season «natale_guardaroba», migration

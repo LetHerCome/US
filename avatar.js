@@ -155,10 +155,9 @@
   };
   const drop = (x, y, s = 1, fill = TEAR) => `<path d="M${P(x, y - 9 * s)}C${P(x - 2 * s, y - 4 * s)} ${P(x - 6 * s, y - 1 * s)} ${P(x - 6 * s, y + 3 * s)}C${P(x - 6 * s, y + 7 * s)} ${P(x - 3 * s, y + 9 * s)} ${P(x, y + 9 * s)}C${P(x + 3 * s, y + 9 * s)} ${P(x + 6 * s, y + 7 * s)} ${P(x + 6 * s, y + 3 * s)}C${P(x + 6 * s, y - 1 * s)} ${P(x + 2 * s, y - 4 * s)} ${P(x, y - 9 * s)}Z" fill="${fill}"/><ellipse cx="${x - 2.4 * s}" cy="${y + 3 * s}" rx="${1.3 * s}" ry="${2.2 * s}" fill="#fff" opacity=".85"/>`;
   const heartPath = (x, y, s) => `M${P(x, y + 10 * s)}C${P(x - 14 * s, y + 1 * s)} ${P(x - 11 * s, y - 12 * s)} ${P(x, y - 5.5 * s)}C${P(x + 11 * s, y - 12 * s)} ${P(x + 14 * s, y + 1 * s)} ${P(x, y + 10 * s)}Z`;
-  let clipSeq = 0;
   // An eye cut by a lid: keeps what is below the line from (xa,ya) to (xb,yb).
   function lidEye(x, y, o, xa, ya, xb, yb, uid, bend = 0) {
-    const id = `${uid}l${++clipSeq}`;
+    const id = `${uid}l${Math.round(x)}`; // one lid per eye: the same face always gives the same SVG
     return `<defs><clipPath id="${id}"><path d="M${P(xa - 4, ya)}Q${P((xa + xb) / 2, (ya + yb) / 2 + bend)} ${P(xb + 4, yb)}L${P(xb + 4, y + o.ry + 4)}L${P(xa - 4, y + o.ry + 4)}Z"/></clipPath></defs>`
       + `<g clip-path="url(#${id})"><ellipse cx="${x}" cy="${y}" rx="${o.rx}" ry="${o.ry}" fill="${EYE}"/></g>`
       + stroke(`M${P(xa - 1.5, ya)}Q${P((xa + xb) / 2, (ya + yb) / 2 + bend)} ${P(xb + 1.5, yb)}`, 3.2, EYE);
@@ -167,6 +166,32 @@
     let s = o.lid ? lidEye(x, y, o, x - o.rx - 1, y - o.ry + 2 * o.ry * o.lid, x + o.rx + 1, y - o.ry + 2 * o.ry * o.lid, uid, 1.5)
       : `<ellipse cx="${x}" cy="${y}" rx="${o.rx}" ry="${o.ry}" fill="${EYE}"/>`;
     if (o.flick) s += cres(x + side * o.rx * 0.45, y - o.ry * 0.86, x + side * (o.rx + 2.5), y - o.ry - 1, x + side * (o.rx + 5.5), y - o.ry - 4.5, 1.1);
+    return s;
+  }
+  // The eye of a face at rest (FACES.rest): a lid of its own, a cheek that lifts the lower edge,
+  // a different size, lights in the eye.
+  function restEye(x, y, side, o0, uid, ex) {
+    const o = ex.eyeSize ? { ...o0, rx: +(o0.rx * ex.eyeSize[0]).toFixed(2), ry: +(o0.ry * ex.eyeSize[1]).toFixed(2) } : o0;
+    const oval = `<ellipse cx="${x}" cy="${y}" rx="${o.rx}" ry="${o.ry}" fill="${EYE}"/>`;
+    let s = oval;
+    if (ex.lid) {
+      // [how far down 0..1, how much lower the outer corner (negative: the inner one), bend]
+      const [at, outer, bend] = ex.lid, yl = y - o.ry + 2 * o.ry * at;
+      s = lidEye(x, y, o, x - o.rx - 1, yl + (side < 0 ? outer : -outer), x + o.rx + 1, yl + (side < 0 ? -outer : outer), uid, bend);
+    } else if (ex.cheek) {
+      const id = `${uid}k${Math.round(x)}`, yb = y + o.ry - ex.cheek * 0.45;
+      s = `<defs><clipPath id="${id}"><path d="M${P(x - o.rx - 4, y - o.ry - 4)}H${+(x + o.rx + 4).toFixed(1)}V${+yb.toFixed(1)}Q${P(x, y + o.ry - ex.cheek * 2)} ${P(x - o.rx - 4, yb)}Z"/></clipPath></defs><g clip-path="url(#${id})">${oval}</g>`;
+    }
+    if (o.flick) s += cres(x + side * o.rx * 0.45, y - o.ry * 0.86, x + side * (o.rx + 2.5), y - o.ry - 1, x + side * (o.rx + 5.5), y - o.ry - 4.5, 1.1);
+    const dot = (dx, dy, r, op) => `<circle cx="${+(x + dx).toFixed(1)}" cy="${+(y + dy).toFixed(1)}" r="${r}" fill="#fff"${op ? ` opacity="${op}"` : ''}/>`;
+    const top = ex.lid ? o.ry * (2 * ex.lid[0] - 1) + 4.5 : -o.ry * 0.5;
+    if (ex.shine === 'uno') s += dot(2.4, top, 2.5);
+    if (ex.shine === 'due') s += dot(2.6, top, 3.1) + dot(-2.6, o.ry * 0.46, 1.6, 0.9);
+    if (ex.shine === 'grande') s += dot(2.2, top + 0.6, 3.9) + dot(-3, o.ry * 0.42, 2.1, 0.92) + dot(3.4, o.ry * 0.58, 1.1, 0.8);
+    if (ex.shine === 'stella') {
+      const cx = x + 2.2, cy = y + top + 0.4, r = 4.6, q = 1.15;
+      s += `<path d="M${P(cx, cy - r)}Q${P(cx + q, cy - q)} ${P(cx + r, cy)}Q${P(cx + q, cy + q)} ${P(cx, cy + r)}Q${P(cx - q, cy + q)} ${P(cx - r, cy)}Q${P(cx - q, cy - q)} ${P(cx, cy - r)}Z" fill="#fff"/>` + dot(-3, o.ry * 0.45, 1.6, 0.92);
+    }
     return s;
   }
   // Expression eyes: (x, y, side, o, uid) -> svg. side -1 is the left eye (on screen).
@@ -197,6 +222,13 @@
   const smile = (w, d, t = 2.4) => stroke(`M${100 - w} ${MY}Q100 ${MY + d} ${100 + w} ${MY}`, t, EYE);
   const MOUTHS = Object.freeze({
     sorriso: smile(3.6, 3.4),
+    // the mouths of the faces at rest (FACES.rest)
+    sereno: smile(5, 2.3, 2.3),
+    sorrisone: smile(6, 5, 2.5),
+    ghigno: stroke(`M95 ${MY + 1.6}Q101 ${MY + 3} 106 ${MY - 2.4}`, 2.4, EYE),
+    dentino: stroke(`M94.6 ${MY + 1}Q100.6 ${MY + 3.6} 106.4 ${MY - 2.2}`, 2.4, EYE) + `<path d="M101.4 ${MY + 2.3}L102.9 ${MY + 6}L104.6 ${MY + 1.1}Z" fill="#fff" stroke="${EYE}" stroke-width=".9" stroke-linejoin="round"/>`,
+    socchiusa: `<ellipse cx="100" cy="${MY + 1}" rx="3" ry="2.6" fill="${MOUTH_IN}"/>`,
+    sospiro: `<ellipse cx="100" cy="${MY + 1.2}" rx="2.4" ry="2.9" fill="${MOUTH_IN}"/>`,
     gatto: stroke(`M93.5 ${MY - 0.5}Q96.8 ${MY + 3.4} 100 ${MY}Q103.2 ${MY + 3.4} 106.5 ${MY - 0.5}`, 2.2, EYE),
     aperta: `<path d="M93 ${MY - 2.5}Q100 ${MY - 1} 107 ${MY - 2.5}Q106.4 ${MY + 8.5} 100 ${MY + 8.5}Q93.6 ${MY + 8.5} 93 ${MY - 2.5}Z" fill="${MOUTH_IN}"/><path d="M95.6 ${MY + 5.2}Q100 ${MY + 2} 104.4 ${MY + 5.2}Q102.6 ${MY + 8} 100 ${MY + 8}Q97.4 ${MY + 8} 95.6 ${MY + 5.2}Z" fill="${TONGUE}"/>`,
     risata: `<path d="M89.5 ${MY - 3.5}Q100 ${MY - 1.5} 110.5 ${MY - 3.5}Q109.5 ${MY + 11.5} 100 ${MY + 11.5}Q90.5 ${MY + 11.5} 89.5 ${MY - 3.5}Z" fill="${MOUTH_IN}"/><path d="M93.5 ${MY + 7.4}Q100 ${MY + 2.6} 106.5 ${MY + 7.4}Q103.6 ${MY + 11} 100 ${MY + 11}Q96.4 ${MY + 11} 93.5 ${MY + 7.4}Z" fill="${TONGUE}"/><path d="M92 ${MY - 2.8}Q100 ${MY - 1} 108 ${MY - 2.8}L107.4 ${MY - 0.4}Q100 ${MY + 1.2} 92.6 ${MY - 0.4}Z" fill="#fff" opacity=".9"/>`,
@@ -214,20 +246,26 @@
   });
 
   // ---- the faces -----------------------------------------------------------
+  // rest: what a face wears when nothing else is happening, so that it looks like its name: eyes,
+  // mouth, blush. Founder, 12/12/2026: the faces only changed the shape of the head and the size of
+  // the eyes, and none had a mouth; chosen on the tavola of that day, then «togli le sopracciglia»:
+  // no brows. It joins the neutral expression and the blink; every other expression draws as before.
+  //   eyeShift [x, y] · eyeSize [x, y] · lid [how far down 0..1, outer corner lower by, bend]
+  //   cheek: the eye's lower edge lifted by a smile · shine: lights in the eye · mouth · zz
   const FACES = Object.freeze({
     lui: [
-      { id: 'lui_tranquillo', name: 'Tranquillo', shape: 'tonda', eyes: 'ovali' },
-      { id: 'lui_sveglio', name: 'Sveglio', shape: 'squadrata', eyes: 'tondi' },
-      { id: 'lui_dolce', name: 'Dolce', shape: 'mela', eyes: 'piccoli' },
-      { id: 'lui_assonnato', name: 'Assonnato', shape: 'ovale', eyes: 'assonnati' },
-      { id: 'lui_deciso', name: 'Deciso', shape: 'cuore', eyes: 'mandorla', noFlick: true },
+      { id: 'lui_tranquillo', name: 'Tranquillo', shape: 'tonda', eyes: 'ovali', rest: { mouth: 'sereno' } },
+      { id: 'lui_sveglio', name: 'Sveglio', shape: 'squadrata', eyes: 'tondi', rest: { eyeSize: [1.04, 1.12], shine: 'due', mouth: 'sorrisone' } },
+      { id: 'lui_dolce', name: 'Dolce', shape: 'mela', eyes: 'piccoli', rest: { eyeSize: [1.15, 1.12], cheek: 5, shine: 'uno', mouth: 'sorriso', blush: 1.35 } },
+      { id: 'lui_assonnato', name: 'Assonnato', shape: 'ovale', eyes: 'assonnati', rest: { lid: [0.6, 0.8, 6.5], mouth: 'socchiusa', zz: true } },
+      { id: 'lui_deciso', name: 'Deciso', shape: 'cuore', eyes: 'mandorla', noFlick: true, rest: { lid: [0.2, -3.2, 0], shine: 'uno', mouth: 'ghigno' } },
     ],
     lei: [
-      { id: 'lei_dolce', name: 'Dolce', shape: 'tonda', eyes: 'ovali' },
-      { id: 'lei_sognante', name: 'Sognante', shape: 'ovale', eyes: 'grandi' },
-      { id: 'lei_birichina', name: 'Birichina', shape: 'cuore', eyes: 'mandorla' },
-      { id: 'lei_tenera', name: 'Tenera', shape: 'mela', eyes: 'tondi' },
-      { id: 'lei_assonnata', name: 'Assonnata', shape: 'ovale', eyes: 'assonnati' },
+      { id: 'lei_dolce', name: 'Dolce', shape: 'tonda', eyes: 'ovali', rest: { shine: 'uno', mouth: 'sorriso', blush: 1.15 } },
+      { id: 'lei_sognante', name: 'Sognante', shape: 'ovale', eyes: 'grandi', rest: { eyeShift: [3, -4], shine: 'stella', mouth: 'sospiro', blush: 1.2 } },
+      { id: 'lei_birichina', name: 'Birichina', shape: 'cuore', eyes: 'mandorla', rest: { eyeShift: [5, 0], lid: [0.2, -3, 0], shine: 'uno', mouth: 'dentino' } },
+      { id: 'lei_tenera', name: 'Tenera', shape: 'mela', eyes: 'tondi', rest: { eyeSize: [1.08, 1.2], shine: 'grande', mouth: 'sorriso', blush: 1.4 } },
+      { id: 'lei_assonnata', name: 'Assonnata', shape: 'ovale', eyes: 'assonnati', rest: { lid: [0.6, 0.8, 6.5], mouth: 'socchiusa', blush: 1.1, zz: true } },
     ],
   });
   const faceById = (id) => [...FACES.lui, ...FACES.lei].find((f) => f.id === id) || FACES.lei[0];
@@ -371,12 +409,10 @@
       const leaves = pts.slice(0, -1).map(([x, y], i) => { const [x2, y2] = pts[i + 1]; const mx = (x + x2) / 2, my = (y + y2) / 2 - 2; return `<ellipse cx="${mx}" cy="${my}" rx="6" ry="2.8" fill="#8CC48A" transform="rotate(${(Math.atan2(y2 - y, x2 - x) * 180 / Math.PI).toFixed(1)} ${mx} ${my})"/>`; }).join('');
       const fl = pts.map(([x, y, s], i) => { const k = ['#F6A9C2', '#FFFFFF', '#F4C452', '#C9B6FF'][i % 4]; return `<g transform="translate(${x} ${y}) scale(${s})">${[0, 72, 144, 216, 288].map((a) => `<ellipse cx="0" cy="-6" rx="4.8" ry="6.2" fill="${k}" transform="rotate(${a})"/>`).join('')}<path d="M0 -12A6 6 0 0 1 5.5 -3" fill="none" stroke="${dk(k, 0.12)}" stroke-width="1.4" opacity=".5"/><circle r="3.6" fill="#E8B444"/><circle cx="-1" cy="-1" r="1.2" fill="#fff" opacity=".7"/></g>`; }).join('');
       return leaves + fl; } },
-    festa: { name: 'Cappello da festa', svg: (c) => `<g transform="rotate(-10 100 50)"><path d="M100 -2L130 60Q100 68 70 60Z" fill="${c}"/><path d="M100 -2L130 60Q116 64 104 65Z" fill="${SH(c)}"/>`
-      + `<path d="M93 12Q100 15 106 13L110 22Q100 26 89 21ZM84 32Q100 38 116 34L121 44Q100 51 79 43ZM75 52Q100 59 125 54L129 60Q100 68 71 60Z" fill="#fff" opacity=".92"/>`
-      + `<path d="M98 4L86 34L92 34Z" fill="${HL(c)}" opacity=".7"/>`
-      + `<circle cx="100" cy="-2" r="8" fill="#F4C452"/><circle cx="97" cy="-5" r="2.4" fill="#fff" opacity=".7"/></g>` },
-    cento: { name: 'Fascia dei 100', svg: (c) => `<path d="M28 74Q100 92 172 74L171 92Q100 110 29 92Z" fill="${c}"/><path d="M29 87Q100 105 171 87L171 92Q100 110 29 92Z" fill="${SH(c)}"/><path d="M36 79Q60 86 80 89" fill="none" stroke="${HL(c)}" stroke-width="2.4" stroke-linecap="round"/>`
-      + `<text x="100" y="94" text-anchor="middle" font-family="Figtree, sans-serif" font-weight="900" font-size="15" fill="#fff" stroke="${SH(c, 0.3)}" stroke-width="2.4" paint-order="stroke">100</text>` },
+    // festa and cento keep their ids (what people own stays theirs) but are new things since
+    // 12/12/2026: the drawings are in avatar-oggetti.js (scripts/build-avatar-oggetti-mano.mjs)
+    festa: { name: 'Antenne a cuore', svg: (c) => `<path d="M34 84Q100 -14 166 84" fill="none" stroke="${c}" stroke-width="9" stroke-linecap="round"/><circle cx="66" cy="2" r="11" fill="${c}"/><circle cx="134" cy="2" r="11" fill="${c}"/>` },
+    cento: { name: 'Corona d\'alloro', svg: () => `<path d="M34 84Q100 -14 166 84" fill="none" stroke="#EFBC48" stroke-width="9" stroke-linecap="round" stroke-dasharray="14 5"/>` },
     natale: { name: 'Cappello di Natale', covers: true, press: '<path d="M-30 116L22 80Q100 92 178 80L230 116V-80H-30Z"/>', svg: () => {
       // fluffy brim with quadratic bumps (arcs do not survive the head turn)
       const yT = (x) => 66 + 12 * (1 - ((x - 100) / 78) ** 2), xs = [], HB = 19;
@@ -441,10 +477,10 @@
 
   // traced wardrobe: flat layers; accent layers keep their tone (darker/lighter than the base) on the person's colour
   const tone = (c, t) => (t < 0 ? mix(c, '#1a1020', Math.min(0.6, -t * 0.013)) : mix(c, '#ffffff', Math.min(0.75, t * 0.032)));
-  const tiSvg = (id, c) => (TI[id] ? TI[id].layers.map((l) => `<path d="${l.d}" fill="${l.tone != null && c ? tone(c, l.tone) : l.fill}"${l.op ? ` fill-opacity="${l.op}"` : ''}/>`).join('') : '');
+  const tiSvg = (id, c) => (TI[id] ? TI[id].layers.map((l) => `<path d="${l.d}" fill="${l.tone != null && c ? tone(c, l.tone) : l.fill}"${l.op ? ` fill-opacity="${l.op}"` : ''}${l.rule ? ` fill-rule="${l.rule}"` : ''}/>`).join('') : '');
   // small placement fixes on the reference dome: the top hat sits down on the hair, the flower crown hugs it
   // things that do not bend with the head when it turns: they move and lean as one piece
-  const RIGID = ['capodanno', 'corona', 'festa', 'fiocco'];
+  const RIGID = ['capodanno', 'corona', 'fiocco'];
   const TI_FIX = { capodanno: 'translate(11 19)', coroncina: 'translate(100 0) scale(0.92 1) translate(-100 0)' };
   const fixT = (k, str) => (TI_FIX[k] ? `<g transform="${TI_FIX[k]}">${str}</g>` : str);
   const withTI = (src) => Object.freeze(Object.fromEntries(Object.entries(src).map(([k, v]) => {
@@ -501,11 +537,11 @@
   // the lowest point of an item, column by column (on the reference dome)
   const BOTTOM = {};
   const bottomOf = (k) => { if (BOTTOM[k]) return BOTTOM[k]; const b = {}; flatten(TI[k].layers[0].d, (x, y) => { const q = Math.round(x); if (b[q] == null || y > b[q]) b[q] = y; }); return (BOTTOM[k] = b); };
-  const SIT = { capodanno: ['base', 10], corona: ['base', 9], festa: ['base', 8], fiocco: ['mid', 4] };
+  const SIT = { capodanno: ['base', 10], corona: ['base', 9], fiocco: ['mid', 4] };
   // hats worn to one side, at a jaunty angle: where across the head (-1 left edge .. 1 right edge) and how much they lean
-  const SIDE = { capodanno: [-0.42, -13], festa: [-0.5, -6], corona: [-0.4, -12] };
+  const SIDE = { capodanno: [-0.42, -13], corona: [-0.4, -12] };
   const GROW = { corona: 1.22 };
-  const WRAP = { cento: 0.5, coroncina: 0.45 };
+  const WRAP = { cento: 0.5, coroncina: 0.45, festa: 0.78 };
 
   // ---- expressions -------------------------------------------------------------
   const EXPRESSIONS = Object.freeze({
@@ -538,7 +574,7 @@
     if (f.noFlick) eo.flick = false;
     const sh = ex.eyeShift || [0, 0];
     const eyeAt = (i) => [EX[i] + sh[0], EY + sh[1], i ? 1 : -1];
-    const draw = (kind, i) => { const [x, y, s] = eyeAt(i); return kind ? EXPR_EYES[kind](x, y, s, eo, uid) : eye(x, y, s, eo, skin, uid); };
+    const draw = (kind, i) => { const [x, y, s] = eyeAt(i); return kind ? EXPR_EYES[kind](x, y, s, eo, uid) : ex.lid || ex.cheek || ex.shine || ex.eyeSize ? restEye(x, y, s, eo, uid, ex) : eye(x, y, s, eo, skin, uid); };
     const eyes = ex.wink ? draw('', 0) + draw('felice', 1) : draw(ex.eyes, 0) + draw(ex.eyes, 1);
     const k = ex.blush || 1;
     const blush = [57, 143].map((x) => `<ellipse cx="${x}" cy="148" rx="${(9.5 * Math.sqrt(k)).toFixed(2)}" ry="${(4.5 * k).toFixed(2)}" fill="${BLUSH}"${k < 1 ? ` opacity="${k}"` : ''}/>`).join('');
@@ -599,7 +635,9 @@
     // 'piange@2': an expression at one frame of its animation (the falling drops)
     const [eid, frame] = String(exprId).split('@');
     const ex0 = EXPRESSIONS[eid] || EXPRESSIONS.normale;
-    const ex = frame != null && ex0.cry != null ? { ...ex0, cry: +frame % 4 } : ex0;
+    const ex1 = frame != null && ex0.cry != null ? { ...ex0, cry: +frame % 4 } : ex0;
+    // at rest, and while it blinks, the face wears its own look (FACES.rest)
+    const ex = f.rest && (ex1 === EXPRESSIONS.normale || ex1 === EXPRESSIONS.chiusi) ? { ...f.rest, ...ex1 } : ex1;
     const shade = mix(skin, '#B9707A', 0.2);
     const hBack = mix(hc, '#1A1020', 0.24), hStreak = mix(hc, '#1A1020', 0.3);
     const lx = (0.42 + 0.14 * (look[0] || 0)).toFixed(3), ly = (0.34 + 0.1 * (look[1] || 0)).toFixed(3);

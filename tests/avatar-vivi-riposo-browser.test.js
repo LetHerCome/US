@@ -35,6 +35,23 @@ test('avatar vivi: fermi all\'avvio e a lunetta chiusa, vivi a lunetta aperta', 
     await page.waitForTimeout(700);
     assert.equal(await page.evaluate(() => document.querySelectorAll('bot-avatar').length), 0, 'a lunetta chiusa i disegni non diventano teste');
 
+    // behind the chin the back layer is the chin's own colour: no grey crescent when the head moves
+    const chin = await page.evaluate(async () => {
+      const out = [];
+      for (const r of ['francesco', 'beatrice']) {
+        const E = await window.UsAvatarVivo.entryFor(window.UsPersonaggi.liveConfig(r));
+        const px = async (src) => { const im = new Image(); await new Promise((ok, no) => { im.onload = ok; im.onerror = no; im.src = src; }); const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight; const g = c.getContext('2d'); g.drawImage(im, 0, 0); return { w: c.width, h: c.height, d: g.getImageData(0, 0, c.width, c.height).data }; };
+        const F = await px(E.pack.layers.face), B = await px(E.pack.layers.back);
+        const x = Math.round(F.w / 2); let low = -1;
+        for (let y = 0; y < F.h; y++) if (F.d[(y * F.w + x) * 4 + 3] > 200) low = y;
+        const at = (I, y) => [0, 1, 2].map((c) => I.d[(y * I.w + x) * 4 + c]);
+        const y = low - Math.round(F.h / 64), f = at(F, y), b = at(B, y);
+        out.push({ r, gap: Math.max(...f.map((v, i) => Math.abs(v - b[i]))) });
+      }
+      return out;
+    });
+    for (const c of chin) assert.ok(c.gap < 24, `sotto il mento di ${c.r} lo strato dietro ha il colore del mento (scarto ${c.gap})`);
+
     // the lunetta opens: the two come alive, awake (they blink), looking straight ahead
     await page.evaluate(() => window.UsAngolo.isola(true, { ms: 60000 }));
     await page.waitForFunction(() => document.querySelectorAll('#usIsola bot-avatar.us-live').length === 2, null, { timeout: 30000 });

@@ -20,14 +20,16 @@
   if (!w || !d) return;
   const A = w.UsAvatar;
   if (!A || !w.BotAvatar || !w.AvatarMaker || !w.customElements) return;
-  const VERSION = 'v2'; // v2 (12/12/2026): items beside the face stay out of the hanging locks
+  // v2 (12/12/2026): items out of the hanging locks; v3: no grey under the chin; v4: the faces at
+  // rest (eyes, mouth, the z of sleep), the laurel wreath and the heart boppers
+  const VERSION = 'v4';
   const reduced = () => Boolean(w.matchMedia && w.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
   // ------------------------------------------------------------------ the layers
   const SIZE = 1024;
   const BLUSH_RE = /<ellipse[^>]*fill="#F7BAB7"[^>]*\/>/g;
   // wider box than the app's (-24 -14 248 248): long hair and tails reach y ≈ 247
-  const VB = '-40 -24 280 280', VB0 = -40, VBW = 280;
+  const VB = '-40 -24 280 280', VB0 = -40, VBY0 = -24, VBW = 280;
   const px = (v) => ((v - VB0) / VBW) * SIZE;
   // face shapes of avatar.js: [half width, chin]; the face runs from y 52 to the chin, widest at y 124
   const SHAPE = { tonda: [58, 184], mela: [60, 182], ovale: [56, 188], cuore: [57, 188], squadrata: [59, 182] };
@@ -107,6 +109,49 @@
     for (let q = 0; q < W * H; q++) { const id = lab[q]; if (id >= 0 && !touches[id] && sizes[id] < 1500) A8[((y0 + ((q / W) | 0)) * SIZE + x0 + (q % W)) * 4 + 3] = 0; }
     g.putImageData(im, 0, 0);
     return c.toDataURL('image/png');
+  }
+
+  // Behind the face the maker paints the back layer dark hair at the top and, toward the chin,
+  // «shaded skin» (the skin × 0.72): the underside of the jaw and the neck of a character that
+  // has a body. Ours are heads without a neck: as soon as the head looks up, turns or jumps,
+  // that grey showed under the chin as a crescent that the drawing does not have (the bench of
+  // 13/12/2026, every look with the chin uncovered). Under the face the back layer takes the
+  // colour of the chin above it instead: what shows is the chin itself, a little longer.
+  async function chinSkin(layers) {
+    // layers = { back, face, hair, eyes, flat }: data URLs
+    if (!layers || typeof layers.back !== 'string' || typeof layers.face !== 'string') return layers;
+    const [bi, fi] = await Promise.all([loadImg(layers.back), loadImg(layers.face)]);
+    const W = bi.naturalWidth, H = bi.naturalHeight;
+    if (!W || W !== fi.naturalWidth || H !== fi.naturalHeight) return layers;
+    const mk = (im) => { const c = d.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'); g.drawImage(im, 0, 0); return [c, g, g.getImageData(0, 0, W, H)]; };
+    const [bc, bg, bd] = mk(bi), [, , fd] = mk(fi);
+    const B = bd.data, F = fd.data;
+    // the face's box and, per column, its lowest solid row
+    let y0 = H, y1 = -1; const low = new Int32Array(W).fill(-1);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (F[(y * W + x) * 4 + 3] > 200) { if (y < y0) y0 = y; if (y > y1) y1 = y; low[x] = y; }
+    if (y1 < 0) return layers;
+    const fh = y1 - y0 + 1, inset = Math.max(4, Math.round(W / 128));
+    const step = (e0, e1, v) => { const t = Math.min(1, Math.max(0, (v - e0) / (e1 - e0))); return t * t * (3 - 2 * t); };
+    for (let x = 0; x < W; x++) {
+      if (low[x] < 0) continue;
+      const cy = Math.max(y0, low[x] - inset), ci = (cy * W + x) * 4; // the chin's colour, off its soft edge
+      if (F[ci + 3] < 200) continue;
+      for (let y = Math.round(y0 + 0.55 * fh); y <= low[x]; y++) {
+        const i = (y * W + x) * 4;
+        if (F[i + 3] < 128 || B[i + 3] < 8) continue;
+        // only where the back is the maker's flat tone (dark hair → shaded skin): a drawn lock stays
+        const k = step(y0 + 0.6 * fh, y0 + 0.9 * fh, y);
+        if (k <= 0) continue;
+        const far = Math.abs(B[i] - F[ci] * 0.72) + Math.abs(B[i + 1] - F[ci + 1] * 0.72) + Math.abs(B[i + 2] - F[ci + 2] * 0.72);
+        if (k > 0.98 && far > 90) continue;
+        for (let c = 0; c < 3; c++) B[i + c] = Math.round(B[i + c] * (1 - k) + F[ci + c] * k);
+      }
+    }
+    bg.putImageData(bd, 0, 0);
+    let src = '';
+    try { src = bc.toDataURL('image/webp', 0.96); } catch (_) { src = ''; }
+    if (!src.startsWith('data:image/webp')) src = bc.toDataURL('image/png');
+    return { ...layers, back: src };
   }
 
   // Holes of the drawing (background between the hair cap and a tail, at the temples): pockets the
@@ -217,6 +262,8 @@
     const itemParts = CAM_BACK ? ['cups', 'headItem'] : ['cups', 'faceItem', 'headItem'];
     return {
       hw, chin, face, eyes, over,
+      // a face at rest may wear marks over the hair: the z of sleep (avatar.js, FACES.rest)
+      marks: (() => { const L0 = A.layers(a, 'normale', 'k'); return Boolean(L0.brows || L0.zz); })(),
       back: () => s(['back'], !long),
       front: () => s(['front']),
       items: a.headItem || (a.faceItem && !CAM_BACK) ? () => s(itemParts) : null,
@@ -257,12 +304,14 @@
 
   // Rin's head rig (the library's demo), in units of the distance between the eyes, mapped onto
   // ours: the maker guesses the skull from the outline, and long hair turned it into a bowl.
-  function ourRig(r, a, chin, makerBumps, itemsLow = 0) {
+  function ourRig(r, a, chin, makerBumps, itemsLow = 0, fr) {
     if (!r.eyes || !r.eyes.at) return;
-    const [uL, uR, vE] = r.eyes.at;
-    const ed = uR - uL, k = ed / 60; // our eyes sit at x 70 and 130, y 130
-    const cx = (uL + uR) / 2;
-    const V = (y) => vE + (y - 130) * k, U = (x) => cx + (x - 100) * k;
+    // Our drawing's measures in the pack's UV (the maker crops the layers to the frame): the eyes
+    // sit at x 70 and 130, y 130. Not read off the eyes the maker found: a face at rest may have
+    // them half closed, moved aside or cut by a lid, and the whole skull moved with them.
+    const k = ((SIZE / VBW) * fr.k) / OUT, ed = 60 * k;
+    const U = (x) => (((x - VB0) / VBW) * SIZE - fr.x0) * (fr.k / OUT), V = (y) => (((y - VBY0) / VBW) * SIZE - fr.y0) * (fr.k / OUT);
+    const cx = U(100), vE = V(130);
     // short hair: the maker's own skull fits the cap + face + ears; pigtails: a short cap whose two
     // tails still swing as side locks
     const tails = a.hair === 'codini';
@@ -301,6 +350,17 @@
   // The maker crops every layer to the bbox of all of them (content = FILL of the texture): the
   // same crop for the pictures of the expressions, so they sit exactly on the pack's layers.
   const FILL = 0.84, OUT = 1024;
+  // An SVG of the whole drawing painted over one layer of the pack, in the pack's crop.
+  async function overHair(layerUrl, svgText, fr) {
+    const [base, im] = await Promise.all([loadImg(layerUrl), loadImg('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgText))]);
+    const c = canvas(base.naturalWidth || OUT), g = c.getContext('2d'), s = c.width / OUT;
+    g.imageSmoothingQuality = 'high';
+    g.drawImage(base, 0, 0, c.width, c.height);
+    g.drawImage(im, -fr.x0 * fr.k * s, -fr.y0 * fr.k * s, SIZE * fr.k * s, SIZE * fr.k * s);
+    let src = '';
+    try { src = c.toDataURL('image/webp', 0.96); } catch (_) { src = ''; }
+    return src.startsWith('data:image/webp') ? src : c.toDataURL('image/png');
+  }
   async function frameOf(urls) {
     const c = canvas(), g = c.getContext('2d');
     for (const im of await Promise.all(urls.map(loadImg))) g.drawImage(im, 0, 0, SIZE, SIZE);
@@ -409,9 +469,18 @@
             { id: 'eyes', name: 'eyes', src: L.eyes, role: 'eyes' },
             { id: 'hair', name: 'hair', src: L.hair, role: 'hair' },
           ], { name: 'us' });
-          ourRig(pack.rig, a, S.chin, (pack.rig.bumps || []).slice(2), L.itemsLow);
+          await breathe();
+          pack.layers = await chinSkin(pack.layers);
           const frame = await frameOf([L.back, L.face, L.eyes, L.hair]);
+          ourRig(pack.rig, a, S.chin, (pack.rig.bumps || []).slice(2), L.itemsLow, frame);
           const out = { pack: { rig: pack.rig, layers: pack.layers }, frame };
+          // The marks of the face at rest (the z of sleep) go over the hair once the head is made: they
+          // are not hair (the maker would build them into the skull). hair0 is the hair without
+          // them: an expression draws its own marks on that.
+          if (S.marks) {
+            out.hair0 = pack.layers.hair;
+            out.pack.layers = { ...pack.layers, hair: await overHair(pack.layers.hair, S.over('normale'), frame) };
+          }
           writeStored(key, out);
           return out;
         });
@@ -423,7 +492,7 @@
       const rig = { ...stored.pack.rig };
       delete rig.zoom;
       w.BotAvatar.define(id, { ...stored.pack, rig });
-      return { id, key, a, S, pack: stored.pack, frame: stored.frame, exprs: new Map(), pics: new Map(), hairImg: null };
+      return { id, key, a, S, pack: stored.pack, frame: stored.frame, hair0: stored.hair0, exprs: new Map(), pics: new Map(), hairImg: null };
     })();
     p.catch(() => packs.delete(key));
     packs.set(key, p);
@@ -445,7 +514,7 @@
       const c = canvas(EXPR_OUT), g = c.getContext('2d'), s = EXPR_OUT / OUT, fr = E.frame;
       g.imageSmoothingQuality = 'high';
       if (overHair) {
-        E.hairImg = E.hairImg || loadImg(E.pack.layers.hair);
+        E.hairImg = E.hairImg || loadImg(E.hair0 || E.pack.layers.hair);
         g.drawImage(await E.hairImg, 0, 0, EXPR_OUT, EXPR_OUT);
       }
       const im = await loadImg('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgText));
