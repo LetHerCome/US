@@ -1,10 +1,11 @@
 /* Avatar vivi (founder, 12/12/2026: «voglio questi avatar in tutto e anche le rispettive emote
- * quando servono»). The avatar drawn by avatar.js becomes a live head with <bot-avatar>
+ * quando servono»; 12/12 sera: vivi solo nella lunetta, la loro casa, e nella testa grande
+ * dell'editor, le animazioni solo quando servono). The avatar drawn by avatar.js becomes a live head with <bot-avatar>
  * (bot-avatar-*.js, MIT, github.com/Jaciezyt/bot-avatar): it turns toward the finger, blinks,
  * breathes and plays the emotes of US (an expression of avatar.js + a head movement).
  *
  * How: personaggi.js keeps drawing the SVG (instant, the first frame, and the picture where a
- * live head cannot go: widgets, images, the small choices of the wardrobe). Every SVG avatar
+ * live head does not go: everywhere but the lunetta and the editor's big head). Every SVG avatar
  * that carries data-av is upgraded here: its four layers (back hair, face, eyes, front hair) are
  * drawn from avatar.js, the maker turns them into a pack, and a <bot-avatar> takes the SVG's
  * place, sized so that at rest it covers the drawing exactly. Packs are kept in IndexedDB: an
@@ -12,7 +13,7 @@
  *
  * UsAvatarVivo.emote(roleOrElement, id) plays an emote; the reactions of personaggi.js
  * (festa, cuore, saluta, coccola, sera) and the face of Come stai play theirs when they appear;
- * a tap plays a cheerful one; now and then an idle head does a small gesture.
+ * a tap on a head plays a cheerful one. Nothing plays on its own: at rest a head only blinks.
  */
 (function (w, d) {
   'use strict';
@@ -681,6 +682,9 @@
     // The editor's big head follows the finger over the whole sheet; every other one turns to a
     // touch (glance, below) and follows a finger only on itself: nothing moves while scrolling.
     el.setAttribute('track', svg.closest('.us-ave-stage') ? 'page' : 'self');
+    // at rest it looks straight ahead, as in the drawing (the library's packs rest a little
+    // up-right: «guardano sempre verso l'alto», founder 12/12/2026)
+    el.setAttribute('idle', '0 0');
     el.__usav = E;
     el.__usavSig = sigOf(svg);
     placeOver(el, E, box, wpx / box[2]);
@@ -710,23 +714,13 @@
     }
   }
 
-  // ------------------------------------------------------------------ taps, idle gestures, app moments
+  // ------------------------------------------------------------------ taps, app moments
   const CHEERFUL = ['felice', 'saluta', 'occhiolino', 'ride', 'innamorato', 'curioso', 'annuisce'];
   const pick = (list) => list[Math.floor(Math.random() * list.length)];
   function onTap(ev) {
     const el = ev.target && ev.target.closest && ev.target.closest('bot-avatar.us-live');
     if (!el || el.__usavRun) return;
     playOn(el, pick(CHEERFUL));
-    lastTouch = Date.now();
-  }
-  let lastTouch = Date.now();
-  function idleGesture() {
-    cleanup();
-    if (d.hidden || Date.now() - lastTouch < 20000) return;
-    const shown = [...live].filter((el) => !el.__usavRun && visible(el) && el.getBoundingClientRect().width > 20);
-    if (!shown.length) return;
-    const h = new Date().getHours();
-    playOn(pick(shown), h >= 22 || h < 6 ? pick(['sbadiglio', 'intorno']) : pick(['intorno', 'curioso', 'occhiolino', 'saluta', 'sbadiglio']));
   }
 
   // emote(role | element, id): every live head of that person, or that one head.
@@ -749,8 +743,7 @@
       for (const m of list) for (const n of m.addedNodes) if (n.nodeType === 1) scan(n, gone);
     }).observe(d.documentElement, { childList: true, subtree: true });
     d.addEventListener('pointerdown', onTap, { passive: true });
-    d.addEventListener('pointerdown', (ev) => { lastTouch = Date.now(); if (!reduced()) glance(ev); }, { passive: true, capture: true });
-    setInterval(idleGesture, 30000 + Math.random() * 15000);
+    d.addEventListener('pointerdown', (ev) => { if (!reduced()) glance(ev); }, { passive: true, capture: true });
     // build the couple's two heads while the app starts, so they come alive at once
     const roles = ['francesco', 'beatrice'];
     setTimeout(() => roles.forEach((r) => { try { const a = w.UsPersonaggi?.liveConfig?.(r); if (a) entryFor(a); } catch (_) {} }), 1200);

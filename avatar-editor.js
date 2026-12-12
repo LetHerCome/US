@@ -39,8 +39,8 @@
     return /^#[0-9a-f]{6}$/i.test(v) ? v : (role === 'beatrice' ? '#A98BFF' : '#FF7C96');
   }
   // One avatar as an inline SVG (UsPersonaggi.avatarSvg caches and gives unique ids).
-  function draw(a, { size, expr = 'normale', look = [0, 0], head = state?.head, face = state?.face, still = false } = {}) {
-    return P().avatarSvg(a, { size, expr, look, color: colorOf(), head, face, still });
+  function draw(a, { size, expr = 'normale', look = [0, 0], head = state?.head, face = state?.face, live = false } = {}) {
+    return P().avatarSvg(a, { size, expr, look, color: colorOf(), head, face, live });
   }
   // Avatar vivi (12/12/2026): the big one is a live head (avatar-vivo.js), which follows the finger,
   // blinks and nods by itself; the drawn one (and its frame-by-frame animation) stays as the fallback.
@@ -91,7 +91,7 @@
   function tiles(list, key, selected, extra = {}) {
     return list.map((o) => {
       const over = { ...state.avatar, ...o.over };
-      const art = draw(over, { size: o.size || 60, head: 'head' in o ? o.head : (extra.items ? state.head : null), face: 'face' in o ? o.face : (extra.items ? state.face : null), still: true });
+      const art = draw(over, { size: o.size || 60, head: 'head' in o ? o.head : (extra.items ? state.head : null), face: 'face' in o ? o.face : (extra.items ? state.face : null) });
       return `<button type="button" class="us-ave-tile${o.locked ? ' is-locked' : ''}" data-ave-set="${key}" data-ave-val="${esc(o.val)}" aria-pressed="${selected === o.val}"${o.locked ? ' aria-disabled="true"' : ''} aria-label="${esc(o.locked ? `${o.name}: si sblocca con ${o.locked}` : o.name)}">${art}<span>${esc(o.name)}</span>${o.locked ? `<small>${esc(o.locked)}</small>` : ''}</button>`;
     }).join('');
   }
@@ -159,7 +159,7 @@
       // one drawing per look; avatar-vivo.js turns it into the live head
       const key = JSON.stringify([state.avatar, state.head, state.face]);
       if (host.__key !== key) {
-        host.innerHTML = draw(state.avatar, { size: 220 }).replace(/^(<svg[^>]*?)viewBox="[^"]*"([^>]*?)width="\d+" height="\d+"/, '$1viewBox="-24 -14 248 266"$2width="220" height="236"');
+        host.innerHTML = draw(state.avatar, { size: 220, live: true }).replace(/^(<svg[^>]*?)viewBox="[^"]*"([^>]*?)width="\d+" height="\d+"/, '$1viewBox="-24 -14 248 266"$2width="220" height="236"');
         host.__key = key;
       }
       host.style.transform = '';
