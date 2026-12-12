@@ -89,22 +89,23 @@ test('fresh couple: tokens and the week, Voi due, the first game; its button abo
   } finally { await h.close(); }
 });
 
-test('busy day: both characters in Vi aspetta, happy for ready answers; discoveries from opened rounds; zero tokens: Intanto rileggete…; a result ends with +15', async (t) => {
+test('busy day: the scene of each game in Vi aspetta; discoveries from opened rounds; zero tokens: Intanto rileggete…; a result ends with +15', async (t) => {
   const h = await start();
   if (!h) return t.skip('Playwright unavailable');
   try {
     {
       const { page, ctx, errors } = await gioca(h, 'busy', { width: 390, height: 844 });
       const state = await page.evaluate(() => ({
-        rows: [...document.querySelectorAll('#quizHub .us-gv2-aspetta')].map((r) => [...r.querySelectorAll('.us-char')].map((c) => c.getAttribute('data-reaction') || 'mood')),
+        rows: [...document.querySelectorAll('#quizHub .us-gv2-aspetta')].map((r) => r.querySelector('.us-gv2-aspetta-face img.us-scena')?.dataset.scena || ''),
         voi: document.querySelector('#quizHub .us-gv2-voi-line')?.textContent,
         voiFaces: [...document.querySelectorAll('#quizHub .us-gv2-voi .us-char')].map((c) => c.getAttribute('data-reaction')),
         found: [...document.querySelectorAll('#quizHub .us-gv2-scoperta')].map((b) => b.dataset.gv2Session),
         week: [...document.querySelectorAll('#usGv2Tokens .us-gv2-giorni-dots i')].filter((i) => i.dataset.on === 'true').length,
       }));
       assert.equal(state.rows.length, 2, 'the ready answers and the turn');
-      assert.deepEqual(state.rows[0], ['cuore', 'cuore'], 'both, happy, when the answers are ready');
-      assert.equal(state.rows[1].length, 2, 'both characters on the turn too');
+      // 12/12/2026: each row shows the scene of its game (the two of you doing something), not the same two faces.
+      assert.ok(state.rows.every(Boolean) && state.rows[0] !== state.rows[1], `a different scene on each row: ${state.rows}`);
+      assert.ok(state.rows.includes('confrontatevi'), 'the scene of the game that waits for your turn');
       assert.equal(state.voi, 'Su 20 domande avete risposto uguale 14 volte');
       assert.deepEqual(state.voiFaces, ['cuore', 'cuore']);
       assert.ok(state.found.length >= 2 && !state.found.includes('q'), `opened rounds only: ${state.found}`);

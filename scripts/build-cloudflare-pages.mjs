@@ -66,6 +66,7 @@ const RUNTIME_FILES = [
   'cosa-di-oggi.js',
   'navigation.js',
   'games.css',
+  'gioca-scene.js',
   'games.js',
   'play-us.css',
   'plus.css',

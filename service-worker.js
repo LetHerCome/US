@@ -64,6 +64,7 @@ const APP_SHELL = [
   versioned("/cosa-di-oggi.js"),
   versioned("/navigation.js"),
   versioned("/games.css"),
+  versioned("/gioca-scene.js"),
   versioned("/games.js"),
   versioned("/play-us.css"),
   versioned("/play-us-maze.js"),

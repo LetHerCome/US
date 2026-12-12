@@ -167,6 +167,17 @@ function duo(size, reaction) {
   if (!mine || !theirs) return '';
   return `<span class="us-gv2-duo" aria-hidden="true"><span class="is-tu">${mine}</span><span class="is-pa">${theirs}</span></span>`;
 }
+// The scene of a game or a theme (gioca-scene.js, 12/12/2026: «ogni cosa abbia la
+// sua immagine»): the two of you doing something, as a still image. '' when the
+// scenes or one of the two looks are not there: the icon (or the two faces) stay.
+function scena(id, width) {
+  try {
+    const S = window.UsGiocaScene, P = window.UsPersonaggi, me = myRole();
+    if (!S?.has?.(id) || !P?.liveConfig || !me) return '';
+    const tu = P.liveConfig(me), pa = P.liveConfig(partnerRoleOf());
+    return tu && pa ? S.image(id, [tu, pa], width) : '';
+  } catch (_) { return ''; }
+}
 function moods() {
   let st = null;
   try { st = window.UsMemberStatus?.widgetState?.() || null; } catch (_) { st = null; }
@@ -484,14 +495,15 @@ function roundRow(r) {
   const when = r.completed_at ? romeDate(romeDayOf(r.completed_at), { day: 'numeric', month: 'long' }) : '';
   return `<button type="button" class="us-gv2-row" data-gv2-session="${esc(r.id)}" data-tone="${esc(status?.tone || '')}">${glyph(ROUND_ICON(r.game_family))}<span class="us-gv2-row-copy"><b>${esc(familyName(r.game_family))}</b>${when ? `<small>${esc(when)}</small>` : ''}</span>${status ? `<small class="us-gv2-row-state" data-tone="${esc(status.tone)}">${esc(status.text)}</small>` : ''}</button>`;
 }
-// «Vi aspetta»: the two of you (happy when the answers are ready), the game,
-// what happened, one action.
+// «Vi aspetta»: the scene of the game that waits (the two of you, happy when the
+// answers are ready, when the game has no scene), the game, what happened, one action.
 function waitingRow(r) {
   const ready = roundStatus(r)?.tone === 'ready';
   const who = knownPartner() || 'L’altra persona';
   const line = ready ? 'Le vostre risposte sono pronte' : r.partner_complete ? `${who} ha giocato, tocca a te` : `${who} ha iniziato, tocca a te`;
-  const face = duo(34, ready ? 'cuore' : undefined);
-  return `<button type="button" class="us-gv2-aspetta" data-us-feedback="tap" data-gv2-session="${esc(r.id)}" data-tone="${ready ? 'ready' : 'turn'}">
+  const art = scena(r.game_family, 96);
+  const face = art || duo(34, ready ? 'cuore' : undefined);
+  return `<button type="button" class="us-gv2-aspetta${art ? ' has-scena' : ''}" data-us-feedback="tap" data-gv2-session="${esc(r.id)}" data-tone="${ready ? 'ready' : 'turn'}">
       <span class="us-gv2-aspetta-face" aria-hidden="true">${face || glyph(ROUND_ICON(r.game_family))}</span>
       <span class="us-gv2-aspetta-copy"><b>${esc(familyName(r.game_family))}</b><small>${esc(line)}</small></span>
       <span class="us-gv2-aspetta-cta" aria-hidden="true">${ready ? 'Scopri' : 'Gioca'}</span>
@@ -623,11 +635,12 @@ function gameCard({ id, name, kind, action, extraClass = '', status, line: own =
   const first = card.tone === 'ready' || card.tone === 'turn' ? ' data-gv2-first' : '';
   const slide = big ? ` data-gv2-slide="${esc(id)}"${first}` : '';
   const chip = card.chip === 'ready' ? '' : `<span class="us-gv2-stato" aria-hidden="true">${card.chip === 'played' ? CHIP_CHECK : ''}${CHIP_TEXT[card.chip]}</span>`;
+  const art = big || scheda ? scena(id, big ? 176 : 148) : '';
   const extra = big || scheda ? `${big ? `
       <span class="us-gv2-carta-desc" aria-hidden="true">${esc(GAME_DESC[id] || '')}</span>` : ''}
       <span class="us-gv2-carta-foot" aria-hidden="true"><span class="us-gv2-carta-meta">${esc(GAME_META[id] || '5 domande · 3 min')}</span><span class="us-gv2-carta-cta" data-cost="${act.cost}">${esc(act.text)}${act.cost ? TOKEN_MINI : ''}</span></span>` : '';
-  return `<button type="button" data-us-tile data-us-feedback="tap" class="us-gv2-game${scheda ? ' is-scheda' : ''}${extraClass}" ${data} data-gv2-mode-state="${esc(card.state)}" data-gv2-chip="${card.chip}"${round}${attrs}${locked ? ' aria-disabled="true"' : ''} aria-label="${esc(name)}: ${esc(kind)}. ${esc(card.text)}"${act.cost ? ' aria-description="Usa un gettone"' : ''}${slide}>
-      <span class="us-gv2-game-top">${badge ? `<span class="us-gv2-carta-badge" aria-hidden="true">${esc(badge)}</span>` : ''}<span class="us-gv2-glyph" aria-hidden="true">${gameArt(id)}</span>${chip}</span>
+  return `<button type="button" data-us-tile data-us-feedback="tap" class="us-gv2-game${scheda ? ' is-scheda' : ''}${art ? ' has-scena' : ''}${extraClass}" ${data} data-gv2-mode-state="${esc(card.state)}" data-gv2-chip="${card.chip}"${round}${attrs}${locked ? ' aria-disabled="true"' : ''} aria-label="${esc(name)}: ${esc(kind)}. ${esc(card.text)}"${act.cost ? ' aria-description="Usa un gettone"' : ''}${slide}>
+      <span class="us-gv2-game-top">${badge ? `<span class="us-gv2-carta-badge" aria-hidden="true">${esc(badge)}</span>` : ''}<span class="us-gv2-glyph${art ? ' is-scena' : ''}" aria-hidden="true">${art || gameArt(id)}</span>${chip}</span>
       <span class="us-gv2-game-copy"><b>${esc(name)}</b><small>${esc(line)}</small>${meta.length ? `<span class="us-gv2-game-meta">${meta.map((m) => `<i>${esc(m)}</i>`).join('')}</span>` : ''}</span>${extra}
     </button>`;
 }
@@ -905,17 +918,18 @@ function themeCard([key, n], tileStatus, open) {
   const t = themeOf(`tema_${key}`);
   const name = key === d?.pack?.key && d.pack?.title ? d.pack.title : t.name;
   const hot = HOT_THEMES.has(key) ? ' is-hot' : '';
-  const art = `<span class="us-gv2-glyph" aria-hidden="true">${gameArt(`tema_${key}`)}</span>`;
+  const pic = scena(`tema_${key}`, 148);
+  const art = `<span class="us-gv2-glyph${pic ? ' is-scena' : ''}" aria-hidden="true">${pic || gameArt(`tema_${key}`)}</span>`;
   if (!open) {
     return `<button type="button" data-us-feedback="tap" class="us-gv2-tema is-locked${hot}" data-gv2-action="plus-join" data-gv2-theme="${esc(key)}" aria-label="${esc(name)}: ${esc(t.line)}. Con US Plus">
-      <span class="us-gv2-tema-head">${art}<b>${esc(name)}</b></span><small>${esc(t.line)}</small>
+      <span class="us-gv2-tema-head${pic ? ' has-scena' : ''}">${art}<b>${esc(name)}</b></span><small>${esc(t.line)}</small>
       <span class="us-gv2-tema-foot" aria-hidden="true"><i>${icon('lock-simple')}${key === d?.pack?.key ? 'Nuovo · ' : ''}5 domande · con Plus</i></span>
     </button>`;
   }
   const card = cardState(tileStatus({ id: `tema_${key}` }));
   const act = cardAction(card, `tema_${key}`);
   return `<button type="button" data-us-tile data-us-feedback="tap" class="us-gv2-tema${hot}" data-gv2-family="tema_${esc(key)}" data-gv2-mode-state="${esc(card.state)}"${card.session ? ` data-gv2-session="${esc(card.session)}" data-tone="${esc(card.tone || '')}"` : ''}${card.state === 'locked' ? ' aria-disabled="true"' : ''} aria-label="${esc(name)}: ${esc(t.line)}. ${n} domande. ${esc(card.text)}"${act.cost ? ' aria-description="Usa un gettone"' : ''}>
-      <span class="us-gv2-tema-head">${art}<b>${esc(name)}</b></span><small>${esc(t.line)}</small>
+      <span class="us-gv2-tema-head${pic ? ' has-scena' : ''}">${art}<b>${esc(name)}</b></span><small>${esc(t.line)}</small>
       <span class="us-gv2-tema-foot" aria-hidden="true"><i>5 domande · 3 min</i><span class="us-gv2-carta-cta" data-cost="${act.cost}">${esc(act.text)}${act.cost ? TOKEN_MINI : ''}</span></span>
     </button>`;
 }

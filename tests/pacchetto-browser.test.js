@@ -48,7 +48,7 @@ test('Pacchetto del mese: first in the giostra with Plus and plays the pack; fir
     const plus = await gioca(h, true);
     const cards = await plus.page.evaluate(() => [...document.querySelectorAll('#quizHub .us-gv2-giostra .us-gv2-game')].map((b) => b.dataset.gv2Slide));
     assert.equal(cards[0], 'pacchetto', `the first card: ${cards}`);
-    const card = await plus.page.evaluate(() => { const b = document.querySelector('#quizHub [data-gv2-slide="pacchetto"]'); return { text: b.innerText, family: b.dataset.gv2Family, art: Boolean(b.querySelector('.us-gv2-art path')) }; });
+    const card = await plus.page.evaluate(() => { const b = document.querySelector('#quizHub [data-gv2-slide="pacchetto"]'); return { text: b.innerText, family: b.dataset.gv2Family, art: Boolean(b.querySelector('img.us-scena[data-scena="pacchetto"]')) }; });
     assert.match(card.text, /Buon anno nuovo/);
     assert.match(card.text, /48 domande/);
     assert.match(card.text, /Nuovo/);

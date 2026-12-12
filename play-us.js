@@ -24,6 +24,14 @@
   const myRole = () => (w.usProfile?.role === 'beatrice' ? 'beatrice' : 'francesco');
   const otherRole = () => (myRole() === 'beatrice' ? 'francesco' : 'beatrice');
   const character = (role, size, reaction) => { try { return w.UsPersonaggi?.character?.(role, reaction ? { size, reaction } : { size }) || ''; } catch (_) { return ''; } };
+  // The card's picture (gioca-scene.js): '' when the scenes or one of the two looks are not there.
+  const scena = () => {
+    try {
+      const S = w.UsGiocaScene, P = w.UsPersonaggi;
+      const tu = P?.liveConfig?.(myRole()), pa = P?.liveConfig?.(otherRole());
+      return S && tu && pa ? S.image('play_us', [tu, pa], 166) : '';
+    } catch (_) { return ''; }
+  };
   // Drawn on a canvas (maze, stickers) an SVG has no page CSS: its theme colours are written in.
   function solidSvg(svg) {
     const css = w.getComputedStyle?.(d.documentElement);
@@ -149,11 +157,13 @@
     else if (!today.can_invite) { line = plusDay() ? 'Per oggi avete giocato tutte e tre. Domani altre tre.' : 'Avete già giocato oggi. Domani un’altra partita.'; action = plusRow(); }
     // The green dot only once presence works (the couple's private channel); never a guess.
     const dot = !presenceReady ? '<span></span>' : partnerOnline ? `<span class="us-play-online"><i></i>${esc(PN())} è nell’app</span>` : `<span class="us-play-online is-off">${esc(PN())} non è nell’app ora</span>`;
+    // The two of you with the stopwatch between (gioca-scene.js); the two faces when it is not there.
+    const pic = scena();
     slot.innerHTML = `<section class="us-play-card" aria-labelledby="usPlayUsTitle">
       <div class="us-play-card-top">${dot}<span class="us-play-day">${esc(dayLabel())}</span></div>
       <h3 id="usPlayUsTitle">Play Us</h3>
       <p>${line}</p>
-      <div class="us-play-duo" aria-hidden="true">${character(myRole(), 58)}${character(otherRole(), 54)}</div>
+      ${pic ? `<div class="us-play-duo is-scena" aria-hidden="true">${pic}</div>` : `<div class="us-play-duo" aria-hidden="true">${character(myRole(), 58)}${character(otherRole(), 54)}</div>`}
       ${action}
     </section>`;
   }

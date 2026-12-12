@@ -11,6 +11,7 @@ const path = require('node:path');
 const os = require('node:os');
 const { start, pageFor } = require('./helpers/countdown-browser');
 
+const SHOTS = process.env.US_SHOTS_DIR || '';
 const DAY = '2026-12-10';
 const home = {
   my_role: 'francesco', partner_role: 'beatrice',
@@ -50,12 +51,12 @@ test('Le vostre categorie: one tile per theme with Plus, plays that theme; none 
   if (!h) return t.skip('Playwright unavailable');
   try {
     const plus = await gioca(h, true);
-    const tiles = await plus.page.evaluate(() => [...document.querySelectorAll('#quizHub .us-gv2-temi .us-gv2-tema')].map((b) => ({ family: b.dataset.gv2Family, text: b.innerText, label: b.getAttribute('aria-label'), art: Boolean(b.querySelector('.us-gv2-art path')), hot: b.classList.contains('is-hot') })));
+    const tiles = await plus.page.evaluate(() => [...document.querySelectorAll('#quizHub .us-gv2-temi .us-gv2-tema')].map((b) => ({ family: b.dataset.gv2Family, text: b.innerText, label: b.getAttribute('aria-label'), art: b.querySelector('img.us-scena')?.dataset.scena === b.dataset.gv2Family, hot: b.classList.contains('is-hot') })));
     assert.deepEqual(tiles.map((x) => x.family), ['tema_piccante', 'tema_desideri', 'tema_casa', 'tema_viaggi'], JSON.stringify(tiles));
     assert.match(tiles[0].text, /Piccante/);
     assert.match(tiles[0].label, /21 domande/, 'the Questo o quello cards are not counted');
     assert.match(tiles[0].text, /5 domande · 3 min/);
-    assert.ok(tiles.every((x) => x.art), 'every theme has its drawing (selezione A)');
+    assert.ok(tiles.every((x) => x.art), 'every theme has its own scene with the two of you (12/12/2026)');
     assert.ok(tiles[0].hot && tiles[1].hot && !tiles[2].hot);
     assert.match(tiles[1].text, /Rispondi/, 'the open round of a category shows on its tile');
     assert.equal(await plus.page.evaluate(() => document.querySelectorAll('#quizHub .us-gv2-plus').length), 0, 'no vetrina with Plus');
@@ -63,6 +64,13 @@ test('Le vostre categorie: one tile per theme with Plus, plays that theme; none 
     await plus.page.evaluate(() => document.querySelector('#quizHub .us-gv2-temi').scrollIntoView({ block: 'center' }));
     await plus.page.waitForTimeout(300);
     await plus.page.screenshot({ path: path.join(os.tmpdir(), 'us-gioca-categorie.png') });
+    if (SHOTS) {
+      for (const light of [false, true]) {
+        await plus.page.evaluate((l) => { document.documentElement.dataset.usLuce = l ? 'giorno' : 'notte'; }, light);
+        await plus.page.waitForTimeout(300);
+        await plus.page.screenshot({ path: path.join(SHOTS, `gioca-temi-${light ? 'giorno' : 'notte'}.png`), fullPage: true });
+      }
+    }
     await plus.page.evaluate(() => document.querySelector('#quizHub [data-gv2-family="tema_piccante"]').click());
     await plus.page.waitForFunction(() => window.__QA.started.length > 0, null, { timeout: 5000 });
     assert.deepEqual(await plus.page.evaluate(() => window.__QA.started), ['tema_piccante']);

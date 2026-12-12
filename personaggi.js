@@ -989,8 +989,11 @@
       if (!profileOf(me) || !profileOf(them)) return;
       const css = w.getComputedStyle?.(d.documentElement);
       const solid = (svg) => svg.replace(/var\((--us-[a-z-]+)\)/g, (all, name) => (css?.getPropertyValue(name) || '').trim() || all);
-      // The avatars weigh more than the shapes did: written only when they change.
-      const duo = JSON.stringify({ me: solid(character(me, { size: 50, reaction: '', mood: '' })).replace(/uav[0-9a-z]+/g, 'uavl1'), them: solid(character(them, { size: 50, reaction: '', mood: '' })).replace(/uav[0-9a-z]+/g, 'uavl2') });
+      // The avatars weigh more than the shapes did: written only when they change. Only the
+      // counter of the ids is renamed: what follows it tells the clip from the shadow and the
+      // eyelids (12/12/2026: renamed whole, every reference found the same thing and the faces
+      // came out grey in the opening).
+      const duo = JSON.stringify({ me: solid(character(me, { size: 50, reaction: '', mood: '' })).replace(/uav\d+/g, 'uavla'), them: solid(character(them, { size: 50, reaction: '', mood: '' })).replace(/uav\d+/g, 'uavlb') });
       if (w.localStorage.getItem('us:launch-duo:v1') !== duo) w.localStorage.setItem('us:launch-duo:v1', duo);
       let since = '';
       try { since = String(w.UsCoupleContext?.snapshot?.()?.couple?.started_on || ''); } catch (_) { since = ''; }

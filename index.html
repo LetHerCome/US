@@ -257,13 +257,15 @@ html.us-launch-play .us-launch-intro{display:block}
 .us-launch-intro.is-halo .bg::after{opacity:1}
 .us-launch-intro .logo{position:absolute;left:50%;top:50%;width:112px;height:112px;margin:-56px 0 0 -56px;background:url("/icon-512.png") center/contain no-repeat}
 .us-launch-intro .duo{position:absolute;left:50%;top:50%;width:0;height:0;transform-origin:0 0;will-change:transform}
-.us-launch-intro .duo>span{position:absolute;bottom:-54px;width:62px;margin-left:-31px;opacity:0;transform-origin:50% 100%;will-change:transform,opacity}
-.us-launch-intro .duo>span svg{display:block;width:62px;height:auto;overflow:visible}
-.us-launch-intro .heart{position:absolute;left:-12px;top:-86px;width:24px;height:24px;fill:#ff7c96;opacity:0}
+/* 12/12/2026 (founder: «nella splash non si vedeva bene»): the two of you under the logo, big and whole, the heart between. */
+.us-launch-intro .duo>span{position:absolute;bottom:-158px;width:96px;margin-left:-48px;opacity:0;transform-origin:50% 100%;will-change:transform,opacity}
+.us-launch-intro .duo>span svg{display:block;width:96px;height:auto;overflow:visible}
+.us-launch-intro .heart{position:absolute;left:-11px;top:92px;width:22px;height:22px;fill:#ff7c96;opacity:0}
 .us-launch-intro .hello{position:absolute;left:16px;right:16px;top:calc(50% + 92px);display:flex;flex-direction:column;gap:6px;text-align:center}
 .us-launch-intro .hello b{font:italic 400 26px/1.15 var(--us-font-display,Georgia,serif);color:#f6dcf0;opacity:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .us-launch-intro .hello span{min-height:1.3em;font:600 14px/1.3 var(--us-font-ui,system-ui,sans-serif);color:rgba(240,179,232,.8);opacity:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .us-launch-intro .hello span:empty{visibility:hidden}
+.us-launch-intro.has-duo .hello{top:calc(50% + 204px)}
 </style>
 </head>
 <body>
@@ -328,11 +330,15 @@ html.us-launch-play .us-launch-intro{display:block}
     // Your two characters as they were last time (personaggi.js keeps them); none yet: the logo alone.
     let saved = null;
     try { saved = JSON.parse(localStorage.getItem('us:launch-duo:v1') || 'null'); } catch (_) { saved = null; }
-    const safe = (svg) => typeof svg === 'string' && svg.length < 240000 && svg.startsWith('<svg class="us-char') && !/<script|<foreignObject|<image|\son[a-z]+\s*=|javascript:|href\s*=/i.test(svg);
+    // A pair kept before 12/12/2026 had all its ids renamed to one (grey faces): the logo alone, once.
+    const safe = (svg) => typeof svg === 'string' && svg.length < 240000 && svg.startsWith('<svg class="us-char') && !/<script|<foreignObject|<image|\son[a-z]+\s*=|javascript:|href\s*=/i.test(svg) && !/ id="uavl[12]"/.test(svg);
     const bg = intro.querySelector('.bg'), logo = intro.querySelector('.logo'), duo = intro.querySelector('.duo');
     const me = duo.querySelector('.me'), them = duo.querySelector('.them'), heart = duo.querySelector('.heart');
     const two = Boolean(saved && safe(saved.me) && safe(saved.them));
     if (two) { me.innerHTML = saved.me; them.innerHTML = saved.them; } else duo.remove();
+    // With the two of you under the logo the hello goes below them (not with Riduci movimento: they stay out).
+    const calm = typeof intro.animate !== 'function' || Boolean(w.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
+    if (two && !calm) intro.classList.add('has-duo');
     const hello = intro.querySelector('.hello'), line = hello.querySelector('b'), sub = hello.querySelector('span');
     const words = greeting(new Date());
     if (words) { line.textContent = words.hello; sub.textContent = words.sub; } else hello.remove();
@@ -362,12 +368,12 @@ html.us-launch-play .us-launch-intro{display:block}
     A(logo, [{ transform: 'scale(1)' }, { transform: 'scale(1.07)', offset: 0.45 }, { transform: 'scale(1.03)' }], { duration: 760, easing: OUT });
     (w.requestAnimationFrame || setTimeout)(() => intro.classList.add('is-halo'));
     if (two) {
-      // 2. The two of you lean out from behind the logo, with a spring.
-      A(me, [{ opacity: 0, transform: 'translate(0, -6px) scale(.45) rotate(0)' }, { opacity: 1, transform: 'translate(-76px, 0) scale(1) rotate(-7deg)' }], { duration: 640, delay: 220, easing: SPRING });
-      A(them, [{ opacity: 0, transform: 'translate(0, -6px) scale(.45) rotate(0)' }, { opacity: 1, transform: 'translate(76px, 0) scale(1) rotate(7deg)' }], { duration: 640, delay: 290, easing: SPRING });
+      // 2. The two of you come down from behind the logo, with a spring.
+      A(me, [{ opacity: 0, transform: 'translate(0, -104px) scale(.45) rotate(0)' }, { opacity: 1, transform: 'translate(-58px, 0) scale(1) rotate(-7deg)' }], { duration: 640, delay: 220, easing: SPRING });
+      A(them, [{ opacity: 0, transform: 'translate(0, -104px) scale(.45) rotate(0)' }, { opacity: 1, transform: 'translate(58px, 0) scale(1) rotate(7deg)' }], { duration: 640, delay: 290, easing: SPRING });
       // 3. They turn to each other and a heart is born between them; the eyes blink.
-      A(me, [{ transform: 'translate(-76px, 0) scale(1) rotate(-7deg)' }, { transform: 'translate(-70px, -2px) scale(1) rotate(5deg)' }], { duration: 420, delay: 880, easing: OUT, fill: 'forwards' });
-      A(them, [{ transform: 'translate(76px, 0) scale(1) rotate(7deg)' }, { transform: 'translate(70px, -2px) scale(1) rotate(-5deg)' }], { duration: 420, delay: 920, easing: OUT, fill: 'forwards' });
+      A(me, [{ transform: 'translate(-58px, 0) scale(1) rotate(-7deg)' }, { transform: 'translate(-52px, -2px) scale(1) rotate(4deg)' }], { duration: 420, delay: 880, easing: OUT, fill: 'forwards' });
+      A(them, [{ transform: 'translate(58px, 0) scale(1) rotate(7deg)' }, { transform: 'translate(52px, -2px) scale(1) rotate(-4deg)' }], { duration: 420, delay: 920, easing: OUT, fill: 'forwards' });
       A(heart, [{ opacity: 0, transform: 'translateY(16px) scale(.2)' }, { opacity: 1, transform: 'translateY(-4px) scale(1.25)', offset: 0.6 }, { opacity: 1, transform: 'translateY(0) scale(1)' }], { duration: 520, delay: 1000, easing: OUT });
       for (const [el, delay] of [[me, 1250], [them, 1310]]) {
         const eyes = el.querySelector('.us-char-eyes');
@@ -429,9 +435,9 @@ html.us-launch-play .us-launch-intro{display:block}
     // same for the group and the two: scale and spacing end on the island's own two.
     function flight(to) {
       const from = duo.getBoundingClientRect();
-      const W = me.offsetWidth || 62, H = me.offsetHeight || 57;
-      const S = to.width / W, SEP = 70, SEP_END = (to.them.x - to.me.x) / 2 / S;
-      const cy = 54 - H / 2; // a character's centre, below the point of the group
+      const W = me.offsetWidth || 96, H = me.offsetHeight || 90;
+      const S = to.width / W, SEP = 52, SEP_END = (to.them.x - to.me.x) / 2 / S;
+      const cy = 158 - H / 2; // a character's centre, below the point of the group
       const dx = (to.me.x + to.them.x) / 2 - from.left, dy = (to.me.y + to.them.y) / 2 - (from.top + S * cy);
       if (![S, SEP_END, dx, dy].every(Number.isFinite) || S <= 0.1 || S > 2) return null;
       const ease = (k) => (k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2);
@@ -441,8 +447,8 @@ html.us-launch-play .us-launch-intro{display:block}
         const x = 2 * u * e * ctrl.x + e * e * dx, y = 2 * u * e * ctrl.y + e * e * dy;
         const k = 1 - (1 - S) * e, sep = SEP - (SEP - SEP_END) * e;
         out.duo.push({ transform: `translate(${x.toFixed(2)}px, ${y.toFixed(2)}px) scale(${k.toFixed(4)})` });
-        out.me.push({ opacity: 1, transform: `translate(${(-sep).toFixed(2)}px, ${(-2 * u).toFixed(2)}px) rotate(${(5 * u).toFixed(2)}deg)` });
-        out.them.push({ opacity: 1, transform: `translate(${sep.toFixed(2)}px, ${(-2 * u).toFixed(2)}px) rotate(${(-5 * u).toFixed(2)}deg)` });
+        out.me.push({ opacity: 1, transform: `translate(${(-sep).toFixed(2)}px, ${(-2 * u).toFixed(2)}px) rotate(${(4 * u).toFixed(2)}deg)` });
+        out.them.push({ opacity: 1, transform: `translate(${sep.toFixed(2)}px, ${(-2 * u).toFixed(2)}px) rotate(${(-4 * u).toFixed(2)}deg)` });
       }
       return out;
     }
@@ -1830,6 +1836,7 @@ html.us-launch-play .us-launch-intro{display:block}
 <script defer src="/fix4.js?v=us-rilascio-20261128-110"></script>
 <script defer src="/left-for-you.js?v=us-rilascio-20261128-110"></script>
 <script defer src="/events.js?v=us-rilascio-20261128-110"></script>
+<script defer src="/gioca-scene.js?v=us-rilascio-20261128-110"></script>
 <script defer src="/gioca-insieme.js?v=us-rilascio-20261128-110"></script>
 <script defer src="/games.js?v=us-rilascio-20261128-110"></script>
 <script defer src="/play-us-maze.js?v=us-rilascio-20261128-110"></script>

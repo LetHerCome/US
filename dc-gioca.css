@@ -982,3 +982,18 @@ body.us-gv2-sheet-open{overflow:hidden}
 #quiz .us-gv2-tema .us-gv2-carta-cta{grid-area:cta;justify-self:end}
 #quiz #quizHub .us-gv2-tema .us-gv2-glyph{flex-basis:28px;width:28px;height:28px}
 #quiz #quizHub .us-gv2-tema .us-gv2-art{width:28px;height:28px}
+/* Le scene (12/12/2026, tavola «Gioca: un'immagine diversa per ogni cosa»): each game and each
+   theme has its own picture with the two of you (gioca-scene.js), a still image above the name. */
+.us-scena{display:block;max-width:100%;height:auto;pointer-events:none;-webkit-user-select:none;user-select:none}
+#quiz #quizHub .us-gv2-glyph.is-scena{display:grid;place-items:center;flex:none;width:auto;height:auto}
+#quiz #quizHub .us-gv2-giostra .us-gv2-game.has-scena .us-gv2-game-top{height:108px;place-items:center;padding-bottom:0}
+#quiz #quizHub .us-gv2-giostra .us-gv2-game.has-scena .us-gv2-glyph.is-scena{width:auto;height:auto}
+#quiz #quizHub .us-gv2-all .us-gv2-game-grid .us-gv2-game.is-scheda.has-scena[data-gv2-chip],#quiz #quizHub .us-gv2-all .us-gv2-game-grid .us-gv2-game.is-scheda.has-scena:last-child:nth-child(odd){grid-template-columns:minmax(0,1fr);grid-template-areas:"glyph" "name" "line" "meta" "cta"}
+#quiz #quizHub .us-gv2-all .us-gv2-game-grid .us-gv2-game.is-scheda.has-scena .us-gv2-glyph.is-scena{justify-self:center;width:auto;height:auto;margin:2px 0 0}
+#quiz .us-gv2-tema-head.has-scena{flex-direction:column;align-items:stretch;gap:6px}
+#quiz #quizHub .us-gv2-tema .us-gv2-glyph.is-scena{flex:none;align-self:center;width:auto;height:auto;margin:2px 0 0;padding:0;border:0;border-radius:0;background:none;box-shadow:none}
+#quiz #quizHub .us-gv2-tema .us-gv2-glyph.is-scena::before,#quiz #quizHub .us-gv2-tema .us-gv2-glyph.is-scena::after{content:none;display:none}
+#quiz #quizHub .us-gv2-aspetta.has-scena{padding-left:8px}
+#quiz #quizHub .us-gv2-aspetta.has-scena .us-gv2-aspetta-face{flex:0 0 96px}
+.us-play-card .us-play-duo.is-scena{align-self:center;justify-content:flex-end;width:156px;margin-right:-10px}
+.us-play-card .us-play-duo.is-scena .us-scena{flex:none;width:166px;max-width:none}

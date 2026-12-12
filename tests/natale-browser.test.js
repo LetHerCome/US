@@ -38,7 +38,7 @@ test('Natale: first in the giostra in December, a Natale round from its button; 
     const { page, ctx, errors } = await gioca(h, '2026-12-10');
     const cards = await page.evaluate(() => [...document.querySelectorAll('#quizHub .us-gv2-giostra .us-gv2-game')].map((b) => b.dataset.gv2Slide));
     assert.equal(cards[0], 'natale', `the first card: ${cards}`);
-    const card = await page.evaluate(() => { const b = document.querySelector('#quizHub [data-gv2-slide="natale"]'); return { text: b.innerText, family: b.dataset.gv2Family, art: Boolean(b.querySelector('.us-gv2-art path')) }; });
+    const card = await page.evaluate(() => { const b = document.querySelector('#quizHub [data-gv2-slide="natale"]'); return { text: b.innerText, family: b.dataset.gv2Family, art: Boolean(b.querySelector('img.us-scena[data-scena="natale"]')) }; });
     assert.match(card.text, /Natale/);
     assert.match(card.text, /Fino al 6 gennaio/);
     assert.equal(card.family, 'natale');
