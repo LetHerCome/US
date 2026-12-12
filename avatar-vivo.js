@@ -424,7 +424,10 @@
   d.addEventListener('pointerdown', stamp, { passive: true, capture: true });
   d.addEventListener('scroll', stamp, { passive: true, capture: true });
   const BORN = Date.now();
-  const quiet = () => !d.hidden && Date.now() - BORN > 12000 && Date.now() - touched > 4000;
+  // Never behind «Il tuo avatar» (13/12/2026): there you stop to look and choose, and a build that
+  // starts in that pause holds the page for seconds on a phone, just when you tap the next choice.
+  const composing = () => d.documentElement.classList.contains('us-ave-open');
+  const quiet = () => !d.hidden && !composing() && Date.now() - BORN > 12000 && Date.now() - touched > 4000;
   const wanted = new Map(); // key -> avatar, built one at a time, each one starting in a quiet moment
   let pumping = false;
   async function pump() {
@@ -452,7 +455,7 @@
   let queue = Promise.resolve();
   // One build at a time (each is ~1 s of drawing on a phone), in the background.
   const serial = (job) => { const p = queue.then(job, job); queue = p.catch(() => {}); return p; };
-  // alive(): still wanted when its turn to be built comes (the editor's choices change fast)
+  // alive(): still wanted when its turn to be built comes (the drawing may be gone by then)
   function entryFor(a, alive) {
     const key = keyOf(a);
     if (packs.has(key)) return packs.get(key);
@@ -762,15 +765,15 @@
     }
   }) : null;
   // A drawing becomes a live head only once it is seen, and after a short pause: the lunetta's
-  // two stay drawings (nothing is built, nothing is loaded) until it opens, and the editor's big
-  // head is rebuilt when the choices stop, not at every tap.
+  // two stay drawings (nothing is built, nothing is loaded) until it opens. The editor has no
+  // live head (13/12/2026): it was built again for every look tried, and the phone froze.
   // Never while the app is starting: the lunetta opens by itself at the start (the first glance),
   // and two heads that load, come alive and wave took most of the first ten seconds. In the first
   // glance they are the drawings; from then on, live.
   const QUIET_FROM = Date.now() + 6000;
   function later(svg) {
     clearTimeout(svg.__usavWait);
-    const pause = Math.max(svg.closest('.us-ave-stage') ? 500 : 120, QUIET_FROM - Date.now());
+    const pause = Math.max(120, QUIET_FROM - Date.now());
     svg.__usavWait = setTimeout(() => { if (svg.isConnected) upgrade(svg); }, pause);
   }
   const visible = (el) => (io ? onScreen.has(el) : el.isConnected);
@@ -807,9 +810,8 @@
     const cfg = cfgOf(svg);
     if (!cfg) return;
     svg.__usavBusy = true;
-    // not built yet: it stays a drawing now and is built when the app is quiet; only the editor's
-    // big head is built at once (its owner has just chosen and is looking at it)
-    if (!svg.closest('.us-ave-stage') && !(await hasPack(cfg).catch(() => true))) { svg.__usavBusy = false; buildWhenQuiet(cfg); return; }
+    // not built yet: it stays a drawing now and is built when the app is quiet, never at once
+    if (!(await hasPack(cfg).catch(() => true))) { svg.__usavBusy = false; buildWhenQuiet(cfg); return; }
     let E;
     try { E = await entryFor(cfg, () => svg.isConnected); } catch (_) { return; }
     if (!svg.isConnected || !svg.parentNode) return;
@@ -820,9 +822,9 @@
     for (const at of ['data-reaction', 'data-role', 'data-expr', 'role', 'aria-label', 'aria-hidden', 'style'])
       if (svg.hasAttribute(at)) el.setAttribute(at, svg.getAttribute(at));
     el.setAttribute('rig', E.id);
-    // The editor's big head follows the finger over the whole sheet; every other one turns to a
-    // touch (glance, below) and follows a finger only on itself: nothing moves while scrolling.
-    el.setAttribute('track', svg.closest('.us-ave-stage') ? 'page' : 'self');
+    // It turns to a touch (glance, below) and follows a finger only on itself: nothing moves
+    // while scrolling.
+    el.setAttribute('track', 'self');
     // at rest it looks straight ahead, as in the drawing (the library's packs rest a little
     // up-right: «guardano sempre verso l'alto», founder 12/12/2026)
     el.setAttribute('idle', '0 0');

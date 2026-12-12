@@ -39,13 +39,13 @@
     return /^#[0-9a-f]{6}$/i.test(v) ? v : (role === 'beatrice' ? '#A98BFF' : '#FF7C96');
   }
   // One avatar as an inline SVG (UsPersonaggi.avatarSvg caches and gives unique ids).
-  function draw(a, { size, expr = 'normale', look = [0, 0], head = state?.head, face = state?.face, live = false } = {}) {
-    return P().avatarSvg(a, { size, expr, look, color: colorOf(), head, face, live });
+  // Always the drawing, the big one too (13/12/2026, founder: «la creazione freezza e non
+  // funziona»): as a live head (avatar-vivo.js) it was built again for every look tried, seconds
+  // of work at each tap on a phone. The drawing follows the finger, blinks and nods; the live
+  // head is built once, in the background, for the look that is saved.
+  function draw(a, { size, expr = 'normale', look = [0, 0], head = state?.head, face = state?.face } = {}) {
+    return P().avatarSvg(a, { size, expr, look, color: colorOf(), head, face });
   }
-  // Avatar vivi (12/12/2026): the big one is a live head (avatar-vivo.js), which follows the finger,
-  // blinks and nods by itself; the drawn one (and its frame-by-frame animation) stays as the fallback.
-  const vivo = () => Boolean(w.UsAvatarVivo) && !reduced();
-  const liveBig = () => root?.querySelector('.us-ave-stage [data-ave-big] bot-avatar');
 
   // ------------------------------------------------------------------ markup
   function shell() {
@@ -155,16 +155,6 @@
     const host = root?.querySelector('.us-ave-stage [data-ave-big]');
     if (!host) return;
     const a = A();
-    if (vivo()) {
-      // one drawing per look; avatar-vivo.js turns it into the live head
-      const key = JSON.stringify([state.avatar, state.head, state.face]);
-      if (host.__key !== key) {
-        host.innerHTML = draw(state.avatar, { size: 220, live: true }).replace(/^(<svg[^>]*?)viewBox="[^"]*"([^>]*?)width="\d+" height="\d+"/, '$1viewBox="-24 -14 248 266"$2width="220" height="236"');
-        host.__key = key;
-      }
-      host.style.transform = '';
-      return;
-    }
     const pose = state.anim ? a.pose(state.anim.id, state.anim.t) : a.pose('', 0);
     const look = [q(state.look[0] + pose.look[0]), q(state.look[1] + pose.look[1])];
     let expr = pose.expr || 'normale';
@@ -187,7 +177,7 @@
     if (!raf) raf = requestAnimationFrame(() => { raf = 0; paintBig(); });
   }
   function onMove(e) {
-    if (reduced() || vivo() || state?.step !== 'edit') return;
+    if (reduced() || state?.step !== 'edit') return;
     const stage = root.querySelector('.us-ave-stage');
     if (!stage) return;
     const r = stage.getBoundingClientRect();
@@ -230,7 +220,7 @@
       close(false); return;
     }
     if ('aveSave' in ds) { save(state.avatar, { head: state.head || null, face: state.face || null }); return; }
-    if ('avePoke' in ds) { const el = liveBig(); if (el) w.UsAvatarVivo.play(el, 'annuisce'); else play('annuisce'); return; }
+    if ('avePoke' in ds) { play('annuisce'); return; }
     if ('aveTab' in ds) { state.tab = ds.aveTab; root.querySelector('[data-ave-panel]')?.scrollTo?.(0, 0); render(); return; }
     if ('aveGenderTab' in ds) {
       const g = ds.aveGenderTab;
