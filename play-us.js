@@ -11,7 +11,8 @@
   const w = window, d = document;
   const STEP_NAMES = ['Lobby', 'Domande lampo', 'Scatta', 'Ritocca', 'Quanto mi conosci', 'Un vocale o un gesto', 'La sfida', 'Scoprite', 'Il ricordo'];
   const PEGNI = ['Mi devi un caffè', 'Stasera il film lo scelgo io', 'Un vocale della buonanotte', 'Una foto di te al risveglio', 'Un massaggio di dieci minuti', 'La prossima pizza la offri tu'];
-  const GESTURES = [['abbraccio', 'coccola', 'Abbraccio'], ['bacio', 'cuore', 'Bacio'], ['cuore', '', 'Cuore']];
+  // [id, reaction, name, face]: the kiss is the avatar's own kiss (no heart eyes).
+  const GESTURES = [['abbraccio', 'coccola', 'Abbraccio', 'felice'], ['bacio', '', 'Bacio', 'bacio'], ['cuore', '', 'Cuore']];
   const Q_MS = 12000, Q_ANSWER_MS = 10000;
   const optsClass = (o) => ((o || []).length >= 2 && (o || []).every((x) => String(x).length <= 18) ? 'us-play-opts is-short' : 'us-play-opts');
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -23,7 +24,10 @@
   const PN = () => { const n = partnerName(); return n.charAt(0).toUpperCase() + n.slice(1); };
   const myRole = () => (w.usProfile?.role === 'beatrice' ? 'beatrice' : 'francesco');
   const otherRole = () => (myRole() === 'beatrice' ? 'francesco' : 'beatrice');
-  const character = (role, size, reaction) => { try { return w.UsPersonaggi?.character?.(role, reaction ? { size, reaction } : { size }) || ''; } catch (_) { return ''; } };
+  // The avatars of the game (founder, 12/12/2026: «in Play Us non ci devono più essere i personaggi
+  // ma gli avatar nuovi»): each moment its own face (expr), and never the thing of Come stai (a
+  // laptop or a suitcase in the maze): mood '' keeps the game face. Drawings, never live heads.
+  const character = (role, size, reaction, expr) => { try { return w.UsPersonaggi?.character?.(role, { size, mood: '', thing: '', ...(reaction ? { reaction } : {}), ...(expr ? { expr } : {}) }) || ''; } catch (_) { return ''; } };
   // The card's picture (gioca-scene.js): '' when the scenes or one of the two looks are not there.
   const scena = () => {
     try {
@@ -39,7 +43,7 @@
   }
   // Founder 06/12/2026: the gestures were the phone's emoji (different on every phone); now the
   // characters with their reaction, and the heart sticker.
-  const gestureArt = (g, role, size) => (g[0] === 'cuore' ? stickerSvg('heart', size) : character(role, size, g[1]));
+  const gestureArt = (g, role, size) => (g[0] === 'cuore' ? stickerSvg('heart', size) : character(role, size, g[1], g[3]));
   const feedback = (k) => { try { w.UsFeedback?.[k]?.(); } catch (_) {} };
   const toastMsg = (t) => { try { (w.toast || (() => {}))(t); } catch (_) {} };
   const reduced = () => Boolean(w.UsUiFoundation?.isReducedMotion?.() || w.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
@@ -301,7 +305,7 @@
     if (!isOpen()) return;
     view = 'abandoned';
     root().querySelector('.us-play-head').innerHTML = '<div class="us-play-hud"><span class="us-play-k">Play Us</span><button type="button" class="us-play-close" data-play="close" aria-label="Chiudi">×</button></div>';
-    root().querySelector('.us-play-body').innerHTML = `<div class="us-play-center"><div class="us-play-duo">${character(myRole(), 70, 'sera')}</div><h2>La partita si è chiusa</h2><p>${session?.spent ? 'Quello che avete fatto è salvato. Domani un’altra partita.' : 'Non conta come la partita di oggi: potete riprovare.'}</p><button type="button" class="us-play-btn" data-play="close">Torna a Gioca</button></div>`;
+    root().querySelector('.us-play-body').innerHTML = `<div class="us-play-center"><div class="us-play-duo">${character(myRole(), 70, '', 'giu')}</div><h2>La partita si è chiusa</h2><p>${session?.spent ? 'Quello che avete fatto è salvato. Domani un’altra partita.' : 'Non conta come la partita di oggi: potete riprovare.'}</p><button type="button" class="us-play-btn" data-play="close">Torna a Gioca</button></div>`;
   }
 
   // ---------------------------------------------------------------- wait + lobby
@@ -315,7 +319,7 @@
     if (s <= 0) scheduleRefresh();
   }
   function mountLobby(body) {
-    body.innerHTML = `<div class="us-play-center"><span class="us-play-k">Lobby</span><div class="us-play-duo is-big">${character(myRole(), 84)}${character(otherRole(), 80, 'cuore')}</div><h2>Ci siete tutti e due!</h2><div class="us-play-count" data-play-count>3</div></div>`;
+    body.innerHTML = `<div class="us-play-center"><span class="us-play-k">Lobby</span><div class="us-play-duo is-big">${character(myRole(), 84, '', 'ride')}${character(otherRole(), 80, 'cuore')}</div><h2>Ci siete tutti e due!</h2><div class="us-play-count" data-play-count>3</div></div>`;
   }
   function updateLobby() {
     const el = root().querySelector('[data-play-count]'); if (!el) return;
@@ -345,7 +349,8 @@
       if (reveal && mine && hers && mine.payload.i === hers.payload.i && card.dataset.cheered !== String(k)) { card.dataset.cheered = String(k); feedback('success'); card.classList.remove('is-same'); void card.offsetWidth; card.classList.add('is-same'); }
     }
     const her = root().querySelector('[data-play-her]');
-    if (her) her.innerHTML = `${character(otherRole(), 30, hers ? '' : 'sera')}<span>${hers ? (reveal ? `${esc(PN())} ha risposto` : `${esc(PN())} ha già risposto`) : `${esc(partnerName())} sta scegliendo…`}</span>`;
+    const herFace = !hers ? 'curioso' : !reveal ? 'occhiolino' : mine && hers.payload?.i === mine.payload?.i ? 'festa' : 'sorpreso';
+    if (her && her.dataset.face !== herFace + reveal + Boolean(hers)) { her.dataset.face = herFace + reveal + Boolean(hers); her.innerHTML = `${character(otherRole(), 30, '', herFace)}<span>${hers ? (reveal ? `${esc(PN())} ha risposto` : `${esc(PN())} ha già risposto`) : `${esc(partnerName())} sta scegliendo…`}</span>`; }
     const same = [0, 1, 2].filter((i) => { const a = move(me(), 1, 'answer', i), b = move(partnerId(), 1, 'answer', i); return a && b && a.payload.i === b.payload.i && (i < k || reveal); }).length;
     const meter = root().querySelector('[data-play-meter]'); if (meter) meter.style.width = `${(same / 3) * 100}%`;
     if (t >= 3 * Q_MS - 1000) done(1);
@@ -447,7 +452,7 @@
   function updateGuess() {
     const s = session, card = root().querySelector('[data-play-guess]'); if (!s || !card) return;
     const slot = [0, 1].find((i) => !move(me(), 4, 'guess', i));
-    if (slot === undefined) { card.innerHTML = `<div class="us-play-center"><div class="us-play-duo">${character(myRole(), 64)}</div><h3>Fatto! Alla fine scoprirai se hai indovinato.</h3></div>`; updateDoneLine(); done(4); return; }
+    if (slot === undefined) { card.innerHTML = `<div class="us-play-center"><div class="us-play-duo">${character(myRole(), 64, '', 'occhiolino')}</div><h3>Fatto! Alla fine scoprirai se hai indovinato.</h3></div>`; updateDoneLine(); done(4); return; }
     const item = s.items?.[3 + slot]; const draft = guessDraft[`${s.id}:${slot}`];
     const sig = `${slot}:${draft ?? '-'}`; if (card.dataset.sig === sig) return; card.dataset.sig = sig;
     const opts = (who) => (item.o || []).map((o, i) => `<button type="button" class="us-play-opt${who === 'self' && draft === i ? ' is-mine' : ''}" data-play-guess-${who}="${i}" data-slot="${slot}"${who === 'guess' && draft === undefined ? ' disabled' : ''}>${esc(o)}</button>`).join('');
@@ -457,6 +462,7 @@
   // ---------------------------------------------------------------- 5 · a voice note or a gesture
   let rec = null;
   function mountSend(body) {
+    setTimeout(() => { try { if (view === 'step5') mazeArt(); } catch (_) {} }, 1200);
     body.innerHTML = `<p class="us-play-lead">Tieni premuto e di’ qualcosa a ${esc(partnerName())} per 5 secondi. Non puoi parlare? Manda un gesto.</p>
       <button type="button" class="us-play-mic" data-play-mic>Tieni<br>premuto</button><div class="us-play-wave" data-play-wave>${'<i></i>'.repeat(22)}</div>
       <div class="us-play-gest">${GESTURES.map(([k, e, n]) => `<button type="button" data-play-gesture="${k}"><span aria-hidden="true">${gestureArt([k, e], myRole(), 46)}</span>${n}</button>`).join('')}</div>
@@ -498,8 +504,19 @@
   }
 
   // ---------------------------------------------------------------- 6 · the maze
+  // Your avatar in the maze, made and decoded one step before (in step 5): an avatar is a heavy
+  // SVG and decoding it as the maze starts held the first frames of the game.
+  let mazeKept = null;
+  function mazeArt() {
+    const k = `${session?.id}:${myRole()}`;
+    if (mazeKept?.k === k) return mazeKept.art;
+    const art = { normal: solidSvg(character(myRole(), 64, '', 'concentrato')), love: solidSvg(character(myRole(), 64, '', 'festa')) };
+    const pics = Object.values(art).map((svg) => { const im = new Image(); im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(String(svg).replace(/^<svg (?![^>]*xmlns=)/, '<svg xmlns="http://www.w3.org/2000/svg" ')); im.decode?.().catch(() => {}); return im; });
+    mazeKept = { k, art, pics };
+    return art;
+  }
   function mountMaze(body) {
-    body.innerHTML = `<div class="us-play-scores"><div>${character(myRole(), 28)}<span>Tu</span><b data-play-score-me>0</b></div><div>${character(otherRole(), 26)}<span>${esc(partnerName())}</span><b data-play-score-her>0</b></div></div>
+    body.innerHTML = `<div class="us-play-scores"><div>${character(myRole(), 28, '', 'concentrato')}<span>Tu</span><b data-play-score-me>0</b></div><div>${character(otherRole(), 26, '', 'concentrato')}<span>${esc(partnerName())}</span><b data-play-score-her>0</b></div></div>
       <div class="us-play-canvas is-maze"><canvas width="520" height="520" data-play-maze aria-label="Labirinto: scorri per muoverti"></canvas></div>
       <div class="us-play-pad"><span></span><button type="button" data-play-dir="0,-1" aria-label="Su">▲</button><span></span><button type="button" data-play-dir="-1,0" aria-label="Sinistra">◀</button><button type="button" data-play-dir="0,1" aria-label="Giù">▼</button><button type="button" data-play-dir="1,0" aria-label="Destra">▶</button></div>
       <ul class="us-play-legend" aria-label="Come si gioca"><li><i class="is-heart"></i>Cuore +10</li><li><i class="is-gold"></i>Ti penso +20, 3 s invincibile</li><li><i class="is-cloud"></i>Nuvoletta −5 (+30 se la prendi)</li></ul><p class="us-play-sub us-play-center-line">Scorri sul labirinto o usa le frecce.</p>`;
@@ -508,7 +525,7 @@
     let lastBroadcast = 0;
     maze = M.mount(body.querySelector('[data-play-maze]'), {
       seed: session.seed, reduced: reduced(),
-      me: { normal: solidSvg(character(myRole(), 64)), love: solidSvg(character(myRole(), 64, 'cuore')) },
+      me: mazeArt(),
       onScore: (s) => {
         const el = root().querySelector('[data-play-score-me]'); if (el) el.textContent = String(s);
         if (Date.now() - lastBroadcast > 350) { lastBroadcast = Date.now(); try { couple?.send({ type: 'broadcast', event: 'score', payload: { u: me(), s } }); } catch (_) {} }
@@ -533,7 +550,8 @@
     const myScore = move(me(), 6, 'score')?.payload?.score ?? 0, herScore = move(p, 6, 'score')?.payload?.score ?? herLive;
     const gesture = move(p, 5, 'gesture')?.payload?.g, voice = move(p, 5, 'voice')?.payload?.path;
     const g = GESTURES.find(([k]) => k === gesture);
-    body.innerHTML = `<div class="us-play-duo">${character(myRole(), 64, 'cuore')}${character(otherRole(), 60, 'cuore')}</div>
+    const face = same >= 2 ? ['innamorato', 'innamorato'] : same === 1 ? ['ride', 'felice'] : ['sorpreso', 'ride'];
+    body.innerHTML = `<div class="us-play-duo">${character(myRole(), 64, '', face[0])}${character(otherRole(), 60, '', face[1])}</div>
       <div class="us-play-photos"><figure><img data-play-img="mine" alt="La foto di ${esc(partnerName())} ritoccata da te"><figcaption>La sua foto, ritoccata da te</figcaption></figure><figure><img data-play-img="hers" alt="La tua foto ritoccata da ${esc(partnerName())}"><figcaption>La tua, ritoccata da ${esc(partnerName())}</figcaption></figure></div>
       <ul class="us-play-list"><li>Domande lampo <span>${same} su 3 uguali</span></li><li>Quanto conosci ${esc(partnerName())} <span>${myGuessRight} su 2 indovinate</span></li>
       <li>Da ${esc(partnerName())} <span>${voice ? '<button type="button" class="us-play-link" data-play="voice">▶ il vocale</button>' : g ? `<i class="us-play-gest-mini" aria-hidden="true">${gestureArt(g, otherRole(), 24)}</i>${g[2]}` : 'niente, stavolta'}</span></li><li>La sfida <span>${myScore} a ${herScore}</span></li></ul>
@@ -565,7 +583,8 @@
     if (winner === me() && !pegno) pegnoHtml = `<span class="us-play-k">Scegli il pegno di ${esc(partnerName())}</span><div class="us-play-pegni">${PEGNI.map((p) => `<button type="button" data-play-pegno="${esc(p)}">${esc(p)}</button>`).join('')}</div>`;
     else if (pegno) pegnoHtml = `<div class="us-play-postit">«${esc(pegno)}»<small>${winner === me() ? 'Tu' : esc(partnerName())} · sulla lavagna di Noi</small></div>`;
     else if (winner) pegnoHtml = `<p class="us-play-sub">${esc(PN())} sta scegliendo il tuo pegno…</p>`;
-    box.innerHTML = `<section class="us-play-memory"><span class="us-play-k">Play Us · ${esc(new Date(s.day + 'T12:00:00').toLocaleDateString('it-IT', { day: 'numeric', month: 'long' }))}</span><h3>${head}</h3>
+    const faces = winner === me() ? ['festa', 'broncio'] : winner ? ['broncio', 'festa'] : ['ride', 'ride'];
+    box.innerHTML = `<div class="us-play-duo is-end" aria-hidden="true">${character(myRole(), 72, '', faces[0])}${character(otherRole(), 68, '', faces[1])}</div><section class="us-play-memory"><span class="us-play-k">Play Us · ${esc(new Date(s.day + 'T12:00:00').toLocaleDateString('it-IT', { day: 'numeric', month: 'long' }))}</span><h3>${head}</h3>
         <p>${r.intesa ?? 0} su 3 uguali · sfida ${mine}–${hers}</p></section>
       ${pegnoHtml}
       ${Number(r.xp) > 0 ? `<p class="us-play-center-line"><b>+${Number(r.xp)}</b> punti per il vostro livello${s.moment_id ? ' · salvato in Ricordi' : ''}</p>` : s.moment_id ? '<p class="us-play-center-line">Salvato in Ricordi</p>' : ''}

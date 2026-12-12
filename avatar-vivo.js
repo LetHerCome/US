@@ -426,7 +426,8 @@
   const BORN = Date.now();
   // Never behind «Il tuo avatar» (13/12/2026): there you stop to look and choose, and a build that
   // starts in that pause holds the page for seconds on a phone, just when you tap the next choice.
-  const composing = () => d.documentElement.classList.contains('us-ave-open');
+  // Nor during Play Us (12/12/2026): a game is live, every second of it counts for both.
+  const composing = () => d.documentElement.classList.contains('us-ave-open') || d.documentElement.classList.contains('us-play-open');
   const quiet = () => !d.hidden && !composing() && Date.now() - BORN > 12000 && Date.now() - touched > 4000;
   const wanted = new Map(); // key -> avatar, built one at a time, each one starting in a quiet moment
   let pumping = false;

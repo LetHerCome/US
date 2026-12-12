@@ -93,6 +93,10 @@
     const N = game.size, S = canvas.width / N;
     const img = new Image(), imgLove = new Image();
     const asImg = (svg) => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(String(svg || '').replace(/^<svg (?![^>]*xmlns=)/, '<svg xmlns="http://www.w3.org/2000/svg" '));
+    // The avatar is a heavy SVG: drawn once on a small canvas when it loads, never again every frame.
+    const Z = S * 1.4, flat = { img: null, love: null };
+    const keep = (im, k) => { im.onload = () => { try { const c = document.createElement('canvas'); c.width = Math.round(Z * 2); c.height = Math.round(Z * 0.93 * 2); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); flat[k] = c; } catch (_) { flat[k] = im; } }; };
+    keep(img, 'img'); keep(imgLove, 'love');
     if (me) { img.src = asImg(me.normal); imgLove.src = asImg(me.love || me.normal); }
     let sx = 0, sy = 0, raf = 0, last = 0, stopped = false;
     const down = (e) => { sx = e.clientX; sy = e.clientY; };
@@ -131,9 +135,10 @@
         ctx.stroke();
       });
       const blink = st.hurt > 0 && Math.floor(now / 90) % 2;
-      const pic = st.power > 0 ? imgLove : img;
+      const pic = st.power > 0 ? flat.love : flat.img;
       if (!blink) {
-        if (pic.complete && pic.naturalWidth) ctx.drawImage(pic, g.me.px * S + 1, g.me.py * S + 2, S - 2, (S - 2) * 0.93);
+        // the avatar a bit bigger than its square (its box has room around the head), centred on it
+        if (pic) ctx.drawImage(pic, g.me.px * S + (S - Z) / 2, g.me.py * S + (S - Z * 0.93) / 2, Z, Z * 0.93);
         else { ctx.fillStyle = '#ff9f6e'; ctx.beginPath(); ctx.arc(g.me.px * S + S / 2, g.me.py * S + S / 2, S / 2.6, 0, 7); ctx.fill(); }
       }
       if (st.power > 0) { ctx.strokeStyle = '#f3d27a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(g.me.px * S + S / 2, g.me.py * S + S / 2, S * 0.6 + (reduced ? 0 : Math.sin(now / 80) * 2), 0, 7); ctx.stroke(); }
