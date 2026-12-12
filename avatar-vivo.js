@@ -19,7 +19,7 @@
   if (!w || !d) return;
   const A = w.UsAvatar;
   if (!A || !w.BotAvatar || !w.AvatarMaker || !w.customElements) return;
-  const VERSION = 'v1';
+  const VERSION = 'v2'; // v2 (12/12/2026): items beside the face stay out of the hanging locks
   const reduced = () => Boolean(w.matchMedia && w.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
   // ------------------------------------------------------------------ the layers
@@ -40,6 +40,11 @@
 
   const loadImg = (u) => new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = () => rej(new Error('avatar-vivo: immagine')); im.src = u; });
   const canvas = (n = SIZE) => { const c = d.createElement('canvas'); c.width = c.height = n; return c; };
+  // Lag on the phone (founder, 12/12/2026): the drawing work waits for a quiet moment and
+  // gives the page a frame between one picture and the next.
+  const breathe = () => new Promise((r) => (w.requestIdleCallback ? w.requestIdleCallback(() => r(), { timeout: 400 }) : setTimeout(r, 40)));
+  // PNG encoded off the main thread when the browser can (toBlob)
+  const toBlob = (c) => new Promise((r) => { try { c.toBlob((b) => r(b || null), 'image/png'); } catch (_) { r(null); } });
   async function raster(svgText) {
     const im = await loadImg('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgText));
     const c = canvas(); c.getContext('2d').drawImage(im, 0, 0, SIZE, SIZE);
@@ -186,40 +191,66 @@
     const NO_BANG_SHADOW = /<g clip-path="url\(#pc\)"><g filter="url\(#psb\)">[\s\S]*?<\/g><\/g>/;
     // face = neck items + skin + ears + the expression but its eyes (blush, mouth, tears…), without
     // the bangs' shadow (it would stay painted while the bangs slide)
+    // The camera's straps run from behind the neck to the camera: in the face layer they close a
+    // hole under the chin that the maker fills with skin. With short hair they go under the front
+    // hair, cut where the face covers them (as in the drawing); with long hair the camera hangs below
+    // the chin, where the head's surface bends away and crumples it: camera and straps go on the
+    // back hair, flat behind the head.
+    const STRAPS = a.faceItem === 'macchinetta';
+    const long = bottomOf(a.hair) >= 205; // caschetto 192, chignon's locks 203: nothing to fill under the chin
+    const CAM_BACK = STRAPS && long;
+    const noFace = `<defs><mask id="nfm" maskUnits="userSpaceOnUse" x="-60" y="-60" width="400" height="400"><rect x="-60" y="-60" width="400" height="400" fill="#fff"/><path d="${fpath}" fill="#000"/></mask></defs>`;
     const face = (expr) => {
       const rest = (wrap(s(['features'], false, expr), eyeMask, 'mask="url(#resm)"').match(/<svg[^>]*>([\s\S]*)<\/svg>$/) || [])[1] || '';
-      return s(['neck', 'head', 'ears'], false, expr).replace(NO_BANG_SHADOW, '').replace(/<\/svg>$/, rest + '</svg>');
+      return s(STRAPS ? ['head', 'ears'] : ['neck', 'head', 'ears'], false, expr).replace(NO_BANG_SHADOW, '').replace(/<\/svg>$/, rest + '</svg>');
     };
     const eyes = (expr) => wrap(s(['features'], false, expr).replace(BLUSH_RE, ''), eyeMask, 'mask="url(#eyem)"');
     // over the hair: sweat drops, the vein, the gloom lines, the z of sleep
     const over = (expr) => s(['brows', 'zz'], false, expr);
-    const long = bottomOf(a.hair) >= 205; // caschetto 192, chignon's locks 203: nothing to fill under the chin
+    const itemParts = CAM_BACK ? ['cups', 'headItem'] : ['cups', 'faceItem', 'headItem'];
     return {
       hw, chin, face, eyes, over,
       back: () => s(['back'], !long),
       front: () => s(['front']),
-      items: a.headItem || a.faceItem ? () => s(['cups', 'faceItem', 'headItem']) : null,
-      flat: () => A.svg(a, { size: SIZE, uid: 'f' }).replace('viewBox="-24 -14 248 248"', `viewBox="${VB}"`),
+      items: a.headItem || (a.faceItem && !CAM_BACK) ? () => s(itemParts) : null,
+      under: STRAPS && !CAM_BACK ? () => wrap(s(['neck']), noFace, 'mask="url(#nfm)"') : null,
+      camera: CAM_BACK ? () => s(['neck', 'faceItem']) : null,
     };
   }
 
   async function layersFor(S) {
+    await breathe();
     const face = await raster(S.face('normale'));
+    await breathe();
     // hats, glasses, headphones over the front hair, added after its clean-up under the chin
     const front = await dropSlivers(await raster(S.front()), [100 - S.hw - 6, 150, 100 + S.hw + 6, 256]);
-    const hair = S.items ? await stack([front, await raster(S.items())]) : front;
-    return {
-      flat: await raster(S.flat()),
-      // long hair keeps its mass behind and under the chin, as in the drawing
-      back: await fillHoles(await raster(S.back()), [face, hair], S.chin - 10, S.hw),
-      face, hair,
-      eyes: await raster(S.eyes('normale')),
-    };
+    await breathe();
+    const items = S.items ? await raster(S.items()) : null;
+    const under = S.under ? await raster(S.under()) : null;
+    const hair = items || under ? await stack([under, front, items].filter(Boolean)) : front;
+    const itemsLow = items ? await itemsBottom(items) : 0;
+    await breathe();
+    // long hair keeps its mass behind and under the chin, as in the drawing
+    const back0 = await raster(S.back());
+    const back = await fillHoles(S.camera ? await stack([back0, await raster(S.camera())]) : back0, [face, hair], S.chin - 10, S.hw);
+    await breathe();
+    return { back, face, hair, itemsLow, eyes: await raster(S.eyes('normale')) };
+  }
+  // The lowest point (svg y) of the items in the front-hair layer (glasses, the cups of the
+  // headphones, the camera): the side locks of the front hair must hang only below it, or the item,
+  // which lives in the same layer, hangs and comes apart with them (founder, 12/12/2026).
+  async function itemsBottom(url) {
+    const c = canvas(), g = c.getContext('2d');
+    g.drawImage(await loadImg(url), 0, 0);
+    const A8 = g.getImageData(0, 0, SIZE, SIZE).data;
+    for (let y = SIZE - 1; y >= 0; y--)
+      for (let x = 0; x < SIZE; x++) if (A8[(y * SIZE + x) * 4 + 3] > 24) return -24 + (y * VBW) / SIZE;
+    return 0;
   }
 
   // Rin's head rig (the library's demo), in units of the distance between the eyes, mapped onto
   // ours: the maker guesses the skull from the outline, and long hair turned it into a bowl.
-  function ourRig(r, a, chin, makerBumps) {
+  function ourRig(r, a, chin, makerBumps, itemsLow = 0) {
     if (!r.eyes || !r.eyes.at) return;
     const [uL, uR, vE] = r.eyes.at;
     const ed = uR - uL, k = ed / 60; // our eyes sit at x 70 and 130, y 130
@@ -242,6 +273,21 @@
     r.hairRamp = [V(52 + 0.42 * (chin - 52)), V(52 + 0.75 * (chin - 52))];
     if (!short) r.backShell = { depth: 1.29 * ed, taper: [vE - 0.12 * ed, vE + 0.866 * ed], uv: 0.92 };
     if (short && !tails) r.locks.x = [-1, 2]; // short hair keeps its sideburns on the head
+    // glasses: the front hair goes from the back plane (cap) to the front one (bangs) above them, so
+    // the whole frame lies in one plane and turns as one piece, and a bit less deep (at the outline
+    // every layer meets the head: the arms would split off the lenses)
+    if (['occhiali', 'sole'].includes(a.faceItem)) {
+      r.hairRamp = [V(56), V(104)];
+      r.hairDepth *= 0.6;
+    }
+    // glasses, headphones: the locks start hanging below them, so the item stays whole on the head
+    if (itemsLow && r.locks && r.locks.root != null) {
+      const gap = Math.max(0.04, (r.locks.full ?? r.locks.root) - r.locks.root);
+      const root = Math.max(r.locks.root, V(itemsLow + 4));
+      r.locks.root = root;
+      r.locks.full = root + gap;
+      if (Array.isArray(r.locks.width)) r.locks.width = [r.locks.width[0], root + gap - 0.04, root + gap + 0.06];
+    }
     if (tails) r.bumps.push(...makerBumps); // the maker's lumps for the two tails
   }
 
@@ -257,38 +303,36 @@
     const side = Math.max(x1 - x0 + 1, y1 - y0 + 1) / FILL;
     return { x0: (x0 + x1 + 1) / 2 - side / 2, y0: (y0 + y1 + 1) / 2 - side / 2, k: OUT / side };
   }
-  async function reframe(url, fr, under) {
-    const c = canvas(OUT), g = c.getContext('2d');
-    g.imageSmoothingQuality = 'high';
-    if (under) g.drawImage(await loadImg(under), 0, 0, OUT, OUT);
-    g.drawImage(await loadImg(url), -fr.x0 * fr.k, -fr.y0 * fr.k, SIZE * fr.k, SIZE * fr.k);
-    return c.toDataURL('image/png');
-  }
+
 
   // ------------------------------------------------------------------ packs (memory + IndexedDB)
   const AV_KEYS = ['face', 'hair', 'hairColor', 'skin', 'earrings', 'headItem', 'faceItem', 'color'];
   const keyOf = (a) => VERSION + ':' + JSON.stringify(AV_KEYS.map((k) => (a && a[k] != null ? a[k] : null)));
   const hash = (s) => { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return (h >>> 0).toString(36); };
-  const DB = 'us-avatar-vivo', STORE = 'packs', KEEP = 12;
+  const DB = 'us-avatar-vivo', STORE = 'packs', LAYERS = 'layers', KEEP = 12, KEEP_LAYERS = 160;
   let dbp = null;
   function db() {
     if (dbp) return dbp;
     dbp = new Promise((res) => {
       try {
-        const rq = w.indexedDB.open(DB, 1);
-        rq.onupgradeneeded = () => rq.result.createObjectStore(STORE);
+        const rq = w.indexedDB.open(DB, 2);
+        rq.onupgradeneeded = () => {
+          const h = rq.result;
+          if (!h.objectStoreNames.contains(STORE)) h.createObjectStore(STORE);
+          if (!h.objectStoreNames.contains(LAYERS)) h.createObjectStore(LAYERS);
+        };
         rq.onsuccess = () => res(rq.result);
         rq.onerror = () => res(null);
       } catch (_) { res(null); }
     });
     return dbp;
   }
-  async function idb(mode, fn) {
+  async function idb(mode, fn, store = STORE) {
     const h = await db();
     if (!h) return undefined;
     return new Promise((res) => {
       try {
-        const tx = h.transaction(STORE, mode), st = tx.objectStore(STORE), rq = fn(st);
+        const tx = h.transaction(store, mode), st = tx.objectStore(store), rq = fn(st);
         tx.oncomplete = () => res(rq && rq.result);
         tx.onerror = tx.onabort = () => res(undefined);
       } catch (_) { res(undefined); }
@@ -327,7 +371,7 @@
             { id: 'eyes', name: 'eyes', src: L.eyes, role: 'eyes' },
             { id: 'hair', name: 'hair', src: L.hair, role: 'hair' },
           ], { name: 'us' });
-          ourRig(pack.rig, a, S.chin, (pack.rig.bumps || []).slice(2));
+          ourRig(pack.rig, a, S.chin, (pack.rig.bumps || []).slice(2), L.itemsLow);
           const frame = await frameOf([L.back, L.face, L.eyes, L.hair]);
           const out = { pack: { rig: pack.rig, layers: pack.layers }, frame };
           writeStored(key, out);
@@ -335,20 +379,66 @@
         });
       }
       const id = 'usav-' + hash(key);
-      w.BotAvatar.define(id, stored.pack);
-      return { id, key, a, S, pack: stored.pack, frame: stored.frame, exprs: new Map() };
+      // No zoom of the maker (it scales each drawing to the same face width, up to +19% for long
+      // hair or a hat): the head lies exactly over its SVG, and the SVGs all have the same height
+      // (founder, 12/12/2026: «devono essere tutte uguali così nella lunetta entrano tutte»).
+      const rig = { ...stored.pack.rig };
+      delete rig.zoom;
+      w.BotAvatar.define(id, { ...stored.pack, rig });
+      return { id, key, a, S, pack: stored.pack, frame: stored.frame, exprs: new Map(), pics: new Map(), hairImg: null };
     })();
     p.catch(() => packs.delete(key));
     packs.set(key, p);
     return p;
   }
-  // face / eyes / hair pictures of one expression of avatar.js (cached for the session)
+  // The pictures of the expressions are 512 px (the pack's own layers stay 1024): a quarter of the
+  // drawing and of the video memory (each one is a texture that stays). The SVG is drawn straight
+  // into the pack's crop, the same picture is made once (the frames of the crying share their eyes
+  // and hair, most expressions share an empty «over»), and it is kept in IndexedDB: the next time
+  // the app opens, an emote costs nothing to draw.
+  const EXPR_OUT = 512;
+  function picture(E, svgText, overHair) {
+    const k = E.key + '|' + hash(svgText) + (overHair ? '|h' : '');
+    if (E.pics.has(k)) return E.pics.get(k);
+    const p = (async () => {
+      const kept = await idb('readonly', (st) => st.get(k), LAYERS);
+      if (kept && kept.blob) return URL.createObjectURL(kept.blob);
+      await breathe();
+      const c = canvas(EXPR_OUT), g = c.getContext('2d'), s = EXPR_OUT / OUT, fr = E.frame;
+      g.imageSmoothingQuality = 'high';
+      if (overHair) {
+        E.hairImg = E.hairImg || loadImg(E.pack.layers.hair);
+        g.drawImage(await E.hairImg, 0, 0, EXPR_OUT, EXPR_OUT);
+      }
+      const im = await loadImg('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgText));
+      g.drawImage(im, -fr.x0 * fr.k * s, -fr.y0 * fr.k * s, SIZE * fr.k * s, SIZE * fr.k * s);
+      const blob = await toBlob(c);
+      if (!blob) return c.toDataURL('image/png');
+      keepPicture(k, blob).catch(() => {});
+      return URL.createObjectURL(blob);
+    })();
+    p.catch(() => E.pics.delete(k));
+    E.pics.set(k, p);
+    return p;
+  }
+  let keptSince = 0;
+  async function keepPicture(k, blob) {
+    await idb('readwrite', (st) => st.put({ blob, at: Date.now() }, k), LAYERS);
+    if (++keptSince < 20) return;
+    keptSince = 0;
+    const keys = await idb('readonly', (st) => st.getAllKeys(), LAYERS);
+    if (!Array.isArray(keys) || keys.length <= KEEP_LAYERS) return;
+    const rows = await Promise.all(keys.map(async (key) => [key, (await idb('readonly', (st) => st.get(key), LAYERS))?.at || 0]));
+    rows.sort((x, y) => x[1] - y[1]);
+    await idb('readwrite', (st) => { rows.slice(0, rows.length - KEEP_LAYERS).forEach(([key]) => st.delete(key)); return null; }, LAYERS);
+  }
+  // face / eyes / hair pictures of one expression of avatar.js
   function exprLayers(E, expr) {
     if (E.exprs.has(expr)) return E.exprs.get(expr);
     const p = (async () => ({
-      src: await reframe(await raster(E.S.face(expr)), E.frame),
-      eyes: await reframe(await raster(E.S.eyes(expr)), E.frame),
-      hair: await reframe(await raster(E.S.over(expr)), E.frame, E.pack.layers.hair),
+      src: await picture(E, E.S.face(expr)),
+      eyes: await picture(E, E.S.eyes(expr)),
+      hair: await picture(E, E.S.over(expr), true),
     }))();
     p.catch(() => E.exprs.delete(expr));
     E.exprs.set(expr, p);
@@ -429,24 +519,26 @@
     const E = el.__usav;
     if (!E) return;
     el.__usavHold = expr || 'normale';
-    if (el.__usavRun) return; // an emote is playing: it goes back to this face when it ends
+    if (el.__usavRun || !visible(el)) return; // after the emote / when it comes into view
     await show(el, el.__usavHold);
   }
   async function show(el, expr) {
     const E = el.__usav;
     if (!expr || expr === 'normale') {
+      el.__usavShown = 'normale';
       el.removeAttribute('src'); el.removeAttribute('eyes'); el.removeAttribute('hair');
       return;
     }
+    el.__usavShown = expr;
     const L = await exprLayers(E, expr);
-    if (!el.isConnected) return;
+    if (!el.isConnected || el.__usavShown !== expr) return;
     const loaded = new Promise((r) => { el.addEventListener('load', r, { once: true }); setTimeout(r, 600); });
     el.setAttribute('eyes', L.eyes); el.setAttribute('hair', L.hair); el.setAttribute('src', L.src);
     await loaded;
   }
   async function playOn(el, id) {
     const e = EMOTES[id], E = el && el.__usav;
-    if (!e || !E || reduced()) return false;
+    if (!e || !E || reduced() || !visible(el)) return false;
     const token = {};
     el.__usavRun = token;
     const steps = Array.isArray(e.expr) ? e.expr : [[0, e.expr]];
@@ -471,7 +563,8 @@
       if (el.__usavRun === token) {
         el.__usavRun = null;
         if (blink == null) el.removeAttribute('blink'); else el.setAttribute('blink', blink);
-        if (el.isConnected) show(el, el.__usavHold);
+        if (el.isConnected && visible(el)) show(el, el.__usavHold);
+        else el.__usavShown = '';
       }
     }
   }
@@ -526,6 +619,50 @@
     return id;
   }
 
+  // Only the heads on screen work (founder, 12/12/2026: the app lagged): those of the pages that
+  // are not shown keep still, show their face and play their emotes when they come into view.
+  const onScreen = new Set();
+  const io = w.IntersectionObserver ? new w.IntersectionObserver((list) => {
+    for (const en of list) {
+      const el = en.target;
+      if (en.isIntersecting && el.isConnected) {
+        onScreen.add(el);
+        if ((el.__usavShown || 'normale') !== el.__usavHold && !el.__usavRun) show(el, el.__usavHold);
+        const id = el.__usavPending;
+        el.__usavPending = '';
+        if (id && Date.now() - (el.__usavPendingAt || 0) < 4000) setTimeout(() => playOn(el, id), 300);
+      } else onScreen.delete(el);
+    }
+  }) : null;
+  const visible = (el) => (io ? onScreen.has(el) : el.isConnected);
+  // what a repaint must match to keep the head that was there
+  const sigOf = (svg) => [svg.getAttribute('data-av'), svg.getAttribute('data-role') || '', svg.getAttribute('data-expr') || 'normale', svg.getAttribute('viewBox'), svg.getAttribute('width'), svg.getAttribute('class')].join('|');
+
+  function appear(el, svg, expr) {
+    el.__usavHold = expr;
+    const id = emoteOnAppear(el, svg.getAttribute('data-role') || '', svg.getAttribute('data-reaction') || '', expr);
+    if (!id) return;
+    el.__usavPending = id;
+    el.__usavPendingAt = Date.now();
+    setTimeout(() => { if (el.__usavPending === id && visible(el)) { el.__usavPending = ''; playOn(el, id); } }, 450);
+  }
+
+  // The isola, the avatar at the top, the duo are repainted every minute with innerHTML: the
+  // same person with the same face takes back the live head that was there (no new canvas, no
+  // reload, no flash of the drawing).
+  function reuse(svg, gone) {
+    if (!gone || !gone.length) return false;
+    const sig = sigOf(svg);
+    const i = gone.findIndex((el) => el.__usavSig === sig && !el.isConnected);
+    if (i < 0) return false;
+    const el = gone.splice(i, 1)[0];
+    if (svg.hasAttribute('data-reaction')) el.setAttribute('data-reaction', svg.getAttribute('data-reaction')); else el.removeAttribute('data-reaction');
+    svg.replaceWith(el);
+    live.add(el);
+    appear(el, svg, el.__usavHold);
+    return true;
+  }
+
   async function upgrade(svg) {
     if (svg.__usavBusy || reduced()) return;
     const cfg = cfgOf(svg);
@@ -541,26 +678,37 @@
     for (const at of ['data-reaction', 'data-role', 'data-expr', 'role', 'aria-label', 'aria-hidden', 'style'])
       if (svg.hasAttribute(at)) el.setAttribute(at, svg.getAttribute(at));
     el.setAttribute('rig', E.id);
-    el.setAttribute('track', 'page');
+    // The editor's big head follows the finger over the whole sheet; every other one turns to a
+    // touch (glance, below) and follows a finger only on itself: nothing moves while scrolling.
+    el.setAttribute('track', svg.closest('.us-ave-stage') ? 'page' : 'self');
     el.__usav = E;
-    el.__usavSvg = svg;
+    el.__usavSig = sigOf(svg);
     placeOver(el, E, box, wpx / box[2]);
     const expr = svg.getAttribute('data-expr') || 'normale';
-    el.__usavHold = expr;
     svg.replaceWith(el);
     live.add(el);
-    if (expr !== 'normale') show(el, expr);
-    const id = emoteOnAppear(el, svg.getAttribute('data-role') || '', svg.getAttribute('data-reaction') || '', expr);
-    if (id) setTimeout(() => playOn(el, id), 450);
+    if (io) io.observe(el);
+    appear(el, svg, expr);
     el.dispatchEvent(new CustomEvent('us:avatar-vivo', { bubbles: true }));
   }
 
-  function scan(root) {
+  function scan(root, gone) {
     if (!root || !root.querySelectorAll) return;
-    if (root.matches && root.matches('svg.us-avatar[data-av]')) upgrade(root);
-    root.querySelectorAll('svg.us-avatar[data-av]').forEach(upgrade);
+    const one = (svg) => { if (!reuse(svg, gone)) upgrade(svg); };
+    if (root.matches && root.matches('svg.us-avatar[data-av]')) one(root);
+    root.querySelectorAll('svg.us-avatar[data-av]').forEach(one);
   }
-  function cleanup() { live.forEach((el) => { if (!el.isConnected) live.delete(el); }); }
+  function cleanup() { live.forEach((el) => { if (!el.isConnected) { live.delete(el); onScreen.delete(el); if (io) io.unobserve(el); } }); }
+
+  // A touch anywhere: the heads on screen glance at it for a moment (one look, not a chase).
+  function glance(ev) {
+    const n = [...onScreen].filter((el) => el.isConnected && !el.__usavRun && el.getAttribute('track') !== 'page').slice(0, 8);
+    for (const el of n) {
+      el.lookAt(ev.clientX, ev.clientY);
+      clearTimeout(el.__usavGlance);
+      el.__usavGlance = setTimeout(() => el.rest(), 1400);
+    }
+  }
 
   // ------------------------------------------------------------------ taps, idle gestures, app moments
   const CHEERFUL = ['felice', 'saluta', 'occhiolino', 'ride', 'innamorato', 'curioso', 'annuisce'];
@@ -575,20 +723,16 @@
   function idleGesture() {
     cleanup();
     if (d.hidden || Date.now() - lastTouch < 20000) return;
-    const visible = [...live].filter((el) => {
-      if (el.__usavRun) return false;
-      const r = el.getBoundingClientRect();
-      return r.width > 20 && r.bottom > 0 && r.top < w.innerHeight && r.right > 0 && r.left < w.innerWidth;
-    });
-    if (!visible.length) return;
+    const shown = [...live].filter((el) => !el.__usavRun && visible(el) && el.getBoundingClientRect().width > 20);
+    if (!shown.length) return;
     const h = new Date().getHours();
-    playOn(pick(visible), h >= 22 || h < 6 ? pick(['sbadiglio', 'intorno']) : pick(['intorno', 'curioso', 'occhiolino', 'saluta', 'sbadiglio']));
+    playOn(pick(shown), h >= 22 || h < 6 ? pick(['sbadiglio', 'intorno']) : pick(['intorno', 'curioso', 'occhiolino', 'saluta', 'sbadiglio']));
   }
 
   // emote(role | element, id): every live head of that person, or that one head.
   function emote(who, id) {
     cleanup();
-    const els = typeof who === 'string' ? [...live].filter((el) => el.getAttribute('data-role') === who) : who ? [who] : [];
+    const els = typeof who === 'string' ? [...live].filter((el) => el.getAttribute('data-role') === who && visible(el)) : who ? [who] : [];
     els.forEach((el) => playOn(el, id));
     return els.length;
   }
@@ -596,10 +740,16 @@
   function start() {
     scan(d.body);
     new MutationObserver((list) => {
-      for (const m of list) for (const n of m.addedNodes) if (n.nodeType === 1) scan(n);
+      const gone = [];
+      for (const m of list) for (const n of m.removedNodes) {
+        if (n.nodeType !== 1) continue;
+        if (n.matches && n.matches('bot-avatar.us-live')) gone.push(n);
+        else if (n.querySelectorAll) gone.push(...n.querySelectorAll('bot-avatar.us-live'));
+      }
+      for (const m of list) for (const n of m.addedNodes) if (n.nodeType === 1) scan(n, gone);
     }).observe(d.documentElement, { childList: true, subtree: true });
     d.addEventListener('pointerdown', onTap, { passive: true });
-    d.addEventListener('pointerdown', () => { lastTouch = Date.now(); }, { passive: true, capture: true });
+    d.addEventListener('pointerdown', (ev) => { lastTouch = Date.now(); if (!reduced()) glance(ev); }, { passive: true, capture: true });
     setInterval(idleGesture, 30000 + Math.random() * 15000);
     // build the couple's two heads while the app starts, so they come alive at once
     const roles = ['francesco', 'beatrice'];
