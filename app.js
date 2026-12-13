@@ -6000,7 +6000,10 @@ window.saveAnswer=saveAnswer;
     settle((far||flick)&&Boolean(g.target)&&g.dir===dir);
   },{passive:true});
   document.addEventListener('touchcancel',()=>{if(g){if(g.axis==='x'&&!g.month)settle(false);else g=null;}},{passive:true});
-  const setEnabled=on=>{try{localStorage.setItem(KEY,on?'1':'0');}catch(_e){}};
+  // The intro reads it: «Scorri e pizzica» only while the swipe is on.
+  const mark=()=>{document.documentElement.dataset.usTabSwipe=enabled()?'on':'off';};
+  const setEnabled=on=>{try{localStorage.setItem(KEY,on?'1':'0');}catch(_e){}mark();};
+  mark();
   window.UsTabSwipe=Object.freeze({order:ORDER,enabled,setEnabled});
 })();
 

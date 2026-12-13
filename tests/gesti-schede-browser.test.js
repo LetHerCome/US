@@ -44,6 +44,8 @@ test('swipe tra le schede: segue il dito, scatta oltre il 30% o col colpo, mai d
     await page.evaluate(() => { try { window.UsIntro?.close?.(); } catch (_) {} window.go('home', { nav: true }); });
     await wait(900);
     const mid = { x: 230, y: 420 };
+    assert.equal(await page.evaluate(() => document.documentElement.dataset.usTabSwipe), 'on', 'acceso: l\'intro lo sa');
+    assert.deepEqual(await page.evaluate(() => Object.keys(window.UsPinch || {}).sort()), ['noi', 'ricordi']);
 
     // Short and slow: it follows, then comes back.
     const during = await swipe(cdp, { ...mid, dx: -70, pause: 160, probe: () => page.evaluate(() => ({
@@ -106,9 +108,9 @@ test('swipe tra le schede: segue il dito, scatta oltre il 30% o col colpo, mai d
       const row = document.getElementById('usTabSwipeSetting');
       const was = row?.getAttribute('aria-checked');
       row?.click();
-      return { was, now: row?.getAttribute('aria-checked'), stored: localStorage.getItem('us:scorri-schede'), inAspetto: Boolean(row?.closest('.us-settings2-group')?.previousElementSibling?.classList.contains('us-aspetto')) };
+      return { was, now: row?.getAttribute('aria-checked'), stored: localStorage.getItem('us:scorri-schede'), flag: document.documentElement.dataset.usTabSwipe, inAspetto: Boolean(row?.closest('.us-settings2-group')?.previousElementSibling?.classList.contains('us-aspetto')) };
     });
-    assert.deepEqual(sw, { was: 'true', now: 'false', stored: '0', inAspetto: true }, 'acceso di partenza, sotto Aspetto');
+    assert.deepEqual(sw, { was: 'true', now: 'false', stored: '0', flag: 'off', inAspetto: true }, 'acceso di partenza, sotto Aspetto');
     await page.evaluate(() => window.go('home', { nav: true }));
     await wait(800);
     await swipe(cdp, { ...mid, dx: -220, pause: 80 });
