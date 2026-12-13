@@ -39,12 +39,49 @@
     return /^#[0-9a-f]{6}$/i.test(v) ? v : (role === 'beatrice' ? '#A98BFF' : '#FF7C96');
   }
   // One avatar as an inline SVG (UsPersonaggi.avatarSvg caches and gives unique ids).
-  // Always the drawing, the big one too (13/12/2026, founder: «la creazione freezza e non
-  // funziona»): as a live head (avatar-vivo.js) it was built again for every look tried, seconds
-  // of work at each tap on a phone. The drawing follows the finger, blinks and nods; the live
-  // head is built once, in the background, for the look that is saved.
-  function draw(a, { size, expr = 'normale', look = [0, 0], head = state?.head, face = state?.face } = {}) {
-    return P().avatarSvg(a, { size, expr, look, color: colorOf(), head, face });
+  // While you choose, the big one is the drawing (follows the finger, blinks, nods): a live head
+  // built at every tap froze the phone (13/12/2026). The live head (founder, 13/12 sera: «l'unica
+  // parte dove l'avatar dovrebbe essere vivo») comes when you stop: the look you opened with is
+  // usually built already (no cost); a new look is built after SETTLE_MS without a tap, once.
+  function draw(a, { size, expr = 'normale', look = [0, 0], head = state?.head, face = state?.face, live = false } = {}) {
+    return P().avatarSvg(a, { size, expr, look, color: colorOf(), head, face, live });
+  }
+  const SETTLE_MS = 2000;
+  const vivo = () => Boolean(w.UsAvatarVivo?.hasPack) && !reduced();
+  const liveBig = () => root?.querySelector('.us-ave-stage [data-ave-big] bot-avatar');
+  const lookKey = () => JSON.stringify([state?.avatar, state?.head || null, state?.face || null, colorOf()]);
+  // the look as avatar-vivo.js reads it (the data-av of the live drawing)
+  const liveCfgNow = () => {
+    const m = /data-av="([^"]*)"/.exec(draw(state.avatar, { size: 40, live: true }));
+    if (!m) return null;
+    try { return JSON.parse(m[1].replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&')); } catch (_) { return null; }
+  };
+  let liveKey = '', settleTimer = 0;
+  // ready(): is this look's live head built? if so it is shown at once
+  async function showLiveIfReady(key) {
+    const cfg = liveCfgNow();
+    if (!cfg || !vivo()) return false;
+    let has = false;
+    try { has = await w.UsAvatarVivo.hasPack(cfg); } catch (_) { has = false; }
+    if (!has || !root || lookKey() !== key) return false;
+    liveKey = key;
+    paintBig();
+    return true;
+  }
+  // after a tap: the drawing now, the live head when you stop
+  function settle() {
+    clearTimeout(settleTimer);
+    if (!vivo() || !state || state.step !== 'edit') return;
+    const key = lookKey();
+    if (liveKey === key) return;
+    settleTimer = setTimeout(async () => {
+      if (!root || lookKey() !== key) return;
+      if (await showLiveIfReady(key)) return;
+      const cfg = liveCfgNow();
+      if (!cfg) return;
+      try { await w.UsAvatarVivo.entryFor(cfg, () => Boolean(root) && lookKey() === key); } catch (_) { return; }
+      if (root && lookKey() === key) { liveKey = key; paintBig(); }
+    }, SETTLE_MS);
   }
 
   // ------------------------------------------------------------------ markup
@@ -61,6 +98,7 @@
     d.body.appendChild(el);
     el.addEventListener('click', onClick);
     el.addEventListener('pointermove', onMove);
+    el.addEventListener('pointerdown', (e) => { if (settleTimer && !e.target.closest?.('.us-ave-stage')) settle(); }, { passive: true });
     el.addEventListener('pointerleave', () => setLook([0, 0]));
     el.addEventListener('keydown', (e) => { if (e.key === 'Escape' && state?.step === 'edit' && state.mode === 'edit') close(false); });
     return el;
@@ -157,6 +195,17 @@
   function paintBig() {
     const host = root?.querySelector('.us-ave-stage [data-ave-big]');
     if (!host) return;
+    if (vivo() && state.step === 'edit' && liveKey && liveKey === lookKey()) {
+      // the live head: one drawing with data-av, avatar-vivo.js turns it into the head
+      const key = 'live|' + liveKey;
+      if (host.__key !== key) {
+        host.innerHTML = draw(state.avatar, { size: 220, live: true }).replace(/^(<svg[^>]*?)viewBox="[^"]*"([^>]*?)width="\d+" height="\d+"/, '$1viewBox="-24 -14 248 266"$2width="220" height="236"');
+        host.__key = key;
+        w.UsAvatarVivo?.scan?.(host);
+      }
+      host.style.transform = '';
+      return;
+    }
     const a = A();
     const pose = state.anim ? a.pose(state.anim.id, state.anim.t) : a.pose('', 0);
     const look = [q(state.look[0] + pose.look[0]), q(state.look[1] + pose.look[1])];
@@ -180,7 +229,7 @@
     if (!raf) raf = requestAnimationFrame(() => { raf = 0; paintBig(); });
   }
   function onMove(e) {
-    if (reduced() || state?.step !== 'edit') return;
+    if (reduced() || state?.step !== 'edit' || liveBig()) return;
     const stage = root.querySelector('.us-ave-stage');
     if (!stage) return;
     const r = stage.getBoundingClientRect();
@@ -213,9 +262,9 @@
     if (!t || !root.contains(t)) return;
     const ds = t.dataset;
     if ('aveGender' in ds) { state.gender = ds.aveGender; render(); return; }
-    if ('aveGo' in ds) { if (!state.gender) return; state.avatar = { ...STARTS()[state.gender] }; state.step = 'edit'; state.tab = 'faccia'; render(); return; }
+    if ('aveGo' in ds) { if (!state.gender) return; state.avatar = { ...STARTS()[state.gender] }; state.step = 'edit'; state.tab = 'faccia'; render(); settle(); return; }
     if ('aveLater' in ds) { save(randomAvatar(state.gender), null); return; }
-    if ('aveFix' in ds) { state.step = 'edit'; render(); return; }
+    if ('aveFix' in ds) { state.step = 'edit'; render(); settle(); return; }
     if ('aveKeep' in ds) { save(state.avatar, null); return; }
     if ('aveBack' in ds) {
       if (state.mode === 'first') { state.step = 'primo'; render(); return; }
@@ -223,11 +272,11 @@
       close(false); return;
     }
     if ('aveSave' in ds) { save(state.avatar, { head: state.head || null, face: state.face || null }); return; }
-    if ('avePoke' in ds) { play('annuisce'); return; }
+    if ('avePoke' in ds) { const el = liveBig(); if (el) w.UsAvatarVivo.play(el, 'annuisce'); else play('annuisce'); return; }
     if ('aveTab' in ds) { state.tab = ds.aveTab; root.querySelector('[data-ave-panel]')?.scrollTo?.(0, 0); render(); return; }
     if ('aveGenderTab' in ds) {
       const g = ds.aveGenderTab;
-      if (g !== (state.gender || genderOf(state.avatar.face))) { state.gender = g; state.avatar = { ...state.avatar, face: A().FACES[g][0].id }; render(); }
+      if (g !== (state.gender || genderOf(state.avatar.face))) { state.gender = g; state.avatar = { ...state.avatar, face: A().FACES[g][0].id }; render(); settle(); }
       return;
     }
     if ('aveSet' in ds) {
@@ -239,6 +288,7 @@
       else state.avatar = { ...state.avatar, [key]: val };
       w.UsFeedback?.selection?.();
       render();
+      settle();
     }
   }
 
@@ -259,7 +309,9 @@
     onDone = typeof onClose === 'function' ? onClose : null;
     p.refreshLookUnlocks?.().then(() => { if (state?.step === 'edit' && state.tab === 'oggetti') render(); });
     root = shell();
+    liveKey = '';
     render();
+    if (state.step === 'edit') { const key = lookKey(); showLiveIfReady(key).then((ok) => { if (!ok) settle(); }); }
     d.documentElement.classList.add('us-ave-open');
     requestAnimationFrame(() => root?.classList.add('is-in'));
     root.querySelector('button')?.focus({ preventScroll: true });
@@ -272,6 +324,8 @@
   }
   function close(saved) {
     clearInterval(blinkTimer);
+    clearTimeout(settleTimer);
+    liveKey = '';
     const el = root, done = onDone, mode = state?.mode;
     root = null; state = null; onDone = null;
     d.documentElement.classList.remove('us-ave-open');

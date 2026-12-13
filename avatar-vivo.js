@@ -908,6 +908,6 @@
     setTimeout(() => roles.forEach((r) => { try { const a = w.UsPersonaggi?.liveConfig?.(r); if (a) hasPack(a).then((h) => h || buildWhenQuiet(a), () => {}); } catch (_) {} }), 9000);
   }
 
-  w.UsAvatarVivo = Object.freeze({ EMOTES, emote, play: playOn, hold, entryFor, scan, keyOf, _svgsFor: svgsFor });
+  w.UsAvatarVivo = Object.freeze({ EMOTES, emote, play: playOn, hold, entryFor, hasPack, scan, keyOf, _svgsFor: svgsFor });
   if (d.readyState === 'loading') d.addEventListener('DOMContentLoaded', start, { once: true }); else start();
 })(typeof window !== 'undefined' ? window : null, typeof document !== 'undefined' ? document : null);
