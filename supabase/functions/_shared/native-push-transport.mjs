@@ -26,7 +26,7 @@
 
 export const APNS_TOPIC_DEFAULT = 'app.uscouple';
 export const ANDROID_CHANNELS = Object.freeze({ partner: 'us_partner', reminders: 'us_reminders' });
-export const APNS_CATEGORIES = Object.freeze({ think: 'US_THINK' });
+export const APNS_CATEGORIES = Object.freeze({ think: 'US_THINK', play: 'US_PLAY' });
 const FCM_SCOPE = 'https://www.googleapis.com/auth/firebase.messaging';
 const GOOGLE_TOKEN_URL = 'https://oauth2.googleapis.com/token';
 const REQUEST_TIMEOUT_MS = 10_000;
@@ -227,6 +227,9 @@ export function apnsRequest(notification, nowMs = Date.now()) {
     'thread-id': notification.channel,
   };
   if (notification.category && APNS_CATEGORIES[notification.category]) aps.category = APNS_CATEGORIES[notification.category];
+  // The Play Us invite (13/12/2026): Time Sensitive passes a Focus. Without the
+  // capability on the App ID iOS shows it as a normal notification.
+  if (notification.interruption === 'time-sensitive') aps['interruption-level'] = 'time-sensitive';
   if (Number.isInteger(notification.badge) && notification.badge >= 0) aps.badge = notification.badge;
   const headers = {
     'apns-push-type': 'alert',

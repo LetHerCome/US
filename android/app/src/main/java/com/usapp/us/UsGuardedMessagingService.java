@@ -38,6 +38,12 @@ public final class UsGuardedMessagingService extends MessagingService {
     private static final String BODY = "Apri US per vedere le novità.";
     private static final String NOTICE_TAG = "us-private-notice";
     private static final int NOTICE_ID = 1701;
+    // L'invito di Play Us sulla schermata di blocco (13/12/2026): a notice of
+    // its own (it never replaces another one), with «Accetta» and «Non ora»,
+    // the countdown of its 3 minutes, gone when the invite expires.
+    static final String INVITE_TAG = "us-play-invite";
+    static final int INVITE_ID = 1702;
+    private static final long INVITE_MS = 180_000L;
 
     @Override
     public void onMessageReceived(@NonNull RemoteMessage message) {
@@ -58,7 +64,7 @@ public final class UsGuardedMessagingService extends MessagingService {
         // The v2 event has no private target/ref and no JS navigation action.
         if (!UsPushSupportPlugin.isActivityResumed()) {
             // Ti penso ×N (27/11/2026): n, how many times, only digits and only for the plural kind.
-            postPrivateSafeNotice(data.get("installation"), data.get("k"), UsPushNotices.times(data.get("k"), data.get("n")));
+            postPrivateSafeNotice(data.get("installation"), data.get("k"), UsPushNotices.times(data.get("k"), data.get("n")), message.getSentTime());
         }
         PushNotificationsPlugin.sendRemoteMessage(message);
     }
@@ -86,7 +92,7 @@ public final class UsGuardedMessagingService extends MessagingService {
         }
     }
 
-    private void postPrivateSafeNotice(String installation, String kind, int times) {
+    private void postPrivateSafeNotice(String installation, String kind, int times, long sentAt) {
         if (Build.VERSION.SDK_INT >= 33
             && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return;
         final NotificationManager manager = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
@@ -103,6 +109,10 @@ public final class UsGuardedMessagingService extends MessagingService {
             UsPushOwnerGate.postIfCurrent(this, installation, (String partnerName) -> {
                 final UsPushNotices.Notice notice = UsPushNotices.forKind(kind, partnerName, Locale.getDefault(), times);
                 final boolean known = kind != null && java.util.Arrays.asList(UsPushNotices.KINDS).contains(kind);
+                if (known && "play_invite".equals(kind)) {
+                    postPlayInvite(manager, launch, notice, sentAt);
+                    return;
+                }
                 // Opens the matching tab through the public app link (app-links.mjs):
                 // a tab, never an action, a ref or private data.
                 final Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse("com.usapp.us://open/" + notice.page));
@@ -127,6 +137,59 @@ public final class UsGuardedMessagingService extends MessagingService {
         } catch (RuntimeException ignored) {
             // Permission was revoked or NotificationManager failed: fail closed.
         }
+    }
+
+    /**
+     * The Play Us invite: its 3 minutes count from when the server sent it, so
+     * a late delivery shows the minutes really left, and an expired one is
+     * never shown. «Accetta» opens US on the game and accepts (app-links.mjs
+     * playus-accetta: only the partner's live invite); a tap opens the invite;
+     * «Non ora» only takes the notice away (UsPlayInviteDismissReceiver).
+     */
+    private void postPlayInvite(NotificationManager manager, Intent launch, UsPushNotices.Notice notice, long sentAt) {
+        final long now = System.currentTimeMillis();
+        final long expires = (sentAt > 0 && sentAt <= now ? sentAt : now) + INVITE_MS;
+        final long left = expires - now;
+        if (left < 5_000L) return;
+        final boolean en = UsPushNotices.english(Locale.getDefault());
+        final PendingIntent open = appLink(launch, "playus", 1702);
+        final PendingIntent accept = appLink(launch, "playus-accetta", 1703);
+        final Intent dismiss = new Intent(this, UsPlayInviteDismissReceiver.class);
+        final PendingIntent later = PendingIntent.getBroadcast(this, 1704, dismiss, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        // On a lock screen that hides what notifications say: no name, the invite still shows.
+        final Notification hidden = new NotificationCompat.Builder(this, CHANNEL)
+            .setSmallIcon(R.drawable.us_adaptive_foreground_v1)
+            .setContentTitle(notice.title)
+            .setContentText(en ? "You have an invite" : "Hai un invito")
+            .build();
+        final Notification notification = new NotificationCompat.Builder(this, CHANNEL)
+            .setSmallIcon(R.drawable.us_adaptive_foreground_v1)
+            .setContentTitle(notice.title)
+            .setContentText(notice.body)
+            .setCategory(NotificationCompat.CATEGORY_MESSAGE)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+            .setPublicVersion(hidden)
+            .setWhen(expires)
+            .setShowWhen(true)
+            .setUsesChronometer(true)
+            .setChronometerCountDown(true)
+            .setTimeoutAfter(left)
+            .setAutoCancel(true)
+            .setContentIntent(open)
+            .addAction(0, en ? "Accept" : "Accetta", accept)
+            .addAction(0, en ? "Not now" : "Non ora", later)
+            .build();
+        manager.notify(INVITE_TAG, INVITE_ID, notification);
+    }
+
+    /** A public app link of US (app-links.mjs) opened in this app only. */
+    private PendingIntent appLink(Intent launch, String page, int code) {
+        final Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse("com.usapp.us://open/" + page));
+        intent.setComponent(launch.getComponent());
+        intent.setPackage(getPackageName());
+        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        return PendingIntent.getActivity(this, code, intent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
 
     /**

@@ -857,6 +857,9 @@ async function performPushNavigation(target,intent={}){
   }
   if(target==='quiz'){
     openQuizHub();
+    // The Play Us invite (its ref is a Play Us session, not a Gioca one): the
+    // invite itself, accepted at once with «Accetta» (13/12/2026).
+    if(intent?.type==='play_invite'){window.UsPlayUs?.fromNotice?.({accept:intent.action==='accetta'});return;}
     if(ref)window.USGameV2?.openSession?.(ref);
     return;
   }

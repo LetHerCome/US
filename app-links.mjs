@@ -16,6 +16,12 @@ export const APP_LINK_PAGES = Object.freeze({
   gioca: 'quiz'
 });
 
+// L'invito di Play Us sulla schermata di blocco (13/12/2026): the Android
+// notice opens the invite (playus) or accepts it (playus-accetta). Play Us
+// itself decides (UsPlayUs.fromNotice): only the partner's live invite can be
+// accepted, within its 3 minutes; anything else opens Gioca.
+export const APP_LINK_PLAY = Object.freeze({ playus: 'open', 'playus-accetta': 'accept' });
+
 export function parseAppLink(value) {
   const raw = typeof value === 'string' ? value : value?.url;
   if (typeof raw !== 'string' || !raw || raw.length > 256) return null;
@@ -25,14 +31,18 @@ export function parseAppLink(value) {
   const segments = url.pathname.replace(/^\/+|\/+$/g, '').split('/');
   if (segments.length !== 1) return null;
   const key = segments[0].toLowerCase();
+  if (Object.prototype.hasOwnProperty.call(APP_LINK_PLAY, key)) return { page: 'quiz', play: APP_LINK_PLAY[key], url: raw };
   return Object.prototype.hasOwnProperty.call(APP_LINK_PAGES, key)
     ? { page: APP_LINK_PAGES[key], url: raw }
     : null;
 }
 
-export function openAppPage(target, page) {
+export function openAppPage(target, page, play = '') {
   if (page === 'quiz' && typeof target.openQuizHub === 'function') {
     target.openQuizHub({ nav: true });
+    if (play && typeof target.UsPlayUs?.fromNotice === 'function') {
+      Promise.resolve(target.UsPlayUs.fromNotice({ accept: play === 'accept' })).catch(() => {});
+    }
     return true;
   }
   if (typeof target.go !== 'function') return false;
@@ -46,6 +56,7 @@ export function openAppPage(target, page) {
 export function installAppLinks({ app, target = globalThis, now = () => Date.now() } = {}) {
   if (!app || typeof app.addListener !== 'function') return null;
   let pending = '';
+  let pendingPlay = '';
   let last = { url: '', at: 0 };
 
   function accept(value) {
@@ -56,17 +67,21 @@ export function installAppLinks({ app, target = globalThis, now = () => Date.now
     last = { url: link.url, at };
     if (target.usProfile) {
       pending = '';
-      openAppPage(target, link.page);
+      pendingPlay = '';
+      openAppPage(target, link.page, link.play || '');
     } else {
       pending = link.page;
+      pendingPlay = link.play || '';
     }
     return true;
   }
 
   target.addEventListener?.('us-auth-resolved', (event) => {
     const page = pending;
+    const play = pendingPlay;
     pending = '';
-    if (page && event?.detail?.paired) setTimeout(() => openAppPage(target, page), 60);
+    pendingPlay = '';
+    if (page && event?.detail?.paired) setTimeout(() => openAppPage(target, page, play), 60);
   });
 
   Promise.resolve(app.addListener('appUrlOpen', (event) => accept(event))).catch(() => {});

@@ -104,6 +104,9 @@
     'Sfida {name}': 'Challenge {name}',
     '{name} ti sfida a Play Us!': '{name} challenges you to Play Us!',
     '{name} ti sfida a Play Us': '{name} challenges you to Play Us',
+    // L'invito sulla schermata di blocco (13/12/2026).
+    'L’invito di {name} è scaduto: rilancia tu la sfida ♡': '{name}’s invite has expired: challenge them back ♡',
+    'Non riesco ad accettare ora. Riprova.': 'I can’t accept right now. Try again.',
     '{name} è nell’app': '{name} is in the app',
     'Accetta la sfida': 'Accept the challenge',
     'Rientra': 'Go back in',

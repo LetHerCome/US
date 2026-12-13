@@ -656,5 +656,21 @@
   // After the first screen (UsAppReady), in an idle moment: Play Us never costs the opening.
   const start = () => { const go = () => (typeof w.requestIdleCallback === 'function' ? w.requestIdleCallback(() => boot(), { timeout: 3000 }) : setTimeout(boot, 1200)); Promise.resolve(w.UsAppReady?.whenReady).then(go, go); };
   if (d.readyState === 'loading') d.addEventListener('DOMContentLoaded', start, { once: true }); else start();
-  w.UsPlayUs = { refresh, paintCard, open, close, isOpen, state: () => ({ today, session, partnerOnline }) };
+  // L'invito sulla schermata di blocco (13/12/2026): from the notice (Android
+  // app link, iPhone action) «Accetta» accepts the partner's live invite at once,
+  // a tap shows it. Expired, declined or someone else's: a kind word and Gioca.
+  async function fromNotice({ accept = false } = {}) {
+    await refresh();
+    const s = session;
+    if (s?.status === 'playing') { open(); return true; }
+    const live = s?.status === 'invited' && s.invited_by !== me() && Date.parse(s.invite_expires_at) > now();
+    if (!live) { toastMsg(`L’invito di ${PN()} è scaduto: rilancia tu la sfida ♡`); paintCard(); return false; }
+    if (!accept) { dismissedInvite = ''; paintInviteBanner(); return true; }
+    try {
+      adopt(await rpc('play_us_answer', { p_session: s.id, p_accept: true }));
+    } catch (error) { console.warn('[US Play Us] accept from notice', error); toastMsg('Non riesco ad accettare ora. Riprova.'); paintCard(); return false; }
+    view = 'joined'; d.getElementById('usPlayUsInvite')?.remove(); feedback('action'); open();
+    return true;
+  }
+  w.UsPlayUs = { refresh, paintCard, open, close, isOpen, fromNotice, state: () => ({ today, session, partnerOnline }) };
 })();

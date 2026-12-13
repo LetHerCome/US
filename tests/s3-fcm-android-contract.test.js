@@ -212,7 +212,8 @@ test('notices: the phone knows exactly the kinds the server sends, and writes ea
 test('notices: the kind only picks a sentence; the name is read inside the owner lock', () => {
   const service = read(SERVICE);
   // Ti penso ×N (27/11/2026): n, the number of times, is the only other field read, and only as digits.
-  assert.match(service, /postPrivateSafeNotice\(data\.get\("installation"\), data\.get\("k"\), UsPushNotices\.times\(data\.get\("k"\), data\.get\("n"\)\)\)/);
+  // The sent time lets the Play Us invite count its real 3 minutes (13/12/2026).
+  assert.match(service, /postPrivateSafeNotice\(data\.get\("installation"\), data\.get\("k"\), UsPushNotices\.times\(data\.get\("k"\), data\.get\("n"\)\), message\.getSentTime\(\)\)/);
   assert.deepEqual([...service.matchAll(/data\.get\("([a-z]+)"\)/g)].map((m) => m[1]).filter((key, i, all) => all.indexOf(key) === i).sort(), ['installation', 'k', 'n', 's', 'v'], 'n is the one new field; s belongs to the silent widget signals (v3)');
   assert.doesNotMatch(service, /data\.get\("(?:title|body|type|target|ref|sender|name|partner)"\)/);
   const post = service.slice(service.indexOf('UsPushOwnerGate.postIfCurrent(this, installation, (String partnerName) ->'));

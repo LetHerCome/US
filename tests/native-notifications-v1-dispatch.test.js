@@ -86,7 +86,9 @@ test('contract: every catalogue entry builds a valid, URL-free, allow-listed not
   for (const type of core.NOTIFICATION_TYPES) {
     const n = core.buildNotification(type, args);
     assert.ok(Object.isFrozen(n));
-    assert.deepEqual(Object.keys(n).sort(), ['badge', 'body', 'category', 'channel', 'gesture', 'plural', 'ref', 'tag', 'target', 'times', 'title', 'ttl', 'type', 'urgency', 'v']);
+    assert.deepEqual(Object.keys(n).sort(), ['badge', 'body', 'category', 'channel', 'gesture', 'interruption', 'plural', 'ref', 'tag', 'target', 'times', 'title', 'ttl', 'type', 'urgency', 'v']);
+    // Time Sensitive only for the Play Us invite (lock screen, 13/12/2026).
+    assert.equal(n.interruption, type === 'play_invite' ? 'time-sensitive' : null, `${type}: interruption level`);
     assert.equal(n.gesture, null, `${type}: no gesture without a known one (Come stai che conta: the Android kind)`);
     assert.equal(n.times, 0, `${type}: no number without several times (Ti penso ×N: Android n)`);
     assert.equal(typeof n.plural, 'boolean', `${type}: plural is only a flag (I cuori: the Android kind)`);

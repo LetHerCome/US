@@ -65,11 +65,13 @@
   /** Native action event → navigation intent, or null (dismiss, malformed, unknown action). */
   function intentFromAction(event) {
     const actionId = typeof event?.actionId === 'string' ? event.actionId : 'tap';
-    if (actionId !== 'tap' && actionId !== 'ricambia') return null;
+    if (actionId !== 'tap' && actionId !== 'ricambia' && actionId !== 'accetta') return null;
     const payload = parsePayload(event?.notification?.data);
     if (!payload) return null;
     // "Ricambia" only exists on Ti penso: it opens the one-tap reaction sheet, it never reacts by itself.
-    const action = actionId === 'ricambia' && payload.type === 'think' ? 'ricambia' : 'open';
+    // "Accetta" only on the Play Us invite (13/12/2026): Play Us accepts the partner's live invite.
+    const action = actionId === 'ricambia' && payload.type === 'think' ? 'ricambia'
+      : actionId === 'accetta' && payload.type === 'play_invite' ? 'accetta' : 'open';
     return Object.freeze({ ...payload, action });
   }
 

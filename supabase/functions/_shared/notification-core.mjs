@@ -26,7 +26,7 @@ export const NOTIFICATION_SCHEMA_VERSION = 1;
 // La bacheca, fase 2 (27/11/2026): 'bacheca' opens the board of Ricordi on a thing.
 export const NOTIFICATION_TARGETS = Object.freeze(['home', 'today', 'think', 'left_for_you', 'quiz', 'bond', 'calendar', 'events', 'lavagna', 'bacheca']);
 export const NOTIFICATION_CHANNELS = Object.freeze(['partner', 'reminders']);
-export const NOTIFICATION_CATEGORIES = Object.freeze(['think']);
+export const NOTIFICATION_CATEGORIES = Object.freeze(['think', 'play']);
 // US 1.0: the copy follows the RECIPIENT's profiles.locale; anything but 'en'
 // (null = not chosen yet, a missing column, a failed read) is Italian.
 export const NOTIFICATION_LOCALES = Object.freeze(['it', 'en']);
@@ -158,7 +158,9 @@ const CATALOGUE = Object.freeze({
   game_weekly_created: (a, en) => ({ title: pick(en, 'US. · Gioca', 'US. · Play'), body: pick(en, `${name(a.senderName)} ha lasciato la domanda della settimana ♡`, `${name(a.senderName, true)} left this week's question ♡`), target: 'quiz', tag: a.tag, channel: 'partner', urgency: 'normal' }),
   game_weekly_turn: (a, en) => ({ title: pick(en, 'US. · Gioca', 'US. · Play'), body: pick(en, 'Questa settimana la domanda la scegli tu.', 'This week you choose the question.'), target: 'quiz', tag: a.tag, channel: 'reminders', urgency: 'normal' }),
   // Play Us (28/11/2026): the live invite lasts 3 minutes, so the push dies with it.
-  play_invite: (a, en) => ({ title: pick(en, 'US. · Play Us', 'US. · Play Us'), body: pick(en, `${name(a.senderName)} ti sfida a Play Us ♡`, `${name(a.senderName, true)} challenges you to Play Us ♡`), target: 'quiz', ref: a.sessionId, tag: `play-invite-${a.sessionId}`, channel: 'partner', urgency: 'high', ttl: 180 }),
+  // Lock screen (13/12/2026): «Accetta» on the iPhone (category play), and Time
+  // Sensitive so it passes a Focus: it lives 3 minutes.
+  play_invite: (a, en) => ({ category: 'play', interruption: 'time-sensitive', title: pick(en, 'US. · Play Us', 'US. · Play Us'), body: pick(en, `${name(a.senderName)} ti sfida a Play Us ♡`, `${name(a.senderName, true)} challenges you to Play Us ♡`), target: 'quiz', ref: a.sessionId, tag: `play-invite-${a.sessionId}`, channel: 'partner', urgency: 'high', ttl: 180 }),
   calendar_reminder: (a, en) => ({ title: pick(en, 'US. · Calendario', 'US. · Calendar'), body: a.body, target: 'calendar', ref: a.entryId, tag: `calendar-reminder-${a.reminderId}`, channel: 'reminders', urgency: 'high' }),
   // A11/N7: mesiversario / anniversario, no points in the text, opens Eventi.
   relationship: (a, en) => ({ ...relationshipCopy(a, en), target: a.kind ? 'events' : 'home', tag: a.tag, channel: 'reminders', urgency: 'normal', ttl: 60 * 60 * 24 }),
@@ -208,6 +210,8 @@ export function buildNotification(type, args = {}) {
     tag: raw.tag,
     channel: raw.channel,
     category: raw.category || null,
+    // iPhone interruption level: only 'time-sensitive' (the Play Us invite), otherwise the default.
+    interruption: raw.interruption === 'time-sensitive' ? 'time-sensitive' : null,
     urgency: raw.urgency === 'high' ? 'high' : 'normal',
     ttl: Number.isInteger(raw.ttl) && raw.ttl > 0 && raw.ttl <= 60 * 60 * 24 * 7 ? raw.ttl : HOURS_12,
     // Native badge semantics are intentionally binary: "US has something new".
