@@ -246,6 +246,9 @@ async function openApp(t) {
   await page.addInitScript(qaFixture, { style: 'editorial', mode: 'days', unlocked: true, missing: false, started: '2022-06-23', active: 'custom' });
   // Date.now can jump ahead (window.__skew), to pass the minute between two rings.
   await page.addInitScript(() => { const real = Date.now.bind(Date); window.__skew = 0; Date.now = () => real() + window.__skew; });
+  // US vi ricorda's first line (9–21) opens the island by itself, at its own time: said already, so it
+  // never lands in the middle of the long press (with more code loading, it came after the test closed it).
+  await page.addInitScript(() => { try { localStorage.setItem('us:ricorda:intro:v1:f1', '1'); } catch (_) {} });
   await page.goto(`${base}/?us-dev=1`, { waitUntil: 'load' });
   await page.waitForFunction(() => window.usProfile && window.UsTrovami && window.UsPlayUs && !document.getElementById('usIsola')?.hidden && document.getElementById('thinkButton')?.hidden === false, null, { timeout: 20000 });
   // The couple's channel, the push and the Ti penso, as they leave this phone.

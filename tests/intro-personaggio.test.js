@@ -97,7 +97,7 @@ test('intro: who already has US gets it once with the update, on Oggi, by itself
   } finally { await h.close(); }
 });
 
-test('intro: in the real app it walks the eight stops and is not shown twice', async (t) => {
+test('intro: in the real app it walks the nine stops and is not shown twice', async (t) => {
   const chromium = loadChromium();
   if (!chromium) return t.skip('Playwright unavailable');
   const { start, pageFor } = require('./helpers/countdown-browser');
@@ -113,9 +113,9 @@ test('intro: in the real app it walks the eight stops and is not shown twice', a
       assert.ok(inside, `bubble on screen at ${seen[i]}`);
       await page.click('[data-intro-next]');
     }
-    // Nobody in the test couple made a character yet: first «crea», then the tour (Toccatevi is in
-    // this build, the gestures not yet).
-    assert.deepEqual(seen, ['crea', 'ciao', 'domanda', 'tipenso', 'trovami', 'lasciato', 'comestai', 'profilo']);
+    // Nobody in the test couple made a character yet: first «crea», then the tour (Trovami and the
+    // gestures are in this build; the widget only in the app).
+    assert.deepEqual(seen, ['crea', 'ciao', 'domanda', 'tipenso', 'trovami', 'lasciato', 'gesti', 'comestai', 'profilo']);
     assert.deepEqual(await page.evaluate(() => ({ active: window.UsIntro.active(), seen: window.UsIntro.seen(), again: window.UsIntro.start() })), { active: false, seen: true, again: false });
     // «Salta» closes it at once.
     assert.equal(await page.evaluate(() => window.UsIntro.start({ force: true })), true);
