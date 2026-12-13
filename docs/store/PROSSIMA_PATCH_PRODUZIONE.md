@@ -39,6 +39,75 @@
 
 **Controlli:** `tests/intro-personaggio.test.js`, `tests/controllo-oggi-personaggi.test.js`, `tests/us-ricorda-client.test.js`, `tests/i18n-coverage.test.js`.
 
+### Scorri tra le schede (1.7.0, 13/12)
+
+**Stato:** ramo `claude/gesti-schede` (sopra `claude/pizzico-noi` @ b0cf7c45), solo commit locali. Dal piano dei gesti fluidi approvato il 13/12; nessuna tavola a parte (la pagina accanto è la pagina vera, l'interruttore è una riga come «Proteggi US»). Entra nella 1.7.0 solo se passa il controllo del 17/12 dopo la prova sui telefoni; è il pezzo più a rischio dei gesti, se dà problemi si spegne di partenza o va alla 1.7.1.
+
+**Cosa cambia:**
+- **Col dito di lato si passa tra Oggi, Noi, Ricordi e Gioca** (il Profilo no). La pagina accanto si vede mentre il dito va; oltre il 30% della larghezza, o con un colpo veloce, scatta con la molla; sotto torna al suo posto. Prima e dopo l'ultima scheda la pagina fa solo un po' di resistenza.
+- **Perché era stato tolto il 10/10** (commit 0d587d84): litigava con l'Indietro dal bordo di Android e con gli swipe dentro le pagine. Ora non parte **entro 24 px dai bordi** (l'Indietro del telefono resta suo), da ciò che **scorre di lato** o ha **un suo swipe** (la domanda del giorno da togliere, i caroselli dei Ricordi, i post-it, la lavagna, la mappa, la foto di Oggi a tutto schermo), da campi di testo, **con due dita** (il pizzico), **con un foglio aperto**, né se **i primi 10 px vanno in verticale** (lo scorrere della pagina vince).
+- **Sul Mese di Noi** lo swipe di lato **cambia mese** invece della scheda.
+- **Impostazioni › Aspetto › «Scorri tra le schede»**, acceso di partenza, su quel telefono.
+- Con «Riduci movimento» la pagina non segue il dito: oltre la soglia cambia scheda e basta.
+
+**Da provare sui telefoni:** Android con navigazione a gesti (l'Indietro dal bordo deve restare l'Indietro), iPhone (il gesto dal bordo sinistro), lo scorrere in su e in giù di ogni scheda (non deve mai scattare di lato per sbaglio), i caroselli di Gioca e dei Ricordi, la domanda del giorno da togliere, la lavagna, il Mese di Noi; un telefono lento (la pagina accanto ancora vuota la prima volta).
+
+**Controlli:** `tests/gesti-schede-browser.test.js` (un dito vero via CDP: segue e torna, oltre il 30%, colpo veloce, bordi, verticale, due dita, Gioca ultima, Mese di Noi, foglio aperto, interruttore); i test che fissavano la vecchia rimozione (`premium-motion-v1`, `vnext-foundation-01`, `ios-native-baseline`) aggiornati.
+
+### Il pizzico nel calendario di Noi: l'Anno (1.7.0, 13/12)
+
+**Stato:** ramo `claude/pizzico-noi` (sopra `claude/pizzico-ricordi` @ ad0bfabb), solo commit locali. Tavola «Il calendario di Noi» approvata il 13/12 (artefatto 3kGWj1mkGVp9LCfQ8YQ6fZ). Entra nella 1.7.0 solo se passa il controllo del 17/12 dopo la prova sui telefoni. Solo sito: niente SQL, niente Edge, niente codice nativo.
+
+**Cosa cambia:**
+- **Due dita che si chiudono sul Mese** aprono **l'Anno**: dodici mesi piccoli, tre per riga. I giorni con un Ricordo sono pieni del colore di Ricordi, quelli con un impegno (o un evento, o il calendario del telefono) hanno il puntino, oggi ha il cerchio, il mese corrente ha il nome in rosa. In alto solo l'anno; le frecce cambiano anno e «Torna a oggi» riporta all'anno di oggi. I mesiversari non mettono il puntino (tornerebbero ogni mese).
+- **Un tocco su un mese** (o le dita che si aprono su un mese) apre quel Mese.
+- **Due dita che si aprono su un giorno del Mese** aprono **la sua settimana**, la lavagna che c'è già (Indietro la chiude come prima).
+- Uscendo da Noi o toccando la scheda Noi si torna al Mese.
+- Senza touch: **Ctrl −** apre l'Anno, **Ctrl +** torna al Mese; un tasto «Vedi l'anno / Torna al mese» si vede solo col fuoco della tastiera o col lettore di schermo. Ogni mese piccolo dice quanti giorni hanno un Ricordo o impegni.
+- La lettura dell'Anno prende solo le date dei Ricordi dell'anno (niente foto, niente link firmati) e gli impegni dei dodici mesi con la stessa lettura del Mese (`USNoiCalendarRead.readYear`).
+
+**Non c'è ancora:** lo swipe di lato sul Mese per cambiare mese (arriva con lo swipe tra le schede, ramo `claude/gesti-schede`).
+
+**Da provare sui telefoni:** il pizzico sul Mese su Android e iPhone (la pagina non deve ingrandirsi da sola: `touch-action: pan-y` sul calendario), lo scorrere della pagina Noi col dito sul calendario, una coppia con tanti impegni (la lettura di un anno), tema chiaro e scuro.
+
+**Controlli:** `tests/pizzico-noi-browser.test.js` (due dita vere via CDP: pizzico piccolo, Anno coi Ricordi/puntini/oggi, frecce e «Torna a oggi», tocco sul mese, settimana sotto le dita e Indietro, Ctrl −/+, tasto nascosto, uscita da Noi); traduzioni inglesi in `i18n-en.js`.
+
+### Il pizzico in Ricordi e lo zoom sulla foto (1.7.0, 13/12)
+
+**Stato:** ramo `claude/pizzico-ricordi` (sopra `claude/gesti-fogli-f1cbec` @ 07988327), solo commit locali. Tavola «Ricordi col pizzico» approvata il 13/12 con tutte le consigliate (artefatto 3kGWj1mkGVp9LCfQ8YQ6fZ); si parte dalle polaroid di oggi. Entra nella 1.7.0 solo se passa il controllo del 17/12 dopo la prova sui telefoni. Solo sito: niente SQL, niente Edge, niente codice nativo.
+
+**Cosa cambia:**
+- **Ricordi col pizzico:** nella Raccolta, due dita che si chiudono fanno le foto più piccole: dalle polaroid ricamate di oggi (2 per riga, identiche per chi non pizzica) a **3 per riga**, poi **5 per riga** col mese corto e i due posti più presenti («dic 2026 · Pescara e Padova»), poi **9 per riga** con solo l'anno («2026»). Le dita che si aprono tornano indietro. La griglia segue le dita e poi scatta al livello vicino, tenendo ferma la foto che stavi guardando; un avviso breve dice il livello («Mese · 3 per riga»).
+- Il livello resta **su quel telefono** (ognuno il suo). Un tocco su una foto apre l'album come oggi, a ogni livello; il pizzico non apre mai la foto su cui finisce.
+- Ai livelli piccoli solo le miniature e niente scritte sulle foto; le foto fuori schermo non si disegnano finché non ci arrivi (`content-visibility`).
+- Una volta sola, su un telefono con almeno 30 foto: «Pizzica le foto per vederne di più».
+- Senza touch: **Ctrl +** e **Ctrl −** (anche Ctrl + rotella), e due tasti «Più piccole / Più grandi» che si vedono solo col fuoco della tastiera o col lettore di schermo.
+- **La foto aperta** (l'album di un Ricordo e la foto a tutto schermo): **doppio tocco** = 2,5× proprio dove tocchi, altro doppio tocco torna intera; **due dita** = zoom libero fino a 4×, sotto 1× torna intera con la molla; ingrandita, **un dito la sposta**. Finché è ingrandita lo scorrere alla foto dopo, le frecce, la didascalia e il «tira giù per chiudere» aspettano. Nessun numero sullo schermo. Con il mouse: doppio clic.
+
+**Non c'è ancora:** lo zoom sulla foto di **Lasciato per te** e della **polaroid** (nella tavola): la foto lì sta dentro la lettera senza una cornice che la ritagli; serve cambiare il suo markup in `left-for-you.js` e due regole CSS. Da decidere se farlo prima del 17/12 o alla 1.7.1.
+
+**Da provare sui telefoni:** il pizzico su Android e su iPhone (su iPhone il WebView non deve fare lo zoom suo: c'è `touch-action: pan-y` sulla pagina di Ricordi), lo scorrere della Raccolta a ogni livello, lo scorrere delle foto nell'album dopo uno zoom, il tira giù per chiudere a foto intera, tema chiaro e scuro, un album con tante foto.
+
+**Controlli:** `tests/pizzico-primitiva.test.js` (soglie, passo, livelli, zoom sul punto, bordi, posti del mese, CSS dei livelli), `tests/pizzico-ricordi-browser.test.js` (due dita vere via CDP: livelli avanti e indietro, pizzico piccolo, livello ricordato, Ctrl +/−, tasti nascosti, avviso; doppio tocco, spostamento, tira giù che aspetta, 4×, ritorno sotto 1×).
+
+### Gesti fluidi: fogli e finestre che si chiudono col dito (1.7.0, 13/12)
+
+**Stato:** ramo `claude/gesti-fogli-f1cbec` (da `claude/toccatevi` @ 0e9ff3e0), solo commit locali. Entra nella 1.7.0 solo se passa il controllo del 17/12 dopo la prova sui telefoni; se no, alla 1.7.1. Piano: `docs/missions/piano-trovami-gesti-avvio.md` sul ramo `claude/piano-gesti-fluidi-641afc`, sezione C1. Solo sito: niente SQL, niente Edge, niente codice nativo.
+
+**Cosa cambia:**
+- **Tutti i fogli dal basso** (Come stai, il vostro angolo, la distanza, gli eventi, Impostazioni, i widget, Conserva, il capitolo dell'anno, la lavagna della settimana, la battuta, la ricerca nei ricordi, US vi ricorda, il giorno di Noi, il calendario del telefono, gli impegni, il nuovo ricordo, il posto) e **le finestre a tutto schermo** (l'album di un Ricordo, la foto aperta, il vecchio visore delle foto, Lasciato per te) **seguono il dito verso il basso**: lo sfondo si schiarisce mentre scendono.
+- Lasciati oltre il 30% dell'altezza, o con un colpo veloce in giù, si chiudono **come col tasto Indietro** (stessa storia, stessi livelli: `UsNavigation.closeSurface`, solo se sono in cima). Sotto la soglia, o ributtati in su, tornano al loro posto con una molla.
+- Il gesto parte solo col contenuto già in cima: altrimenti il dito scorre il foglio come prima. Mai da campi di testo, lavagna, mappa, slider, «scorri per confermare», video, e mai con due dita.
+- L'album tirato giù riporta la foto alla sua miniatura da dove l'hai lasciata. Le due chiusure di prima a dito alzato (album e foto aperta) sono sostituite.
+- Con «Riduci movimento» il foglio segue il dito ma non c'è molla: torna o si chiude e basta.
+- **Correzione:** il capitolo dell'anno di Ricordi, il posto di un Ricordo e i due fogli del calendario del telefono non avevano un livello di navigazione: l'Indietro di Android o il gesto di iPhone uscivano dalla pagina invece di chiudere il foglio. Ora li chiude. Il primo foglio del calendario del telefono ora resta aperto mentre il telefono chiede il permesso e passa la mano al foglio dei calendari nello stesso istante (prima, col nuovo livello, l'Indietro in ritardo chiudeva anche il secondo).
+
+**Da provare sui telefoni:** tutti i fogli di Noi, Ricordi, Oggi, Impostazioni; un foglio lungo scrollato a metà (deve scorrere, non chiudersi); la tastiera aperta in un foglio; l'album e la foto aperta (le frecce di lato devono ancora cambiare foto); tema chiaro e scuro; Xiaomi e iPhone (su iPhone il gesto Indietro dal bordo resta quello di sistema).
+
+**Non c'è:** la maniglia visibile in cima ai fogli (proposta nel piano, è un cambio di disegno: serve la tavola).
+
+**Controlli:** `tests/gesti-primitiva.test.js` (soglia, velocità, direzione, esclusioni, `closeSurface`), `tests/gesti-fogli-browser.test.js` (tocchi veri via CDP: torna su, si chiude, colpo veloce, contenuto scrollato, campo di testo, due dita, movimento ridotto, album).
+
 ### La 1.7.0: rientro, Capsula del tempo, invito sul blocco schermo, Toccatevi (13/12)
 
 **Stato:** rami in fila sopra gli avatar vivi (`claude/apertura-rientro` → `claude/capsula-del-tempo` → `claude/invito-blocco-schermo` → `claude/toccatevi`), PR verso staging. Scelte del founder del 13/12 («Il mio consiglio»): Capsula dentro Lasciato per te, busta chiusa col conto alla rovescia, apertura alle 9 di Roma, Toccatevi dalla lunetta. Rotazione di Play Us, corona e Live Activity iPhone vanno alla 1.7.1 di gennaio.

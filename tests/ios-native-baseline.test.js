@@ -110,7 +110,7 @@ test('M15 iOS: Back nativo = swipe dal bordo sinistro sulla stessa history di An
   assert.match(config, /window\.UsNavigation/);
   assert.match(config, /handleNativeBack\(\)/);
   assert.doesNotMatch(config + controller, /exitApp|exit\(/);
-  assert.match(read('navigation.js'), /window\.UsNavigation=Object\.freeze\(\{handleNativeBack\}\)/);
+  assert.match(read('navigation.js'), /window\.UsNavigation=Object\.freeze\(\{handleNativeBack(,closeSurface)?(,hasOpenLayer:\(\)=>Boolean\(topOpenLayer\(\)\))?\}\)/);
   assert.match(read('ios/App/App/SceneDelegate.swift'), /rootViewController = UsBridgeViewController\(\)/);
   assert.match(read('ios/App/App/Base.lproj/Main.storyboard'), /customClass="UsBridgeViewController" customModule="App"/);
 });

@@ -1125,7 +1125,7 @@ async function action(name){
   // L'intro col tuo personaggio (26/11/2026): it starts again on Oggi.
   if(name==='intro'){window.usSettingsReturn?.();return window.UsIntro?.start?.({force:true});}
   // Which sheet is open: dc-settings.css gives each one the mockup's blocks.
-  const overlay=$('usSettingsOverlay');if(overlay?.dataset&&name!=='app-lock')overlay.dataset.usSettingsSheet=name;
+  const overlay=$('usSettingsOverlay');if(overlay?.dataset&&name!=='app-lock'&&name!=='tab-swipe')overlay.dataset.usSettingsSheet=name;
   if(name==='relationship-date')return relationshipDateModal();
   // US Plus (02/12/2026): its own screen (plus.js); the old sheet only without it.
   if(name==='plus')return window.UsPlus?.openScreen?window.UsPlus.openScreen():plusSoonModal();
@@ -1141,6 +1141,7 @@ async function action(name){
   if(name==='feedback')return feedbackModal();
   if(name==='optimize-ricordi')return ricordiOptimizationModal();
   if(name==='app-lock')return toggleAppLock();
+  if(name==='tab-swipe')return toggleTabSwipe();
   if(name==='widgets')return window.UsWidgetHub?.open?.();
   if(name==='sync-status')return syncStatusModal();
   if(name==='privacy')return privacyModal();
@@ -1162,7 +1163,28 @@ function hydrateWhenHomeSettles(){
   },1500);
 }
 
+// Scorri tra le schede (1.7.0): on by default, per phone (app.js usTabSwipe).
+function installTabSwipeSetting(){
+  const choices=document.querySelector('#settings .us-aspetto');
+  if(!choices||$('usTabSwipeSetting'))return;
+  const group=document.createElement('div');
+  group.className='us-settings2-group';group.setAttribute('data-s','');
+  group.innerHTML='<button type="button" class="us-setting-row us-settings2-row us-settings2-switch-row" data-us-setting="tab-swipe" id="usTabSwipeSetting" role="switch" aria-checked="true"><span class="us-settings2-icon" aria-hidden="true"><span class="us-icon" data-us-icon="arrows-left-right"></span></span><span class="us-setting-main"><b>Scorri tra le schede</b><small>Oggi, Noi, Ricordi e Gioca col dito di lato</small></span><span class="us-settings2-switch" aria-hidden="true"><u></u></span></button>';
+  choices.after(group);
+  syncTabSwipeSetting();
+}
+function syncTabSwipeSetting(){
+  const on=window.UsTabSwipe?.enabled?.()!==false;
+  $('usTabSwipeSetting')?.setAttribute('aria-checked',on?'true':'false');
+}
+function toggleTabSwipe(){
+  window.UsTabSwipe?.setEnabled?.(window.UsTabSwipe?.enabled?.()===false);
+  syncTabSwipeSetting();
+  window.UsFeedback?.selection?.();
+}
+
 function boot(){
+  installTabSwipeSetting();
   syncAppLockSetting().catch(()=>{});
   document.querySelectorAll('[data-us-setting]').forEach(row=>row.addEventListener('click',()=>action(row.dataset.usSetting)));
   document.querySelectorAll('[data-us-settings-close]').forEach(el=>el.addEventListener('click',closeModal));

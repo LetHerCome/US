@@ -229,6 +229,13 @@ const layers=[
     close:()=>window.closeUsWidgetHub?.()
   },
   {
+    // Gesti (1.7.0): the year chapter of Ricordi; a Ricordo opens over it.
+    name:'ricordi-chapter',
+    find:()=>document.getElementById('ricordiChapterOverlay'),
+    open:el=>el?.classList.contains('show'),
+    close:()=>window.closeRicordiChapter?.()
+  },
+  {
     name:'moment-compose',
     find:()=>document.getElementById('usMomentComposeOverlay'),
     open:el=>el?.classList.contains('show'),
@@ -251,6 +258,13 @@ const layers=[
     find:()=>document.getElementById('momentViewer'),
     open:el=>el?.classList.contains('show'),
     close:()=>window.closeMomentViewer?.()
+  },
+  {
+    // Gesti (1.7.0): «Dove» of a Ricordo, over the album or the new Ricordo.
+    name:'ricordi-place',
+    find:()=>document.getElementById('ricordiPlaceOverlay'),
+    open:el=>el?.classList.contains('show'),
+    close:()=>document.querySelector('#ricordiPlaceOverlay .us-modal-close[data-place-close]')?.click()
   },
   {
     name:'story',
@@ -291,6 +305,19 @@ const layers=[
     find:()=>document.getElementById('usCalendarFormSheet'),
     open:el=>el?.classList.contains('open'),
     close:()=>window.closeCalendarFormSheet?.()
+  },
+  {
+    // Gesti (1.7.0): the phone calendar, its first sheet («Più tardi») and its settings.
+    name:'phone-cal-intro',
+    find:()=>document.getElementById('usPhoneCalIntro'),
+    open:el=>el?.classList.contains('open'),
+    close:()=>document.querySelector('#usPhoneCalIntro [data-phone-cal-intro="later"]')?.click()
+  },
+  {
+    name:'phone-cal',
+    find:()=>document.getElementById('usPhoneCalSheet'),
+    open:el=>el?.classList.contains('open'),
+    close:()=>document.querySelector('#usPhoneCalSheet .us-modal-close[data-phone-cal-close]')?.click()
   },
   {
     // US V3 — Personalizza Oggi: the gallery, then the full preview above it.
@@ -409,6 +436,17 @@ function closeTopLayer(){
   try{layer.close();return true;}catch(_e){return false;}
 }
 
+// Gesti (1.7.0): a surface dragged down closes exactly as Back would, and
+// only when it is the top layer. Anything else (another layer above it, a
+// surface navigation does not know) is refused: the surface springs back.
+function closeSurface(el){
+  const layer=topOpenLayer();
+  const top=layer?.find();
+  if(!el||!top)return false;
+  if(top!==el&&!el.contains?.(top)&&!top.contains?.(el))return false;
+  return handleNativeBack();
+}
+
 function handleNativeBack(){
   const state=currentState();
   const layer=topOpenLayer();
@@ -500,7 +538,7 @@ function installNativeBackButton(){
   });
 }
 
-window.UsNavigation=Object.freeze({handleNativeBack});
+window.UsNavigation=Object.freeze({handleNativeBack,closeSurface,hasOpenLayer:()=>Boolean(topOpenLayer())});
 
 if(document.readyState==='loading'){
   document.addEventListener('DOMContentLoaded',installHistory,{once:true});

@@ -26,7 +26,7 @@ test('Foundation 01 mantiene il contratto completo di navigation e Oggi', () => 
     ['home', 'Oggi'], ['bond', 'Noi'], ['moments', 'Ricordi'], ['quiz', 'Gioca'],
   ]);
   assert.match(app, /const pages=\['home','bond','moments','quiz','settings'\]/);
-  // Store S1-A (#179): no global swipe between tabs.
+  // Store S1-A (#179): the old global swipe is gone (1.7.0 usTabSwipe replaced it).
   assert.doesNotMatch(app, /const swipePages=/);
   assert.doesNotMatch(html, /data-page="settings"/);
   assert.doesNotMatch(html, /usTodayPriorityRegion/, 'redesign D9: no cards of suggestions on Oggi');

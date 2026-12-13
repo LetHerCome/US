@@ -410,9 +410,13 @@
     intro?.addEventListener('click', async (event) => {
       const action = event.target.closest?.('[data-phone-cal-intro]')?.getAttribute('data-phone-cal-intro');
       if (!action) return;
+      if (action === 'later') { closeSurface(intro); savePrefs({ ...readPrefs(), asked: true }); return; }
+      // The intro stays while the phone asks, then hands over to the sheet in
+      // the same moment: navigation.js reuses its history entry (gesti 1.7.0,
+      // an intro closed before the permission came back closed the sheet with it).
+      const ok = await connect();
       closeSurface(intro);
-      if (action === 'later') { savePrefs({ ...readPrefs(), asked: true }); return; }
-      if (await connect()) {
+      if (ok) {
         paintSettings();
         openSurface($('usPhoneCalSheet'));
       }
