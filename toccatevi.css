@@ -30,6 +30,8 @@ body[data-us-toccatevi="open"]{overflow:hidden}
 .us-toccatevi.is-met .us-toccatevi-heart{opacity:.9;transform:translate(-50%,-50%) scale(1);animation:us-toccatevi-beat .9s ease-in-out infinite}
 .us-toccatevi-kiss{position:absolute;left:50%;bottom:64px;display:flex;align-items:flex-end;transform:translateX(-50%);pointer-events:none}
 .us-toccatevi-kiss:empty{display:none}
+.us-toccatevi-hint{transition:opacity .3s}
+.us-toccatevi.is-met .us-toccatevi-hint{opacity:0}
 .us-toccatevi-kiss>*+*{margin-left:-14px;transform:scaleX(-1)}
 .us-toccatevi-kiss svg{display:block}
 .us-toccatevi-waves{position:absolute;left:50%;top:44%;width:0;height:0;opacity:0;pointer-events:none}
