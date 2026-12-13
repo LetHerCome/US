@@ -19,7 +19,14 @@ test('intro: shipped like every other script (page, service worker, both builds)
 test('intro: the seven stops of the tavola, both avatars acting, neutral words', () => {
   const ids = [...intro.matchAll(/\{ id: '([a-z]+)'/g)].map((m) => m[1]);
   // «crea» only for whoever never made their avatar; Trovami and the gestures only where the build has them.
-  assert.deepEqual(ids, ['crea', 'ciao', 'domanda', 'tipenso', 'trovami', 'gesti', 'comestai', 'profilo']);
+  assert.deepEqual(ids, ['crea', 'ciao', 'domanda', 'tipenso', 'trovami', 'lasciato', 'gesti', 'comestai', 'widget', 'profilo', 'giochi', 'gettoni', 'playus']);
+  // Lasciato per te and the widgets (founder, 13/12/2026); the widgets only in the app.
+  assert.match(intro, /id: 'lasciato', target: \(\) => firstVisible\('#leftForYouPartnerEntry'\)/);
+  assert.match(intro, /\.\.\.\(nativeApp\(\) \? \[\{ id: 'widget'/);
+  // Gioca has its own short tour, the first time it opens, after the intro: Play Us told there.
+  assert.match(intro, /const SEEN = \(tour = 'oggi'\) => \(tour === 'gioca' \? `us:intro:gioca:v1:/);
+  assert.match(intro, /if \(!store\.get\(SEEN\(\)\) \|\| store\.get\(SEEN\('gioca'\)\) \|\| !paired\(\)\) return;/);
+  assert.match(intro, /other: 'Ti batto io, vedrai\.', otherExpr: 'occhiolino', cta: 'Giochiamo'/);
   assert.match(intro, /const trovamiOn = \(\) => Boolean\(w\.UsTrovami \|\| w\.UsToccatevi\);/);
   assert.match(intro, /const tabSwipeOn = \(\) => d\.documentElement\?\.dataset\?\.usTabSwipe === 'on';/);
   assert.match(intro, /const pinchOn = \(\) => Boolean\(w\.UsPinch\);/);
@@ -43,8 +50,8 @@ test('intro: only the first entry starts it, on this phone, and the Profilo star
   const onboarding = read('onboarding.js');
   assert.match(onboarding, /const firstEntry=!silent&&mode!=='device';/);
   assert.match(onboarding, /if\(firstEntry\)setTimeout\(\(\)=>window\.UsIntro\?\.start\?\.\(\)/);
-  assert.match(intro, /const SEEN = \(\) => `us:intro:v3:\$\{w\.usProfile\?\.id \|\| ''\}`;/);
-  assert.match(intro, /if \(!force && store\.get\(SEEN\(\)\)\) return false;/);
+  assert.match(intro, /`us:intro:v3:\$\{w\.usProfile\?\.id \|\| ''\}`/);
+  assert.match(intro, /if \(!force && store\.get\(SEEN\(which\)\)\) return false;/);
   assert.match(read('index.html'), /data-us-setting="intro"[\s\S]{0,260}Rivedi l’intro/);
   assert.match(read('settings.js'), /if\(name==='intro'\)\{window\.usSettingsReturn\?\.\(\);return window\.UsIntro\?\.start\?\.\(\{force:true\}\);\}/);
 });
@@ -108,7 +115,7 @@ test('intro: in the real app it walks the eight stops and is not shown twice', a
     }
     // Nobody in the test couple made a character yet: first «crea», then the tour (Toccatevi is in
     // this build, the gestures not yet).
-    assert.deepEqual(seen, ['crea', 'ciao', 'domanda', 'tipenso', 'trovami', 'comestai', 'profilo']);
+    assert.deepEqual(seen, ['crea', 'ciao', 'domanda', 'tipenso', 'trovami', 'lasciato', 'comestai', 'profilo']);
     assert.deepEqual(await page.evaluate(() => ({ active: window.UsIntro.active(), seen: window.UsIntro.seen(), again: window.UsIntro.start() })), { active: false, seen: true, again: false });
     // «Salta» closes it at once.
     assert.equal(await page.evaluate(() => window.UsIntro.start({ force: true })), true);
@@ -188,4 +195,46 @@ test('intro with the avatars (13/12/2026): the held heart rings, the gestures mo
   assert.match(css, /@keyframes us-intro-swipe\{/);
   assert.match(css, /\.us-intro-hole\.is-hold::before,\.us-intro-gestures span,\.us-intro-gestures svg\{animation:none!important\}/, 'reduced motion holds them still');
   assert.match(css, /html\.us-intro-open \.app \*,html\.us-intro-open \.app \*::before,html\.us-intro-open \.app \*::after\{animation-play-state:paused!important\}/);
+});
+
+test('Gioca tour (13/12/2026): the first time Gioca opens after the intro, the games, the tokens and Play Us; never twice', async (t) => {
+  const chromium = loadChromium();
+  if (!chromium) return t.skip('Playwright unavailable');
+  const { start, pageFor } = require('./helpers/countdown-browser');
+  const h = await start();
+  try {
+    const { page, ctx, errors } = await pageFor(h, { width: 390, height: 844 });
+    await page.evaluate(async () => {
+      window.__usIntroAuto = true;
+      // A day of Play Us still to play: its card on top of Gioca.
+      window.__QA.rpc.play_us_today = async () => ({ data: { can_invite: true, session: null, server_now: new Date().toISOString() }, error: null });
+      await window.UsPlayUs?.refresh?.();
+    });
+    // Before the intro, Gioca says nothing.
+    await page.evaluate(() => window.go('quiz', { nav: true }));
+    await page.waitForTimeout(2000);
+    assert.equal(await page.evaluate(() => window.UsIntro.active()), false);
+    await page.evaluate(() => { window.go('home', { nav: true }); localStorage.setItem(`us:intro:v3:${window.usProfile.id}`, '1'); });
+    await page.waitForTimeout(400);
+    await page.evaluate(() => window.go('quiz', { nav: true }));
+    await page.waitForFunction(() => window.UsIntro.active(), null, { timeout: 6000 });
+    const seen = [];
+    for (let i = 0; i < 5 && await page.evaluate(() => window.UsIntro.active()); i++) {
+      const step = await page.evaluate(() => document.getElementById('usIntro').dataset.step);
+      seen.push(step);
+      await page.click('[data-intro-next]');
+      // A stop whose thing is missing is waited for a moment, then left out.
+      await page.waitForFunction((was) => !window.UsIntro.active() || document.getElementById('usIntro').dataset.step !== was, step, { timeout: 4000 });
+    }
+    // The test couple's hub has no balance (no wallet in the fake server): that stop is left out.
+    assert.deepEqual(seen, ['giochi', 'playus']);
+    assert.equal(await page.evaluate(() => window.UsIntro.seen('gioca')), true);
+    await page.evaluate(() => window.go('home', { nav: true }));
+    await page.waitForTimeout(400);
+    await page.evaluate(() => window.go('quiz', { nav: true }));
+    await page.waitForTimeout(2000);
+    assert.equal(await page.evaluate(() => window.UsIntro.active()), false, 'once');
+    assert.deepEqual(errors, []);
+    await ctx.close();
+  } finally { await h.close(); }
 });

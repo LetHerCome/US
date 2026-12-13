@@ -3583,9 +3583,16 @@
     'Guarda la mia faccia: oggi sto così.': 'Look at my face: that’s how I am today.',
     'Io te lo dico dopo.': 'I’ll tell you later.',
     'Qui in alto ci sono io: toccami per cambiarmi. Il resto te lo racconto io, una cosa al giorno.': 'That’s me up here: tap me to change me. I’ll tell you the rest, one thing a day.',
-    'In Gioca ci sono i giochi da fare in due, a turni: ognuno risponde quando può. Provate una partita?': 'Play has games for two, in turns: each of you answers when you can. Try a game?',
-    'In Gioca c’è anche Play Us: sfidi {name} e giocate nello stesso momento, otto tappe in sei minuti.': 'Play also has Play Us: you challenge {name} and play at the same time, eight stages in six minutes.',
     'In Noi c’è il vostro tempo: il calendario, «Ci vediamo» che conta i giorni e la lavagna coi post-it.': 'Us holds your time: the calendar, «See you» counting the days, and the board with the sticky notes.',
+    'Nella busta qui in alto trovi quello che ti lascia {name}: un messaggio, una foto. Puoi lasciarne uno anche tu, anche da aprire in un giorno preciso.': 'In the envelope up here you find what {name} leaves you: a message, a photo. You can leave one too, even one to open on a set day.',
+    'Guarda ogni tanto, eh.': 'Check it now and then, okay?',
+    'Mettimi anche sulla schermata del telefono: tieni premuto lo sfondo e aggiungi il widget di US. Così ci vedi senza aprire l’app.': 'Put me on your phone’s screen too: press and hold the wallpaper and add the US widget. That way you see us without opening the app.',
+    'Così mi vedi sempre.': 'So you always see me.',
+    'Qui ci sono i giochi da fare in due, a turni: ognuno risponde quando può, poi scoprite insieme le risposte.': 'Here are the games for two, in turns: each of you answers when you can, then you discover the answers together.',
+    'Io rispondo stasera.': 'I’ll answer tonight.',
+    Giochiamo: 'Let’s play',
+    'Ogni partita nuova usa un gettone: li vedi qui, e il giorno dopo tornano.': 'Every new game uses a token: you see them here, and they come back the next day.',
+    'E questo è Play Us, l’unico da fare nello stesso momento: sfidi {name} e, se accetta, giocate insieme otto tappe in sei minuti. Una partita al giorno.': 'And this is Play Us, the only one played at the same time: you challenge {name} and, if they accept, you play eight stages together in six minutes. One game a day.',
     'A fine mese arriva la vostra busta: dentro ci sono le carte del vostro mese, e una è rara.': 'At the end of the month your envelope arrives: inside are the cards of your month, and one is rare.',
 
     // ------------------------------------------------------------ Inglese completo (27/11/2026)

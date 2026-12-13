@@ -3,8 +3,8 @@
 // thing, looks at it and says it in a sentence; the other person's avatar answers with a line.
 // Once per person on their own phone (everyone again with the 1.7.0); «Salta» always; «Rivedi
 // l'intro» in the Profilo starts it again. It lights and explains, never acts for anyone:
-// nothing is tapped or sent on your behalf. The rest (Gioca, Play Us, Noi, the month's pack)
-// is told afterwards by US vi ricorda, one thing a day (us-ricorda.js, «scopri»).
+// nothing is tapped or sent on your behalf. Gioca and Play Us get their own short tour the first
+// time Gioca opens; Noi and the month's pack are told afterwards by US vi ricorda (us-ricorda.js, «scopri»).
 // Before the tour, whoever never made their avatar makes it (27/11/2026).
 (() => {
 'use strict';
@@ -13,7 +13,8 @@ const d = document, w = window;
 const $ = (id) => d.getElementById(id);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // v3 (13/12/2026, 1.7.0): the intro redone with the avatars, everyone sees it once more.
-const SEEN = () => `us:intro:v3:${w.usProfile?.id || ''}`;
+// Gioca has a short tour of its own (Play Us, the tokens), the first time you open it.
+const SEEN = (tour = 'oggi') => (tour === 'gioca' ? `us:intro:gioca:v1:${w.usProfile?.id || ''}` : `us:intro:v3:${w.usProfile?.id || ''}`);
 const reduced = () => d.documentElement?.dataset?.usMotion === 'reduced' || Boolean(w.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
 const store = { get: (k) => { try { return w.localStorage?.getItem(k); } catch (_) { return null; } }, set: (k, v) => { try { w.localStorage?.setItem(k, v); } catch (_) { /* private mode: it can show again */ } } };
 
@@ -44,6 +45,8 @@ const theirMood = () => { try { const s = w.UsMemberStatus?.faces?.() || w.UsMem
 const trovamiOn = () => Boolean(w.UsTrovami || w.UsToccatevi);
 const tabSwipeOn = () => d.documentElement?.dataset?.usTabSwipe === 'on';
 const pinchOn = () => Boolean(w.UsPinch);
+// The widgets live on the phone, not on the site.
+const nativeApp = () => Boolean(w.Capacitor?.isNativePlatform?.());
 
 // The stops. target: what is lit (none for a stop without one); other: the other person's line;
 // expr/otherExpr: the two faces; maker: the avatar first; hold: the ring of a held heart.
@@ -67,6 +70,10 @@ function steps({ force = false } = {}) {
     ...(trovamiOn() ? [{ id: 'trovami', target: () => firstVisible('#thinkButton'), round: true, hold: true, expr: 'curioso',
       say: `Ora tienilo premuto: si apre Trovami. Metti il dito sullo schermo e il telefono di ${theirs} vibra finché non ti trova.`,
       other: 'Ti trovo io!', otherExpr: 'sorpreso' }] : []),
+    // Lasciato per te and the widgets: the two things nobody finds alone (founder, 13/12/2026).
+    { id: 'lasciato', target: () => firstVisible('#leftForYouPartnerEntry'), round: true, expr: 'occhiolino',
+      say: `Nella busta qui in alto trovi quello che ti lascia ${theirs}: un messaggio, una foto. Puoi lasciarne uno anche tu, anche da aprire in un giorno preciso.`,
+      other: 'Guarda ogni tanto, eh.', otherExpr: 'occhiolino' },
     ...(gestures ? [{ id: 'gesti', target: () => firstVisible('#home main, #home'), gestures: true, expr: 'occhiolino',
       say: tabSwipeOn() && pinchOn() ? 'Scorri di lato per passare a Noi, Ricordi e Gioca. Nelle foto di Ricordi pizzica per vederle tutte, mese per mese.'
         : tabSwipeOn() ? 'Scorri di lato per passare a Noi, Ricordi e Gioca.' : 'Nelle foto di Ricordi pizzica per vederle tutte, mese per mese.',
@@ -74,12 +81,30 @@ function steps({ force = false } = {}) {
     { id: 'comestai', target: () => firstVisible('#usOggiStatus'), pill: true,
       say: `Dimmi come stai con un tocco: la mia faccia cambia, anche sul telefono di ${theirs}. E il logo in alto apre il vostro angolo.`,
       other: () => (theirMood() ? 'Guarda la mia faccia: oggi sto così.' : 'Io te lo dico dopo.') },
+    ...(nativeApp() ? [{ id: 'widget', expr: 'felice',
+      say: 'Mettimi anche sulla schermata del telefono: tieni premuto lo sfondo e aggiungi il widget di US. Così ci vedi senza aprire l’app.',
+      other: 'Così mi vedi sempre.', otherExpr: 'innamorato' }] : []),
     { id: 'profilo', target: () => firstVisible('#home [data-us-self], .top [data-us-self]'), round: true, expr: 'bacio', otherExpr: 'bacio', duo: true,
       say: 'Qui in alto ci sono io: toccami per cambiarmi. Il resto te lo racconto io, una cosa al giorno.', cta: 'Entra in US' }
   ];
 }
 
-let root = null, list = [], at = 0, open = false, returnFocus = null, timers = [], closing = 0;
+// Gioca, the first time it opens (founder, 13/12/2026): the games in turns, the tokens, Play Us.
+function giocaSteps() {
+  const theirs = nameOf(other(), 'la tua persona');
+  return [
+    { id: 'giochi', target: () => firstVisible('#quiz .us-gv2-giostra, #quiz .us-gv2-game-grid'), expr: 'felice',
+      say: 'Qui ci sono i giochi da fare in due, a turni: ognuno risponde quando può, poi scoprite insieme le risposte.',
+      other: 'Io rispondo stasera.', otherExpr: 'occhiolino', cta: 'Avanti' },
+    { id: 'gettoni', target: () => firstVisible('#usGv2Tokens'), pill: true, expr: 'curioso',
+      say: 'Ogni partita nuova usa un gettone: li vedi qui, e il giorno dopo tornano.' },
+    { id: 'playus', target: () => firstVisible('#usPlayUsCard > *, #usPlayUsTile > *'), expr: 'festa',
+      say: `E questo è Play Us, l’unico da fare nello stesso momento: sfidi ${theirs} e, se accetta, giocate insieme otto tappe in sei minuti. Una partita al giorno.`,
+      other: 'Ti batto io, vedrai.', otherExpr: 'occhiolino', cta: 'Giochiamo' }
+  ];
+}
+
+let root = null, list = [], at = 0, tour = 'oggi', open = false, returnFocus = null, timers = [], closing = 0;
 // A stop whose thing is not on screen yet is waited for a moment, then left out (27/11/2026).
 const TARGET_WAIT = 1500;
 let waitUntil = 0, waitTimer = 0, settleTimer = 0;
@@ -340,7 +365,7 @@ function finish() {
   clearTimers();
   clearTimeout(waitTimer); waitTimer = 0;
   clearTimeout(settleTimer);
-  store.set(SEEN(), '1');
+  store.set(SEEN(tour), '1');
   root.classList.remove('is-open');
   const done = () => { root.hidden = true; d.documentElement.classList.remove('us-intro-open'); };
   if (reduced()) done(); else closing = setTimeout(done, 260);
@@ -350,16 +375,18 @@ function finish() {
 }
 
 // force: «Rivedi l'intro» from the Profilo; otherwise only the first time, on this phone.
-function start({ force = false } = {}) {
+// tour: 'oggi' (the intro) or 'gioca' (its own short tour, on Gioca).
+function start({ force = false, tour: which = 'oggi' } = {}) {
   if (open || !w.usProfile?.id) return false;
-  if (!force && store.get(SEEN())) return false;
+  if (!force && store.get(SEEN(which))) return false;
   build();
   clearTimeout(closing); // a closing fade still running must not hide the intro that starts again
-  if (typeof w.go === 'function' && !$('home')?.classList.contains('active')) w.go('home', { nav: true });
+  const page = which === 'gioca' ? 'quiz' : 'home';
+  if (typeof w.go === 'function' && !$(page)?.classList.contains('active')) w.go(page, { nav: true });
   w.closeModal?.();
-  shapeNow = null; colourNow = null; forced = force;
+  shapeNow = null; colourNow = null; forced = force; tour = which;
   // Every stop: its thing is looked for when it is reached.
-  list = steps({ force });
+  list = which === 'gioca' ? giocaSteps() : steps({ force });
   if (!list.length) return false;
   at = 0;
   open = true;
@@ -403,7 +430,20 @@ function autoStart() {
 }
 const boot = () => setTimeout(autoStart, 2500);
 if (d.readyState === 'loading') d.addEventListener('DOMContentLoaded', boot, { once: true }); else boot();
+// The Gioca tour: when Gioca becomes the page, after the intro, with nothing else open.
+let giocaTimer = 0;
+function giocaMaybe() {
+  clearTimeout(giocaTimer);
+  if (open || !$('quiz')?.classList.contains('active') || automated() || !w.usProfile?.id) return;
+  if (!store.get(SEEN()) || store.get(SEEN('gioca')) || !paired()) return;
+  // The hub paints Play Us a moment after the page opens.
+  giocaTimer = setTimeout(() => {
+    if (!open && $('quiz')?.classList.contains('active') && !d.hidden && !somethingOpen()) start({ tour: 'gioca' });
+  }, 1200);
+}
+const watchGioca = () => { const q = $('quiz'); if (q && w.MutationObserver) new MutationObserver(giocaMaybe).observe(q, { attributes: true, attributeFilter: ['class'] }); };
+if (d.readyState === 'loading') d.addEventListener('DOMContentLoaded', watchGioca, { once: true }); else watchGioca();
 d.addEventListener('visibilitychange', () => { if (!d.hidden && !open && !store.get(SEEN())) { autoTries = 0; setTimeout(autoStart, 1500); } });
 
-w.UsIntro = Object.freeze({ start, stop: finish, active: () => open, isOpen: () => open, seen: () => Boolean(store.get(SEEN())) });
+w.UsIntro = Object.freeze({ start, stop: finish, active: () => open, isOpen: () => open, seen: (which = 'oggi') => Boolean(store.get(SEEN(which))) });
 })();

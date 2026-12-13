@@ -7,12 +7,13 @@
 **Stato:** ramo `claude/intro-avatar` (da `claude/toccatevi`), solo commit locali; tavola «L'intro di US con gli avatar» approvata dal founder il 13/12. Solo app: niente SQL, niente Edge.
 
 **Cosa cambia:**
-- **L'intro, da capo:** un giro guidato sull'app vera in 7 tappe, sotto il minuto. Il tuo avatar illumina la cosa vera e la guarda; quello dell'altra persona risponde con una battuta vera (ha già risposto alla domanda o no, il suo Come stai). Tappe: ciao, domanda di oggi, Ti penso, Trovami (cuore tenuto premuto, con l'anello che si riempie), scorri e pizzica, Come stai e l'angolo, il tuo avatar in alto e il bacio dei due; poi «Entra in US».
+- **L'intro, da capo:** un giro guidato sull'app vera, circa un minuto. Il tuo avatar illumina la cosa vera e la guarda; quello dell'altra persona risponde con una battuta vera (ha già risposto alla domanda o no, il suo Come stai). Tappe: ciao, domanda di oggi, Ti penso, Trovami (cuore tenuto premuto, con l'anello che si riempie), Lasciato per te (la busta, anche da aprire in un giorno preciso), scorri e pizzica, Come stai e l'angolo, i widget sul telefono (solo nell'app), il tuo avatar in alto e il bacio dei due; poi «Entra in US».
+- **Giro breve di Gioca** (chiesto dal founder il 13/12): la prima volta che apri Gioca dopo l'intro, tre tappe: i giochi a turni, i gettoni, Play Us («Ti batto io, vedrai»), poi «Giochiamo». Una volta sola.
 - **La vedono tutti una volta** con la 1.7.0 (anche voi due e i tester). «Salta» sempre, «Rivedi l'intro» nel Profilo.
 - **Trovami e i gesti** compaiono solo se la build li ha: Trovami (o Toccatevi) c'è; «scorri» se le schede scorrono (`data-us-tab-swipe="on"` sulla pagina), «pizzica» se c'è il pizzico (`window.UsPinch`).
-- **Il resto lo racconta US vi ricorda:** dal giorno dopo l'intro, una frase al giorno quando non c'è niente di più importante (Gioca, Play Us, Noi, la busta del mese), quattro in tutto. Non ha un interruttore suo: finisce da sola; chi spegne tutte le voci in Profilo › Notifiche non le sente.
+- **Il resto lo racconta US vi ricorda:** dal giorno dopo l'intro, una frase al giorno quando non c'è niente di più importante (Noi, la busta del mese), due in tutto. Non ha un interruttore suo: finisce da sola; chi spegne tutte le voci in Profilo › Notifiche non le sente.
 
-**Da provare sui telefoni:** l'intro all'aggiornamento (una volta), su un telefono piccolo e su iPhone; le facce che guardano la luce; il finale coi due avatar; la frase di Gioca il giorno dopo.
+**Da provare sui telefoni:** l'intro all'aggiornamento (una volta), su un telefono piccolo e su iPhone; le facce che guardano la luce; il finale coi due avatar; il giro di Gioca con la scheda di Play Us vera e i gettoni; la tappa dei widget nell'app; la frase di Noi il giorno dopo.
 
 **Controlli:** `tests/intro-personaggio.test.js`, `tests/controllo-oggi-personaggi.test.js`, `tests/us-ricorda-client.test.js`, `tests/i18n-coverage.test.js`.
 

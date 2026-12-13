@@ -86,11 +86,9 @@
         return [`${P} è giù da ${h} ore. Un pensiero?`];
       }
       case 'guardaroba': return ['C’è un cappello nuovo nel guardaroba.'];
-      // Scopri (13/12/2026): what the intro with the avatars no longer tells, one a day after it.
+      // Scopri (13/12/2026): what neither the intro nor the Gioca tour tells, one a day after the intro.
       case 'scopri':
         switch (v.what) {
-          case 'gioca': return ['In Gioca ci sono i giochi da fare in due, a turni: ognuno risponde quando può. Provate una partita?'];
-          case 'playus': return [`In Gioca c’è anche Play Us: sfidi ${p} e giocate nello stesso momento, otto tappe in sei minuti.`];
           case 'noi': return ['In Noi c’è il vostro tempo: il calendario, «Ci vediamo» che conta i giorni e la lavagna coi post-it.'];
           case 'mese': return ['A fine mese arriva la vostra busta: dentro ci sono le carte del vostro mese, e una è rara.'];
           default: return [];
@@ -117,7 +115,7 @@
       case 'traguardo': return { label: 'Apri Ricordi', go: 'moments' };
       case 'bacheca': return { label: 'Apri la bacheca', go: 'bacheca' };
       case 'guardaroba': return { label: 'Apri il guardaroba', go: 'look' };
-      case 'scopri': return v.what === 'noi' ? { label: 'Apri Noi', go: 'noi' } : v.what === 'mese' ? { label: 'Va bene', go: 'close' } : { label: 'Gioca', go: 'games' };
+      case 'scopri': return v.what === 'noi' ? { label: 'Apri Noi', go: 'noi' } : { label: 'Va bene', go: 'close' };
       case 'primi_passi': {
         const step = { domanda: { label: 'Rispondi', go: 'daily' }, ricordo: { label: 'Metti una foto', go: 'compose' }, gioco: { label: 'Gioca', go: 'games' }, postit: { label: 'Apri Noi', go: 'noi' }, tipenso: { label: 'Provalo', go: 'think' }, compleanni: { label: 'Aggiungi il tuo', go: 'birthday', name: v.name } }[v.step];
         return step || { label: 'Va bene', go: 'close' };
@@ -161,7 +159,8 @@
     const STAGIONE = () => `us:ricorda:guardaroba:v1:${me()}`;
     // Scopri: { n: how many told, day: the last day one was told (or the intro's) }; never the intro's day.
     const SCOPRI = () => `us:ricorda:scopri:v1:${me()}`;
-    const SCOPRI_WHAT = Object.freeze(['gioca', 'playus', 'noi', 'mese']);
+    // Gioca and Play Us have their own tour on Gioca (intro.js): here only Noi and the month's pack.
+    const SCOPRI_WHAT = Object.freeze(['noi', 'mese']);
     const scopriNow = () => { try { return JSON.parse(store(SCOPRI()) || 'null'); } catch (_) { return null; } };
     const scopriLine = (day) => {
       const s = scopriNow(), what = s && SCOPRI_WHAT[s.n];
@@ -321,7 +320,7 @@
       }
     }
     async function askMute(b) {
-      // The hat's line comes once a season, the scopri lines four times ever: no switch of their own.
+      // The hat's line comes once a season, the scopri lines twice ever: no switch of their own.
       if (!b || b.kind === 'presentazione' || b.kind === 'guardaroba' || b.kind === 'scopri') return;
       const ok = await w.UsUiFoundation?.confirm?.({ title: 'Non dirmelo più?', body: 'Non ti diremo più cose di questo tipo. Puoi riaccenderle da Profilo › Notifiche.', confirmLabel: 'Non dirmelo più', cancelLabel: 'Annulla' });
       if (!ok) return;
