@@ -34,7 +34,7 @@ function esc(value){
 function ensureUi(){
   if(document.getElementById('usAlbumOverlay'))return;
   document.body.insertAdjacentHTML('beforeend',`
-    <div class="us-album-overlay" id="usAlbumOverlay" aria-hidden="true" data-us-modal data-us-motion-surface data-us-galleria>
+    <div class="us-album-overlay" id="usAlbumOverlay" aria-hidden="true" data-us-modal data-us-motion-surface data-us-galleria data-us-sheet-drag="own-exit">
       <div class="us-album-shell" role="dialog" aria-modal="true" aria-label="Album del ricordo" data-us-modal-panel>
         <button type="button" class="us-album-close us-modal-close is-on-media" id="usAlbumClose" aria-label="Chiudi album" data-us-modal-close><span class="us-icon" data-us-icon="x" aria-hidden="true"></span></button>
         <div class="us-album-scroll" id="usAlbumScroll">
@@ -91,7 +91,7 @@ function ensureUi(){
         </div>
       </div>
     </div>
-    <div class="us-album-lightbox" id="usAlbumLightbox" aria-hidden="true" role="dialog" aria-modal="true" aria-label="Foto del ricordo" data-us-modal data-us-motion-surface>
+    <div class="us-album-lightbox" id="usAlbumLightbox" aria-hidden="true" role="dialog" aria-modal="true" aria-label="Foto del ricordo" data-us-modal data-us-motion-surface data-us-sheet-drag>
       <div class="us-album-lightbox-stage" data-us-modal-panel>
         <button type="button" class="us-album-lightbox-close us-modal-close is-on-media" id="usAlbumLightboxClose" aria-label="Chiudi foto" data-us-modal-close><span class="us-icon" data-us-icon="x" aria-hidden="true"></span></button>
         <div class="us-album-lightbox-count" id="usAlbumLightboxCount"></div>
@@ -176,7 +176,7 @@ function ensureUi(){
     const t=e.changedTouches?.[0];if(!t){lightboxTouch=null;return;}
     const dx=t.clientX-lightboxTouch.x,dy=t.clientY-lightboxTouch.y;
     lightboxTouch=null;
-    if(dy>70&&Math.abs(dy)>Math.abs(dx)){closeLightbox();return;}
+    // Down closes through the sheet drag (the photo follows the finger).
     if(Math.abs(dx)>48&&Math.abs(dx)>Math.abs(dy)){
       if(dx<0)showLightbox(lightboxIndex+1,1);
       else showLightbox(lightboxIndex-1,-1);
@@ -820,7 +820,10 @@ function galleriaLeave(overlay,finalize){
   const flying=overlay.querySelector(':scope>.us-galleria-ghost img');
   const target=reduced?null:galleriaRect(galleriaThumb(galleriaSource));
   // The landing box read at open (no style read here unless the screen turned).
-  const from=galleriaBox&&galleriaBox.width===(window.innerWidth||0)?galleriaBox:galleriaStageBox();
+  const landed=galleriaBox&&galleriaBox.width===(window.innerWidth||0)?galleriaBox:galleriaStageBox();
+  // Pulled down with the finger: the photo flies back from where it was let go.
+  const pulled=Number(overlay.getAttribute('data-us-sheet-offset'))||0;
+  const from=pulled>0?{...landed,top:landed.top+pulled}:landed;
   // Still landing (or the full photo not ready yet): the copy that flew in flies back.
   const src=landing?(flying?.currentSrc||flying?.getAttribute('src')||''):(cover?.currentSrc||cover?.getAttribute('src')||'');
   const natural=landing?galleriaNatural(flying):galleriaNatural(cover);
@@ -1191,7 +1194,6 @@ console.info('[US] Moments Albums attivo');
   let pageReady = false;
   let albumReady = false;
   let composeWasPhoto = false;
-  let albumSwipeStart = null;
 
   function initials(name) {
     const value = String(name || 'Noi').trim();
@@ -1386,24 +1388,8 @@ console.info('[US] Moments Albums attivo');
     });
     gridObserver.observe(grid, { childList: true, subtree: true });
 
-    // Natural "pull down to go back" when the album is already at the top.
-    scroll.addEventListener('touchstart', event => {
-      const t = event.touches?.[0];
-      if (!t || scroll.scrollTop > 2) { albumSwipeStart = null; return; }
-      albumSwipeStart = { x: t.clientX, y: t.clientY };
-    }, { passive: true });
-
-    scroll.addEventListener('touchend', event => {
-      if (!albumSwipeStart || scroll.scrollTop > 2) { albumSwipeStart = null; return; }
-      const t = event.changedTouches?.[0];
-      if (!t) { albumSwipeStart = null; return; }
-      const dx = t.clientX - albumSwipeStart.x;
-      const dy = t.clientY - albumSwipeStart.y;
-      albumSwipeStart = null;
-      if (dy > 88 && Math.abs(dy) > Math.abs(dx) * 1.25) {
-        document.getElementById('usAlbumClose')?.click();
-      }
-    }, { passive: true });
+    // Pull down to go back: the album follows the finger (UsUiFoundation's
+    // sheet drag, data-us-sheet-drag on the overlay), Gesti fluidi 1.7.0.
 
     albumReady = true;
   }

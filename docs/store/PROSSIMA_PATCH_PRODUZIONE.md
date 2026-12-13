@@ -2,6 +2,24 @@
 
 ## Dopo la 1.6.0 (in raccolta)
 
+### Gesti fluidi: fogli e finestre che si chiudono col dito (1.7.0, 13/12)
+
+**Stato:** ramo `claude/gesti-fogli-f1cbec` (da `claude/toccatevi` @ 0e9ff3e0), solo commit locali. Entra nella 1.7.0 solo se passa il controllo del 17/12 dopo la prova sui telefoni; se no, alla 1.7.1. Piano: `docs/missions/piano-trovami-gesti-avvio.md` sul ramo `claude/piano-gesti-fluidi-641afc`, sezione C1. Solo sito: niente SQL, niente Edge, niente codice nativo.
+
+**Cosa cambia:**
+- **Tutti i fogli dal basso** (Come stai, il vostro angolo, la distanza, gli eventi, Impostazioni, i widget, Conserva, il capitolo dell'anno, la lavagna della settimana, la battuta, la ricerca nei ricordi, US vi ricorda, il giorno di Noi, il calendario del telefono, gli impegni, il nuovo ricordo, il posto) e **le finestre a tutto schermo** (l'album di un Ricordo, la foto aperta, il vecchio visore delle foto, Lasciato per te) **seguono il dito verso il basso**: lo sfondo si schiarisce mentre scendono.
+- Lasciati oltre il 30% dell'altezza, o con un colpo veloce in giù, si chiudono **come col tasto Indietro** (stessa storia, stessi livelli: `UsNavigation.closeSurface`, solo se sono in cima). Sotto la soglia, o ributtati in su, tornano al loro posto con una molla.
+- Il gesto parte solo col contenuto già in cima: altrimenti il dito scorre il foglio come prima. Mai da campi di testo, lavagna, mappa, slider, «scorri per confermare», video, e mai con due dita.
+- L'album tirato giù riporta la foto alla sua miniatura da dove l'hai lasciata. Le due chiusure di prima a dito alzato (album e foto aperta) sono sostituite.
+- Con «Riduci movimento» il foglio segue il dito ma non c'è molla: torna o si chiude e basta.
+- **Correzione:** il capitolo dell'anno di Ricordi, il posto di un Ricordo e i due fogli del calendario del telefono non avevano un livello di navigazione: l'Indietro di Android o il gesto di iPhone uscivano dalla pagina invece di chiudere il foglio. Ora li chiude.
+
+**Da provare sui telefoni:** tutti i fogli di Noi, Ricordi, Oggi, Impostazioni; un foglio lungo scrollato a metà (deve scorrere, non chiudersi); la tastiera aperta in un foglio; l'album e la foto aperta (le frecce di lato devono ancora cambiare foto); tema chiaro e scuro; Xiaomi e iPhone (su iPhone il gesto Indietro dal bordo resta quello di sistema).
+
+**Non c'è:** la maniglia visibile in cima ai fogli (proposta nel piano, è un cambio di disegno: serve la tavola).
+
+**Controlli:** `tests/gesti-primitiva.test.js` (soglia, velocità, direzione, esclusioni, `closeSurface`), `tests/gesti-fogli-browser.test.js` (tocchi veri via CDP: torna su, si chiude, colpo veloce, contenuto scrollato, campo di testo, due dita, movimento ridotto, album).
+
 ### La 1.7.0: rientro, Capsula del tempo, invito sul blocco schermo, Toccatevi (13/12)
 
 **Stato:** rami in fila sopra gli avatar vivi (`claude/apertura-rientro` → `claude/capsula-del-tempo` → `claude/invito-blocco-schermo` → `claude/toccatevi`), PR verso staging. Scelte del founder del 13/12 («Il mio consiglio»): Capsula dentro Lasciato per te, busta chiusa col conto alla rovescia, apertura alle 9 di Roma, Toccatevi dalla lunetta. Rotazione di Play Us, corona e Live Activity iPhone vanno alla 1.7.1 di gennaio.
