@@ -103,7 +103,9 @@ test('the heart in the middle of the bar sends a Ti penso with one tap, on every
     // Between Noi and Ricordi, visible on Gioca too.
     await page.evaluate(() => window.openQuizHub({ nav: true }));
     await page.waitForFunction(() => document.querySelector('.page.active')?.id === 'quiz');
-    const boxes = await page.$$eval('.us-nav > button', (all) => all.map((b) => [b.dataset.page || b.id, b.getBoundingClientRect().left]));
+    // Trovami (13/12/2026): TalkBack and VoiceOver get their «Trovami» button right after the heart; it is not drawn.
+    assert.equal(await page.$eval('#thinkButton', (b) => b.nextElementSibling?.id), 'usTrovamiA11y');
+    const boxes = await page.$$eval('.us-nav > button:not(#usTrovamiA11y)', (all) => all.map((b) => [b.dataset.page || b.id, b.getBoundingClientRect().left]));
     assert.deepEqual(boxes.map(([id]) => id), ['home', 'bond', 'thinkButton', 'moments', 'quiz']);
     assert.ok(boxes.every(([, x], i) => i === 0 || x > boxes[i - 1][1]), 'left to right');
     assert.ok(await page.locator('#thinkButton').isVisible());
