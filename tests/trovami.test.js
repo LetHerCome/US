@@ -100,6 +100,30 @@ test('trovami: the Edge checks the ten minutes before it rings, keeps the Ti pen
   assert.match(branch, /recipientIds = \[partner\.id\];/);
 });
 
+// ------------------------------------------------------------- iPhone
+test('trovami on the iPhone: our heartbeat ships in the app, under 30 s; Time Sensitive waits for the capability', () => {
+  const caf = fs.readFileSync(path.join(ROOT, 'ios/App/App/trovami.caf'));
+  assert.equal(caf.subarray(0, 4).toString('latin1'), 'caff');
+  assert.equal(caf.subarray(8, 12).toString('latin1'), 'desc');
+  const rate = caf.readDoubleBE(20), format = caf.subarray(28, 32).toString('latin1'), channels = caf.readUInt32BE(44), bits = caf.readUInt32BE(48);
+  assert.deepEqual({ rate, format, channels, bits }, { rate: 16000, format: 'ulaw', channels: 1, bits: 8 });
+  assert.equal(caf.subarray(52, 56).toString('latin1'), 'data');
+  const frames = Number(caf.readBigInt64BE(56)) - 4;
+  assert.equal(56 + 8 + 4 + frames, caf.length, 'one data chunk, to the end');
+  const seconds = frames / rate;
+  assert.ok(seconds > 20 && seconds <= 30, `iOS plays at most 30 s (${seconds} s)`);
+  // Made by our script, the same every time: no licence.
+  assert.match(read('scripts/make-trovami-sound.py'), /CAF = os\.path\.join\(ROOT, 'ios', 'App', 'App', 'trovami\.caf'\)/);
+  // A resource of the app target (not only a file in the folder).
+  const project = read('ios/App/App.xcodeproj/project.pbxproj');
+  assert.match(project, /A15A00052F00000000000002 \/\* trovami\.caf in Resources \*\/ = \{isa = PBXBuildFile; fileRef = A15A00052F00000000000001/);
+  const appResources = project.slice(project.indexOf('504EC3021FED79650016851F /* Resources */ = {'), project.indexOf('B1D6E700000000000000000B /* Resources */ = {'));
+  assert.match(appResources, /trovami\.caf in Resources/);
+  // Founder (13/12/2026): the capability on the App ID is not on yet; with the entitlement
+  // and without the capability the TestFlight build would not sign. It goes in only after.
+  assert.doesNotMatch(read('ios/App/App/App.entitlements'), /usernotifications\.time-sensitive/);
+});
+
 // ------------------------------------------------------------- Android
 test('trovami on Android: a new channel that rings like a call for 30 s, the old one deleted', () => {
   const notices = read('native-plugins/us-push-support/android/src/main/java/com/usapp/pushsupport/UsPushNotices.java');

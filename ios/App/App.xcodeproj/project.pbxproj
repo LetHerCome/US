@@ -21,6 +21,7 @@
 		A15A00022F00000000000003 /* UsPrivateStorage.swift in Sources */ = {isa = PBXBuildFile; fileRef = A15A00012F00000000000003 /* UsPrivateStorage.swift */; };
 		A15A00022F00000000000004 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = A15A00012F00000000000004 /* PrivacyInfo.xcprivacy */; };
 		A15A00042F00000000000004 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = A15A00042F00000000000003 /* InfoPlist.strings */; };
+		A15A00052F00000000000002 /* trovami.caf in Resources */ = {isa = PBXBuildFile; fileRef = A15A00052F00000000000001 /* trovami.caf */; };
 		B1D6E7000000000000000013 /* UsWidgetsBundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1D6E7000000000000000012 /* UsWidgetsBundle.swift */; };
 		B1D6E7000000000000000015 /* UsWidgetTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1D6E7000000000000000014 /* UsWidgetTheme.swift */; };
 		B1D6E7000000000000000017 /* UsPhotoWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1D6E7000000000000000016 /* UsPhotoWidget.swift */; };
@@ -57,6 +58,7 @@
 		A15A00012F00000000000003 /* UsPrivateStorage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UsPrivateStorage.swift; sourceTree = "<group>"; };
 		A15A00032F00000000000005 /* App.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = App.entitlements; sourceTree = "<group>"; };
 		A15A00012F00000000000004 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		A15A00052F00000000000001 /* trovami.caf */ = {isa = PBXFileReference; lastKnownFileType = file; path = trovami.caf; sourceTree = "<group>"; };
 		A15A00042F00000000000001 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		A15A00042F00000000000002 /* it */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = it; path = it.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		B1D6E7000000000000000001 /* UsWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = UsWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -155,6 +157,7 @@
 				A15A00042F00000000000003 /* InfoPlist.strings */,
 				A15A00012F00000000000004 /* PrivacyInfo.xcprivacy */,
 				A15A00032F00000000000005 /* App.entitlements */,
+				A15A00052F00000000000001 /* trovami.caf */,
 				A15A00012F00000000000003 /* UsPrivateStorage.swift */,
 				A15A00012F00000000000002 /* UsAppConfiguration.swift */,
 				A15A00012F00000000000001 /* UsBridgeViewController.swift */,
@@ -303,6 +306,7 @@
 				2FAD9763203C412B000D30F8 /* config.xml in Resources */,
 				A15A00022F00000000000004 /* PrivacyInfo.xcprivacy in Resources */,
 				A15A00042F00000000000004 /* InfoPlist.strings in Resources */,
+				A15A00052F00000000000002 /* trovami.caf in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
