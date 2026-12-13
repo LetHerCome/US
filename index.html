@@ -1562,6 +1562,7 @@ html.us-launch-play .us-launch-intro{display:block}
     </header>
     <div class="left-for-you-body left-for-you-composer-body">
       <p class="left-for-you-last" id="leftForYouComposerLast" hidden></p>
+      <div class="left-for-you-capsules" id="leftForYouCapsules" hidden></div>
       <div class="left-for-you-composer-panel" data-us-composer-panel="text">
         <label class="left-for-you-composer-label" for="leftForYouComposerText">Il tuo messaggio</label><textarea id="leftForYouComposerText" class="left-for-you-composer-text" maxlength="1000" rows="4" placeholder="Scrivi qualcosa per la tua persona…"></textarea><span class="left-for-you-composer-count" id="leftForYouComposerCount">0 / 1000</span>
         <span class="left-for-you-sign" id="leftForYouComposerSign" translate="no"></span>
@@ -1624,6 +1625,13 @@ html.us-launch-play .us-launch-intro{display:block}
           <summary>Incolla link Spotify</summary>
           <input type="url" id="leftForYouComposerMusic" class="left-for-you-composer-url" maxlength="512" placeholder="https://open.spotify.com/track/…" spellcheck="false">
         </details>
+      </div>
+      <div class="left-for-you-capsule-pick" id="leftForYouCapsulePick">
+        <button type="button" class="left-for-you-capsule-toggle" id="leftForYouCapsuleToggle" aria-pressed="false" aria-controls="leftForYouCapsuleDayWrap"><span class="us-icon" data-us-icon="calendar-heart" aria-hidden="true"></span><span>Da aprire il…</span></button>
+        <div class="left-for-you-capsule-day" id="leftForYouCapsuleDayWrap" hidden>
+          <input type="date" id="leftForYouCapsuleDay" class="left-for-you-capsule-input" aria-label="Il giorno in cui si apre">
+          <p class="left-for-you-capsule-hint" id="leftForYouCapsuleHint">Si apre alle 9 di quel giorno. Fino ad allora vede solo una busta chiusa.</p>
+        </div>
       </div>
       <div class="left-for-you-actions left-for-you-composer-actions"><button type="button" id="leftForYouComposerSend" disabled>Lascia per la tua persona</button></div>
       <p class="us-plus-counter" id="leftForYouPlusCounter" hidden></p>
