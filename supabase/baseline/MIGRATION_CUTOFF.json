@@ -110,7 +110,8 @@
     "20261213180000_capsula_del_tempo.sql",
     "20261213200000_trovami_muto.sql",
     "20261213220000_testi_premi_rifatti.sql",
-    "20261214090000_punti_data_vera.sql"
+    "20261214090000_punti_data_vera.sql",
+    "20261214110000_richiami_us.sql"
   ],
   "forward_migrations": [
     "20261004110718_f2c_edge_cron_source_of_truth.sql",
@@ -216,7 +217,8 @@
     "20261213180000_capsula_del_tempo.sql",
     "20261213200000_trovami_muto.sql",
     "20261213220000_testi_premi_rifatti.sql",
-    "20261214090000_punti_data_vera.sql"
+    "20261214090000_punti_data_vera.sql",
+    "20261214110000_richiami_us.sql"
   ],
   "counts": {
     "repo_files": 47,

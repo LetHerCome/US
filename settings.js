@@ -142,7 +142,7 @@ async function hydrateUsSettings(){
   if(window.usProfile!==identityProfile||window.usProfile?.couple_id!==cid)return;
   const couple=coupleRes.data||{};
   const profiles=profilesRes.data||[];
-  settingsSnapshot={couple,profiles,loc,push,prefs:prefsRes.data||{think:true,today:true,bond:true,relationship:true,left_for_you:true,games:true,lavagna:true,ricorda:true}};
+  settingsSnapshot={couple,profiles,loc,push,prefs:prefsRes.data||{think:true,today:true,bond:true,relationship:true,left_for_you:true,games:true,lavagna:true,ricorda:true,consigli:true}};
   // Colori a scelta (founder, 29/10): with Plus the colour; without it the
   // row stays, locked, to show that Plus unlocks it.
   const plusActive=plusRes?.data?.active===true;
@@ -419,7 +419,7 @@ function vociKindsToggles(ricorda){
 }
 function preferenceToggle(key,label,checked){
   return `<button type="button" class="us-settings2-toggle-row" data-pref="${key}" aria-pressed="${checked?'true':'false'}">
-    <span><b>${label}</b><small>${key==='think'?'Quando la tua persona ti pensa':key==='today'?'Quando arriva e quando le risposte sono pronte':key==='bond'?'Quando la tua persona segna un’idea fatta insieme':key==='left_for_you'?'Quando la tua persona ti lascia qualcosa':key==='games'?'Quando tocca a te':key==='lavagna'?'Quando la tua persona disegna, ti lascia un post-it o scrive sotto un preferito':key==='ricorda'?'Compleanni e un anno fa: al massimo uno al giorno':'Mesiversario, anniversario ed eventi'}</small></span>
+    <span><b>${label}</b><small>${key==='think'?'Quando la tua persona ti pensa':key==='today'?'Quando arriva e quando le risposte sono pronte':key==='bond'?'Quando la tua persona segna un’idea fatta insieme':key==='left_for_you'?'Quando la tua persona ti lascia qualcosa':key==='games'?'Quando tocca a te':key==='lavagna'?'Quando la tua persona disegna, ti lascia un post-it o scrive sotto un preferito':key==='consigli'?'Al massimo uno al giorno, quando di solito apri US: cosa vi siete persi, i ricordi fermi, le cose da provare.':key==='ricorda'?'Compleanni e un anno fa: al massimo uno al giorno':'Mesiversario, anniversario ed eventi'}</small></span>
     <i class="${checked?'on':''}"><u></u></i>
   </button>`;
 }
@@ -648,7 +648,7 @@ async function nativePushAction(state){
 async function notificationsModal(){
   const state=await pushState();
   const {data:prefs}=await sb.rpc('get_notification_preferences');
-  const p=prefs||{think:true,today:true,bond:true,relationship:true,left_for_you:true,games:true,lavagna:true,ricorda:true};
+  const p=prefs||{think:true,today:true,bond:true,relationship:true,left_for_you:true,games:true,lavagna:true,ricorda:true,consigli:true};
   // The characters' switches as the server keeps them, not as Oggi last loaded them.
   const ricorda=await window.UsRicorda?.loadMutes?.()||null;
   openModal('Notifiche',`
@@ -663,6 +663,7 @@ async function notificationsModal(){
       ${preferenceToggle('games','Gioca',p.games!==false)}
       ${preferenceToggle('lavagna','Lavagna',p.lavagna!==false)}
       ${preferenceToggle('ricorda','US vi ricorda',p.ricorda!==false)}
+      ${preferenceToggle('consigli','Consigli di US',p.consigli!==false)}
       ${vociToggle(ricorda)}
     </div>
     ${vociKindsToggles(ricorda)}

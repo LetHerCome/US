@@ -5,7 +5,7 @@ import { vapidSubject } from "../_shared/web-push-vapid.mjs";
 import { nativeTransport } from "../_shared/native-push-env.ts";
 import { supabaseSecretKey } from "../_shared/supabase-secret.ts";
 import { sameSecret } from "../_shared/same-secret.mjs";
-import { ricordaCatchUp, ricordaSlot, romeHour, runRicordaPushJob } from "../_shared/us-ricorda-push-core.mjs";
+import { ricordaCatchUp, ricordaSlot, romeHour, runRicordaPushJob, runRichiamiPushJob, FIRST_RICHIAMO_HOUR, CATCH_UP_LAST_HOUR } from "../_shared/us-ricorda-push-core.mjs";
 
 // Avvisi di US vi ricorda (27/11/2026). Called every hour by cron
 // `us-ricorda-push-hourly` with x-us-cron-key; acts at 10 and at 18 in Rome,
@@ -30,16 +30,27 @@ Deno.serve(async (req: Request) => {
     // Come stai che conta (D11/D19): between the two hours, the lines that
     // waited for someone at work or studying (up to 21 in Rome).
     const catchUp = slot || force ? [] : ricordaCatchUp(hour);
-    if (!slot && !catchUp.length) return Response.json({ skipped: true, reason: "outside-local-hour" });
+    // I richiami di US (14/12/2026): every hour from 9 to 21, each at their own hour.
+    // By hand: {"force":"richiami","hour":21}.
+    const richiamiHour = force === "richiami" ? Number(body?.hour) : force ? NaN : hour;
+    const richiami = Number.isInteger(richiamiHour) && richiamiHour >= FIRST_RICHIAMO_HOUR && richiamiHour <= CATCH_UP_LAST_HOUR;
+    if (!slot && !catchUp.length && !richiami) return Response.json({ skipped: true, reason: "outside-local-hour" });
     const { data: vapidPrivate, error: vapidError } = await admin.rpc("get_internal_vapid_private_key");
     if (vapidError || !vapidPrivate) throw new Error("VAPID unavailable");
     webpush.setVapidDetails(vapidSubject(), VAPID_PUBLIC_KEY, vapidPrivate as string);
     const web = { send: (s: unknown, p: string, o: unknown) => webpush.sendNotification(s as any, p, o as any) };
     const native = nativeTransport();
-    if (slot) return Response.json(await runRicordaPushJob(admin, { slot, web, native }));
-    const results: unknown[] = [];
-    for (const waiting of catchUp) results.push(await runRicordaPushJob(admin, { slot: waiting, web, native, catchUp: true }));
-    return Response.json({ ok: true, catchUp: results });
+    // The dated lines at 10 and 18 first (and the ones that waited), then the richiami:
+    // one daily key for both, so whoever got a line here gets no richiamo.
+    const out: Record<string, unknown> = { ok: true };
+    if (slot) out.slot = await runRicordaPushJob(admin, { slot, web, native });
+    if (catchUp.length) {
+      const results: unknown[] = [];
+      for (const waiting of catchUp) results.push(await runRicordaPushJob(admin, { slot: waiting, web, native, catchUp: true }));
+      out.catchUp = results;
+    }
+    if (richiami) out.richiami = await runRichiamiPushJob(admin, { hour: richiamiHour, web, native });
+    return Response.json(out);
   } catch (error) {
     console.error("us-ricorda-push-worker", error instanceof Error ? error.message : "unknown");
     return Response.json({ error: "job failed" }, { status: 500 });

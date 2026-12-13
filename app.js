@@ -6036,6 +6036,12 @@ async function refreshVisibleState(options={}){
   if(active==='settings'){await window.hydrateUsSettings?.();}
 }
 setInterval(()=>refreshVisibleState(),60000);
+// I richiami di US (14/12/2026): every time US comes to the front the server notes the hour
+// (only that, kept 60 days, at most one every 20 minutes), so US vi ricorda speaks at the
+// hour each of you usually opens it, and never on a day you already did.
+function usNoteAppOpen(){if(window.usProfile&&navigator.onLine!==false)Promise.resolve(sb.rpc('note_app_open_v1')).catch(()=>{});}
+window.addEventListener('us-auth-resolved',()=>usNoteAppOpen());
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)usNoteAppOpen();});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&window.usProfile&&!usShortAway())refreshVisibleState({foreground:true});});
 sb.auth.onAuthStateChange((event,_session)=>{
   if(event==='PASSWORD_RECOVERY' && window.usS31Auth?.onRecoverySession?.()){

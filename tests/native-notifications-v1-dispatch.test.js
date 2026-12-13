@@ -86,7 +86,7 @@ test('contract: every catalogue entry builds a valid, URL-free, allow-listed not
   for (const type of core.NOTIFICATION_TYPES) {
     const n = core.buildNotification(type, args);
     assert.ok(Object.isFrozen(n));
-    assert.deepEqual(Object.keys(n).sort(), ['badge', 'body', 'category', 'channel', 'gesture', 'interruption', 'plural', 'ref', 'sentAt', 'sound', 'tag', 'target', 'times', 'title', 'ttl', 'type', 'urgency', 'v']);
+    assert.deepEqual(Object.keys(n).sort(), ['badge', 'body', 'category', 'channel', 'gesture', 'interruption', 'plural', 'ref', 'richiamo', 'sentAt', 'sound', 'tag', 'target', 'times', 'title', 'ttl', 'type', 'urgency', 'v']);
     // Time Sensitive only for the Play Us invite (lock screen, 13/12/2026) and Trovami (13/12/2026).
     assert.equal(n.interruption, type === 'play_invite' || type === 'touch' ? 'time-sensitive' : null, `${type}: interruption level`);
     // Trovami's heartbeat is the only sound of our own; sentAt only when given, and only for Trovami.

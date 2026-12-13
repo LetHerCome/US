@@ -166,6 +166,10 @@ export const ANDROID_NOTICE_KINDS = Object.freeze({
   ricorda_anniversary_week: 'anniversary_week',
   ricorda_year_ago: 'year_ago',
   ricorda_bacheca: 'bacheca',
+  // I richiami di US (14/12/2026): the default kind; the notification's richiamo picks the right one.
+  richiamo_non_apri: 'richiamo_domanda',
+  richiamo_ricordi: 'richiamo_ricordi',
+  richiamo_mai: 'richiamo_trovami',
   // Come stai che conta (27/11/2026): an answer to my Come stai. With a known
   // gesture it travels as its own kind (ANDROID_STATUS_KINDS); this one is the
   // generic «ha risposto al tuo Come stai» for anything else.
@@ -194,7 +198,20 @@ export const ANDROID_STATUS_KINDS = Object.freeze({
 export const ANDROID_PLURAL_KINDS = Object.freeze({
   think: 'think_many',
 });
-const ANDROID_TIMES_KINDS = Object.freeze(Object.values(ANDROID_PLURAL_KINDS));
+// I richiami di US (14/12/2026): one kind per richiamo, written by the phone with the
+// partner's name it already has; the domanda and ricordi ones carry n, the days (not private).
+export const ANDROID_RICHIAMO_KINDS = Object.freeze({
+  risposta: 'richiamo_risposta',
+  foto: 'richiamo_foto',
+  postit: 'richiamo_postit',
+  domanda: 'richiamo_domanda',
+  ricordi: 'richiamo_ricordi',
+  trovami: 'richiamo_trovami',
+  capsula: 'richiamo_capsula',
+  play_us: 'richiamo_play_us',
+  lasciato: 'richiamo_lasciato',
+});
+const ANDROID_TIMES_KINDS = Object.freeze([...Object.values(ANDROID_PLURAL_KINDS), 'richiamo_domanda', 'richiamo_ricordi']);
 const androidTimes = (kind, times) => (ANDROID_TIMES_KINDS.includes(kind) && Number.isInteger(times) && times >= 2 && times <= 99 ? String(times) : '');
 const INSTALLATION_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const own = (map, key) => (Object.prototype.hasOwnProperty.call(map, key) ? map[key] : '');
@@ -205,6 +222,7 @@ export function fcmMessage(notification, device) {
   if (!INSTALLATION_ID.test(installation)) throw new Error('native_installation_missing');
   const kind = (notification?.plural === true && own(ANDROID_PLURAL_KINDS, notification?.type))
     || (notification?.type === 'status_response' && typeof notification?.gesture === 'string' && own(ANDROID_STATUS_KINDS, notification.gesture))
+    || (String(notification?.type || '').startsWith('richiamo_') && typeof notification?.richiamo === 'string' && own(ANDROID_RICHIAMO_KINDS, notification.richiamo))
     || own(ANDROID_NOTICE_KINDS, notification?.type);
   const times = androidTimes(kind, notification?.times);
   const data = kind ? { v: '2', installation, k: kind } : { v: '2', installation };

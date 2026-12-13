@@ -2,6 +2,22 @@
 
 ## Dopo la 1.6.0 (in raccolta)
 
+### I richiami di US: US vi ricorda all'ora di ciascuno (1.7.0, 14/12)
+
+**Stato:** ramo `claude/richiami-us`, commit locale; migrazione `20261214110000_richiami_us` NON ancora applicata su US-STAGING; Edge `us-ricorda-push-worker` da rideployare su staging. Grill D1–D12 e tavola dei testi approvati il 14/12.
+
+**Cosa cambia:**
+- **L'app segna quando la apri** (`note_app_open_v1`, a ogni ritorno in primo piano, al massimo una ogni 20 minuti): solo giorno e ora, tenuti 60 giorni, nell'export dei dati, cancellati con l'account. Privacy IT/EN, etichette Apple e dichiarazioni Play aggiornate (14 dicembre 2026).
+- **L'ora solita:** l'ora di Roma in cui apri più spesso negli ultimi 14 giorni, tra le 9 e le 21; con meno di 5 aperture le 18.
+- **Ogni ora dalle 9 alle 21** il lavoro di US vi ricorda (`us_richiami_due_v1`) scrive a chi è arrivato alla sua ora e oggi non ha ancora avuto il suo avviso: prima una data vera (compleanno, anniversario, un anno fa), poi, solo se oggi non ha aperto US, un richiamo: «non apri da un po'» (2 giorni: la risposta della tua persona, una sua foto, un suo post-it, la domanda di oggi), «ricordi fermi» (10 giorni senza un ricordo, al massimo ogni 10 giorni), «mai provato» (dopo 7 giorni: Trovami, Capsula, Play Us, Lasciato per te, ognuno una volta sola). Sempre uno al giorno in tutto, la stessa chiave `us-ricorda:<persona>:<giorno>`. Chi è al lavoro o sui libri riceve all'ora dopo.
+- **Rallenta se li ignori:** dopo 3 richiami senza aprire, uno ogni 3 giorni; dopo 7, uno a settimana; un'apertura azzera.
+- **Interruttore «Consigli di US»** in Impostazioni › Notifiche (acceso), solo per i richiami. Lato server il flag `app_flags.richiami` li spegne tutti senza deploy.
+- **Le app 1.6** non mandano aperture: per loro resta tutto com'è (10 e 18).
+- I testi usano il nome della persona dal profilo, mai nomi scritti a mano; in inglese per chi ha l'app in inglese.
+- **Android** riceve solo il tipo e il numero di giorni (FCM v2, niente testi privati): il telefono scrive le frasi della tavola che reggono col nome e i giorni (nove tipi `richiamo_*` in `UsPushNotices.java`). Data, posto e domanda di oggi li vedono solo iPhone e web. Serve un APK nuovo; le app vecchie mostrerebbero la frase generica, ma non mandano aperture e quindi non ricevono richiami.
+
+**Per provarlo su staging a mano:** `{"force":"richiami","hour":21}` al worker con la chiave del cron.
+
 ### Ricognizione prima dell'uscita: punti, testi, avatar (14/12)
 
 - **Punti col giorno vero** (migrazione `20261214090000_punti_data_vera`, applicata su US-STAGING il 14/12 con la run 49170090859 dal commit `5acadbfd` e controllata con una lettura; in produzione ancora no): chi è collegato poteva scrivere `created_at` di Ti penso e Ricordi, e ogni data inventata era un giorno nuovo con punti (40 Ti penso retrodatati = +120, 20 ricordi = +200, Ritmo falso). Ora per chi è collegato `created_at` è sempre l'ora del server (trigger `created_at_now` su `shared_messages` e `moments`); il giorno del ricordo (`moment_date`) resta libero. Nella stessa migrazione: i 60 punti di un evento annuale solo se pianificato da almeno 7 giorni (prima: creato ieri per domani = 60 ogni giorno).

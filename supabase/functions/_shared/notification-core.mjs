@@ -121,6 +121,57 @@ function yearAgoCopy(a, en) {
   if (a.place) return pick(en, `Un anno fa, oggi, eravate a ${a.place} ♡`, `A year ago today you were in ${a.place} ♡`);
   return pick(en, 'Un anno fa, oggi: un vostro ricordo ♡', 'A year ago today: one of your memories ♡');
 }
+// I richiami di US (14/12/2026, tavola dei testi approvata): one true thing of the couple in
+// every line. `variant` (0, 1, …) is chosen by the worker from the person and the day, so
+// the same line never comes twice in a row. The partner's name comes from the profile.
+const nth = (list, variant) => list[(Number.isInteger(Number(variant)) ? Math.abs(Number(variant)) : 0) % list.length];
+const IT_NUMBERS = ['zero', 'un', 'due', 'tre', 'quattro', 'cinque', 'sei', 'sette', 'otto', 'nove', 'dieci', 'undici', 'dodici', 'tredici', 'quattordici', 'quindici', 'sedici', 'diciassette', 'diciotto', 'diciannove', 'venti'];
+// «due giorni», «dodici giorni», «35 giorni» / «2 days»; cap: at the start of a sentence
+const dayWords = (n, en, cap = false) => {
+  const w = en ? `${n} days` : `${n >= 2 && n <= 20 ? IT_NUMBERS[n] : n} giorni`;
+  return cap ? w.charAt(0).toUpperCase() + w.slice(1) : w;
+};
+const memoryDay = (value, en) => {
+  // «del 2 dicembre» / «from 2 December»; «dell’8 dicembre», «dell’11 marzo», «del 1° gennaio»
+  const at = new Date(`${value}T12:00:00Z`);
+  if (!value || Number.isNaN(at.getTime())) return '';
+  const parts = new Intl.DateTimeFormat(en ? 'en-GB' : 'it-IT', { day: 'numeric', month: 'long', timeZone: 'Europe/Rome' }).formatToParts(at);
+  const n = Number(parts.find((x) => x.type === 'day')?.value);
+  const month = parts.find((x) => x.type === 'month')?.value || '';
+  if (en) return `from ${n} ${month}`;
+  return n === 1 ? `del 1° ${month}` : n === 8 || n === 11 ? `dell’${n} ${month}` : `del ${n} ${month}`;
+};
+function richiamoNonApriCopy(a, en) {
+  const P = name(a.name, en), p = midName(a.name, en), days = Math.max(2, Number(a.days) || 2);
+  if (a.what === 'risposta') return nth([
+    pick(en, `${P} ha risposto alla domanda di oggi. Manca solo la tua.`, `${P} answered today’s question. Only yours is missing.`),
+    pick(en, `Sono ${dayWords(days, en)} che non passi. ${P} ti ha lasciato una risposta: la leggi appena rispondi anche tu.`, `${dayWords(days, en, true)} since you stopped by. ${P} left you an answer: you can read it once you answer too.`),
+  ], a.variant);
+  if (a.what === 'foto') return pick(en, `${P} ha messo una foto nuova mentre non c’eri.`, `${P} added a new photo while you were away.`);
+  if (a.what === 'postit') return pick(en, `Sulla lavagna di Noi c’è un post-it di ${p} per te.`, `There is a sticky note from ${p} for you on the Us board.`);
+  const question = en ? a.questionEn : a.question;
+  if (question && !(days >= 3 && Number(a.variant) % 2)) return pick(en, `La domanda di oggi: «${question}» Bastano due minuti.`, `Today’s question: “${question}” Two minutes is all it takes.`);
+  return pick(en, `${dayWords(days, en, true)} senza di te in US. Oggi ${p} e la domanda del giorno ti aspettano.`, `${dayWords(days, en, true)} without you in US. Today ${p} and the question of the day are waiting for you.`);
+}
+function richiamoRicordiCopy(a, en) {
+  const days = Math.max(10, Number(a.days) || 10), when = memoryDay(a.date, en);
+  const list = [];
+  if (when) list.push(pick(en, `L’ultima foto insieme è ${when}. Ne mettiamo una di questi giorni?`, `Your last photo together is ${when}. Shall we add one these days?`));
+  if (a.place) list.push(pick(en, `Il vostro album si è fermato a ${a.place}, ${days} giorni fa. Cosa avete fatto dopo?`, `Your album stopped in ${a.place}, ${days} days ago. What did you do after?`));
+  list.push(pick(en, `${dayWords(days, en, true)} senza un ricordo. Anche una foto di stasera va bene.`, `${dayWords(days, en, true)} without a memory. A photo from tonight will do.`));
+  return nth(list, a.variant);
+}
+const RICHIAMO_MAI = Object.freeze({
+  trovami: (p, en) => pick(en, `Tieni premuto il cuore in basso: il telefono di ${p} vibra finché le vostre dita non si trovano.`, `Hold the heart at the bottom: ${p}’s phone buzzes until your fingers find each other.`),
+  capsula: (p, en) => pick(en, `Puoi chiudere una capsula per ${p}: la apre il giorno che scegli tu, alle 9.`, `You can seal a capsule for ${p}: it opens on the day you choose, at 9.`),
+  play_us: (p, en) => pick(en, `Play Us: una sfida al giorno da fare insieme, nello stesso momento. Stasera con ${p}?`, `Play Us: one challenge a day to play together, at the same time. Tonight with ${p}?`),
+  lasciato: (p, en) => pick(en, `Lascia a ${p} qualcosa da trovare: un biglietto, una foto o un vocale. Lo apre appena entra in US.`, `Leave ${p} something to find: a note, a photo or a voice message. They open it as soon as they come into US.`),
+});
+// What a richiamo is about, the one word Android turns into its own kind (native-push-transport.mjs).
+export const RICHIAMI = Object.freeze(['risposta', 'foto', 'postit', 'domanda', 'ricordi', 'trovami', 'capsula', 'play_us', 'lasciato']);
+const RICHIAMI_DAYS = Object.freeze(['domanda', 'ricordi']);
+const RICHIAMO_TARGET = Object.freeze({ trovami: 'home', capsula: 'left_for_you', play_us: 'quiz', lasciato: 'left_for_you' });
+
 function bachecaCopy(a, en) {
   if (a.reason === 'un_anno_fa') return a.place
     ? pick(en, `In bacheca c’è ${a.place}, un anno fa ♡`, `On your board: ${a.place}, a year ago ♡`)
@@ -190,6 +241,10 @@ const CATALOGUE = Object.freeze({
   ricorda_birthday: (a, en) => ({ ...RICORDA, body: pick(en, `Oggi è il compleanno di ${midName(a.name)}. Un pensiero vale tantissimo ♡`, `Today is ${midName(a.name, true)}’s birthday. A thought means a lot ♡`) }),
   ricorda_anniversary_week: (a, en) => ({ ...RICORDA, body: pick(en, `Tra una settimana fate ${yearsCopy(a.years, en)} insieme. Ci pensiamo? ♡`, `One week until ${yearsCopy(a.years, en)} together. Shall we plan something? ♡`) }),
   ricorda_year_ago: (a, en) => ({ ...RICORDA, body: yearAgoCopy(a, en) }),
+  // I richiami di US (14/12/2026): the same tag and title as US vi ricorda, one a day in all.
+  richiamo_non_apri: (a, en) => ({ ...RICORDA, body: richiamoNonApriCopy(a, en), target: a.what === 'postit' ? 'lavagna' : 'home', richiamo: a.what, times: a.days }),
+  richiamo_ricordi: (a, en) => ({ ...RICORDA, body: richiamoRicordiCopy(a, en), target: 'home', richiamo: 'ricordi', times: a.days }),
+  richiamo_mai: (a, en) => ({ ...RICORDA, body: (own(RICHIAMO_MAI, a.what) || RICHIAMO_MAI.trovami)(midName(a.name, en), en), target: own(RICHIAMO_TARGET, a.what) || 'home', richiamo: own(RICHIAMO_MAI, a.what) ? a.what : 'trovami' }),
   ricorda_bacheca: (a, en) => ({ ...RICORDA, title: pick(en, 'US. · Bacheca', 'US. · Board'), body: bachecaCopy(a, en) }),
   // Come stai che conta: one answer per state (tag per person, a newer one replaces it). Opens Oggi.
   status_response: (a, en) => ({ title: pick(en, 'US. · Come stai', 'US. · How are you'), body: own(STATUS_REPLY_COPY, a.gesture)?.(name(a.senderName, en), en) || pick(en, `${name(a.senderName)} ha risposto al tuo Come stai ♡`, `${name(a.senderName, true)} answered how you are ♡`), target: 'home', tag: 'us-status-response', channel: 'partner', urgency: 'high', gesture: own(STATUS_REPLY_COPY, a.gesture) ? a.gesture : null }),
@@ -236,7 +291,10 @@ export function buildNotification(type, args = {}) {
     // Ti penso ×N (27/11/2026, founder: the number is not private): how many
     // times, 2..99, only on a plural notification; 0 otherwise. Android gets
     // it as the one numeric field n of the plural kinds (native-push-transport.mjs).
-    times: raw.plural === true && Number.isFinite(raw.times) ? Math.max(2, Math.min(99, Math.floor(raw.times))) : 0,
+    // I richiami di US (14/12/2026): the days of the domanda and ricordi ones travel the same way.
+    times: (raw.plural === true || (type.startsWith('richiamo_') && RICHIAMI_DAYS.includes(raw.richiamo))) && Number.isFinite(raw.times) && raw.times >= 2 ? Math.min(99, Math.floor(raw.times)) : 0,
+    // I richiami di US: what this one is about (RICHIAMI) or null; Android turns it into its own kind.
+    richiamo: type.startsWith('richiamo_') && RICHIAMI.includes(raw.richiamo) ? raw.richiamo : null,
     // Come stai che conta (27/11/2026): the gesture of a status_response, one
     // of STATUS_GESTURES or null; Android turns it into its own kind.
     gesture: type === 'status_response' && STATUS_GESTURES.includes(raw.gesture) ? raw.gesture : null,

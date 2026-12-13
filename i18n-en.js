@@ -3384,6 +3384,8 @@
     'Quando la tua persona disegna o ti lascia un post-it': 'When your person draws or leaves you a sticky note',
     'Quando la tua persona disegna, ti lascia un post-it o scrive sulla bacheca': 'When your person draws, leaves you a sticky note or writes on the board',
     'US vi ricorda': 'US remembers',
+    'Consigli di US': 'Tips from US',
+    'Al massimo uno al giorno, quando di solito apri US: cosa vi siete persi, i ricordi fermi, le cose da provare.': 'At most one a day, when you usually open US: what you missed, memories on pause, things to try.',
     'Compleanni, un anno fa, la bacheca: al massimo uno al giorno': 'Birthdays, a year ago, the board: one a day at most',
     'L’ultimo disegno sulla vostra lavagna. Toccalo per disegnare.': 'The last drawing on your board. Tap it to draw.',
 
