@@ -1150,6 +1150,44 @@ async function action(name){
 }
 
 
+// Misure d'avvio (13/12/2026, piano D): a hidden page, seven taps on the version.
+// The last 10 openings kept by UsBoot (index.html), with median and p90 per kind:
+// readable without adb, on Android and on the iPhone (TestFlight). Numbers only.
+const BOOT_KINDS={freddo:'A freddo',tiepido:'Tiepido',rientro:'Rientro'};
+function bootMs(value){return Number.isFinite(value)?`${Math.round(value).toLocaleString('it-IT')} ms`:'—';}
+function bootTimesModal(){
+  const boot=window.UsBoot;
+  const list=boot?.list?.()||[];
+  const line=(label,values)=>{const s=boot?.stats?.(values);return s?`<div><span><b>${esc(label)}</b><small>mediana ${bootMs(s.median)} · p90 ${bootMs(s.p90)} · ${s.n} ${s.n===1?'apertura':'aperture'}</small></span></div>`:'';};
+  const groups=Object.keys(BOOT_KINDS).map(kind=>{
+    const rows=list.filter(r=>r.kind===kind);
+    if(!rows.length)return '';
+    return `<p class="us-settings2-build-detail"><b>${BOOT_KINDS[kind]}</b></p><div class="us-settings2-status-list">${line('Oggi in vista (dalla pagina)',rows.map(r=>r.shown))}${line('Dall\'avvio di Android',rows.map(r=>r.process))}${line('Oggi pronta',rows.map(r=>r.oggi))}</div>`;
+  }).join('');
+  const recent=list.map(r=>{
+    const when=new Date(r.at);
+    const time=Number.isFinite(when.getTime())?when.toLocaleString('it-IT',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'';
+    const steps=['page','script','session','couple','oggi','shown'].filter(k=>Number.isFinite(r[k])).map(k=>`${k} ${Math.round(r[k])}`).join(' · ');
+    const lt=r.lt||{};
+    return `<div><span><b>${esc(time)} · ${esc(BOOT_KINDS[r.kind]||r.kind||'')}${Number.isFinite(r.process)?` · ${bootMs(r.process)}`:''}</b><small>${esc(steps)}<br>compiti lunghi ${Number(lt.n)||0} (${bootMs(Number(lt.ms)||0)}, il più lungo ${bootMs(Number(lt.max)||0)}) · ${esc(r.versionCode||r.build||'')}${r.reason&&r.reason!=='oggi'?` · ${esc(r.reason)}`:''}</small></span></div>`;
+  }).join('');
+  openModal('Tempi d\'apertura',list.length
+    ?`${groups}<p class="us-settings2-build-detail">Ultime ${list.length} aperture</p><div class="us-settings2-status-list">${recent}</div><div class="us-settings2-action-stack"><button type="button" class="ghost" id="usBootTimesClear">Azzera</button></div>`
+    :'<p class="us-settings2-build-detail">Nessuna apertura misurata su questo telefono. Chiudi US e riaprila.</p>','MISURE');
+  $('usBootTimesClear')?.addEventListener('click',()=>{try{localStorage.removeItem(boot?.KEY||'us:boot-times:v1');}catch(_e){}bootTimesModal();});
+}
+function bindBootTimes(){
+  const version=document.querySelector('.us-settings2-version');
+  if(!version)return;
+  let taps=0,last=0;
+  version.addEventListener('click',()=>{
+    const now=Date.now();
+    taps=now-last<1500?taps+1:1;
+    last=now;
+    if(taps>=7){taps=0;bootTimesModal();}
+  });
+}
+
 // Settings is never the launch surface: pre-fill it after the first Home
 // paint and its data instead of racing them. Opening Settings hydrates it on
 // demand anyway (go('settings')).
@@ -1166,6 +1204,7 @@ function boot(){
   syncAppLockSetting().catch(()=>{});
   document.querySelectorAll('[data-us-setting]').forEach(row=>row.addEventListener('click',()=>action(row.dataset.usSetting)));
   document.querySelectorAll('[data-us-settings-close]').forEach(el=>el.addEventListener('click',closeModal));
+  bindBootTimes();
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('usSettingsOverlay')?.classList.contains('open'))closeModal();});
   const wait=setInterval(()=>{
     const heart=$('thinkButton');if(heart)heart.hidden=!window.usProfile;
