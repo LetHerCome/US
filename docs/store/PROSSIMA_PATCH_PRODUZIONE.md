@@ -2,6 +2,22 @@
 
 ## Dopo la 1.6.0 (in raccolta)
 
+### Correzioni della prova 1.7.0 (13/12 sera)
+
+**Stato:** ramo `claude/prova-1-7-0-unione`, commit locali da `99c4798a` a `2a5a1554`; non sono nell'APK 1797182153. Solo app: niente SQL, niente Edge.
+
+**Cosa cambia:**
+- **Il tuo avatar aperto dall'angolo:** prima non rispondeva a nessun tocco, perché la finestra dell'angolo rendeva inerte tutto il resto. Ora l'editor è una finestra sua, in cima alle altre.
+- **La testa viva nell'editor:** mentre scegli resta il disegno leggero, che segue il dito e annuisce. Quando ti fermi per 2 secondi diventa la testa viva (animata), e torna disegno alla scelta successiva. Con «riduci movimento» resta il disegno.
+- **L'intro in Gioca scorre:** a ogni tappa la pagina porta la cosa illuminata al centro dello schermo (le cose alte in cima), il buco e il fumetto la seguono, e alla fine torna dov'eri.
+- **Il momento «Livello N»:** i due avatar sono più in alto e i capelli lunghi non coprono più la scritta.
+
+**Da provare sui telefoni:** l'editor aperto dall'angolo; la testa viva quando ti fermi, anche su un telefono lento; il giro di Gioca su un telefono piccolo; il «Livello N» (il founder ci aveva visto ancora i personaggi vecchi, sul browser ci sono gli avatar: da riguardare nell'APK nuovo).
+
+**Server staging (13/12):** la migrazione `20261213200000_trovami_muto.sql` (run 49141623404) e la Edge `send-web-push` di Trovami (run 49141648038) sono applicate su US-STAGING, dal commit `b91c5bd3`. Produzione: ancora niente.
+
+**Controlli:** `tests/avatar-editor-dall-angolo.test.js`, `tests/avatar-editor-leggero.test.js`, `tests/intro-personaggio.test.js`.
+
 ### Trovami al posto di Toccatevi (13/12)
 
 **Stato:** ramo `claude/trovami-855471` (sopra `claude/toccatevi`), commit locali; tavola approvata il 13/12 (https://claude.ai/artifact/U4939LiV2YvR7dyqkyjoPV). Niente push, APK o deploy senza il via.
