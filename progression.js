@@ -670,8 +670,10 @@ function levelDuo() {
 function showLevelMoment({ from, level, unlocks, fromPct = 0.86 }) {
   const rank = rankTitle(level);
   const info = levelInfo(Number(state?.total_xp) || 0);
-  const need = info && info.level === level ? info.needed
-    : typeof window.bondLevelStart === 'function' ? window.bondLevelStart(level + 1) - window.bondLevelStart(level) : 0;
+  // where the next level starts, in total points (it said the points of this level alone:
+  // «arriva a 2.400 punti» at 9.675)
+  const need = typeof window.bondLevelStart === 'function' ? window.bondLevelStart(level + 1)
+    : info && info.level === level ? (Number(state?.total_xp) || 0) - info.current + info.needed : 0;
   const dots = Array.from({ length: 14 }, (_, i) => `<i class="lvx-dot ${i % 2 ? 'is-b' : 'is-a'}"></i>`).join('');
   const chip = unlocks.length === 1 ? 'Un premio sbloccato' : unlocks.length > 1 ? `${unlocks.length} premi sbloccati` : '';
   const looks = looksStartingLevels(from, level);

@@ -30,7 +30,7 @@ test('Il vostro angolo: a sheet with the two characters and Sintonia inside', ()
   assert.match(sheet, /class="us-angolo-overlay" aria-hidden="true" data-us-modal/);
   assert.match(sheet, /role="dialog" aria-modal="true" aria-labelledby="usAngoloHeading"/);
   assert.match(sheet, /<h2 id="usAngoloHeading">Il vostro angolo<\/h2>/);
-  assert.match(sheet, /data-angolo-close aria-label="Chiudi Il vostro angolo"/);
+  assert.match(sheet, /data-angolo-close aria-label="Chiudi il vostro angolo"/);
   assert.match(sheet, /<div class="us-angolo-duo" data-us-duo="big"><\/div>/);
   assert.match(sheet, /<section id="usGiocaSintonia" class="us-gioca-sintonia" aria-label="Sintonia">/);
   // Tavola «US · Oggi e il vostro angolo» (25/11/2026): the level, then Voi · Guardaroba · Premi.
@@ -43,7 +43,7 @@ test('Il vostro angolo: a sheet with the two characters and Sintonia inside', ()
   for (const go of ['daily', 'games', 'memory', 'ideas']) assert.match(sheet, new RegExp(`id="usAngoloCresci"[\\s\\S]*data-sintonia-go="${go}"`), go);
   // Oggi: no characters on the photo any more (founder: they cover it); the island at the top opens it.
   assert.doesNotMatch(block('<main id="home"', '</main>'), /us-angolo-entry/);
-  assert.match(read('index.html'), /<div class="us-top-brand" role="img" aria-label="US">[^\n]*?<\/div><button type="button" class="us-isola" id="usIsola" aria-expanded="false" aria-label="US: tocca per Il vostro angolo" data-us-isola hidden>/);
+  assert.match(read('index.html'), /<div class="us-top-brand" role="img" aria-label="US">[^\n]*?<\/div><button type="button" class="us-isola" id="usIsola" aria-expanded="false" aria-label="US: tocca per il vostro angolo" data-us-isola hidden>/);
 });
 
 test('who opens it: the characters, the Sintonia links, a finished mission; Back closes it', () => {

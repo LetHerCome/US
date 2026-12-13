@@ -41,7 +41,7 @@
     <string name="us_widget_memories_label">Ricordi</string>
     <string name="us_widget_memories_name">Ricordi a pila</string>
     <string name="us_widget_status_name">Come stai</string>
-    <string name="us_widget_status_description">Come state tu e la tua persona: i vostri personaggi con la faccia del momento. Dura 12 ore</string>
+    <string name="us_widget_status_description">Come state tu e la tua persona: i vostri avatar con la faccia del momento. Dura 12 ore</string>
     <string name="us_widget_status_me">Tu</string>
     <string name="us_widget_preview_status_name">La tua persona</string>
     <string name="us_widget_preview_status_line">col cuore pieno · da 1 ora</string>

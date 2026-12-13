@@ -34,7 +34,7 @@ const EFFECTS = Object.freeze([
   { id: 'leaves', name: 'Foglie', step: 'Natura', note: 'Foglie d’acero e d’autunno che ondeggiano, si posano e svaniscono.', reward: 'oggi_effect_leaves', level: 16 },
   { id: 'shooting', name: 'Stelle cadenti', step: 'Vostri', note: 'Un cielo che brilla piano e ogni tanto una scia nei vostri colori.', reward: 'oggi_effect_shooting', level: 19 },
   { id: 'lanterns', name: 'Lanterne', step: 'Vostri', note: 'Lanterne di carta che salgono, ognuna con la luce di uno di voi due.', reward: 'oggi_effect_lanterns', level: 22 },
-  { id: 'memories', name: 'Ricordi in volo', step: 'Vostri', kicker: 'Il più vostro', note: 'Le vostre foto, polaroid con la data, salgono piano ai lati del conto, col nastro di chi le ha aggiunte.', reward: 'oggi_effect_memories', level: 26 },
+  { id: 'memories', name: 'Ricordi in volo', step: 'Vostri', kicker: 'Il più vostro', note: 'Le vostre foto, polaroid con la data, salgono piano ai lati di Oggi, col nastro di chi le ha aggiunte.', reward: 'oggi_effect_memories', level: 26 },
   // Le feste (tavola «Buon anno nuovo», approvata il 02/12/2026): it comes with
   // the Capodanno crest and lasts to 6 January; feste.js says when it is on.
   { id: 'fireworks', name: 'Fuochi', step: 'Feste', kicker: 'Fino al 6 gennaio', note: 'Fuochi d’artificio nei vostri due colori e in oro; ogni tanto scrivono l’anno nuovo.', reward: null, festa: 'fuochi' }

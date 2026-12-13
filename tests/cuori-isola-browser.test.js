@@ -79,7 +79,7 @@ test('a Ti penso ×5: the hearts fly into the island, the other person receives 
     const closed = await island(page);
     assert.equal(closed.receiving, false);
     assert.equal(closed.count, null);
-    assert.equal(closed.label, 'US: tocca per Il vostro angolo');
+    assert.equal(closed.label, 'US: tocca per il vostro angolo');
     assert.deepEqual(errors, []);
     await ctx.close();
   } finally {

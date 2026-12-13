@@ -37,7 +37,7 @@
   // it comes back with «Il vostro angolo» (Fase 4).
   const LOOK_HEAD = Object.freeze(['cappello', 'fiocco', 'cuffie', 'corona', 'coroncina', 'festa', 'cento', 'natale', 'capodanno']);
   const LOOK_FACE = Object.freeze(['occhiali', 'sole', 'sciarpina', 'gala', 'macchinetta', 'sciarpa_natale']);
-  const LOOK_NAMES = Object.freeze({ cappello: 'Cappello', fiocco: 'Fiocco', cuffie: 'Cuffie', corona: 'Corona', coroncina: 'Coroncina', festa: 'Antenne a cuore', cento: "Corona d'alloro", natale: 'Cappello di Natale', capodanno: 'Cappello di Capodanno', occhiali: 'Occhiali', sole: 'Occhiali da sole', sciarpina: 'Sciarpina', gala: 'Gala', macchinetta: 'Macchinetta', sciarpa_natale: 'Sciarpa di Natale' });
+  const LOOK_NAMES = Object.freeze({ cappello: 'Cappello', fiocco: 'Fiocco', cuffie: 'Cuffie', corona: 'Corona', coroncina: 'Coroncina', festa: 'Antenne a cuore', cento: 'Corona d’alloro', natale: 'Cappello di Natale', capodanno: 'Cappello di Capodanno', occhiali: 'Occhiali', sole: 'Occhiali da sole', sciarpina: 'Sciarpina', gala: 'Gala', macchinetta: 'Macchinetta', sciarpa_natale: 'Sciarpa di Natale' });
   // Natale (founder, 02/12/2026; tavola «Natale in US» approvata): the hat and
   // the scarf of Natale are for everyone, free, from 20 December to 6 January
   // (Europe/Rome, every year; the server's season «natale_guardaroba», migration
@@ -591,7 +591,7 @@
       const name = item === null ? 'Niente' : LOOK_NAMES[item];
       const lock = free ? '' : lockOf(item);
       const preview = character(role, { size: 44, reaction: '', thing: '', head: slot === 'head' ? item : mine.head, face: slot === 'face' ? item : mine.face });
-      return `<button type="button" class="us-look-chip${free ? '' : ' is-locked'}" data-us-look="${slot}:${item || ''}" aria-pressed="${on}"${free ? '' : ' aria-disabled="true"'} aria-label="${esc(free ? name : `${name}: si sblocca con ${lock}`)}">${preview}<span class="us-look-name">${esc(name)}</span>${lock ? `<small>${esc(lock)}</small>` : ''}</button>`;
+      return `<button type="button" class="us-look-chip${free ? '' : ' is-locked'}" data-us-look="${slot}:${item || ''}" aria-pressed="${on}"${free ? '' : ' aria-disabled="true"'} aria-label="${esc(free ? name : /^Livello \d+$/.test(lock) ? `${name}: si sblocca al livello ${lock.slice(8)}` : `${name}: si sblocca con ${lock}`)}">${preview}<span class="us-look-name">${esc(name)}</span>${lock ? `<small>${esc(lock)}</small>` : ''}</button>`;
     };
     const shapeChip = (shape) => `<button type="button" class="us-look-chip" data-us-shape="${shape}" aria-pressed="${shape === shapeNow}">${character(role, { size: 44, reaction: '', thing: '', shape })}<span class="us-look-name">${esc(SHAPE_NAMES[shape])}</span></button>`;
     const next = Object.entries(LOOK_LEVELS).filter(([item]) => !open.has(item)).sort((x, y) => x[1] - y[1])[0];
@@ -626,7 +626,7 @@
     if (focusKey) root.querySelector(focusKey)?.focus({ preventScroll: true });
   }
   function pickLook(button) {
-    if (button.getAttribute('aria-disabled') === 'true') { w.toast?.(`Si sblocca con ${button.querySelector('small')?.textContent || 'la Sintonia'}`); return; }
+    if (button.getAttribute('aria-disabled') === 'true') { const lock = button.querySelector('small')?.textContent || '', n = /^(?:Livello|Level) (\d+)$/.exec(lock)?.[1]; w.toast?.(n ? `Si sblocca al livello ${n}` : `Si sblocca con ${lock || 'la Sintonia'}`); return; }
     const [slot, item] = String(button.dataset.usLook).split(':');
     const now = lookOf(myRole());
     const next = slot === 'head' ? { head: item || null, face: now.face } : { head: now.head, face: item || null };
@@ -699,7 +699,7 @@
   }
   function labelIsola() {
     const button = isola(), level = levelNow();
-    button?.setAttribute('aria-label', button.getAttribute('aria-expanded') === 'true' ? (level ? `Il vostro angolo, livello ${level}: tocca per entrare` : 'Il vostro angolo: tocca per entrare') : 'US: tocca per Il vostro angolo');
+    button?.setAttribute('aria-label', button.getAttribute('aria-expanded') === 'true' ? (level ? `Il vostro angolo, livello ${level}: tocca per entrare` : 'Il vostro angolo: tocca per entrare') : 'US: tocca per il vostro angolo');
   }
   function setIsola(open, { ms = ISOLA_MS, reaction } = {}) {
     const button = isola();
@@ -1029,7 +1029,14 @@
       paintMe(); paintIsola();
       if (!angolo()?.classList.contains('open')) paintDuo();
     });
-    w.addEventListener('us:progression-updated', () => { paintWardrobe(); paintIsola(); maybePeek(); });
+    // a new level unlocks things in the wardrobe: ask the server again, or what it unlocked
+    // stays locked until the angolo opens again
+    let seenLevel = coupleLevel();
+    w.addEventListener('us:progression-updated', () => {
+      paintWardrobe(); paintIsola(); maybePeek();
+      const level = coupleLevel();
+      if (level !== seenLevel) { seenLevel = level; refreshLookUnlocks().then(paintWardrobe); }
+    });
     d.addEventListener('click', (event) => {
       const target = event.target;
       if (!target?.closest) return;

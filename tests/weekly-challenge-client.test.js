@@ -196,7 +196,7 @@ test('the old missions are gone from the app; «Le vostre idee» stays', () => {
 test('Impostazioni › Notifiche: the bond switch is the ideas of Noi, «Come vi vedete» speaks of Noi, English for every text', () => {
   const settings = read('settings.js');
   assert.match(settings, /preferenceToggle\('bond','Idee di Noi',p\.bond!==false\)/);
-  assert.match(settings, /key==='bond'\?'Quando la tua persona segna un\\'idea fatta insieme'/);
+  assert.match(settings, /key==='bond'\?'Quando la tua persona segna un’idea fatta insieme'/);
   assert.doesNotMatch(settings, /'La sfida della settimana'/);
   const index = read('index.html');
   assert.doesNotMatch(index, /sfida giusta|Serve per la sfida della settimana/);
@@ -204,7 +204,7 @@ test('Impostazioni › Notifiche: the bond switch is the ideas of Noi, «Come vi
   assert.match(index, /<small>Serve per il prossimo incontro in Noi<\/small>/);
   const en = require('../i18n-en.js');
   const dict = en.EN || en;
-  for (const key of ['Idee di Noi', "Quando la tua persona segna un'idea fatta insieme", 'Ci serve solo per mostrarvi in Noi il prossimo incontro.', 'Serve per il prossimo incontro in Noi']) {
+  for (const key of ['Idee di Noi', 'Quando la tua persona segna un’idea fatta insieme', 'Ci serve solo per mostrarvi in Noi il prossimo incontro.', 'Serve per il prossimo incontro in Noi']) {
     assert.ok(Object.prototype.hasOwnProperty.call(dict, key), `i18n-en: ${key}`);
   }
   for (const key of ['LA SFIDA DELLA SETTIMANA', '{n} punti', 'Scade domenica alle 23:59 · mancano {n} giorni', 'Scade domenica alle 23:59 · manca 1 giorno', 'Scade stasera alle 23:59', 'Chiudi con una foto', 'Cambia · {n}',

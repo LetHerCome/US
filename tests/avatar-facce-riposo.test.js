@@ -47,7 +47,7 @@ test('the same face always gives the same drawing (the live head keeps pictures 
 });
 
 test('100 days: a golden laurel wreath, no writing; first year: heart boppers in the person’s colour', () => {
-  assert.equal(A.HEAD_ITEMS.cento.name, "Corona d'alloro");
+  assert.equal(A.HEAD_ITEMS.cento.name, 'Corona d’alloro');
   assert.equal(A.HEAD_ITEMS.festa.name, 'Antenne a cuore');
   const f = A.FACES.lei[0];
   const wreath = (color) => A.layers(look(f, { headItem: 'cento', color }), 'normale', 'u').headItem;
@@ -68,8 +68,8 @@ test('100 days: a golden laurel wreath, no writing; first year: heart boppers in
 test('the names people read follow', () => {
   const fs = require('node:fs'), path = require('node:path');
   const read = (file) => fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
-  assert.match(read('personaggi.js'), /festa: 'Antenne a cuore', cento: "Corona d'alloro"/);
-  assert.match(read('i18n-en.js'), /'Antenne a cuore': 'Heart boppers',\n\s+"Corona d'alloro": 'Laurel wreath',/);
+  assert.match(read('personaggi.js'), /festa: 'Antenne a cuore', cento: 'Corona d’alloro'/);
+  assert.match(read('i18n-en.js'), /'Antenne a cuore': 'Heart boppers',\n\s+'Corona d’alloro': 'Laurel wreath',/);
   for (const file of ['personaggi.js', 'i18n-en.js', 'avatar.js']) assert.doesNotMatch(read(file), /Fascia dei 100|Cappello da festa/, file);
 });
 

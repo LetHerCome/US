@@ -21,8 +21,8 @@
   const A = w.UsAvatar;
   if (!A || !w.BotAvatar || !w.AvatarMaker || !w.customElements) return;
   // v2 (12/12/2026): items out of the hanging locks; v3: no grey under the chin; v4: the faces at
-  // rest (eyes, mouth, the z of sleep), the laurel wreath and the heart boppers
-  const VERSION = 'v4';
+  // rest (eyes, mouth, the z of sleep), the laurel wreath and the heart boppers; v5: glasses closer to the face (they bent and slid on a turn)
+  const VERSION = 'v5';
   const reduced = () => Boolean(w.matchMedia && w.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
   // ------------------------------------------------------------------ the layers
@@ -330,11 +330,11 @@
     if (!short) r.backShell = { depth: 1.29 * ed, taper: [vE - 0.12 * ed, vE + 0.866 * ed], uv: 0.92 };
     if (short && !tails) r.locks.x = [-1, 2]; // short hair keeps its sideburns on the head
     // glasses: the front hair goes from the back plane (cap) to the front one (bangs) above them, so
-    // the whole frame lies in one plane and turns as one piece, and a bit less deep (at the outline
+    // the whole frame lies in one plane and turns as one piece, and much less deep (at the outline
     // every layer meets the head: the arms would split off the lenses)
     if (['occhiali', 'sole'].includes(a.faceItem)) {
       r.hairRamp = [V(56), V(104)];
-      r.hairDepth *= 0.6;
+      r.hairDepth *= 0.25;
     }
     // glasses, headphones: the locks start hanging below them, so the item stays whole on the head
     if (itemsLow && r.locks && r.locks.root != null) {

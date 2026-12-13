@@ -190,6 +190,8 @@ test('S2/S8/S10/T1: level moment, reward scope, Back and the old party (sources)
   // Round 3 (mockup parity) — the level Momento: "Livello 6", "Intesa rara. Il prossimo arriva a 950 XP.", the chip.
   assert.match(progression, /Livello <em>\$\{level\}<\/em>/);
   assert.match(progression, /`\$\{rank\}\. Il prossimo arriva a \$\{fmt\(need\)\} punti\.`/);
+  // «arriva a» is where the next level starts in total points, not the points of this level alone
+  assert.match(progression, /const need = typeof window\.bondLevelStart === 'function' \? window\.bondLevelStart\(level \+ 1\)\n/);
   assert.match(progression, /'Un premio sbloccato'/);
   assert.doesNotMatch(progression, /XP al prossimo livello|PROSSIMO SBLOCCO · LIVELLO/);
   // S8 — the scope is said under "I vostri sblocchi"; the next unlock is the mockup's card.

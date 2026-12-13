@@ -114,7 +114,7 @@
       <div class="us-ave-cards">${card('lui', 'Lui')}${card('lei', 'Lei')}</div>
       <button type="button" class="us-ave-go" data-ave-go${state.gender ? '' : ' disabled'}>${state.gender ? 'Componi il tuo avatar' : 'Scegli Lui o Lei'}</button>
       <button type="button" class="us-ave-later" data-ave-later>Più tardi</button>
-      <p class="us-ave-note">Lo cambi quando vuoi, dall'angolo di noi.</p>
+      <p class="us-ave-note">Lo cambi quando vuoi, dal vostro angolo.</p>
     </div>`;
   }
 
@@ -125,15 +125,22 @@
       <p class="us-ave-p">Siamo partiti dal tuo: stesso colore, stesso cappello. Sistemalo come vuoi, oppure tienilo così.</p>
       <button type="button" class="us-ave-go" data-ave-fix>Sistemalo</button>
       <button type="button" class="us-ave-later" data-ave-keep>Va bene così</button>
-      <p class="us-ave-note">Si apre una volta sola, dopo l'aggiornamento.</p>
+      <p class="us-ave-note">Si apre una volta sola, dopo l’aggiornamento.</p>
     </div>`;
+  }
+
+  // «Livello 12» (already «Level 12» in English) or a moment: «si sblocca al livello 12», «si sblocca con Natale».
+  function unlockLine(lock, capital = false) {
+    const n = /^(?:Livello|Level) (\d+)$/.exec(lock || '')?.[1];
+    if (capital) return n ? `Si sblocca al livello ${n}` : `Si sblocca con ${lock || 'la Sintonia'}`;
+    return n ? `si sblocca al livello ${n}` : `si sblocca con ${lock}`;
   }
 
   function tiles(list, key, selected, extra = {}) {
     return list.map((o) => {
       const over = { ...state.avatar, ...o.over };
       const art = draw(over, { size: o.size || 60, head: 'head' in o ? o.head : (extra.items ? state.head : null), face: 'face' in o ? o.face : (extra.items ? state.face : null) });
-      return `<button type="button" class="us-ave-tile${o.locked ? ' is-locked' : ''}" data-ave-set="${key}" data-ave-val="${esc(o.val)}" aria-pressed="${selected === o.val}"${o.locked ? ' aria-disabled="true"' : ''} aria-label="${esc(o.locked ? `${o.name}: si sblocca con ${o.locked}` : o.name)}">${art}<span>${esc(o.name)}</span>${o.locked ? `<small>${esc(o.locked)}</small>` : ''}</button>`;
+      return `<button type="button" class="us-ave-tile${o.locked ? ' is-locked' : ''}" data-ave-set="${key}" data-ave-val="${esc(o.val)}" aria-pressed="${selected === o.val}"${o.locked ? ' aria-disabled="true"' : ''} aria-label="${esc(o.locked ? `${o.name}: ${unlockLine(o.locked)}` : o.name)}">${art}<span>${esc(o.name)}</span>${o.locked ? `<small>${esc(o.locked)}</small>` : ''}</button>`;
     }).join('');
   }
 
@@ -173,10 +180,10 @@
       <div class="us-ave-stage">
         <span class="us-ave-glow" aria-hidden="true"></span>
         <span class="us-ave-shadow" aria-hidden="true" data-ave-shadow></span>
-        <button type="button" class="us-ave-big" data-ave-poke aria-label="Il tuo avatar. Toccalo per salutarlo"><span data-ave-big></span></button>
+        <button type="button" class="us-ave-big" data-ave-poke aria-label="Il tuo avatar. Toccalo: annuisce"><span data-ave-big></span></button>
       </div>
       <p class="us-ave-hint">Muovi il dito: ti guarda. Toccalo: annuisce.</p>
-      <div class="us-ave-tabs" role="tablist" aria-label="Parti dell'avatar">${[['faccia', 'Faccia'], ['capelli', 'Capelli'], ['oggetti', 'Oggetti']].map(([k, l]) => `<button type="button" role="tab" class="us-ave-tab" data-ave-tab="${k}" aria-selected="${state.tab === k}">${l}</button>`).join('')}</div>
+      <div class="us-ave-tabs" role="tablist" aria-label="Parti dell’avatar">${[['faccia', 'Faccia'], ['capelli', 'Capelli'], ['oggetti', 'Oggetti']].map(([k, l]) => `<button type="button" role="tab" class="us-ave-tab" data-ave-tab="${k}" aria-selected="${state.tab === k}">${l}</button>`).join('')}</div>
       <div class="us-ave-panel" data-ave-panel>${panel()}</div>`;
   }
 
@@ -280,7 +287,7 @@
       return;
     }
     if ('aveSet' in ds) {
-      if (t.getAttribute('aria-disabled') === 'true') { w.toast?.(`Si sblocca con ${t.querySelector('small')?.textContent || 'la Sintonia'}`); return; }
+      if (t.getAttribute('aria-disabled') === 'true') { w.toast?.(unlockLine(t.querySelector('small')?.textContent, true)); return; }
       const key = ds.aveSet, val = ds.aveVal || '';
       if (key === 'head') state.head = val || null;
       else if (key === 'faceItem') state.face = val || null;

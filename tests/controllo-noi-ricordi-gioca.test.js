@@ -218,7 +218,7 @@ test('«L\'avete fatto?»: the server tells a proposal from a lived idea; only a
   assert.ok(notes.includes('<h2 class="us-fatto-title" translate="no">Ora manca ${esc(partnerName())}</h2>'));
   const waiting = notes.slice(notes.indexOf("if(f.step==='waiting')"), notes.indexOf("if(f.step==='photo')"));
   assert.doesNotMatch(waiting, /data-fatto-photo|foto/, 'no photo while the other yes is missing');
-  assert.ok(notes.includes("${f.partnerSaid?'Con il tuo sì l’idea diventa fatta e vi propone una foto in Ricordi.':`Dopo il tuo sì manca quello di ${esc(partnerName())}: con tutti e due l’idea diventa fatta.`} Ve lo chiede una volta sola."));
+  assert.ok(notes.includes("${f.partnerSaid?'Con il tuo sì l’idea è fatta e US vi propone una foto in Ricordi.':`Dopo il tuo sì manca quello di ${esc(partnerName())}: con tutti e due l’idea è fatta.`} Ve lo chiede una volta sola."));
   assert.doesNotMatch(notes, /Con un sì l’idea diventa fatta/);
 });
 
@@ -339,7 +339,7 @@ test('US vi ricorda: the bubble of the Bacheca can be muted with a long press to
 test('English: the new sentences have their translation', () => {
   const en = read('i18n-en.js');
   for (const it of ['Senza rete: il tratto resta qui e parte appena torna la connessione.', 'La bacheca non risponde.', 'Ora manca {name}', 'Quando dice di sì anche {name}, «{title}» va tra le idee fatte.', 'Va bene',
-    'Con il tuo sì l’idea diventa fatta e vi propone una foto in Ricordi. Ve lo chiede una volta sola.', 'Dopo il tuo sì manca quello di {name}: con tutti e due l’idea diventa fatta. Ve lo chiede una volta sola.',
+    'Con il tuo sì l’idea è fatta e US vi propone una foto in Ricordi. Ve lo chiede una volta sola.', 'Dopo il tuo sì manca quello di {name}: con tutti e due l’idea è fatta. Ve lo chiede una volta sola.',
     'Aggiungi la prima foto', 'Le cose che ancora non sapete di voi due, una domanda alla volta.']) {
     assert.ok(en.includes(`'${it}':`), it);
   }

@@ -38,9 +38,9 @@ test('wired: after sign-in on a phone that knew US, the list of what is new', ()
   const body = app.slice(app.indexOf('const US_WHATS_NEW='), app.indexOf('function usShowWhatsNew(') + 600);
   assert.match(body, /releaseNotesDue\?\.\(US_WHATS_NEW\.id,\{returning\}\)/);
   assert.match(body, /notice\?\.\(\{kicker:'Novità',title:US_WHATS_NEW\.title,items:US_WHATS_NEW\.items,confirmLabel:'Ho capito',icon:'sparkle'\}\)/);
-  // 1.6.0 (28/11/2026): il redesign coi personaggi, Play Us, Ricordi e Noi, US vi ricorda. Niente gattino: le mascotte non ci sono più.
-  assert.match(body, /id:'1.6.0'/);
-  for (const item of ['personaggio', 'Giorno o Notte', 'Play Us', 'gettoni', 'istantanee', 'lavagna', 'US vi ricorda']) assert.match(body, new RegExp(item), item);
+  // 1.7.0 (13/12/2026): gli avatar, Trovami, la capsula di Lasciato per te, i gesti. Niente gattino: le mascotte non ci sono più.
+  assert.match(body, /id:'1.7.0'/);
+  for (const item of ['avatar', 'Trovami', 'Da aprire il…', 'capsula', 'Scorri di lato', 'pizzica']) assert.match(body, new RegExp(item), item);
   assert.doesNotMatch(body, /gattino/);
   const en = read('i18n-en.js');
   function en_has(s) { return en.includes("'" + s + "':"); }

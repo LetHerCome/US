@@ -3334,13 +3334,13 @@ function usHeartLike(button){const turn=window.UsUiFoundation?.heartTurn?.(windo
 // Novità (founder, 30/10/2026): the beta testers see once, after the update,
 // what changed. One id per release; a new install does not see it.
 const US_WHATS_NEW=Object.freeze({
-  id:'1.6.0',
+  id:'1.7.0',
   title:'US si è aggiornata',
   items:[
-    'US ha un aspetto nuovo: ognuno di voi ha il suo personaggio, coi vostri colori. In Profilo › Aspetto scegliete Giorno o Notte.',
-    'Play Us: giocate insieme dal vivo, ognuno dal suo telefono. In Gioca ogni giorno tre gettoni e domande a scelta.',
-    'In Ricordi le vostre foto diventano istantanee con la vostra bacheca, e Noi ha la lavagna coi post-it.',
-    'US vi ricorda i vostri momenti, e i widget mostrano i vostri personaggi.'
+    'I personaggi sono diventati avatar: tocca il tuo in alto per cambiare faccia, capelli e colori.',
+    'Trovami: tieni premuto il cuore e il telefono della tua persona vibra finché le vostre dita non si trovano.',
+    'In Lasciato per te c’è «Da aprire il…»: una capsula che si apre alle 9 del giorno che scegli.',
+    'Scorri di lato tra Oggi, Noi, Ricordi e Gioca; in Ricordi pizzica le foto per vederle mese per mese.'
   ]
 });
 function usShowWhatsNew(returning){

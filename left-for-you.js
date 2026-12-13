@@ -2190,8 +2190,9 @@
     return d.toISOString().slice(0, 10);
   }
   function daysBetween(a, b) { return Math.round((Date.parse(`${b}T12:00:00Z`) - Date.parse(`${a}T12:00:00Z`)) / 864e5); }
-  // «il 25 dicembre», «il 1° gennaio», «l’8 dicembre».
+  // «il 25 dicembre», «il 1° gennaio», «l’8 dicembre»; in English «on December 25».
   function capsuleDayLabel(ms) {
+    if (globalThis.UsI18n?.locale === 'en') return `on ${new Intl.DateTimeFormat('en-US', { timeZone: ROME, day: 'numeric', month: 'long' }).format(new Date(ms))}`;
     const parts = new Intl.DateTimeFormat('it-IT', { timeZone: ROME, day: 'numeric', month: 'long' }).formatToParts(new Date(ms));
     const n = Number(parts.find((p) => p.type === 'day')?.value);
     const month = parts.find((p) => p.type === 'month')?.value || '';
@@ -2338,7 +2339,9 @@
       const title = document.createElement('b');
       title.textContent = c.mine ? `La tua capsula per ${who}` : `Una capsula di ${who}`;
       const when = document.createElement('span');
-      when.textContent = `Si apre ${capsuleDayLabel(c.at)} alle 9 · ${capsuleCountdown(c.at, now)}`;
+      // The countdown is said first in the app's language: the dictionary does not nest patterns.
+      const left = capsuleCountdown(c.at, now);
+      when.textContent = `Si apre ${capsuleDayLabel(c.at)} alle 9 · ${typeof globalThis.usT === 'function' ? globalThis.usT(left) : left}`;
       words.append(title, when);
       row.append(seal, words);
       return row;

@@ -43,15 +43,15 @@
     switch (kind) {
       case 'presentazione': return ['Ciao! Da oggi ogni tanto vi ricordiamo le vostre cose: le date, i ricordi, le prime volte.'];
       case 'compleanno':
-        if (v.days === 0) return [`Oggi è il compleanno di ${v.name}. Un pensiero vale tantissimo.`, `Oggi compie gli anni ${v.name}. Gliel'hai già detto?`, `È il compleanno di ${v.name}: è la sua giornata.`, `Oggi festeggiamo ${v.name}. Un messaggio, una foto, una voce.`, `Buon compleanno a ${v.name}! Diglielo tu, come sai fare.`];
-        if (v.days === 1) return [`Domani è il compleanno di ${v.name}. Hai già un'idea?`, `Manca un giorno al compleanno di ${v.name}.`, `Domani compie gli anni ${v.name}. Ci siamo quasi.`, `Promemoria piccolo: domani è il compleanno di ${v.name}.`, `Domani è il giorno di ${v.name}. Tutto pronto?`];
-        return [`Tra 7 giorni è il compleanno di ${v.name}. Ci pensiamo insieme?`, `Una settimana al compleanno di ${v.name}. C'è tempo per una sorpresa.`, `Il ${longDate(v.date, { year: false })} è il compleanno di ${v.name}: mancano 7 giorni.`, `Tra una settimana compie gli anni ${v.name}. Hai già in mente qualcosa?`, `Segnalo io: tra 7 giorni è il compleanno di ${v.name}.`];
+        if (v.days === 0) return [`Oggi è il compleanno di ${v.name}. Un pensiero vale tantissimo.`, `Oggi compie gli anni ${v.name}. Gliel’hai già detto?`, `È il compleanno di ${v.name}: è la sua giornata.`, `Oggi festeggiamo ${v.name}. Un messaggio, una foto, una voce.`, `Buon compleanno a ${v.name}! Diglielo tu, come sai fare.`];
+        if (v.days === 1) return [`Domani è il compleanno di ${v.name}. Hai già un’idea?`, `Manca un giorno al compleanno di ${v.name}.`, `Domani compie gli anni ${v.name}. Ci siamo quasi.`, `Promemoria piccolo: domani è il compleanno di ${v.name}.`, `Domani è il giorno di ${v.name}. Tutto pronto?`];
+        return [`Tra 7 giorni è il compleanno di ${v.name}. Ci pensiamo insieme?`, `Una settimana al compleanno di ${v.name}. C’è tempo per una sorpresa.`, `Il ${longDate(v.date, { year: false })} è il compleanno di ${v.name}: mancano 7 giorni.`, `Tra una settimana compie gli anni ${v.name}. Hai già in mente qualcosa?`, `Segnalo io: tra 7 giorni è il compleanno di ${v.name}.`];
       case 'anniversario':
         if (v.days === 0) return v.years === 1
           ? ['Oggi fate un anno insieme.', 'Un anno di voi due. Buon anniversario!', 'È il vostro anniversario: un anno insieme.', 'Oggi è il vostro giorno: un anno.', 'Buon anniversario! Un anno di cose vostre.']
           : [`Oggi fate ${v.years} anni insieme.`, `${v.years} anni di voi due. Buon anniversario!`, `È il vostro anniversario: ${v.years} anni insieme.`, `Oggi è il vostro giorno: ${v.years} anni.`, `Buon anniversario! ${v.years} anni di cose vostre.`];
-        return [v.years === 1 ? `Tra una settimana fate un anno insieme. Prepariamo qualcosa per ${p}?` : `Tra una settimana fate ${v.years} anni insieme. Prepariamo qualcosa per ${p}?`, `Manca una settimana al vostro anniversario. Un'idea per ${p}?`, v.years === 1 ? 'Tra 7 giorni sono un anno. Resta tra noi due.' : `Tra 7 giorni sono ${v.years} anni. Resta tra noi due.`, `Una settimana all'anniversario: c'è tempo per una sorpresa.`, `Tra una settimana è il vostro giorno. Ci pensiamo?`];
-      case 'mesiversario': return [`Oggi sono ${v.months} mesi insieme.`, `${v.months} mesi di voi due. Buon mesiversario!`, `Un mese in più: oggi sono ${v.months}.`, `Buon mesiversario! ${v.months} mesi, e non è che l'inizio.`, `Oggi fate ${v.months} mesi.`];
+        return [v.years === 1 ? `Tra una settimana fate un anno insieme. Prepariamo qualcosa per ${p}?` : `Tra una settimana fate ${v.years} anni insieme. Prepariamo qualcosa per ${p}?`, `Manca una settimana al vostro anniversario. Un’idea per ${p}?`, v.years === 1 ? 'Tra 7 giorni fate un anno. Resta tra noi due.' : `Tra 7 giorni sono ${v.years} anni. Resta tra noi due.`, `Una settimana all’anniversario: c’è tempo per una sorpresa.`, `Tra una settimana è il vostro giorno. Ci pensiamo?`];
+      case 'mesiversario': return [`Oggi sono ${v.months} mesi insieme.`, `${v.months} mesi di voi due. Buon mesiversario!`, `Un mese in più: oggi sono ${v.months}.`, `Buon mesiversario! ${v.months} mesi, e non è che l’inizio.`, `Oggi fate ${v.months} mesi.`];
       case 'giorni': return [`Oggi sono ${v.days} giorni insieme.`, `${v.days} giorni di voi due.`, `Contati uno a uno: ${v.days} giorni.`, `Oggi fate ${v.days} giorni insieme. Non male!`, `Un numero tondo: ${v.days} giorni.`];
       case 'un_anno_fa':
         if (v.source === 'meet') return [`Un anno fa, il vostro incontro: «${v.title}». Lo ricordi a ${p}?`, `Un anno fa, oggi: «${v.title}».`, `Esattamente un anno fa: «${v.title}».`, `Un anno fa eravate insieme: «${v.title}».`, `Ti ricordi? Un anno fa: «${v.title}».`];
@@ -78,10 +78,10 @@
         }
       case 'bacheca':
         // La vostra bacheca (25/11/2026): what US pinned on the board.
-        if (v.reason === 'un_anno_fa') return v.place ? [`Vi ho appeso una foto in bacheca: un anno fa eravate a ${v.place}.`, `In bacheca c'è ${v.place}, un anno fa.`, `Ho messo in bacheca un ricordo di un anno fa: ${v.place}.`] : ['Vi ho appeso in bacheca un ricordo di un anno fa.', "In bacheca c'è una foto di un anno fa.", 'Un anno fa, oggi: ve l\'ho appeso in bacheca.'];
-        if (v.reason === 'traguardo') return v.what === 'anni' ? (v.count === 1 ? ["In bacheca c'è un timbro nuovo: un anno insieme.", 'Ho appeso i vostri un anno in bacheca.'] : [`In bacheca c'è un timbro nuovo: ${v.count} anni insieme.`, `Ho appeso i vostri ${v.count} anni in bacheca.`]) : [`In bacheca c'è un timbro nuovo: ${v.count} ricordi.`, `Ho appeso i vostri ${v.count} ricordi in bacheca.`];
-        if (v.reason === 'tenuta') return ['Ho appeso in bacheca una cosa che avete tenuto.', "In bacheca c'è una cosa vostra di questa settimana."];
-        return ['Ho appeso in bacheca il ricordo della settimana.', "In bacheca c'è il ricordo più bello della settimana.", 'Ho sistemato la bacheca: guarda il ricordo della settimana.'];
+        if (v.reason === 'un_anno_fa') return v.place ? [`Vi ho appeso una foto in bacheca: un anno fa eravate a ${v.place}.`, `In bacheca c’è ${v.place}, un anno fa.`, `Ho messo in bacheca un ricordo di un anno fa: ${v.place}.`] : ['Vi ho appeso in bacheca un ricordo di un anno fa.', "In bacheca c’è una foto di un anno fa.", 'Un anno fa, oggi: ve l’ho appeso in bacheca.'];
+        if (v.reason === 'traguardo') return v.what === 'anni' ? (v.count === 1 ? ["In bacheca c’è un timbro nuovo: un anno insieme.", 'Ho appeso il vostro primo anno in bacheca.'] : [`In bacheca c’è un timbro nuovo: ${v.count} anni insieme.`, `Ho appeso i vostri ${v.count} anni in bacheca.`]) : [`In bacheca c’è un timbro nuovo: ${v.count} ricordi.`, `Ho appeso i vostri ${v.count} ricordi in bacheca.`];
+        if (v.reason === 'tenuta') return ['Ho appeso in bacheca una cosa che avete tenuto.', "In bacheca c’è una cosa vostra di questa settimana."];
+        return ['Ho appeso in bacheca il ricordo della settimana.', "In bacheca c’è il ricordo più bello della settimana.", 'Ho sistemato la bacheca: guarda il ricordo della settimana.'];
       case 'come_sta': {
         // Come stai che conta (27/11/2026, D9/D17): the other person giù, non sta bene or nervoso for two hours.
         const h = Math.max(2, Math.floor(Number(v.hours) || 2));
@@ -99,8 +99,8 @@
           default: return [];
         }
       case 'ti_aspetta':
-        if (v.what === 'game') return [`${P} ha giocato e aspetta te.`, `C'è una partita che ti aspetta: tocca a te.`, `${P} ha fatto la sua mossa. Tocca a te.`];
-        return [`${P} ha già risposto alla domanda di oggi. Tocca a te.`, `La risposta di ${p} c'è già: manca la tua.`, `${P} ti aspetta sulla domanda di oggi.`];
+        if (v.what === 'game') return [`${P} ha giocato e aspetta te.`, `C’è una partita che ti aspetta: tocca a te.`, `${P} ha fatto la sua mossa. Tocca a te.`];
+        return [`${P} ha già risposto alla domanda di oggi. Tocca a te.`, `La risposta di ${p} c’è già: manca la tua.`, `${P} ti aspetta sulla domanda di oggi.`];
       default: return [];
     }
   }

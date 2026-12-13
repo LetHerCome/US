@@ -310,7 +310,7 @@ function install(w){
       <h2 class="us-fatto-title" translate="no">${esc(label)}, ${esc(f.title)}</h2>
       <p class="us-fatto-q">${f.partnerSaid?`L’avete fatto? ${esc(partnerName())} dice di sì.`:'L’avete fatto?'}</p>
       <div class="us-fatto-actions"><button type="button" class="us-fatto-yes" data-fatto-yes>Sì, l’abbiamo fatto</button><button type="button" class="us-fatto-no" data-fatto-later>Non ancora, scegliamo un altro giorno</button></div>
-      <p class="us-fatto-note">${f.partnerSaid?'Con il tuo sì l’idea diventa fatta e vi propone una foto in Ricordi.':`Dopo il tuo sì manca quello di ${esc(partnerName())}: con tutti e due l’idea diventa fatta.`} Ve lo chiede una volta sola.</p>
+      <p class="us-fatto-note">${f.partnerSaid?'Con il tuo sì l’idea è fatta e US vi propone una foto in Ricordi.':`Dopo il tuo sì manca quello di ${esc(partnerName())}: con tutti e due l’idea è fatta.`} Ve lo chiede una volta sola.</p>
     </li>`;
   }
   let askTimer=0;

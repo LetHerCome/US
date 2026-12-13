@@ -42,7 +42,7 @@
     <string name="us_widget_memories_label">Memories</string>
     <string name="us_widget_memories_name">Memory stack</string>
     <string name="us_widget_status_name">How are you</string>
-    <string name="us_widget_status_description">How you and your person are: your characters with the face of the moment. It lasts 12 hours</string>
+    <string name="us_widget_status_description">How you and your person are: your avatars with the face of the moment. It lasts 12 hours</string>
     <string name="us_widget_status_me">You</string>
     <string name="us_widget_preview_status_name">Your person</string>
     <string name="us_widget_preview_status_emoji" translatable="false">🥰</string>

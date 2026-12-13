@@ -68,7 +68,7 @@ function steps({ force = false } = {}) {
       say: `Questo è il Ti penso: toccalo e ${theirs} lo riceve. Tanti tocchi di fila, tanti cuori.`,
       other: 'Arrivato ♡', otherExpr: 'innamorato' },
     ...(trovamiOn() ? [{ id: 'trovami', target: () => firstVisible('#thinkButton'), round: true, hold: true, expr: 'curioso',
-      say: `Ora tienilo premuto: si apre Trovami. Metti il dito sullo schermo e il telefono di ${theirs} vibra finché non ti trova.`,
+      say: `Ora tienilo premuto: si apre Trovami. Metti il dito sullo schermo e il telefono di ${theirs} vibra per 30 secondi, finché non vi trovate.`,
       other: 'Ti trovo io!', otherExpr: 'sorpreso' }] : []),
     // Lasciato per te and the widgets: the two things nobody finds alone (founder, 13/12/2026).
     { id: 'lasciato', target: () => firstVisible('#leftForYouPartnerEntry'), round: true, expr: 'occhiolino',

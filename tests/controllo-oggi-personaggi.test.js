@@ -57,7 +57,7 @@ test('words: neutral, and a name at the start of a sentence takes a capital', ()
     assert.match(line, /^[^a-z]/, `starts with a capital: ${line}`);
   }
   assert.ok(R.lines('ti_aspetta', { what: 'daily' }, 'la tua persona').includes('La tua persona ha già risposto alla domanda di oggi. Tocca a te.'));
-  assert.ok(R.lines('ti_aspetta', { what: 'daily' }, 'Bea').includes('La risposta di Bea c\'è già: manca la tua.'));
+  assert.ok(R.lines('ti_aspetta', { what: 'daily' }, 'Bea').includes('La risposta di Bea c’è già: manca la tua.'));
   assert.doesNotMatch(intro, /tutti e due/);
   assert.doesNotMatch(settings.slice(settings.indexOf('function personColorLockedModal'), settings.indexOf('async function plusSoonModal') + 2000), /tutti e due|ognuno di voi/);
 });

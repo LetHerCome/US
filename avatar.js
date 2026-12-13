@@ -412,7 +412,7 @@
     // festa and cento keep their ids (what people own stays theirs) but are new things since
     // 12/12/2026: the drawings are in avatar-oggetti.js (scripts/build-avatar-oggetti-mano.mjs)
     festa: { name: 'Antenne a cuore', svg: (c) => `<path d="M34 84Q100 -14 166 84" fill="none" stroke="${c}" stroke-width="9" stroke-linecap="round"/><circle cx="66" cy="2" r="11" fill="${c}"/><circle cx="134" cy="2" r="11" fill="${c}"/>` },
-    cento: { name: 'Corona d\'alloro', svg: () => `<path d="M34 84Q100 -14 166 84" fill="none" stroke="#EFBC48" stroke-width="9" stroke-linecap="round" stroke-dasharray="14 5"/>` },
+    cento: { name: 'Corona d’alloro', svg: () => `<path d="M34 84Q100 -14 166 84" fill="none" stroke="#EFBC48" stroke-width="9" stroke-linecap="round" stroke-dasharray="14 5"/>` },
     natale: { name: 'Cappello di Natale', covers: true, press: '<path d="M-30 116L22 80Q100 92 178 80L230 116V-80H-30Z"/>', svg: () => {
       // fluffy brim with quadratic bumps (arcs do not survive the head turn)
       const yT = (x) => 66 + 12 * (1 - ((x - 100) / 78) ** 2), xs = [], HB = 19;

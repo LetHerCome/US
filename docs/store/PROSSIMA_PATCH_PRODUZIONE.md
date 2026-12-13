@@ -2,6 +2,13 @@
 
 ## Dopo la 1.6.0 (in raccolta)
 
+### Ricognizione prima dell'uscita: punti, testi, avatar (14/12)
+
+- **Punti col giorno vero** (migrazione `20261214090000_punti_data_vera`, da applicare su US-STAGING e poi in produzione): chi è collegato poteva scrivere `created_at` di Ti penso e Ricordi, e ogni data inventata era un giorno nuovo con punti (40 Ti penso retrodatati = +120, 20 ricordi = +200, Ritmo falso). Ora per chi è collegato `created_at` è sempre l'ora del server (trigger `created_at_now` su `shared_messages` e `moments`); il giorno del ricordo (`moment_date`) resta libero. Nella stessa migrazione: i 60 punti di un evento annuale solo se pianificato da almeno 7 giorni (prima: creato ieri per domani = 60 ogni giorno).
+- **Il momento del nuovo livello** diceva «Il prossimo arriva a 2.400 punti» al livello 23 (i punti del solo livello): ora dice il totale dove comincia il livello dopo.
+- **Guardaroba**: salendo di livello con l'angolo aperto gli oggetti nuovi restavano chiusi fino alla riapertura; ora l'app richiede gli sblocchi al server quando cambia il livello.
+- **Occhiali sulle teste vive**: più attaccati al viso (si piegavano e scivolavano girando la testa); le teste salvate si ricostruiscono da sole (pacchetti v5).
+
 ### Correzioni della prova 1.7.0 (13/12 sera)
 
 **Stato:** ramo `claude/prova-1-7-0-unione`, commit locali da `99c4798a` a `2a5a1554`; non sono nell'APK 1797182153. Solo app: niente SQL, niente Edge.

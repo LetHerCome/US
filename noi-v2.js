@@ -477,7 +477,7 @@ function yearMarkup(){
     return `<button type="button" class="us-noi-v2-mini${year===nowYear&&m===nowMonth?' is-current':''}" data-noi-month="${m}" aria-label="${esc(title)} ${year}${parts?`: ${esc(parts)}`:''}"><b>${esc(title)}</b><span class="us-noi-v2-mini-grid" aria-hidden="true">${cells.join('')}</span></button>`;
   }).join('');
   const notice=yearView?.error&&!data?`<p class="us-noi-v2-notice" role="alert">${icon('arrows-clockwise')}<span>Calendario non raggiungibile.</span><button type="button" data-noi-retry>Riprova</button></p>`:'';
-  return `${notice}<div class="us-noi-v2-year" role="group" aria-label="L'anno ${year}"${yearView?.pending&&!data?' aria-busy="true"':''}><div class="us-noi-v2-year-legend" aria-hidden="true"><span><i class="is-memory"></i>un Ricordo</span><span><i class="is-busy"></i>un impegno</span><span><i class="is-today"></i>oggi</span></div><div class="us-noi-v2-year-grid">${cards}</div><p class="us-noi-v2-year-hint">Tocca un mese per aprirlo.</p></div>`;
+  return `${notice}<div class="us-noi-v2-year" role="group" aria-label="L’anno ${year}"${yearView?.pending&&!data?' aria-busy="true"':''}><div class="us-noi-v2-year-legend" aria-hidden="true"><span><i class="is-memory"></i>un Ricordo</span><span><i class="is-busy"></i>un impegno</span><span><i class="is-today"></i>oggi</span></div><div class="us-noi-v2-year-grid">${cards}</div><p class="us-noi-v2-year-hint">Tocca un mese per aprirlo.</p></div>`;
 }
 function zoomArea(){return $('usNoiV2Content')?.querySelector('.us-noi-v2-calendar,.us-noi-v2-year')||null;}
 function landZoom(outward){

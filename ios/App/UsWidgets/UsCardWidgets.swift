@@ -239,8 +239,8 @@ struct UsStatusWidget: Widget {
             UsFamily { UsStatusView(entry: entry, family: $0) }
         }
         .configurationDisplayName(UsWidgetText.t("Come stai", "How are you"))
-        .description(UsWidgetText.t("Come state tu e la tua persona: i vostri personaggi con la faccia del momento. Dura 12 ore.",
-                                    "How you and your person are: your characters with the face of the moment. It lasts 12 hours."))
+        .description(UsWidgetText.t("Come state tu e la tua persona: i vostri avatar con la faccia del momento. Dura 12 ore.",
+                                    "How you and your person are: your avatars with the face of the moment. It lasts 12 hours."))
         .supportedFamilies([.systemSmall, .systemMedium, .accessoryCircular, .accessoryRectangular])
     }
 }
