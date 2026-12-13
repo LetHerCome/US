@@ -1171,6 +1171,8 @@ async function initCloud(){
       }catch(_e){}
     }
 
+    // Misure d'avvio (index.html, UsBoot): the session is back (or known missing).
+    window.UsBoot?.step?.('session');
     if(bootEpoch!==usAuthEpoch)return;
     // Native Security V1: with biometric protection on, nothing private is
     // painted or fetched until the person unlocks (or chooses the account login).
@@ -1245,6 +1247,7 @@ async function initCloud(){
       return;
     }
     const profile=result.profile;
+    window.UsBoot?.step?.('couple');
 
     resetNoiIdeasForIdentityChange();
     clearUsCoupleContext();

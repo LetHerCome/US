@@ -180,6 +180,93 @@
 })();
 </script>
 <script>
+// Misure d'avvio (13/12/2026, piano D): how long this opening took, kept on the phone.
+// Steps in ms since the page started (performance.now): page = HTML read, script = every
+// deferred script run, session = Supabase session back, couple = profile and couple
+// checked by the server, oggi = first screen painted (UsAppReady), shown = the opening
+// gone and the screen in view. Long tasks = main thread busy over 50 ms, until shown.
+// Only numbers, the kind of opening and the build: never a personal datum. The last 10
+// stay here for the hidden page of the Profile (seven taps on the version); on Android
+// the native side calls reportFullyDrawn() and writes one «UsBoot» line in logcat
+// (UsSplashTheme.bootDone), read by scripts/misura-avvio.mjs.
+(() => {
+  const w = window, d = document;
+  const KEY = 'us:boot-times:v1', KEEP = 10;
+  const now = () => Math.round(w.performance?.now?.() || 0);
+  const steps = {};
+  const long = { n: 0, ms: 0, max: 0 };
+  let counting = true;
+  try {
+    const observer = new w.PerformanceObserver((list) => {
+      if (!counting) return;
+      for (const entry of list.getEntries()) {
+        long.n += 1; long.ms += entry.duration;
+        if (entry.duration > long.max) long.max = entry.duration;
+      }
+    });
+    observer.observe({ type: 'longtask', buffered: true });
+  } catch (_) {}
+  const step = (name) => { if (typeof name === 'string' && /^[a-z]{1,12}$/.test(name) && !(name in steps)) steps[name] = now(); };
+  d.addEventListener('readystatechange', () => { if (d.readyState === 'interactive') step('page'); });
+  d.addEventListener('DOMContentLoaded', () => step('script'));
+  const list = () => {
+    try {
+      const saved = JSON.parse(w.localStorage.getItem(KEY) || '[]');
+      return Array.isArray(saved) ? saved.filter((r) => r && typeof r === 'object' && Number.isFinite(r.shown)) : [];
+    } catch (_) { return []; }
+  };
+  const keep = (record) => { try { w.localStorage.setItem(KEY, JSON.stringify([record, ...list()].slice(0, KEEP))); } catch (_) {} };
+  // Median and p90 (nearest rank) of the numbers given.
+  const stats = (values) => {
+    const v = values.filter(Number.isFinite).sort((a, b) => a - b);
+    if (!v.length) return null;
+    const mid = v.length >> 1;
+    return { n: v.length, median: Math.round(v.length % 2 ? v[mid] : (v[mid - 1] + v[mid]) / 2), p90: Math.round(v[Math.ceil(v.length * 0.9) - 1]) };
+  };
+  const frame = () => new Promise((resolve) => { if (w.requestAnimationFrame) w.requestAnimationFrame(() => w.requestAnimationFrame(resolve)); else setTimeout(resolve, 0); });
+  const introGone = () => new Promise((resolve) => {
+    if (!d.getElementById('usLaunchIntro')?.isConnected) { resolve(); return; }
+    const timer = setTimeout(resolve, 6000);
+    w.addEventListener('us:launch-done', () => { clearTimeout(timer); resolve(); }, { once: true });
+  });
+  async function finish(ready) {
+    await introGone();
+    await frame();
+    step('shown');
+    counting = false;
+    const resumed = Boolean(w.UsForeground?.resumed);
+    const record = {
+      at: Date.now(), kind: resumed ? 'rientro' : 'freddo', reason: String(ready?.reason || '').slice(0, 12),
+      page: steps.page, script: steps.script, session: steps.session, couple: steps.couple,
+      oggi: Number(ready?.at) || undefined, shown: steps.shown,
+      lt: { n: long.n, ms: Math.round(long.ms), max: Math.round(long.max) },
+      build: String(d.querySelector('meta[name="us-build"]')?.content || '').slice(0, 40)
+    };
+    const fields = ['page', 'script', 'session', 'couple', 'oggi', 'shown'].filter((k) => Number.isFinite(record[k])).map((k) => `${k}=${record[k]}`);
+    const line = `resumed=${resumed ? 1 : 0} reason=${record.reason || '-'} ${fields.join(' ')} long=${long.n}/${record.lt.ms}/${record.lt.max}`;
+    const cap = w.Capacitor;
+    if (cap?.isNativePlatform?.() && cap.getPlatform?.() === 'android' && cap.isPluginAvailable?.('UsSplashTheme')) {
+      try {
+        // process = ms since Android started the process, activity = since this screen was created.
+        const native = await cap.Plugins.UsSplashTheme.bootDone({ line });
+        const process = Number(native?.process), activity = Number(native?.activity);
+        if (Number.isFinite(process) && Number.isFinite(activity)) {
+          record.process = process; record.activity = activity;
+          // The process was there before this screen (Indietro, then US again): a warm
+          // start, even when the page reads it as a return (UsForeground.resumed).
+          if (process - activity > 1500) record.kind = 'tiepido';
+        }
+        if (native?.versionCode) record.versionCode = String(native.versionCode).slice(0, 20);
+      } catch (_) {}
+    }
+    keep(record);
+    try { w.dispatchEvent(new CustomEvent('us:boot-measured', { detail: { ...record } })); } catch (_) {}
+  }
+  Promise.resolve(w.UsAppReady?.whenReady).then((ready) => (ready ? finish(ready) : null)).catch(() => {});
+  w.UsBoot = Object.freeze({ step, list, stats, KEY });
+})();
+</script>
+<script>
 // Native Security V1: the native shell starts with html.us-app-lock-pending so
 // nothing private paints before the app lock decides. app-lock.js owns that
 // class; this only guards against app-lock.js never running at all.
@@ -319,6 +406,8 @@ html.us-launch-play .us-launch-intro{display:block}
     try { landing?.land?.(false); } catch (_) {}
     root.classList.remove('us-launch-play');
     intro.remove();
+    // Misure d'avvio: the screen is in view now (UsBoot «shown»).
+    try { w.dispatchEvent(new Event('us:launch-done')); } catch (_) {}
   }
   // Safety net: whatever throws or never resolves, the opening always goes away.
   setTimeout(done, MAX_MS + 1600);
