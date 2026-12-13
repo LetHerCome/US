@@ -62,6 +62,8 @@ public class UsPushSupportPlugin extends Plugin {
             channel.setShowBadge(true);
             manager.createNotificationChannel(channel);
         }
+        // Trovami (13/12/2026): the Toccatevi channel of the first 1.7.0 builds goes away.
+        manager.deleteNotificationChannel(UsTrovami.OLD_CHANNEL);
     }
 
     private boolean firebaseConfigured() {

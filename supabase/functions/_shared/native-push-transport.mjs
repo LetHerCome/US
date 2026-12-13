@@ -27,6 +27,8 @@
 export const APNS_TOPIC_DEFAULT = 'app.uscouple';
 export const ANDROID_CHANNELS = Object.freeze({ partner: 'us_partner', reminders: 'us_reminders' });
 export const APNS_CATEGORIES = Object.freeze({ think: 'US_THINK', play: 'US_PLAY' });
+// The sounds shipped in the iOS app (notification-core.mjs NOTIFICATION_SOUNDS).
+const NOTIFICATION_SOUNDS_SAFE = Object.freeze(['trovami.caf']);
 const FCM_SCOPE = 'https://www.googleapis.com/auth/firebase.messaging';
 const GOOGLE_TOKEN_URL = 'https://oauth2.googleapis.com/token';
 const REQUEST_TIMEOUT_MS = 10_000;
@@ -142,7 +144,8 @@ export const ANDROID_NOTICE_KINDS = Object.freeze({
   game_weekly_turn: 'game_weekly_turn',
   // Play Us (28/11/2026): the live invite; the phone says it with the partner's name, it opens Gioca.
   play_invite: 'play_invite',
-  // Toccatevi (13/12/2026): the phone beats like a heart and opens the touch page.
+  // Trovami (13/12/2026, ex Toccatevi): the phone rings for 30 s and opens Trovami. The kind
+  // keeps its old name: the apps already installed still ring.
   touch: 'touch',
   calendar_reminder: 'calendar',
   relationship: 'anniversary',
@@ -206,6 +209,9 @@ export function fcmMessage(notification, device) {
   const times = androidTimes(kind, notification?.times);
   const data = kind ? { v: '2', installation, k: kind } : { v: '2', installation };
   if (times) data.n = times;
+  // Trovami (13/12/2026): t, when the server sent it (ms, digits only), on this kind only:
+  // the phone writes the delay in logcat (UsTouch latency) and drops a call older than a minute.
+  if (kind === 'touch' && Number.isSafeInteger(notification?.sentAt) && notification.sentAt > 0) data.t = String(notification.sentAt);
   return {
     message: {
       token: device.token,
@@ -225,11 +231,11 @@ export function fcmMessage(notification, device) {
 export function apnsRequest(notification, nowMs = Date.now()) {
   const aps = {
     alert: { title: notification.title, body: notification.body },
-    sound: 'default',
+    sound: NOTIFICATION_SOUNDS_SAFE.includes(notification.sound) ? notification.sound : 'default',
     'thread-id': notification.channel,
   };
   if (notification.category && APNS_CATEGORIES[notification.category]) aps.category = APNS_CATEGORIES[notification.category];
-  // The Play Us invite (13/12/2026): Time Sensitive passes a Focus. Without the
+  // The Play Us invite and Trovami (13/12/2026): Time Sensitive passes a Focus. Without the
   // capability on the App ID iOS shows it as a normal notification.
   if (notification.interruption === 'time-sensitive') aps['interruption-level'] = 'time-sensitive';
   if (Number.isInteger(notification.badge) && notification.badge >= 0) aps.badge = notification.badge;

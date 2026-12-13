@@ -27,6 +27,8 @@ export const NOTIFICATION_SCHEMA_VERSION = 1;
 export const NOTIFICATION_TARGETS = Object.freeze(['home', 'today', 'think', 'left_for_you', 'quiz', 'bond', 'calendar', 'events', 'lavagna', 'bacheca']);
 export const NOTIFICATION_CHANNELS = Object.freeze(['partner', 'reminders']);
 export const NOTIFICATION_CATEGORIES = Object.freeze(['think', 'play']);
+// iPhone sounds shipped in the app (ios/App/App/*.caf); anything else is the default sound.
+export const NOTIFICATION_SOUNDS = Object.freeze(['trovami.caf']);
 // US 1.0: the copy follows the RECIPIENT's profiles.locale; anything but 'en'
 // (null = not chosen yet, a missing column, a failed read) is Italian.
 export const NOTIFICATION_LOCALES = Object.freeze(['it', 'en']);
@@ -161,9 +163,13 @@ const CATALOGUE = Object.freeze({
   // Lock screen (13/12/2026): «Accetta» on the iPhone (category play), and Time
   // Sensitive so it passes a Focus: it lives 3 minutes.
   play_invite: (a, en) => ({ category: 'play', interruption: 'time-sensitive', title: pick(en, 'US. · Play Us', 'US. · Play Us'), body: pick(en, `${name(a.senderName)} ti sfida a Play Us ♡`, `${name(a.senderName, true)} challenges you to Play Us ♡`), target: 'quiz', ref: a.sessionId, tag: `play-invite-${a.sessionId}`, channel: 'partner', urgency: 'high', ttl: 180 }),
-  // Toccatevi (13/12/2026): the partner has a finger on the screen for you. It opens the
-  // touch page; at most one every 10 minutes (send-web-push), and it lives 2 minutes.
-  touch: (a, en) => ({ title: pick(en, 'US. · Toccatevi', 'US. · Touch'), body: pick(en, `${name(a.senderName)} ti sta toccando: metti il dito qui ♡`, `${name(a.senderName, true)} is touching you: put your finger here ♡`), target: 'home', tag: 'us-touch', channel: 'partner', urgency: 'high', ttl: 120 }),
+  // Trovami (13/12/2026, ex Toccatevi): the partner has a finger on the Trovami page and
+  // calls you. «Bea ti cerca: metti il dito qui» never guesses a gender (founder, tavola
+  // «US · Trovami»). Time Sensitive and our long heartbeat on the iPhone; on Android it rings
+  // for 30 s (UsGuardedMessagingService). At most 1 a minute and 5 every 10 minutes
+  // (trovami-push-core.mjs); it lives a minute: an old call means nothing. sentAt: when the
+  // server sent it, so Android can measure the delay (UsTouch latency).
+  touch: (a, en) => ({ interruption: 'time-sensitive', sound: 'trovami.caf', sentAt: a.sentAt, title: pick(en, 'US. · Trovami', 'US. · Find me'), body: pick(en, `${name(a.senderName)} ti cerca: metti il dito qui ♡`, `${name(a.senderName, true)} is looking for you: put your finger here ♡`), target: 'home', tag: 'us-trovami', channel: 'partner', urgency: 'high', ttl: 60 }),
   calendar_reminder: (a, en) => ({ title: pick(en, 'US. · Calendario', 'US. · Calendar'), body: a.body, target: 'calendar', ref: a.entryId, tag: `calendar-reminder-${a.reminderId}`, channel: 'reminders', urgency: 'high' }),
   // A11/N7: mesiversario / anniversario, no points in the text, opens Eventi.
   relationship: (a, en) => ({ ...relationshipCopy(a, en), target: a.kind ? 'events' : 'home', tag: a.tag, channel: 'reminders', urgency: 'normal', ttl: 60 * 60 * 24 }),
@@ -215,6 +221,10 @@ export function buildNotification(type, args = {}) {
     category: raw.category || null,
     // iPhone interruption level: only 'time-sensitive' (the Play Us invite), otherwise the default.
     interruption: raw.interruption === 'time-sensitive' ? 'time-sensitive' : null,
+    // iPhone sound: one shipped in the app (Trovami's heartbeat), otherwise the default.
+    sound: NOTIFICATION_SOUNDS.includes(raw.sound) ? raw.sound : 'default',
+    // Trovami (13/12/2026): when the server sent it, ms; 0 for every other kind.
+    sentAt: type === 'touch' && Number.isSafeInteger(raw.sentAt) && raw.sentAt > 0 ? raw.sentAt : 0,
     urgency: raw.urgency === 'high' ? 'high' : 'normal',
     ttl: Number.isInteger(raw.ttl) && raw.ttl > 0 && raw.ttl <= 60 * 60 * 24 * 7 ? raw.ttl : HOURS_12,
     // Native badge semantics are intentionally binary: "US has something new".
