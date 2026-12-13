@@ -222,12 +222,21 @@ test('Gioca tour (13/12/2026): the first time Gioca opens after the intro, the g
     for (let i = 0; i < 5 && await page.evaluate(() => window.UsIntro.active()); i++) {
       const step = await page.evaluate(() => document.getElementById('usIntro').dataset.step);
       seen.push(step);
+      // The page scrolls the thing into the middle (founder, 13/12/2026): the light and the words on screen.
+      await page.waitForTimeout(1100);
+      const where = await page.evaluate(() => { const h = document.querySelector('[data-intro-hole]').getBoundingClientRect(), b = document.querySelector('[data-intro-bubble]').getBoundingClientRect(); return { top: h.top, bottom: h.bottom, bt: b.top, bb: b.bottom, vh: innerHeight }; });
+      assert.ok(where.top >= -12 && where.bottom <= where.vh + 12, `${step}: the light is on screen ${JSON.stringify(where)}`);
+      assert.ok(where.bt >= 0 && where.bb <= where.vh, `${step}: the words are on screen ${JSON.stringify(where)}`);
       await page.click('[data-intro-next]');
       // A stop whose thing is missing is waited for a moment, then left out.
       await page.waitForFunction((was) => !window.UsIntro.active() || document.getElementById('usIntro').dataset.step !== was, step, { timeout: 4000 });
     }
     // The test couple's hub has no balance (no wallet in the fake server): that stop is left out.
+    // Play Us sits above the games: its stop scrolls back up.
     assert.deepEqual(seen, ['giochi', 'playus']);
+    // at the end the page is back where it was
+    await page.waitForTimeout(900);
+    assert.ok(await page.evaluate(() => window.scrollY < 40), 'back at the top');
     assert.equal(await page.evaluate(() => window.UsIntro.seen('gioca')), true);
     await page.evaluate(() => window.go('home', { nav: true }));
     await page.waitForTimeout(400);

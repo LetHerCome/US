@@ -158,6 +158,7 @@ function build() {
     }
   });
   w.addEventListener('resize', () => { if (open) place(list[at]); });
+  w.addEventListener('scroll', () => { if (open) place(list[at]); }, { passive: true, capture: true });
   return root;
 }
 
@@ -305,6 +306,28 @@ function place(step) {
   }
 }
 
+// The thing of a stop in the middle of the screen (founder, 13/12/2026: on Gioca the Play Us card
+// and the tokens were off screen, the light and the words with them): the page scrolls to it,
+// back up for the next one if it is higher, and the light follows while it moves. Taller than
+// most of the screen, its top goes under the head of the page instead.
+let scrolledFrom = null, follow = 0;
+function bringIntoView(step) {
+  const target = step?.target?.() || null;
+  if (!target?.getBoundingClientRect) return;
+  const vh = w.innerHeight, r = target.getBoundingClientRect();
+  const tall = r.height > vh * 0.6;
+  const want = tall ? Math.min(96, vh * 0.12) : (vh - r.height) / 2;
+  const dy = r.top - want;
+  if (Math.abs(dy) < 24) return;
+  if (scrolledFrom === null) scrolledFrom = { x: w.scrollX || 0, y: w.scrollY || 0 };
+  try { target.scrollIntoView({ block: tall ? 'start' : 'center', inline: 'nearest', behavior: reduced() ? 'auto' : 'smooth' }); } catch (_) { target.scrollIntoView?.(); }
+  // the light and the avatars follow the page until it stops (a smooth scroll takes ~0.4 s)
+  const until = Date.now() + (reduced() ? 60 : 900);
+  cancelAnimationFrame(follow);
+  const tick = () => { if (!open) return; place(list[at]); if (Date.now() < until) follow = requestAnimationFrame(tick); else paintGuide(list[at], spot(list[at])); };
+  follow = requestAnimationFrame(tick);
+}
+
 // The last stop says its own words: «Entra in US» the first time, «Fine» from the Profilo.
 let forced = false;
 function paintFoot() {
@@ -349,6 +372,7 @@ function paint() {
   }
   place(step);
   requestAnimationFrame(() => place(step));
+  bringIntoView(step);
 }
 
 function next() {
@@ -366,6 +390,9 @@ function finish() {
   clearTimeout(waitTimer); waitTimer = 0;
   clearTimeout(settleTimer);
   store.set(SEEN(tour), '1');
+  cancelAnimationFrame(follow);
+  if (scrolledFrom) { try { w.scrollTo({ left: scrolledFrom.x, top: scrolledFrom.y, behavior: reduced() ? 'auto' : 'smooth' }); } catch (_) { w.scrollTo?.(scrolledFrom.x, scrolledFrom.y); } }
+  scrolledFrom = null;
   root.classList.remove('is-open');
   const done = () => { root.hidden = true; d.documentElement.classList.remove('us-intro-open'); };
   if (reduced()) done(); else closing = setTimeout(done, 260);
@@ -384,7 +411,7 @@ function start({ force = false, tour: which = 'oggi' } = {}) {
   const page = which === 'gioca' ? 'quiz' : 'home';
   if (typeof w.go === 'function' && !$(page)?.classList.contains('active')) w.go(page, { nav: true });
   w.closeModal?.();
-  shapeNow = null; colourNow = null; forced = force; tour = which;
+  shapeNow = null; colourNow = null; forced = force; tour = which; scrolledFrom = null;
   // Every stop: its thing is looked for when it is reached.
   list = which === 'gioca' ? giocaSteps() : steps({ force });
   if (!list.length) return false;
