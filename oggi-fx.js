@@ -371,32 +371,85 @@ const EFFECTS = {
       },
     };
   },
-  // Vostri, the top: six small polaroids of your own photos float behind the
-  // count, with the tape in the colour of who added them. A touch on one opens
-  // that memory; a swipe throws them and they float back.
+  // Vostri, the top (tavola del 13/12/2026, variante A «Salgono piano lungo i bordi»):
+  // two of your own photos at a time, real polaroids 64 px wide (ivory paper with the
+  // taller bottom, the date written by hand, a strip of tape in the colour of who added
+  // it), rise slowly one on each side of the count, from above the daily question to
+  // under the buttons in 26 s, 13 s apart, swaying a few degrees, fading in and out.
+  // Each lap brings the next of the day's six; the middle stays free. Each polaroid is
+  // drawn once on a hidden canvas and then only copied. A touch on one opens that
+  // memory; a swipe throws them and they come back. Modest phones: one at a time.
   memories: (k, host) => {
-    let W, H, ps = [], boost = 0, open = null;
+    const LAP = 26;
     const SCENES = [['#f2b880', '#c45c66'], ['#8fc1d9', '#2f5f7a'], ['#a9cf8f', '#4f7a4a'], ['#f6d7a6', '#b97f4a'], ['#c9b1e8', '#5b4a8a'], ['#f4a6b8', '#7a3a5a']];
+    const MONTHS = ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic'];
+    const short = (iso) => { const m = /^\d{4}-(\d{2})-(\d{2})/.exec(iso || ''); return m ? `${Number(m[2])} ${MONTHS[Number(m[1]) - 1] || ''}` : ''; };
+    let W, H, S = 64, boost = 0, open = null, memories = [];
+    const one = k < .8;
+    // The two lanes, in the coordinates of a 390×844 phone (left starts at once, right 13 s later).
+    const lanes = [
+      { x: 47, y0: 470, y1: 105, sway: (ph) => 6 * Math.sin(ph * .5), rot: (ph) => -5 + 4 * Math.sin(ph * .4), shift: 0 },
+      { x: 343, y0: 458, y1: 108, sway: (ph) => -6 * Math.sin(ph * .45), rot: (ph) => 4 - 4 * Math.sin(ph * .37), shift: 13 },
+    ];
+    const ps = lanes.map((lane, i) => ({ lane, i, ox: 0, oy: 0, vx: 0, vy: 0, or: 0, vr: 0, cx: 0, cy: 0, op: 0, n: -1 }));
+    const sprites = new Map();
+    // One polaroid, drawn once: paper, shadow, photo (or a soft placeholder), tape, date.
+    function sprite(m, n, P) {
+      const col = m?.mine === false ? 'pa' : 'tu', night = P.luce === 'notte';
+      const key = `${m?.id || n}:${m?.img ? 1 : 0}:${P[col]}:${night}:${S}`;
+      if (sprites.has(key)) return sprites.get(key);
+      const dpr = Math.min(2, window.devicePixelRatio || 1), pad = 10, w = S, h = S * 1.22;
+      const cv = document.createElement('canvas'); cv.width = Math.ceil((w + pad * 2) * dpr); cv.height = Math.ceil((h + pad * 2) * dpr);
+      const g = cv.getContext('2d'); g.scale(dpr, dpr); g.translate(pad, pad);
+      g.shadowColor = 'rgba(0,0,0,.38)'; g.shadowBlur = 7; g.shadowOffsetY = 3;
+      g.fillStyle = night ? '#f4ede4' : '#fbf7ef'; g.fillRect(0, 0, w, h);
+      g.shadowColor = 'transparent';
+      const ph = w * .07, side = w * .86;
+      if (m?.img?.naturalWidth) {
+        const iw = m.img.naturalWidth, ih = m.img.naturalHeight, c0 = Math.min(iw, ih);
+        g.drawImage(m.img, (iw - c0) / 2, (ih - c0) / 2, c0, c0, ph, ph, side, side);
+      } else {
+        const sc = SCENES[n % SCENES.length], gr = g.createLinearGradient(0, ph, 0, ph + side); gr.addColorStop(0, sc[0]); gr.addColorStop(1, sc[1]);
+        g.fillStyle = gr; g.fillRect(ph, ph, side, side);
+      }
+      g.strokeStyle = 'rgba(40,20,30,.14)'; g.lineWidth = 1; g.strokeRect(ph + .5, ph + .5, side - 1, side - 1);
+      const date = short(m?.date);
+      if (date) { g.fillStyle = '#5a4650'; g.font = `italic 600 ${Math.round(w * .17)}px Fraunces, Georgia, serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(date, w / 2, ph + side + (h - ph - side) / 2); }
+      // The tape, torn at both ends, in the colour of who added the photo.
+      g.save(); g.translate(w / 2, 1); g.rotate(n % 2 ? .09 : -.1);
+      const tw = w * .38, th = w * .14, z = th / 6;
+      g.beginPath(); g.moveTo(-tw / 2, -th / 2);
+      for (let j = 1; j <= 6; j += 1) g.lineTo(-tw / 2 + (j % 2 ? z * .9 : 0), -th / 2 + j * z);
+      g.lineTo(tw / 2, th / 2);
+      for (let j = 5; j >= 0; j -= 1) g.lineTo(tw / 2 - (j % 2 ? z * .9 : 0), -th / 2 + j * z);
+      g.closePath(); g.fillStyle = rgba(P[col], .86); g.fill();
+      g.fillStyle = 'rgba(255,255,255,.3)'; g.fillRect(-tw / 2 + z, -th * .12, tw - z * 2, th * .14);
+      g.restore();
+      const out = { cv, w: w + pad * 2, h: h + pad * 2 };
+      if (sprites.size > 24) sprites.clear();
+      sprites.set(key, out);
+      return out;
+    }
     const fill = (list) => {
-      list.slice(0, ps.length).forEach((m, i) => {
-        const p = ps[i]; p.id = m.id; p.col = m.mine === false ? 'pa' : 'tu';
-        if (!m.url) return;
-        const img = new Image(); img.decoding = 'async'; img.onload = () => { p.img = img; }; img.src = m.url;
+      memories = list.slice(0, 6).map((m) => ({ id: m.id, mine: m.mine, date: m.date || '', img: null }));
+      memories.forEach((m, i) => {
+        const url = list[i].url; if (!url) return;
+        const img = new Image(); img.decoding = 'async'; img.onload = () => { m.img = img; }; img.src = url;
       });
     };
+    const memoryOf = (n) => (memories.length ? memories[n % memories.length] : null);
     return {
       init(w, h) {
-        W = w; H = h;
-        const count = Math.min(6, Math.max(3, Math.round(6 * Math.min(1, k + .2))));
-        ps = SCENES.slice(0, count).map((s, i) => ({ sc: s, bx: (.14 + (i % 3) * .36) * W, by: (.12 + Math.floor(i / 3) * .3) * H + rnd(-10, 10), z: rnd(.72, 1), rot: rnd(-.16, .16), ph: rnd(0, TAU), f: rnd(.25, .45), col: i % 2 ? 'pa' : 'tu', ox: 0, oy: 0, vx: 0, vy: 0, or: 0, vr: 0, cx: 0, cy: 0, img: null, id: '' }));
+        W = w; H = h; S = Math.max(18, Math.min(64, 64 * W / 390)); sprites.clear();
         const source = window.usOggiMemoriesForFx;
-        if (typeof source === 'function') Promise.resolve(source()).then((list) => { if (Array.isArray(list)) fill(list); }).catch(() => {});
+        if (!memories.length && typeof source === 'function') Promise.resolve(source()).then((list) => { if (Array.isArray(list)) fill(list); }).catch(() => {});
       },
       burst() { boost = 3.6; },
       tap(x, y) {
-        let hit = null; for (const p of ps) { const s = 34 * p.z; if (Math.abs(x - p.cx) < s * .7 && Math.abs(y - p.cy) < s * .85) hit = p; }
+        let hit = null; for (const p of ps) { if (p.op < .3) continue; if (Math.abs(x - p.cx) < S * .6 && Math.abs(y - p.cy) < S * .7) hit = p; }
         if (!hit) return; open = { p: hit, t: 0 };
-        host?.dispatchEvent?.(new CustomEvent('us:oggi-fx-memory', { bubbles: true, detail: { id: hit.id } }));
+        const m = memoryOf(hit.n);
+        host?.dispatchEvent?.(new CustomEvent('us:oggi-fx-memory', { bubbles: true, detail: { id: m?.id || '' } }));
       },
       swipe(x0, y0, x1, y1, vx, vy) {
         const dx = x1 - x0, dy = y1 - y0, L2 = dx * dx + dy * dy || 1;
@@ -413,25 +466,21 @@ const EFFECTS = {
         for (const p of ps) { p.vx += -p.ox * 10 * dt; p.vy += -p.oy * 10 * dt; p.vx *= f; p.vy *= f; p.ox += p.vx * dt; p.oy += p.vy * dt; p.vr += -p.or * 10 * dt; p.vr *= f; p.or += p.vr * dt; }
       },
       draw(c, t, P) {
-        const order = ps.slice().sort((a, b) => a.z - b.z);
+        const sx = W / 390, sy = H / 844;
         const lift = boost ? Math.sin(Math.min(1, (3.6 - boost) / .6) * Math.PI / 2) * (boost < .6 ? boost / .6 : 1) : 0;
-        for (const p of order) {
-          p.cx = p.bx + Math.sin(t * p.f + p.ph) * 14 + p.ox; p.cy = p.by + Math.cos(t * p.f * .8 + p.ph) * 10 - lift * 10 + p.oy;
-          let s = 34 * p.z * (1 + lift * .12), rot = p.rot + Math.sin(t * p.f * 1.3 + p.ph) * .05 + p.or, cx = p.cx, cy = p.cy;
-          if (open && open.p === p) { const q = Math.sin(Math.min(1, open.t / .45) * Math.PI / 2) * (open.t > 1.1 ? Math.max(0, 1 - (open.t - 1.1) / .5) : 1); cx += (W / 2 - cx) * q; cy += (H * .42 - cy) * q; s *= 1 + q * 1.6; rot *= 1 - q; }
-          c.save(); c.translate(cx, cy); c.rotate(rot);
-          c.shadowColor = 'rgba(0,0,0,.35)'; c.shadowBlur = 8; c.shadowOffsetY = 3;
-          c.fillStyle = P.luce === 'notte' ? '#f7efe9' : '#fffdf8'; c.fillRect(-s * .5, -s * .6, s, s * 1.2);
-          c.shadowColor = 'transparent';
-          if (p.img?.naturalWidth) {
-            const iw = p.img.naturalWidth, ih = p.img.naturalHeight, side = Math.min(iw, ih);
-            c.drawImage(p.img, (iw - side) / 2, (ih - side) / 2, side, side, -s * .42, -s * .52, s * .84, s * .84);
-          } else {
-            const g = c.createLinearGradient(0, -s * .5, 0, s * .32); g.addColorStop(0, p.sc[0]); g.addColorStop(1, p.sc[1]);
-            c.fillStyle = g; c.fillRect(-s * .42, -s * .52, s * .84, s * .84);
-          }
-          c.save(); c.rotate(-.12); c.fillStyle = rgba(P[p.col], .82); c.fillRect(-s * .2, -s * .7, s * .4, s * .16); c.restore();
-          if (boost) { c.strokeStyle = rgba(P[p.col], .7 * (boost > .6 ? 1 : boost / .6)); c.lineWidth = 2; c.strokeRect(-s * .5 - 2, -s * .6 - 2, s + 4, s * 1.2 + 4); }
+        for (const p of one ? ps.slice(0, 1) : ps) {
+          const lane = p.lane, tt = t + lane.shift, ph = ((tt % LAP) + LAP) % LAP;
+          p.n = Math.floor(tt / LAP) * 2 + p.i;
+          p.op = Math.max(0, Math.min(1, ph / 2, (LAP - ph) / 3));
+          if (!p.op) continue;
+          p.cx = (lane.x + lane.sway(ph)) * sx + p.ox;
+          p.cy = (lane.y0 + (lane.y1 - lane.y0) * (ph / LAP)) * sy - lift * 10 + p.oy;
+          let cx = p.cx, cy = p.cy, rot = lane.rot(ph) * Math.PI / 180 + p.or, k2 = 1 + lift * .1;
+          if (open && open.p === p) { const q = Math.sin(Math.min(1, open.t / .45) * Math.PI / 2) * (open.t > 1.1 ? Math.max(0, 1 - (open.t - 1.1) / .5) : 1); cx += (W / 2 - cx) * q; cy += (H * .42 - cy) * q; k2 *= 1 + q * 1.6; rot *= 1 - q; }
+          const sp = sprite(memoryOf(p.n), p.n, P);
+          c.save(); c.globalAlpha = p.op; c.translate(cx, cy); c.rotate(rot); c.scale(k2, k2);
+          c.drawImage(sp.cv, -sp.w / 2, -sp.h / 2, sp.w, sp.h);
+          if (boost) { c.globalAlpha = p.op * .7 * (boost > .6 ? 1 : boost / .6); c.strokeStyle = rgba(P[memoryOf(p.n)?.mine === false ? 'pa' : 'tu'], 1); c.lineWidth = 2; c.strokeRect(-S / 2 - 2, -S * .61 - 2, S + 4, S * 1.22 + 4); }
           c.restore();
         }
       },

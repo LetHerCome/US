@@ -382,10 +382,8 @@ function install(w){
     const s=STYLES.find(s=>s.id===pick.dataset.countdownStylePick);if(!s)return;
     if(!available(s.id,progression())){w.toast?.(`Si sblocca al livello ${s.level} di Sintonia`,{quiet:true,icon:'lock-simple'});return;}
     draft.style=s.id;touched=true;styleTiles();
-    // Only the style changes: the sample keeps its markup (no rebuild, no style read) and pops (mockup).
-    let art=$('usCountdownPreview').querySelector('.us-countdown-art');
-    // Filo rosso carries the two characters: going to or from it rebuilds the sample.
-    if(art&&s.id!=='chrome'&&art.dataset.countdownStyle!=='chrome')art.dataset.countdownStyle=s.id;else{preview();art=$('usCountdownPreview').querySelector('.us-countdown-art');}
+    // Since 13/12/2026 every style has its own drawing: the sample is rebuilt, then pops (mockup).
+    preview();const art=$('usCountdownPreview').querySelector('.us-countdown-art');
     if(art&&!reduced()&&typeof art.animate==='function')art.animate([{opacity:0,scale:.92},{opacity:1,scale:1}],{duration:320,easing:'cubic-bezier(.22,1.15,.36,1)'});
   });
   // Native date/time pickers (iOS wheels, Android dialogs) may report only

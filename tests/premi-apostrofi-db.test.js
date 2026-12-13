@@ -37,7 +37,10 @@ test('premi del 26/11: no straight apostrophe left after the chain, and re-apply
     assert.deepEqual(straight, []);
     const byId = Object.fromEntries(rows.map((r) => [r.id, r]));
     assert.equal(byId.oggi_theme_golden.title, 'Ora d’oro');
-    assert.match(byId.oggi_theme_seasonal.description, /^Oggi cambia con l’anno: i ciliegi in fiore/);
+    assert.match(byId.oggi_theme_seasonal.description, /^Oggi cambia con l’anno: lo stesso ramo di ciliegio/);
+    // 13/12/2026: the three looks redrawn on approved boards (20261213220000_testi_premi_rifatti).
+    assert.equal(byId.frame_chrome.title, 'Countdown Sotto le stelle');
+    assert.match(byId.oggi_effect_memories.description, /salgono piano ai lati di Oggi/);
     assert.match(byId.oggi_effect_leaves.description, /^Foglie d’acero e d’autunno ondeggiano/);
     assert.match(byId.frame_aurora.description, /e sotto quello dell’altra persona\.$/);
     // Every active reward of the catalog reads the same way.

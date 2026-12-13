@@ -51,13 +51,17 @@ html[data-us-oggi-theme="golden"],
   --oggi-card-kicker:#ffc477;
   --oggi-chrome-tint:rgba(255,170,80,.12);
 }
-/* Stagioni (tavola v7, 26/11/2026): the light of the season here; what is
-   drawn on the edges is built by oggi-look.js (SEASON_ART). The season is the
-   Rome month (seasonFor). Nothing falls: that is what the effects do. */
+/* Stagioni (tavola del 13/12/2026): the light of the season here, a glow from the
+   corner of the branch and a thread along the top and bottom edges, laid over the
+   photo without touching its colours (the old sepia/hue filters are gone); the
+   branch and what lies on the card are built by oggi-look.js (SEASON_ART). The
+   season is the Rome month (seasonFor). Nothing falls: that is what the effects do.
+   Autumn is the base block. */
 html[data-us-oggi-theme="seasonal"],
 .us-look-phone[data-oggi-theme="seasonal"]{
-  --oggi-photo-filter:sepia(.3) saturate(1.15) contrast(1.05) brightness(.98);
-  --oggi-tint:linear-gradient(200deg,rgba(255,160,70,.3),transparent 55%),radial-gradient(120% 80% at 50% 50%,transparent 55%,rgba(70,22,6,.42));
+  --oggi-photo-filter:none;
+  --oggi-tint:radial-gradient(90% 41.5% at 103.6% 7.6%,rgba(242,150,58,.62),rgba(242,150,58,.24) 45%,rgba(242,150,58,0)),linear-gradient(to bottom,rgba(242,150,58,.6),rgba(242,150,58,.5) 2px,rgba(242,150,58,0) 3.6%),linear-gradient(to top,rgba(242,150,58,.8),rgba(242,150,58,.7) 2px,rgba(242,150,58,0) 5.2%);
+  --oggi-tint-blend:normal;
   --oggi-ink:#fff4e4;
   --oggi-ink-soft:#ffdcb0;
   --oggi-glow:0 0 22px rgba(255,140,50,.42),0 2px 14px rgba(40,12,0,.6);
@@ -69,9 +73,7 @@ html[data-us-oggi-theme="seasonal"],
 }
 html[data-us-oggi-theme="seasonal"][data-us-oggi-season="spring"],
 .us-look-phone[data-oggi-theme="seasonal"][data-oggi-season="spring"]{
-  --oggi-photo-filter:saturate(1.08) brightness(1.08) hue-rotate(-8deg);
-  --oggi-tint:radial-gradient(90% 55% at 0% 30%,rgba(255,205,222,.4),transparent 70%),linear-gradient(180deg,rgba(255,226,236,.2),rgba(200,240,200,.12));
-  --oggi-tint-blend:screen;
+  --oggi-tint:radial-gradient(90% 41.5% at 103.6% 7.6%,rgba(255,219,232,.62),rgba(255,219,232,.24) 45%,rgba(255,219,232,0)),linear-gradient(to bottom,rgba(255,219,232,.6),rgba(255,219,232,.5) 2px,rgba(255,219,232,0) 3.6%),linear-gradient(to top,rgba(255,219,232,.8),rgba(255,219,232,.7) 2px,rgba(255,219,232,0) 5.2%);
   --oggi-ink:#fff6f9;
   --oggi-ink-soft:#ffd6e4;
   --oggi-glow:0 0 22px rgba(255,160,200,.4),0 2px 14px rgba(40,10,24,.6);
@@ -81,9 +83,7 @@ html[data-us-oggi-theme="seasonal"][data-us-oggi-season="spring"],
 }
 html[data-us-oggi-theme="seasonal"][data-us-oggi-season="summer"],
 .us-look-phone[data-oggi-theme="seasonal"][data-oggi-season="summer"]{
-  --oggi-photo-filter:saturate(1.3) contrast(1.08) brightness(1.06);
-  --oggi-tint:radial-gradient(70% 40% at 86% 12%,rgba(255,244,200,.6),rgba(255,214,110,.2) 45%,transparent 75%),linear-gradient(200deg,rgba(255,226,150,.22),transparent 55%);
-  --oggi-tint-blend:screen;
+  --oggi-tint:radial-gradient(90% 41.5% at 103.6% 7.6%,rgba(255,197,82,.62),rgba(255,197,82,.24) 45%,rgba(255,197,82,0)),linear-gradient(to bottom,rgba(255,197,82,.6),rgba(255,197,82,.5) 2px,rgba(255,197,82,0) 3.6%),linear-gradient(to top,rgba(255,197,82,.8),rgba(255,197,82,.7) 2px,rgba(255,197,82,0) 5.2%);
   --oggi-ink:#fffaf0;
   --oggi-ink-soft:#ffe6b0;
   --oggi-glow:0 0 24px rgba(255,200,90,.45),0 2px 14px rgba(30,20,0,.55);
@@ -93,8 +93,7 @@ html[data-us-oggi-theme="seasonal"][data-us-oggi-season="summer"],
 }
 html[data-us-oggi-theme="seasonal"][data-us-oggi-season="winter"],
 .us-look-phone[data-oggi-theme="seasonal"][data-oggi-season="winter"]{
-  --oggi-photo-filter:saturate(.5) brightness(1.04) hue-rotate(-16deg) contrast(1.05);
-  --oggi-tint:radial-gradient(120% 90% at 50% 45%,transparent 50%,rgba(225,238,255,.34)),linear-gradient(180deg,rgba(150,190,255,.2),transparent 60%);
+  --oggi-tint:radial-gradient(90% 41.5% at 103.6% 7.6%,rgba(191,228,255,.62),rgba(191,228,255,.24) 45%,rgba(191,228,255,0)),linear-gradient(to bottom,rgba(191,228,255,.6),rgba(191,228,255,.5) 2px,rgba(191,228,255,0) 3.6%),linear-gradient(to top,rgba(191,228,255,.8),rgba(191,228,255,.7) 2px,rgba(191,228,255,0) 5.2%);
   --oggi-ink:#f4f9ff;
   --oggi-ink-soft:#cfe2ff;
   --oggi-glow:0 0 22px rgba(160,200,255,.42),0 2px 14px rgba(0,10,30,.6);
@@ -128,21 +127,16 @@ html[data-us-oggi-theme] #homeHero .home-photo-layer,.us-look-phone .us-look-pho
 :is(html[data-us-oggi-theme="golden"] #homeHero,.us-look-phone[data-oggi-theme="golden"])>.us-oggi-deco::before{background:radial-gradient(14% 9% at 70% 50%,rgba(255,240,200,.9),transparent 70%),radial-gradient(5% 3% at 52% 40%,rgba(255,220,160,.5),transparent 70%),radial-gradient(9% 5.5% at 36% 30%,rgba(255,200,150,.32),transparent 70%),radial-gradient(3% 2% at 22% 22%,rgba(255,230,190,.55),transparent 70%);animation:us-oggi-flare 6s ease-in-out infinite alternate}
 @keyframes us-oggi-flare{to{opacity:.7}}
 html.us-oggi-fx-paused #homeHero>.us-oggi-deco::before{animation-play-state:paused}
-/* Stagioni: every piece is one still image (oggi-look.js SEASON_ART). */
+/* Stagioni: every piece is one still image (oggi-look.js SEASON_ART), drawn on a
+   390×844 phone. The branch (x 220–405, y 50–520) enters past the right edge under
+   the avatar; what lies on the card (x 190–370, y 551–595) sits on the top edge of
+   the daily question (--us-season-card, set by oggi-look.js; 70% in previews), its
+   bottom 4 px tucked behind the card. */
 .us-season-art{position:absolute;inset:0;pointer-events:none}
 .us-season-art>span{position:absolute;background-position:center;background-size:100% 100%;background-repeat:no-repeat}
-.us-season-tl,.us-season-tr{top:0;width:40%;aspect-ratio:120/100}
-.us-season-tl{left:0}
-.us-season-tr{right:0;transform:scaleX(-1)}
-.us-season-art>.is-frost{width:34%;aspect-ratio:1}
-.us-season-sun{right:5%;top:9.5%;width:15%;aspect-ratio:1;filter:drop-shadow(0 0 16px rgba(255,232,160,.95))}
-.us-season-nut{width:12%;aspect-ratio:46/40}
-.us-season-nut.l1{left:2%;top:34%}
-.us-season-nut.r1{right:2%;top:44%}
-.us-season-nut.r2{right:3%;top:23%}
-/* The ground stays low, around the bar, and fades into the photo (founder 05/12/2026:
-   the snow behind the daily question was a white band that washed the card out). */
-.us-season-art>.us-season-ground{left:0;right:0;bottom:0;height:14%;background-size:cover;background-position:center top;opacity:.88;-webkit-mask-image:linear-gradient(to bottom,transparent,#000 55%);mask-image:linear-gradient(to bottom,transparent,#000 55%)}
+.us-season-ramo{right:-3.85%;top:5.9%;width:47.4%;aspect-ratio:185/470}
+.us-season-posato{right:5.1%;top:var(--us-season-card,70%);width:46.2%;aspect-ratio:180/44;transform:translateY(-91%)}
+.us-oggi-deco[data-no-card] .us-season-posato{display:none}
 
 
 /* Countdown: color, glow and typography follow the theme where the style is
