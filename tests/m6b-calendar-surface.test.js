@@ -311,7 +311,9 @@ test('M6B (33): Ricordi/Conservati are untouched by the calendar feature', () =>
   assert.match(html(), /id="conservatiOverlay"/);
   // Noi nuova (03/11/2026): a day with a Ricordo shows its photo, so the
   // calendar reads the Ricordi of the days on screen; it never writes them.
-  assert.equal((js().match(/sb\.from\('moments'\)/g) || []).length, 1);
+  // Il pizzico (1.7.0): the Anno reads only the dates of the Ricordi of a year.
+  assert.equal((js().match(/sb\.from\('moments'\)/g) || []).length, 2);
+  assert.match(js(), /sb\.from\('moments'\)\.select\('moment_date'\)/);
   assert.match(js(), /sb\.from\('moments'\)\.select\(/);
   assert.doesNotMatch(js(), /from\('moments'\)\.(insert|update|upsert|delete)|moment_photos|conservati/i);
 });

@@ -52,7 +52,7 @@ test('Noi calendar: reads through current calendar authority, bounded to request
   assert.match(js,/async function readNoiMonth\(year, month\)/);
   assert.match(js,/fetchEntriesForRange\(viewer\.couple_id,start,end\)/);
   assert.match(js,/window\.usProfile!==viewer/);
-  assert.match(js,/window\.USNoiCalendarRead = Object\.freeze\(\{readMonth:readNoiMonth,readRange:readNoiRange,freeEvenings:noiFreeEvenings\}\)/);
+  assert.match(js,/window\.USNoiCalendarRead = Object\.freeze\(\{readMonth:readNoiMonth,readRange:readNoiRange,(readYear:readNoiYear,)?freeEvenings:noiFreeEvenings\}\)/);
   assert.doesNotMatch(read('noi-v2.js'),/\.insert\(|\.update\(|\.delete\(|sb\.rpc\(/,'new calendar display never writes');
   const ui=read('noi-v2.js');
   // 1.0: "+" is the one create door; a tapped Eventi date opens that event (N6).

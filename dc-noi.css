@@ -573,3 +573,34 @@
 #usNoiDay .us-noi-v2-detail-head h3{flex:1;min-width:0;margin:0;font-family:var(--us-font-display);font-weight:400;font-size:24px;line-height:1.2;color:var(--us-color-text)}
 #usNoiDay .us-noi-v2-detail-head h3::first-letter{text-transform:uppercase}
 #usNoiDay .us-noi-v2-detail-head .us-modal-close{flex:none}
+
+/* ===== Il pizzico (1.7.0, tavola 3kGWj1mkGVp9LCfQ8YQ6fZ «Il calendario di Noi», 13/12/2026) =====
+   The Anno: twelve small months, three a row. A day with a Ricordo is full of
+   the Ricordi colour, a commitment has a dot, today the ring. noi-v2.js. */
+#bond #usNoiV2Content{touch-action:pan-y}
+#bond .us-noi-v2-year{display:grid;gap:14px;padding:2px 0 8px}
+#bond .us-noi-v2-year-legend{display:flex;flex-wrap:wrap;gap:6px 14px;font:500 13px/1.3 var(--us-font-ui);color:var(--us-color-text-2)}
+#bond .us-noi-v2-year-legend span{display:inline-flex;align-items:center;gap:6px}
+#bond .us-noi-v2-year-legend i{display:inline-block;flex:none;border-radius:50%}
+#bond .us-noi-v2-year-legend i.is-memory{width:12px;height:12px;background:color-mix(in srgb,var(--us-rosa,#ff7c96) 60%,transparent)}
+#bond .us-noi-v2-year-legend i.is-busy{width:5px;height:5px;background:var(--us-color-text)}
+#bond .us-noi-v2-year-legend i.is-today{width:11px;height:11px;box-shadow:inset 0 0 0 1.5px var(--us-rosa,#ff7c96)}
+#bond .us-noi-v2-year-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 14px}
+#bond .us-noi-v2-mini{display:flex;flex-direction:column;gap:4px;min-width:0;margin:0;padding:6px 4px;border:0;border-radius:14px;background:none;box-shadow:none;color:var(--us-color-text);text-align:left;font:inherit;cursor:pointer}
+#bond .us-noi-v2-mini:active{transform:scale(.97)}
+#bond .us-noi-v2-mini:focus-visible{outline:2px solid var(--us-pg);outline-offset:2px}
+#bond .us-noi-v2-mini>b{font:700 14px/1.2 var(--us-font-ui);color:var(--us-color-text)}
+#bond .us-noi-v2-mini.is-current>b{color:var(--us-rosa,#ff7c96)}
+#bond .us-noi-v2-mini-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));row-gap:1px}
+#bond .us-noi-v2-mini-grid i{position:relative;display:block;height:15px;border-radius:50%;font:500 9px/15px var(--us-font-ui);font-style:normal;text-align:center;color:color-mix(in srgb,var(--us-color-text) 55%,transparent)}
+#bond .us-noi-v2-mini-grid i.is-past{color:color-mix(in srgb,var(--us-color-text) 80%,transparent)}
+#bond .us-noi-v2-mini-grid i.is-memory{background:color-mix(in srgb,var(--us-rosa,#ff7c96) 60%,transparent);color:#fff}
+#bond .us-noi-v2-mini-grid i.is-today{box-shadow:inset 0 0 0 1.5px var(--us-rosa,#ff7c96);font-weight:800;color:var(--us-color-text)}
+#bond .us-noi-v2-mini-grid i.is-busy::after{content:"";position:absolute;left:50%;bottom:0;width:3px;height:3px;margin-left:-1.5px;border-radius:50%;background:var(--us-color-text)}
+#bond .us-noi-v2-mini-grid i.is-memory.is-busy::after{background:#fff}
+#bond .us-noi-v2-year-hint{margin:0;font:500 13px/1.4 var(--us-font-ui);color:var(--us-color-text-3)}
+#bond .us-noi-v2-year[aria-busy="true"] .us-noi-v2-mini-grid{opacity:.55}
+/* «Vedi l'anno / Torna al mese»: for the keyboard and the screen reader, seen only with the focus. */
+#bond .us-noi-v2-year-toggle{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;margin:0;padding:0;border:0}
+#bond .us-noi-v2-year-toggle:focus-visible{position:static;width:auto;height:auto;overflow:visible;clip:auto;min-height:40px;padding:0 14px;border:1px solid var(--us-color-line-strong);border-radius:999px;background:transparent;color:var(--us-color-text);font:600 13px/1 var(--us-font-ui);outline:2px solid var(--us-pg);outline-offset:2px}
+#bond .us-noi-v2-year-toggle[hidden]{display:none}

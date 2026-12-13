@@ -2,6 +2,24 @@
 
 ## Dopo la 1.6.0 (in raccolta)
 
+### Il pizzico nel calendario di Noi: l'Anno (1.7.0, 13/12)
+
+**Stato:** ramo `claude/pizzico-noi` (sopra `claude/pizzico-ricordi` @ ad0bfabb), solo commit locali. Tavola «Il calendario di Noi» approvata il 13/12 (artefatto 3kGWj1mkGVp9LCfQ8YQ6fZ). Entra nella 1.7.0 solo se passa il controllo del 17/12 dopo la prova sui telefoni. Solo sito: niente SQL, niente Edge, niente codice nativo.
+
+**Cosa cambia:**
+- **Due dita che si chiudono sul Mese** aprono **l'Anno**: dodici mesi piccoli, tre per riga. I giorni con un Ricordo sono pieni del colore di Ricordi, quelli con un impegno (o un evento, o il calendario del telefono) hanno il puntino, oggi ha il cerchio, il mese corrente ha il nome in rosa. In alto solo l'anno; le frecce cambiano anno e «Torna a oggi» riporta all'anno di oggi. I mesiversari non mettono il puntino (tornerebbero ogni mese).
+- **Un tocco su un mese** (o le dita che si aprono su un mese) apre quel Mese.
+- **Due dita che si aprono su un giorno del Mese** aprono **la sua settimana**, la lavagna che c'è già (Indietro la chiude come prima).
+- Uscendo da Noi o toccando la scheda Noi si torna al Mese.
+- Senza touch: **Ctrl −** apre l'Anno, **Ctrl +** torna al Mese; un tasto «Vedi l'anno / Torna al mese» si vede solo col fuoco della tastiera o col lettore di schermo. Ogni mese piccolo dice quanti giorni hanno un Ricordo o impegni.
+- La lettura dell'Anno prende solo le date dei Ricordi dell'anno (niente foto, niente link firmati) e gli impegni dei dodici mesi con la stessa lettura del Mese (`USNoiCalendarRead.readYear`).
+
+**Non c'è ancora:** lo swipe di lato sul Mese per cambiare mese (arriva con lo swipe tra le schede, ramo `claude/gesti-schede`).
+
+**Da provare sui telefoni:** il pizzico sul Mese su Android e iPhone (la pagina non deve ingrandirsi da sola: `touch-action: pan-y` sul calendario), lo scorrere della pagina Noi col dito sul calendario, una coppia con tanti impegni (la lettura di un anno), tema chiaro e scuro.
+
+**Controlli:** `tests/pizzico-noi-browser.test.js` (due dita vere via CDP: pizzico piccolo, Anno coi Ricordi/puntini/oggi, frecce e «Torna a oggi», tocco sul mese, settimana sotto le dita e Indietro, Ctrl −/+, tasto nascosto, uscita da Noi); traduzioni inglesi in `i18n-en.js`.
+
 ### Il pizzico in Ricordi e lo zoom sulla foto (1.7.0, 13/12)
 
 **Stato:** ramo `claude/pizzico-ricordi` (sopra `claude/gesti-fogli-f1cbec` @ 07988327), solo commit locali. Tavola «Ricordi col pizzico» approvata il 13/12 con tutte le consigliate (artefatto 3kGWj1mkGVp9LCfQ8YQ6fZ); si parte dalle polaroid di oggi. Entra nella 1.7.0 solo se passa il controllo del 17/12 dopo la prova sui telefoni. Solo sito: niente SQL, niente Edge, niente codice nativo.

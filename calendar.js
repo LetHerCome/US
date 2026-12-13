@@ -779,6 +779,25 @@ async function readNoiRange(start, end) {
   };
 }
 
+// Il pizzico (1.7.0): the Anno of Noi. The commitments and Eventi of the
+// twelve months (the same read as the month) and the days that have a Ricordo,
+// as dates only: no photos, no signed links.
+async function readNoiYear(year) {
+  const viewer=window.usProfile;
+  if(!viewer||!Number.isInteger(year))return null;
+  const start=isoDate(year,0,1),end=isoDate(year+1,0,1);
+  const momentDays=async()=>{
+    try{
+      const {data,error}=await sb.from('moments').select('moment_date').eq('couple_id',viewer.couple_id).gte('moment_date',start).lt('moment_date',end);
+      if(error){console.warn('[US Noi] year ricordi',error);return [];}
+      return [...new Set((data||[]).map(row=>String(row.moment_date||'').slice(0,10)).filter(day=>/^\d{4}-\d{2}-\d{2}$/.test(day)))];
+    }catch(error){console.warn('[US Noi] year ricordi',error);return [];}
+  };
+  const [base,days]=await Promise.all([readNoiRange(start,end),momentDays()]);
+  if(window.usProfile!==viewer)return null;
+  return base?{...base,momentDays:days}:null;
+}
+
 // "La nostra settimana": which of these days still have a free evening for
 // both of you. Reads nothing: it works on the month readNoiMonth returned.
 function noiFreeEvenings({ appointments = [], profiles: people = [], dates = [], eventTimesByDate = {} } = {}) {
@@ -1516,7 +1535,7 @@ async function openCalendarEntry(entryId, { inPlace = false } = {}) {
 // Date e numeri (26/11/2026): the event editor of Noi types its hour the same way.
 window.UsQuickTime = Object.freeze({ normalize: normalizeQuickTime, mask: maskTimeField });
 window.UsCalendarLinks = Object.freeze({ openForIdea: openCalendarForIdea, createForIdeaDate: createCalendarEntryForIdeaDate, cancelIdeaPick: clearIdeaPick, openEntry: openCalendarEntry, createForDate: createCalendarEntryForDate, createPrefilled: createCalendarEntryPrefilled, getEntriesByIds: getCalendarEntriesByIds, whenLabel: calendarWhenLabel });
-window.USNoiCalendarRead = Object.freeze({readMonth:readNoiMonth,readRange:readNoiRange,freeEvenings:noiFreeEvenings});
+window.USNoiCalendarRead = Object.freeze({readMonth:readNoiMonth,readRange:readNoiRange,readYear:readNoiYear,freeEvenings:noiFreeEvenings});
 window.openCalendarSurface = openCalendarSurface;
 window.closeCalendarDetailSheet = closeCalendarDetailSheet;
 window.closeCalendarFormSheet = closeCalendarFormSheet;
