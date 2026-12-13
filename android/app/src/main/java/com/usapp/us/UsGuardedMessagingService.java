@@ -10,6 +10,7 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Build;
+import android.util.Log;
 import androidx.annotation.NonNull;
 import androidx.core.app.NotificationCompat;
 import com.capacitorjs.plugins.pushnotifications.MessagingService;
@@ -19,6 +20,7 @@ import com.usapp.pushsupport.UsPushChannels;
 import com.usapp.pushsupport.UsPushNotices;
 import com.usapp.pushsupport.UsPushOwnerGate;
 import com.usapp.pushsupport.UsPushSupportPlugin;
+import com.usapp.pushsupport.UsTrovami;
 import com.usapp.widget.UsWidgetSignals;
 import java.util.Locale;
 import java.util.Map;
@@ -44,14 +46,11 @@ public final class UsGuardedMessagingService extends MessagingService {
     static final String INVITE_TAG = "us-play-invite";
     static final int INVITE_ID = 1702;
     private static final long INVITE_MS = 180_000L;
-    // Toccatevi (13/12/2026): «se io tocco quel punto inizia a vibrare il mio
-    // telefono ma pure il suo». A channel of its own, so the phone beats like a
-    // heart; it opens US on the touch page (app link toccatevi).
-    static final String TOUCH_CHANNEL = "us_touch";
-    private static final String TOUCH_TAG = "us-touch";
+    // Trovami (13/12/2026, ex Toccatevi): «vibra 25–30 s come una chiamata». A
+    // channel of its own (UsTrovami) whose vibration repeats until the notice is
+    // touched, 30 s at most; it opens US on the Trovami page (app link trovami).
+    private static final String TOUCH_TAG = "us-trovami";
     private static final int TOUCH_ID = 1705;
-    private static final long TOUCH_MS = 120_000L;
-    static final long[] HEARTBEAT = { 0, 90, 120, 160, 700, 90, 120, 160 };
 
     @Override
     public void onMessageReceived(@NonNull RemoteMessage message) {
@@ -68,11 +67,14 @@ public final class UsGuardedMessagingService extends MessagingService {
         // packets must be addressed by safe coordinated rollout and QA.
         if (message.getNotification() != null || !"2".equals(data.get("v"))) return;
         if (!UsPushOwnerGate.accepts(this, data.get("installation"))) return;
+        // Trovami (piano A.6): the delay, numbers only, for the measures with adb logcat.
+        final long touchAt = "touch".equals(data.get("k")) ? UsTrovami.sentAt(data.get("t")) : 0L;
+        if ("touch".equals(data.get("k"))) Log.i("UsTouch", UsTrovami.latencyLine(touchAt, message.getSentTime(), System.currentTimeMillis()));
         // Preserve presentationOptions=[]: no OS banner while US is visible.
         // The v2 event has no private target/ref and no JS navigation action.
         if (!UsPushSupportPlugin.isActivityResumed()) {
             // Ti penso ×N (27/11/2026): n, how many times, only digits and only for the plural kind.
-            postPrivateSafeNotice(data.get("installation"), data.get("k"), UsPushNotices.times(data.get("k"), data.get("n")), message.getSentTime());
+            postPrivateSafeNotice(data.get("installation"), data.get("k"), UsPushNotices.times(data.get("k"), data.get("n")), message.getSentTime(), touchAt);
         }
         PushNotificationsPlugin.sendRemoteMessage(message);
     }
@@ -100,7 +102,7 @@ public final class UsGuardedMessagingService extends MessagingService {
         }
     }
 
-    private void postPrivateSafeNotice(String installation, String kind, int times, long sentAt) {
+    private void postPrivateSafeNotice(String installation, String kind, int times, long sentAt, long touchAt) {
         if (Build.VERSION.SDK_INT >= 33
             && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return;
         final NotificationManager manager = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
@@ -122,7 +124,7 @@ public final class UsGuardedMessagingService extends MessagingService {
                     return;
                 }
                 if (known && "touch".equals(kind)) {
-                    postTouch(manager, launch, notice);
+                    postTouch(manager, launch, notice, touchAt);
                     return;
                 }
                 // Opens the matching tab through the public app link (app-links.mjs):
@@ -196,34 +198,45 @@ public final class UsGuardedMessagingService extends MessagingService {
     }
 
     /**
-     * Toccatevi: the heartbeat is the channel's own vibration (Android 8+ takes
-     * it from the channel, made once; the user's choices on it stay). Gone
-     * after 2 minutes: an old touch means nothing.
+     * Trovami: the channel's own vibration, repeated by FLAG_INSISTENT until the
+     * notice is touched, and gone after 30 s (Android 8+ takes the vibration from
+     * the channel, made once; the user's choices on it stay). No sound of its own:
+     * «vibra come una chiamata». A call older than a minute is not shown.
      */
-    private void postTouch(NotificationManager manager, Intent launch, UsPushNotices.Notice notice) {
+    private void postTouch(NotificationManager manager, Intent launch, UsPushNotices.Notice notice, long touchAt) {
+        if (UsTrovami.stale(touchAt, System.currentTimeMillis())) return;
         final boolean en = UsPushNotices.english(Locale.getDefault());
-        if (manager.getNotificationChannel(TOUCH_CHANNEL) == null) {
-            final NotificationChannel created = new NotificationChannel(TOUCH_CHANNEL, en ? "Touch" : "Toccatevi", NotificationManager.IMPORTANCE_HIGH);
-            created.setDescription(en ? "Your person is touching the screen for you: the phone beats like a heart."
-                : "La tua persona ti sta toccando: il telefono batte come un cuore.");
+        manager.deleteNotificationChannel(UsTrovami.OLD_CHANNEL);
+        if (manager.getNotificationChannel(UsTrovami.CHANNEL) == null) {
+            final NotificationChannel created = new NotificationChannel(UsTrovami.CHANNEL, UsTrovami.channelName(en), NotificationManager.IMPORTANCE_HIGH);
+            created.setDescription(UsTrovami.channelDescription(en));
             created.enableVibration(true);
-            created.setVibrationPattern(HEARTBEAT);
+            created.setVibrationPattern(UsTrovami.RING);
+            created.setSound(null, null);
             created.setShowBadge(false);
             manager.createNotificationChannel(created);
         }
-        final NotificationChannel touch = manager.getNotificationChannel(TOUCH_CHANNEL);
+        final NotificationChannel touch = manager.getNotificationChannel(UsTrovami.CHANNEL);
         if (touch == null || touch.getImportance() == NotificationManager.IMPORTANCE_NONE) return;
-        final Notification notification = new NotificationCompat.Builder(this, TOUCH_CHANNEL)
+        // On a lock screen that hides what notifications say: no name.
+        final Notification hidden = new NotificationCompat.Builder(this, UsTrovami.CHANNEL)
+            .setSmallIcon(R.drawable.us_adaptive_foreground_v1)
+            .setContentTitle(notice.title)
+            .setContentText(en ? "Someone is looking for you in US" : "Qualcuno ti cerca in US")
+            .build();
+        final Notification notification = new NotificationCompat.Builder(this, UsTrovami.CHANNEL)
             .setSmallIcon(R.drawable.us_adaptive_foreground_v1)
             .setContentTitle(notice.title)
             .setContentText(notice.body)
-            .setCategory(NotificationCompat.CATEGORY_MESSAGE)
+            .setCategory(NotificationCompat.CATEGORY_CALL)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
-            .setTimeoutAfter(TOUCH_MS)
+            .setPublicVersion(hidden)
+            .setTimeoutAfter(UsTrovami.RING_MS)
             .setAutoCancel(true)
-            .setContentIntent(appLink(launch, "toccatevi", 1705))
+            .setContentIntent(appLink(launch, "trovami", 1705))
             .build();
+        notification.flags |= Notification.FLAG_INSISTENT;
         manager.notify(TOUCH_TAG, TOUCH_ID, notification);
     }
 

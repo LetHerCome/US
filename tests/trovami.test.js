@@ -14,47 +14,130 @@ const read = (file) => fs.readFileSync(path.join(ROOT, file), 'utf8');
 const shared = (file) => import(pathToFileURL(path.join(ROOT, 'supabase/functions/_shared', file)).href);
 const INSTALLATION = '5d9b2f4e-1a2b-4c3d-8e9f-0a1b2c3d4e5f';
 
-test('toccatevi: the push says who is touching, opens Oggi, lives 2 minutes; Android gets only the kind', async () => {
+// ------------------------------------------------------------- the server
+test('trovami: the push says who is looking for you without guessing a gender, opens Oggi, lives a minute', async () => {
   const { buildNotification } = await shared('notification-core.mjs');
-  const { fcmMessage, ANDROID_NOTICE_KINDS } = await shared('native-push-transport.mjs');
   const n = buildNotification('touch', { senderName: 'Francesco' });
-  assert.equal(n.body, 'Francesco ti sta toccando: metti il dito qui ♡');
+  assert.equal(n.title, 'US. · Trovami');
+  assert.equal(n.body, 'Francesco ti cerca: metti il dito qui ♡');
+  assert.doesNotMatch(n.body, /trova(la|lo)\b/, 'never «trovala» or «trovalo»');
   assert.equal(n.target, 'home');
-  assert.equal(n.ttl, 120);
+  assert.equal(n.ttl, 60, 'a call older than a minute means nothing');
   assert.equal(n.urgency, 'high');
-  assert.equal(buildNotification('touch', { senderName: 'Bea', locale: 'en' }).body, 'Bea is touching you: put your finger here ♡');
-  assert.equal(ANDROID_NOTICE_KINDS.touch, 'touch');
-  const fcm = fcmMessage(n, { token: 't', platform: 'android', installation_id: INSTALLATION });
-  assert.deepEqual(fcm.message.data, { v: '2', installation: INSTALLATION, k: 'touch' });
+  assert.equal(n.tag, 'us-trovami');
+  const en = buildNotification('touch', { senderName: 'Bea', locale: 'en' });
+  assert.equal(en.title, 'US. · Find me');
+  assert.equal(en.body, 'Bea is looking for you: put your finger here ♡');
+  assert.equal(buildNotification('touch', {}).body, 'La tua persona ti cerca: metti il dito qui ♡');
 });
 
-test('toccatevi: the server sends at most one push every 10 minutes for each person, and the Ti penso switch turns it off', () => {
+test('trovami on the iPhone: Time Sensitive and our long heartbeat; the other notifications keep the default sound', async () => {
+  const { buildNotification } = await shared('notification-core.mjs');
+  const { apnsRequest } = await shared('native-push-transport.mjs');
+  const n = buildNotification('touch', { senderName: 'Bea' });
+  assert.equal(n.interruption, 'time-sensitive');
+  assert.equal(n.sound, 'trovami.caf');
+  const { body, headers } = apnsRequest(n, 1_000_000);
+  assert.equal(body.aps['interruption-level'], 'time-sensitive');
+  assert.equal(body.aps.sound, 'trovami.caf');
+  assert.equal(headers['apns-priority'], '10');
+  assert.equal(headers['apns-collapse-id'], 'us-trovami');
+  // Every other kind: the iPhone's default sound, as before.
+  assert.equal(apnsRequest(buildNotification('think', { senderName: 'Bea', messageId: '5d9b2f4e-1a2b-4c3d-8e9f-0a1b2c3d4e5f' })).body.aps.sound, 'default');
+  // A sound outside the list never reaches APNs.
+  assert.equal(apnsRequest({ ...n, sound: '../x.caf' }).body.aps.sound, 'default');
+});
+
+test('trovami on Android: only the kind and when the server sent it (digits), to measure the delay', async () => {
+  const { buildNotification } = await shared('notification-core.mjs');
+  const { fcmMessage, ANDROID_NOTICE_KINDS } = await shared('native-push-transport.mjs');
+  assert.equal(ANDROID_NOTICE_KINDS.touch, 'touch', 'the kind stays: older apps still ring');
+  const at = 1_797_180_000_123;
+  const n = buildNotification('touch', { senderName: 'Francesco', sentAt: at });
+  assert.equal(n.sentAt, at);
+  const fcm = fcmMessage(n, { token: 't', platform: 'android', installation_id: INSTALLATION });
+  assert.deepEqual(fcm.message.data, { v: '2', installation: INSTALLATION, k: 'touch', t: String(at) });
+  assert.equal(fcm.message.android.priority, 'HIGH');
+  assert.equal(fcm.message.android.ttl, '60s');
+  // Without a time, or on another kind, no t at all.
+  assert.deepEqual(fcmMessage(buildNotification('touch', {}), { token: 't', installation_id: INSTALLATION }).message.data, { v: '2', installation: INSTALLATION, k: 'touch' });
+  const think = buildNotification('think', { senderName: 'B', messageId: '5d9b2f4e-1a2b-4c3d-8e9f-0a1b2c3d4e5f', sentAt: at });
+  assert.equal(think.sentAt, 0, 'only Trovami carries the time');
+  assert.equal(fcmMessage({ ...n, sentAt: 'x' }, { token: 't', installation_id: INSTALLATION }).message.data.t, undefined);
+});
+
+test('trovami: at most one ring a minute and five every ten minutes for each person', async () => {
+  const core = await shared('trovami-push-core.mjs');
+  const minute = 60_000, now = 1_797_180_000_000;
+  // One a minute: the key of the minute, claimed atomically in push_event_log.
+  assert.equal(core.trovamiDedupeKey('u1', now), `touch:u1:m${Math.floor(now / minute)}`);
+  assert.equal(core.trovamiDedupeKey('u1', now + 59_000 - (now % minute)), core.trovamiDedupeKey('u1', now));
+  assert.notEqual(core.trovamiDedupeKey('u1', now + minute), core.trovamiDedupeKey('u1', now));
+  assert.notEqual(core.trovamiDedupeKey('u2', now), core.trovamiDedupeKey('u1', now));
+  // Five every ten minutes: the rings this person really sent (the log keeps only delivered ones).
+  const asked = [];
+  const admin = (count, error = null) => ({ from: (table) => ({ select: (cols, opts) => { const q = { table, cols, opts, filters: [] }; asked.push(q); const chain = { eq: (k, v) => { q.filters.push(['eq', k, v]); return chain; }, gte: (k, v) => { q.filters.push(['gte', k, v]); return Promise.resolve({ count, error }); } }; return chain; } }) });
+  assert.deepEqual(await core.trovamiAllowed(admin(4), 'u1', now), { ok: true });
+  assert.deepEqual(await core.trovamiAllowed(admin(5), 'u1', now), { ok: false, reason: 'too-many' });
+  assert.deepEqual(asked[0], { table: 'push_event_log', cols: 'dedupe_key', opts: { count: 'exact', head: true }, filters: [['eq', 'sender_id', 'u1'], ['eq', 'event_type', 'touch'], ['gte', 'created_at', new Date(now - 10 * minute).toISOString()]] });
+  // A count that cannot be read does not block the call: the minute key still holds.
+  assert.deepEqual(await core.trovamiAllowed(admin(null, { message: 'down' }), 'u1', now), { ok: true });
+  assert.equal(core.TROVAMI_MAX_IN_WINDOW, 5);
+  assert.equal(core.TROVAMI_WINDOW_MS, 10 * minute);
+});
+
+test('trovami: the Edge checks the ten minutes before it rings, keeps the Ti penso switch and stamps the time', () => {
   const src = read('supabase/functions/send-web-push/index.ts');
   assert.match(src, /"play_invite", "touch"\];/);
-  assert.match(src, /const TOUCH_WINDOW_MS = 10 \* 60 \* 1000;/);
+  assert.match(src, /import \{ trovamiAllowed, trovamiDedupeKey \} from "\.\.\/_shared\/trovami-push-core\.mjs";/);
+  assert.doesNotMatch(src, /TOUCH_WINDOW_MS/, 'the old one-every-ten-minutes window is gone');
   const branch = src.slice(src.indexOf('if (type === "touch")'), src.indexOf('if (type === "partner_joined")'));
-  assert.match(branch, /dedupeKey = `touch:\$\{sender\.id\}:\$\{Math\.floor\(Date\.now\(\) \/ TOUCH_WINDOW_MS\)\}`;/);
+  assert.match(branch, /const now = Date\.now\(\);/);
+  assert.match(branch, /const allowed = await trovamiAllowed\(admin, sender\.id, now\);\s*if \(!allowed\.ok\) return json\(\{ delivered: 0, reason: allowed\.reason \}\);/);
+  assert.match(branch, /buildNotification\("touch", \{ senderName: sender\.display_name, locale, sentAt: now \}\)/);
+  assert.match(branch, /dedupeKey = trovamiDedupeKey\(sender\.id, now\);/);
   assert.match(branch, /prefKey = "think";/);
   assert.match(branch, /recipientIds = \[partner\.id\];/);
 });
 
-test('toccatevi: Android beats like a heart on a channel of its own and opens the touch page', () => {
+// ------------------------------------------------------------- Android
+test('trovami on Android: a new channel that rings like a call for 30 s, the old one deleted', () => {
   const notices = read('native-plugins/us-push-support/android/src/main/java/com/usapp/pushsupport/UsPushNotices.java');
   assert.match(notices, /"play_invite", "touch",/);
-  assert.match(notices, /case "touch":[\s\S]{0,260}" ti sta toccando: metti il dito qui ♡"[\s\S]{0,120}"toccatevi"\);/);
+  assert.match(notices, /case "touch":[\s\S]{0,260}" ti cerca: metti il dito qui ♡"[\s\S]{0,160}"trovami"\);/);
+  const trovami = read('native-plugins/us-push-support/android/src/main/java/com/usapp/pushsupport/UsTrovami.java');
+  assert.match(trovami, /public static final String CHANNEL = "us_trovami";/);
+  assert.match(trovami, /public static final String OLD_CHANNEL = "us_touch";/);
+  assert.match(trovami, /public static final long RING_MS = 30_000L;/);
   const java = read('android/app/src/main/java/com/usapp/us/UsGuardedMessagingService.java');
-  assert.match(java, /if \(known && "touch"\.equals\(kind\)\) \{\s*postTouch\(manager, launch, notice\);/);
-  assert.match(java, /static final String TOUCH_CHANNEL = "us_touch";/);
-  assert.match(java, /created\.setVibrationPattern\(HEARTBEAT\);/);
-  assert.match(java, /\.setTimeoutAfter\(TOUCH_MS\)/);
-  assert.match(java, /appLink\(launch, "toccatevi", 1705\)/);
+  assert.match(java, /if \(known && "touch"\.equals\(kind\)\) \{\s*postTouch\(manager, launch, notice, touchAt\);/);
+  // The time comes only from FCM t, digits only; a call older than a minute is not shown.
+  assert.match(java, /final long touchAt = "touch"\.equals\(data\.get\("k"\)\) \? UsTrovami\.sentAt\(data\.get\("t"\)\) : 0L;/);
+  assert.match(java, /if \(UsTrovami\.stale\(touchAt, System\.currentTimeMillis\(\)\)\) return;/);
+  // On a lock screen that hides what notifications say: no name.
+  assert.match(java, /\.setPublicVersion\(hidden\)/);
+  assert.match(java, /manager\.deleteNotificationChannel\(UsTrovami\.OLD_CHANNEL\);/);
+  assert.match(java, /created\.setVibrationPattern\(UsTrovami\.RING\);/);
+  assert.match(java, /notification\.flags \|= Notification\.FLAG_INSISTENT;/);
+  assert.match(java, /\.setTimeoutAfter\(UsTrovami\.RING_MS\)/);
+  assert.match(java, /\.setCategory\(NotificationCompat\.CATEGORY_CALL\)/);
+  assert.doesNotMatch(java, /setFullScreenIntent/, 'no full-screen intent: no new permission');
+  assert.match(java, /appLink\(launch, "trovami", 1705\)/);
+  assert.match(java, /Log\.i\("UsTouch", UsTrovami\.latencyLine\(/);
   // The channel is made once: the user's own choices on it stay.
-  assert.match(java, /if \(manager\.getNotificationChannel\(TOUCH_CHANNEL\) == null\)/);
+  assert.match(java, /if \(manager\.getNotificationChannel\(UsTrovami\.CHANNEL\) == null\)/);
+  // At app start the old channel goes too (UsPushSupportPlugin.load).
+  assert.match(read('native-plugins/us-push-support/android/src/main/java/com/usapp/pushsupport/UsPushSupportPlugin.java'), /manager\.deleteNotificationChannel\(UsTrovami\.OLD_CHANNEL\);/);
+  // No new permission in the manifest.
+  assert.doesNotMatch(read('android/app/src/main/AndroidManifest.xml'), /USE_FULL_SCREEN_INTENT|MANAGE_OWN_CALLS|FOREGROUND_SERVICE_PHONE_CALL/);
 });
 
 test('toccatevi: the app link and the push tap open Oggi and the touch page', async () => {
   const links = await import(pathToFileURL(path.join(ROOT, 'app-links.mjs')).href);
+  assert.deepEqual(links.parseAppLink('com.usapp.us://open/trovami'), { page: 'home', play: 'touch', url: 'com.usapp.us://open/trovami' });
+  // The old name stays an alias: the notices and the APKs of before still open it.
   assert.deepEqual(links.parseAppLink('com.usapp.us://open/toccatevi'), { page: 'home', play: 'touch', url: 'com.usapp.us://open/toccatevi' });
+  assert.equal(links.parseAppLink('com.usapp.us://open/trovami/x'), null);
   const calls = [];
   links.openAppPage({ go: (page) => calls.push(page), UsToccatevi: { open: (o) => calls.push(o) } }, 'home', 'touch');
   assert.deepEqual(calls, ['home', { called: true }]);

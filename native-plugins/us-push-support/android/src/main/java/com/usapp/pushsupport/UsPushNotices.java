@@ -135,9 +135,10 @@ public final class UsPushNotices {
             case "play_invite":
                 return notice(en, "US. · Play Us", "US. · Play Us",
                     who + " ti sfida a Play Us ♡", who + " challenges you to Play Us ♡", "gioca");
+            // Trovami (13/12/2026, ex Toccatevi): never «trovala» or «trovalo», the name says who.
             case "touch":
-                return notice(en, "US. · Toccatevi", "US. · Touch",
-                    who + " ti sta toccando: metti il dito qui ♡", who + " is touching you: put your finger here ♡", "toccatevi");
+                return notice(en, "US. · Trovami", "US. · Find me",
+                    who + " ti cerca: metti il dito qui ♡", who + " is looking for you: put your finger here ♡", "trovami");
             case "calendar":
                 return notice(en, "US. · Calendario", "US. · Calendar",
                     "Hai un promemoria in calendario", "You have a calendar reminder", "noi");
