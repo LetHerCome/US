@@ -2,6 +2,28 @@
 
 ## Dopo la 1.6.0 (in raccolta)
 
+### Trovami al posto di Toccatevi (13/12)
+
+**Stato:** ramo `claude/trovami-855471` (sopra `claude/toccatevi`), commit locali; tavola approvata il 13/12 (https://claude.ai/artifact/U4939LiV2YvR7dyqkyjoPV). Niente push, APK o deploy senza il via.
+
+**Server:** **una migrazione** (`20261213200000_trovami_muto.sql`): il controllo di `us_battute_mute` accetta `trovami`, per «Non dirmelo più» sul promemoria. **Edge da pubblicare:** `send-web-push` (testo «Trovami», al massimo uno squillo al minuto e 5 ogni 10 minuti per persona, l'ora d'invio `t` nei dati FCM, iPhone Time Sensitive col battito nostro `trovami.caf`).
+
+**Cosa cambia:**
+- **Si apre dal cuore di Ti penso:** tienilo premuto. Dopo 150 ms un anello si riempie attorno al cuore con «Trovami» sopra; a 0,65 s si apre. Il tocco veloce resta un Ti penso e i tocchi di fila si sommano come prima: un tocco lungo non manda mai un Ti penso, una raffica non apre mai Trovami (e un tocco tenuto a metà raffica non conta). Il dito che scivola oltre 12 px annulla. TalkBack e VoiceOver hanno un tasto «Trovami» subito dopo il cuore. Il tocco lungo sulla lunetta resta.
+- **La chiamata:** «Sto chiamando Bea…». Se la sua app è aperta risponde «ci sono» sul canale della coppia e le compare in alto «Francesco ti cerca · Metti il dito qui ♡ · Eccomi» (25 s, vibra a battito). Se in 1,5 s non risponde nessuno parte la notifica, anche se la presenza diceva «in US». Poi «Bea ha aperto US: mettete il dito», «Bea ha il dito sullo schermo: cercatevi», «Vi siete trovati ♡». Dopo 30 s senza risposta «Bea ora non risponde» e «Richiama» (uno al minuto, 5 ogni 10 minuti; oltre, la pagina dice di aspettare).
+- **Android:** canale nuovo «Trovami» che vibra come una chiamata per 30 s (insistente, categoria chiamata, si toglie da sola a 30 s); il vecchio canale `us_touch` viene cancellato. Solo vibrazione, nessun suono. Una chiamata arrivata con più di un minuto di ritardo non squilla. In logcat `UsTouch latency=<ms> fcm=<ms>` misura il ritardo.
+- **iPhone:** suono nostro (battito di 28 s) e livello Time Sensitive, che conta solo dopo aver acceso la capacità sull'App ID (vedi sotto).
+- **L'incontro:** lo schermo si scalda di rosa, il cuore batte, i telefoni battono insieme e i due avatar si baciano in basso.
+- **Il promemoria:** il tuo avatar sopra il cuore dice «Tieni premuto il cuore: Bea sente il tuo dito e vi cercate.» con «Prova» (l'anello si riempie una volta, non chiama nessuno); tenendo premuto il fumetto, «Non dirmelo più». Il giorno dopo l'aggiornamento, poi al massimo ogni 7 giorni finché non lo usi, poi una volta al mese; resta una battuta al giorno tra le 9 e le 21.
+
+**Da fare a mano (founder):** capacità «Time Sensitive Notifications» sull'App ID `app.uscouple`, poi l'entitlement entra nel progetto; sullo Xiaomi Avvio automatico e batteria senza restrizioni per US.
+
+**Da provare sui telefoni:** Trovami con uno dei due telefoni in tasca a schermo spento (Android e iPhone), il ritardo in logcat, il tocco lungo sul cuore contro i tocchi di fila, il promemoria.
+
+**Non c'è ancora:** la cartolina «Vi siete trovati» da salvare e condividere (aspetta la risposta del founder).
+
+**Controlli:** `tests/trovami.test.js`, `UsTrovamiTest.java`, `UsPushNoticesTest.java`.
+
 ### La 1.7.0: rientro, Capsula del tempo, invito sul blocco schermo, Toccatevi (13/12)
 
 **Stato:** rami in fila sopra gli avatar vivi (`claude/apertura-rientro` → `claude/capsula-del-tempo` → `claude/invito-blocco-schermo` → `claude/toccatevi`), PR verso staging. Scelte del founder del 13/12 («Il mio consiglio»): Capsula dentro Lasciato per te, busta chiusa col conto alla rovescia, apertura alle 9 di Roma, Toccatevi dalla lunetta. Rotazione di Play Us, corona e Live Activity iPhone vanno alla 1.7.1 di gennaio.
@@ -12,7 +34,7 @@
 - **Rientro:** se il telefono chiude US in background e lo riapri entro 30 minuti, niente animazione d'apertura e torni nella scheda e al punto dove eri. L'animazione resta per l'apertura vera.
 - **Capsula del tempo:** in Lasciato per te, «Da aprire il…» con il giorno (il 25 dicembre già proposto a dicembre). Chi la riceve vede la busta col lucchetto e i giorni che mancano («si apre il 25 dicembre alle 9 · mancano 12 giorni»), mai il contenuto prima. Due notifiche: quando arriva («Francesco ti ha lasciato una capsula del tempo: si apre il 25 dicembre ♡») e il giorno alle 9 («Oggi puoi aprire la capsula di Francesco ♡»). Foto, video e audio valgono come in Lasciato per te.
 - **Invito di Play Us sul blocco schermo:** Android ha una notifica sua con «Accetta» e «Non ora» e i 3 minuti che scorrono; sparisce quando l'invito scade. Su iPhone «Accetta» tenendo premuta la notifica. «Accetta» apre US e la partita parte; se l'invito è scaduto, «L'invito di X è scaduto: rilancia tu la sfida ♡». Corretto il tocco sull'invito da iPhone che apriva Gioca con «Non riesco ad aprire la partita».
-- **Toccatevi:** tieni premuta la lunetta di Oggi (i due avatar in alto). Si apre una pagina scura: metti il dito sullo schermo. Se l'altra persona è in US le arriva in alto «Francesco ti sta toccando · Metti il dito qui ♡»; se non c'è, una notifica (al massimo una ogni 10 minuti; su Android il telefono batte come un cuore). Con le dita di tutti e due sullo schermo i telefoni battono più veloci man mano che i punti si avvicinano; quando si trovano, battito insieme, cuore e avatar con gli occhi a cuore. Niente viene salvato. La notifica si spegne con l'interruttore di Ti penso; la vibrazione segue quello dell'app.
+- **Toccatevi** (diventa Trovami, vedi sopra): tieni premuta la lunetta di Oggi (i due avatar in alto). Si apre una pagina scura: metti il dito sullo schermo. Se l'altra persona è in US le arriva in alto «Francesco ti sta toccando · Metti il dito qui ♡»; se non c'è, una notifica (al massimo una ogni 10 minuti; su Android il telefono batte come un cuore). Con le dita di tutti e due sullo schermo i telefoni battono più veloci man mano che i punti si avvicinano; quando si trovano, battito insieme, cuore e avatar con gli occhi a cuore. Niente viene salvato. La notifica si spegne con l'interruttore di Ti penso; la vibrazione segue quello dell'app.
 
 **Da fare a mano (founder):** per il Time Sensitive su iPhone va accesa la capacità «Time Sensitive Notifications» sull'App ID `app.uscouple`; poi si aggiunge l'entitlement nel progetto. Senza, l'invito arriva come notifica normale.
 
@@ -20,7 +42,7 @@
 
 **Non c'è ancora:** il giorno dell'apertura la capsula si vede come un normale Lasciato per te (senza la scritta «capsula»); sul sito (non l'app) il tocco su Toccatevi e su «Accetta» apre solo Oggi e Gioca.
 
-**Controlli:** `tests/apertura-rientro*.test.js`, `tests/capsula-del-tempo-*.test.js`, `tests/invito-blocco-schermo.test.js`, `tests/toccatevi.test.js`.
+**Controlli:** `tests/apertura-rientro*.test.js`, `tests/capsula-del-tempo-*.test.js`, `tests/invito-blocco-schermo.test.js`, `tests/trovami.test.js`.
 
 ### Avatar vivi e Play Us con gli avatar (12–13/12)
 

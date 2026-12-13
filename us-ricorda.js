@@ -13,6 +13,10 @@
 // «Guardaroba» too (Natale, 02/12/2026, tavola «Natale in US»): once a
 // season, from 20 December, your character says the hat is in the wardrobe
 // and the bubble opens it.
+// «Trovami» too (13/12/2026, tavola Trovami): your character above the heart of
+// Ti penso says that holding it rings the other phone; the day after the update
+// first, then at most every 7 days until you use it, then once a month. Its
+// bubble is drawn by toccatevi.js (UsTrovami.ricorda), «Prova» rings no one.
 (function (root, factory) {
   const api = factory();
   if (typeof module === 'object' && module.exports) module.exports = api;
@@ -21,8 +25,8 @@
   'use strict';
 
   // The kinds «Non dirmelo più» switches off, as Profilo › Notifiche names them (one switch each).
-  const KIND_NAMES = Object.freeze({ compleanno: 'I compleanni', anniversario: 'Gli anniversari', mesiversario: 'I mesiversari', giorni: 'I giorni insieme', un_anno_fa: 'Un anno fa, oggi', traguardo: 'I traguardi', conoscervi: 'Le domande per conoscervi', ti_aspetta: 'Quando tocca a te', primi_passi: 'La prima settimana', bacheca: 'La bacheca', come_sta: 'Quando la tua persona non sta bene' });
-  const PRIORITY = Object.freeze({ presentazione: 0, compleanno: 1, anniversario: 1, come_sta: 1.5, ti_aspetta: 2, primi_passi: 2, bacheca: 2.5, guardaroba: 2.2, un_anno_fa: 3, mesiversario: 4, giorni: 4, traguardo: 4, conoscervi: 5 });
+  const KIND_NAMES = Object.freeze({ compleanno: 'I compleanni', anniversario: 'Gli anniversari', mesiversario: 'I mesiversari', giorni: 'I giorni insieme', un_anno_fa: 'Un anno fa, oggi', traguardo: 'I traguardi', conoscervi: 'Le domande per conoscervi', ti_aspetta: 'Quando tocca a te', primi_passi: 'La prima settimana', bacheca: 'La bacheca', come_sta: 'Quando la tua persona non sta bene', trovami: 'Il promemoria di Trovami' });
+  const PRIORITY = Object.freeze({ presentazione: 0, compleanno: 1, anniversario: 1, come_sta: 1.5, ti_aspetta: 2, primi_passi: 2, bacheca: 2.5, guardaroba: 2.2, un_anno_fa: 3, mesiversario: 4, giorni: 4, traguardo: 4, conoscervi: 5, trovami: 6 });
   const hash = (s) => { let h = 2166136261; for (const c of String(s || '')) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0; return h; };
   const pick = (list, key) => list[hash(key) % list.length];
   // The date in the app's language (UsI18n.tag), with or without the year.
@@ -86,6 +90,7 @@
         return [`${P} è giù da ${h} ore. Un pensiero?`];
       }
       case 'guardaroba': return ['C’è un cappello nuovo nel guardaroba.'];
+      case 'trovami': return [`Tieni premuto il cuore: ${P} sente il tuo dito e vi cercate.`];
       case 'ti_aspetta':
         if (v.what === 'game') return [`${P} ha giocato e aspetta te.`, `C'è una partita che ti aspetta: tocca a te.`, `${P} ha fatto la sua mossa. Tocca a te.`];
         return [`${P} ha già risposto alla domanda di oggi. Tocca a te.`, `La risposta di ${p} c'è già: manca la tua.`, `${P} ti aspetta sulla domanda di oggi.`];
@@ -108,6 +113,7 @@
       case 'traguardo': return { label: 'Apri Ricordi', go: 'moments' };
       case 'bacheca': return { label: 'Apri la bacheca', go: 'bacheca' };
       case 'guardaroba': return { label: 'Apri il guardaroba', go: 'look' };
+      case 'trovami': return { label: 'Prova', go: 'trovami' };
       case 'primi_passi': {
         const step = { domanda: { label: 'Rispondi', go: 'daily' }, ricordo: { label: 'Metti una foto', go: 'compose' }, gioco: { label: 'Gioca', go: 'games' }, postit: { label: 'Apri Noi', go: 'noi' }, tipenso: { label: 'Provalo', go: 'think' }, compleanni: { label: 'Aggiungi il tuo', go: 'birthday', name: v.name } }[v.step];
         return step || { label: 'Va bene', go: 'close' };
@@ -125,13 +131,23 @@
     return b.slot !== 'sera' || hour >= 17;
   }
   // The line of the moment: the introduction first, then the strongest.
-  function choose({ server, tocca, introduced, mutedKinds, bacheca = null, comeSta = null, stagione = null }) {
+  // Trovami's reminder (days as YYYY-MM-DD in Rome): first: the day this phone first had it; said: the
+  // last day it was said; used: the last day Trovami was opened from here.
+  const dayNo = (iso) => Math.floor(Date.parse(`${iso}T12:00:00Z`) / 864e5);
+  function trovamiDue({ day, first, said, used }) {
+    if (!day || !first || dayNo(day) <= dayNo(first)) return false;
+    if (!said) return true;
+    const gap = dayNo(day) - dayNo(said);
+    return used && dayNo(used) >= dayNo(first) ? gap >= 30 : gap >= 7;
+  }
+  function choose({ server, tocca, introduced, mutedKinds, bacheca = null, comeSta = null, stagione = null, trovami = null }) {
     const list = [];
     if (!introduced) list.push({ kind: 'presentazione', ref_key: 'presentazione', speaker: 'both', slot: 'mattina', vars: {} });
     if (server) list.push(server);
     if (bacheca && !mutedKinds.has('bacheca')) list.push(bacheca);
     if (comeSta && !mutedKinds.has('come_sta')) list.push(comeSta);
     if (stagione) list.push(stagione);
+    if (trovami && !mutedKinds.has('trovami')) list.push(trovami);
     if (tocca && !mutedKinds.has('ti_aspetta')) list.push({ kind: 'ti_aspetta', ref_key: `ti_aspetta:${tocca}`, speaker: 'me', slot: 'mattina', vars: { what: tocca } });
     return list.sort((a, b) => (PRIORITY[a.kind] ?? 9) - (PRIORITY[b.kind] ?? 9))[0] || null;
   }
@@ -148,6 +164,15 @@
     const INTRO = () => `us:ricorda:intro:v1:${me()}`;
     const COMESTA = () => `us:ricorda:comesta:v1:${me()}`;
     const STAGIONE = () => `us:ricorda:guardaroba:v1:${me()}`;
+    const TROVAMI = () => `us:ricorda:trovami:v1:${me()}`;
+    // The reminder of Trovami: only with the heart there to hold, on its own days.
+    const trovamiLine = (day) => {
+      if (!w.UsTrovami?.ricorda || d.getElementById('thinkButton')?.hidden !== false) return null;
+      let s = null;
+      try { s = JSON.parse(store(TROVAMI()) || 'null'); } catch (_) { s = null; }
+      if (!s?.first) { store(TROVAMI(), JSON.stringify({ first: day, said: '' })); return null; }
+      return trovamiDue({ day, first: s.first, said: s.said, used: w.UsTrovami.usedDay?.() || '' }) ? { kind: 'trovami', ref_key: `trovami:${day}`, speaker: 'me', slot: 'mattina', vars: {} } : null;
+    };
     // The Natale hat once a season (the season of 2026 runs into January 2027),
     // and once more for the Capodanno hat, from 27 December.
     const seasonLine = (day) => {
@@ -190,6 +215,8 @@
         if (d.hidden || !me() || muted || w.UsIntro?.active?.()) return;
         if (!$('home')?.classList.contains('active')) return;
         if (d.body?.getAttribute?.('data-us-surface') === 'open') return;
+        // Trovami open: the two of you are looking for each other, the characters keep quiet.
+        if (w.UsTrovami?.isOpen?.()) return;
         if (!w.UsAngolo?.parla) return;
         await load();
         if (muted || saidToday()) return;
@@ -198,18 +225,21 @@
         let comeSta = null;
         try { comeSta = w.UsMemberStatus?.ricordaLine?.() || null; } catch (_) { comeSta = null; }
         if (comeSta && store(COMESTA()) === comeSta.ref_key) comeSta = null;
-        const b = choose({ server: server && !server.seen ? server : null, tocca, introduced: Boolean(store(INTRO())), mutedKinds, bacheca: w.UsBacheca?.news?.() || null, comeSta, stagione: seasonLine(day) });
+        const b = choose({ server: server && !server.seen ? server : null, tocca, introduced: Boolean(store(INTRO())), mutedKinds, bacheca: w.UsBacheca?.news?.() || null, comeSta, stagione: seasonLine(day), trovami: trovamiLine(day) });
         if (!b || !inWindow(b, hour)) return;
         const text = sentence(b, partnerName());
         if (!text) return;
         // The board's news opens the board itself; the others open the line's sheet.
-        const ok = w.UsAngolo.parla({ text, speaker: b.speaker, cta: action(b, partnerName()).label, onTap: () => (b.kind === 'bacheca' || b.kind === 'guardaroba' ? run(b) : openSheet(b)), onHold: () => askMute(b) });
+        const ok = b.kind === 'trovami'
+          ? w.UsTrovami.ricorda({ text, onTap: () => run(b), onHold: () => askMute(b) })
+          : w.UsAngolo.parla({ text, speaker: b.speaker, cta: action(b, partnerName()).label, onTap: () => (b.kind === 'bacheca' || b.kind === 'guardaroba' ? run(b) : openSheet(b)), onHold: () => askMute(b) });
         if (!ok) return;
         current = b;
         store(SAID(), JSON.stringify({ day, kind: b.kind, ref: b.ref_key, id: b.id || null }));
         if (b.kind === 'presentazione') store(INTRO(), '1');
         if (b.kind === 'come_sta') store(COMESTA(), b.ref_key);
         if (b.kind === 'guardaroba') store(STAGIONE(), b.ref_key);
+        if (b.kind === 'trovami') { let s = null; try { s = JSON.parse(store(TROVAMI()) || 'null'); } catch (_) { s = null; } store(TROVAMI(), JSON.stringify({ first: s?.first || day, said: day })); }
         if (b.kind === 'bacheca') w.UsBacheca?.markSeen?.();
         if (b.id) db()?.rpc('mark_my_battuta_v1', { p_id: b.id, p_action: 'seen' }).then(() => {}, () => {});
         paintVoi();
@@ -297,6 +327,7 @@
         case 'think': w.go?.('home', { nav: true }); setTimeout(() => d.getElementById('thinkButton')?.focus?.({ preventScroll: true }), 120); break;
         case 'bacheca': w.go?.('moments', { nav: true }); setTimeout(() => w.UsRicordiPlace?.setView?.('board'), 80); break;
         case 'look': w.UsAngolo?.open?.('look'); break;
+        case 'trovami': w.UsTrovami?.prova?.(); break;
         default: break;
       }
     }
@@ -400,5 +431,5 @@
     api.voci = () => !muted; api.state = () => ({ server, muted, tocca, said: saidToday() });
   }
 
-  return { PRIORITY, KIND_NAMES, lines, sentence, action, inWindow, choose, hash, install };
+  return { PRIORITY, KIND_NAMES, lines, sentence, action, inWindow, choose, trovamiDue, hash, install };
 });

@@ -1,8 +1,9 @@
-// Toccatevi (founder, 13/12/2026): «se io tocco quel punto inizia a vibrare il mio
-// telefono ma pure il suo, anche se lei sta facendo altro». A long press on the
-// lunetta opens the touch page; the other phone is called on the couple's channel
-// (in US) or with one push every 10 minutes at most (not in US), which on Android
-// beats like a heart; the two points beat faster as they come close and meet in a heart.
+// Trovami (founder, 13/12/2026, first Toccatevi): «se io tocco quel punto inizia a
+// vibrare il mio telefono ma pure il suo, anche se lei sta facendo altro». Hold the
+// heart of Ti penso (or the lunetta): Trovami opens and rings the other phone, on
+// the couple's channel and, without a «here» within 1.5 s, with the push (30 s like
+// a call, one a minute, five every ten minutes); the two points beat faster as they
+// come close and meet in a heart. Tavola https://claude.ai/artifact/U4939LiV2YvR7dyqkyjoPV
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -156,7 +157,7 @@ test('trovami on Android: a new channel that rings like a call for 30 s, the old
   assert.doesNotMatch(read('android/app/src/main/AndroidManifest.xml'), /USE_FULL_SCREEN_INTENT|MANAGE_OWN_CALLS|FOREGROUND_SERVICE_PHONE_CALL/);
 });
 
-test('toccatevi: the app link and the push tap open Oggi and the touch page', async () => {
+test('trovami: the app link and the push tap open Oggi and the page', async () => {
   const links = await import(pathToFileURL(path.join(ROOT, 'app-links.mjs')).href);
   assert.deepEqual(links.parseAppLink('com.usapp.us://open/trovami'), { page: 'home', play: 'touch', url: 'com.usapp.us://open/trovami' });
   // The old name stays an alias: the notices and the APKs of before still open it.
@@ -172,7 +173,7 @@ test('toccatevi: the app link and the push tap open Oggi and the touch page', as
   assert.match(play, /couple\.send\(\{ type: 'broadcast', event, payload: \{ \.\.\.payload, u: me\(\) \} \}\)/);
 });
 
-test('toccatevi: shipped with the app (page, builds, offline)', () => {
+test('trovami: shipped with the app (page, builds, offline)', () => {
   const html = read('index.html');
   assert.match(html, /<script defer src="\/toccatevi\.js\?v=[^"]+"><\/script>/);
   assert.match(html, /<link rel="stylesheet" href="\/toccatevi\.css\?v=[^"]+"/);
@@ -183,13 +184,51 @@ test('toccatevi: shipped with the app (page, builds, offline)', () => {
   assert.match(read('service-worker.js'), /versioned\("\/toccatevi\.js"\)/);
 });
 
+test('trovami: the timings of the heart and of the ring, as the tavola and the server want them', () => {
+  const src = read('toccatevi.js');
+  assert.match(src, /const HEART_WAIT = 150, HEART_FILL = 500, BURST_MS = 1150, MOVE_PX = 12;/);
+  assert.match(src, /const ACK_MS = 1500, RING_MS = 30000, RECALL_MS = 60 \* 1000, WINDOW_MS = 10 \* 60 \* 1000, MAX_RINGS = 5;/);
+  // The burst is the same 1.15 s after which app.js sends the Ti penso of the taps.
+  assert.match(read('app.js'), /const US_THINK_COMBO_MS=1150;/);
+  // The server's limits are the same.
+  assert.match(read('supabase/functions/_shared/trovami-push-core.mjs'), /TROVAMI_MAX_IN_WINDOW = 5;/);
+});
+
+test('trovami: the reminder above the heart, the day after the update, then every 7 days, then once a month', () => {
+  const R = require('../us-ricorda.js');
+  const due = (o) => R.trovamiDue({ day: '2026-12-20', first: '2026-12-13', said: '', used: '', ...o });
+  assert.equal(due({ day: '2026-12-13' }), false, 'not on the day of the update');
+  assert.equal(due({ day: '2026-12-14' }), true, 'the day after');
+  assert.equal(due({ first: '' }), false);
+  assert.equal(due({ said: '2026-12-14' }), false, '6 days after the last time');
+  assert.equal(due({ said: '2026-12-13', day: '2026-12-20' }), true, '7 days after, never used');
+  assert.equal(due({ said: '2026-12-14', used: '2026-12-15', day: '2026-12-30' }), false, 'used: once a month');
+  assert.equal(due({ said: '2026-12-14', used: '2026-12-15', day: '2027-01-13' }), true);
+  assert.equal(R.sentence({ kind: 'trovami', ref_key: 'trovami:2026-12-14' }, 'bea'), 'Tieni premuto il cuore: Bea sente il tuo dito e vi cercate.');
+  assert.deepEqual(R.action({ kind: 'trovami' }, 'Bea'), { label: 'Prova', go: 'trovami' });
+  assert.equal(R.KIND_NAMES.trovami, 'Il promemoria di Trovami');
+  // The weakest line: anything else of the day comes first; «Non dirmelo più» switches it off.
+  const trovami = { kind: 'trovami', ref_key: 'trovami:x', speaker: 'me', slot: 'mattina', vars: {} };
+  assert.equal(R.choose({ server: null, tocca: '', introduced: true, mutedKinds: new Set(), trovami }).kind, 'trovami');
+  assert.equal(R.choose({ server: null, tocca: 'daily', introduced: true, mutedKinds: new Set(), trovami }).kind, 'ti_aspetta');
+  assert.equal(R.choose({ server: null, tocca: '', introduced: true, mutedKinds: new Set(['trovami']), trovami }), null);
+  assert.equal(R.inWindow(trovami, 8), false);
+  assert.equal(R.inWindow(trovami, 9), true);
+  assert.equal(R.inWindow(trovami, 21), false);
+  // The server keeps it muted: its check accepts 'trovami'.
+  const dir = path.join(ROOT, 'supabase/migrations');
+  const last = fs.readdirSync(dir).sort().filter((f) => /constraint us_battute_mute_kind\s+check/.test(fs.readFileSync(path.join(dir, f), 'utf8'))).pop();
+  assert.equal(last, '20261213200000_trovami_muto.sql');
+  assert.match(fs.readFileSync(path.join(dir, last), 'utf8'), /'come_sta', 'trovami'\)\);/);
+});
+
 // ------------------------------------------------------------- in the app
 const { loadChromium, startServer, FAKE_SUPABASE } = require('./helpers/oggi-browser');
 const { qaFixture } = require('./helpers/countdown-browser');
 
-test('toccatevi in the app: a long press on the lunetta opens it, calls the other phone, and the two points meet', async (t) => {
+async function openApp(t) {
   const chromium = loadChromium();
-  if (!chromium) { t.skip('Playwright unavailable'); return; }
+  if (!chromium) { t.skip('Playwright unavailable'); return null; }
   const server = await startServer();
   const browser = await chromium.launch();
   t.after(async () => { await browser.close(); await new Promise((resolve) => server.close(resolve)); });
@@ -205,63 +244,190 @@ test('toccatevi in the app: a long press on the lunetta opens it, calls the othe
     return route.abort();
   });
   await page.addInitScript(qaFixture, { style: 'editorial', mode: 'days', unlocked: true, missing: false, started: '2022-06-23', active: 'custom' });
+  // Date.now can jump ahead (window.__skew), to pass the minute between two rings.
+  await page.addInitScript(() => { const real = Date.now.bind(Date); window.__skew = 0; Date.now = () => real() + window.__skew; });
   await page.goto(`${base}/?us-dev=1`, { waitUntil: 'load' });
-  await page.waitForFunction(() => window.usProfile && window.UsToccatevi && window.UsPlayUs && !document.getElementById('usIsola')?.hidden, null, { timeout: 20000 });
-  // The couple's channel and the push, as they leave this phone.
+  await page.waitForFunction(() => window.usProfile && window.UsTrovami && window.UsPlayUs && !document.getElementById('usIsola')?.hidden && document.getElementById('thinkButton')?.hidden === false, null, { timeout: 20000 });
+  // The couple's channel, the push and the Ti penso, as they leave this phone.
   await page.evaluate(() => {
-    window.__SENT = []; window.__PUSH = [];
+    window.__SENT = []; window.__PUSH = []; window.__QA.thinks = [];
     window.UsPlayUs.sendCouple = (event, payload) => { window.__SENT.push({ event, ...payload }); return true; };
-    window.sendWebPushEvent = (type) => { window.__PUSH.push(type); return Promise.resolve(null); };
+    window.sendWebPushEvent = (type) => { window.__PUSH.push(type); return Promise.resolve({ delivered: 1 }); };
+    window.__QA.rpc.send_think = async (args) => { window.__QA.thinks.push(args || {}); return { data: [{ message_id: `m${window.__QA.thinks.length}`, duplicate: false }], error: null }; };
   });
   await page.waitForTimeout(400);
+  return { page, errors };
+}
+const center = async (page, selector) => { const b = await page.locator(selector).boundingBox(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; };
+const isOpen = (page) => page.evaluate(() => window.UsTrovami.isOpen());
+const sent = (page) => page.evaluate(() => window.__SENT.map((m) => m.k));
 
-  const isola = await page.locator('#usIsola').boundingBox();
-  await page.mouse.move(isola.x + isola.width / 2, isola.y + isola.height / 2);
+test('trovami in the app: hold the heart and it opens; a tap stays a Ti penso; taps in a row never open it', async (t) => {
+  const app = await openApp(t);
+  if (!app) return;
+  const { page, errors } = app;
+  const heart = await center(page, '#thinkButton');
+
+  // A quick tap: a Ti penso, no Trovami, no ring.
+  await page.mouse.click(heart.x, heart.y);
+  await page.waitForTimeout(1400);
+  assert.equal(await isOpen(page), false);
+  assert.equal(await page.evaluate(() => window.__QA.thinks.length), 1, 'the tap sent one Ti penso');
+  assert.equal(await page.locator('#thinkButton .us-trovami-hold').count(), 0);
+
+  // Taps in a row, then one held for a second: the two taps leave as one Ti penso of 2; the hold is nothing.
+  await page.mouse.click(heart.x, heart.y);
+  await page.waitForTimeout(150);
+  await page.mouse.click(heart.x, heart.y);
+  await page.waitForTimeout(150);
+  await page.mouse.move(heart.x, heart.y);
+  await page.mouse.down();
+  await page.waitForTimeout(1000);
+  assert.equal(await page.locator('#thinkButton .us-trovami-hold').count(), 0, 'in a burst the ring never starts');
+  await page.mouse.up();
+  await page.waitForTimeout(1500);
+  assert.equal(await isOpen(page), false, 'a burst never opens Trovami');
+  assert.deepEqual(await page.evaluate(() => window.__QA.thinks.map((a) => a.p_taps || 1)), [1, 2]);
+
+  // A finger that slides away lets go.
+  await page.mouse.move(heart.x, heart.y);
+  await page.mouse.down();
+  await page.waitForTimeout(250);
+  assert.equal(await page.locator('#thinkButton .us-trovami-hold').count(), 1, 'the ring after 150 ms');
+  assert.equal(await page.locator('#thinkButton .us-trovami-pill').innerText(), 'Trovami');
+  await page.mouse.move(heart.x, heart.y - 30);
+  await page.waitForTimeout(700);
+  await page.mouse.up();
+  await page.waitForTimeout(1300);
+  assert.equal(await isOpen(page), false);
+  assert.equal(await page.locator('#thinkButton .us-trovami-hold').count(), 0);
+
+  // The hold: the ring fills, Trovami opens, and the click after it is no Ti penso.
+  const thinks = await page.evaluate(() => window.__QA.thinks.length);
+  await page.mouse.move(heart.x, heart.y);
+  await page.mouse.down();
+  await page.waitForTimeout(800);
+  assert.equal(await isOpen(page), true, 'held 0.65 s: Trovami');
+  await page.mouse.up();
+  await page.waitForTimeout(1500);
+  assert.equal(await page.evaluate(() => window.__QA.thinks.length), thinks, 'a hold never sends a Ti penso');
+  assert.equal(await page.evaluate(() => usThinkCombo.taps), 0); // eslint-disable-line no-undef
+  assert.deepEqual(await sent(page), ['call']);
+  assert.deepEqual(await page.evaluate(() => window.__PUSH.filter((p) => p === 'touch')), ['touch'], 'no «here» within 1.5 s: the push');
+  assert.match(await page.locator('[data-toccatevi-status]').textContent(), /^Sto chiamando \S+…$/);
+  assert.equal(await page.locator('[data-toccatevi-sub]').textContent(), 'Il suo telefono vibra per 30 secondi');
+  await page.screenshot({ path: path.join(ROOT, '.claude', 'prova-trovami-chiamata.png') });
+
+  // TalkBack and VoiceOver have their own «Trovami» right after the heart.
+  assert.equal(await page.evaluate(() => document.getElementById('thinkButton').nextElementSibling?.id), 'usTrovamiA11y');
+  assert.equal(await page.evaluate(() => document.getElementById('thinkButton').getAttribute('aria-description')), 'Tieni premuto per Trovami');
+  assert.deepEqual(errors, []);
+});
+
+test('trovami in the app: the ring, the «here», one a minute, the meeting, the banner and the reminder', async (t) => {
+  const app = await openApp(t);
+  if (!app) return;
+  const { page, errors } = app;
+
+  // The lunetta's long press still opens it; the other app answers «here» at once: no push.
+  // The island may have opened by itself at launch (a level, a line of US vi ricorda): closed first.
+  await page.evaluate(() => window.UsAngolo?.isola?.(false));
+  await page.waitForTimeout(300);
+  assert.equal(await page.evaluate(() => document.getElementById('usIsola').getAttribute('aria-expanded')), 'false');
+  const isola = await center(page, '#usIsola');
+  await page.mouse.move(isola.x, isola.y);
   await page.mouse.down();
   await page.waitForTimeout(750);
   await page.mouse.up();
   await page.waitForTimeout(150);
-  assert.equal(await page.evaluate(() => window.UsToccatevi.isOpen()), true, 'the long press opens Toccatevi');
-  assert.equal(await page.evaluate(() => document.getElementById('usIsola').getAttribute('aria-expanded')), 'false', 'the click after the long press is not a tap on the island');
-  assert.deepEqual(await page.evaluate(() => window.__PUSH), ['touch'], 'not in US: one push');
-  assert.deepEqual(await page.evaluate(() => window.__SENT.map((m) => m.k)), ['call']);
+  assert.equal(await isOpen(page), true, 'the long press on the lunetta opens Trovami');
+  const why = await page.evaluate(() => JSON.stringify({ fumetto: document.querySelector('[data-us-fumetto-text]')?.textContent || '', open: Boolean(document.querySelector('[data-us-fumetto-text]')?.closest('[data-open]')), angolo: document.body.getAttribute('data-us-surface') }));
+  assert.equal(await page.evaluate(() => document.getElementById('usIsola').getAttribute('aria-expanded')), 'false', `the click after it is not a tap on the island ${why}`);
+  const id = await page.evaluate(() => window.__SENT[0].id);
+  assert.ok(id);
+  await page.evaluate((callId) => window.UsTrovami.onTouch({ u: 'b1', k: 'here', id: callId }), id);
+  await page.waitForTimeout(1700);
+  assert.deepEqual(await page.evaluate(() => window.__PUSH.filter((p) => p === 'touch')), [], 'the other app said «here»: no push');
+  assert.equal(await page.locator('[data-toccatevi-sub]').textContent(), 'È in US: lo vede adesso');
 
-  // My finger at the centre of the pad; theirs far, then on the same point.
+  // Closed and opened again within the minute: it does not ring, it says to wait.
+  await page.click('[data-toccatevi-close]');
+  await page.evaluate(() => window.UsTrovami.open());
+  assert.deepEqual(await sent(page), ['call', 'bye']);
+  assert.equal(await page.locator('[data-toccatevi-status]').textContent(), 'Puoi richiamare tra un minuto');
+  // A minute later «Richiama» rings again (and hides while it rings); five in ten minutes, then it waits.
+  await page.evaluate(() => { window.__skew += 61 * 1000; });
+  await page.click('[data-toccatevi-again]');
+  assert.equal(await page.evaluate(() => window.__SENT.filter((m) => m.k === 'call').length), 2);
+  assert.equal(await page.locator('[data-toccatevi-again]').isVisible(), false);
+  const again = async () => { await page.click('[data-toccatevi-close]'); await page.evaluate(() => { window.__skew += 61 * 1000; window.UsTrovami.open(); }); };
+  for (let i = 0; i < 3; i++) await again();
+  assert.equal(await page.evaluate(() => window.__SENT.filter((m) => m.k === 'call').length), 5);
+  await again();
+  assert.equal(await page.evaluate(() => window.__SENT.filter((m) => m.k === 'call').length), 5, 'never six in ten minutes');
+  assert.equal(await page.locator('[data-toccatevi-status]').textContent(), 'Hai chiamato tante volte: riprova tra qualche minuto');
+
+  // They open it: «mettete il dito»; their finger; the two points meet.
+  await page.evaluate(() => window.UsTrovami.onTouch({ u: 'b1', k: 'open' }));
+  assert.match(await page.locator('[data-toccatevi-status]').textContent(), /^\S+ ha aperto US: mettete il dito$/);
   const pad = await page.locator('[data-toccatevi-pad]').boundingBox();
   await page.mouse.move(pad.x + pad.width / 2, pad.y + pad.height / 2);
   await page.mouse.down();
   await page.waitForTimeout(150);
   const moves = await page.evaluate(() => window.__SENT.filter((m) => m.k === 'move'));
-  assert.ok(moves.length >= 1);
   assert.deepEqual({ x: moves[0].x, y: moves[0].y }, { x: 0.5, y: 0.5 });
-  await page.evaluate(() => window.UsToccatevi.onTouch({ u: 'b1', k: 'move', x: 0.1, y: 0.1 }));
+  await page.evaluate(() => window.UsTrovami.onTouch({ u: 'b1', k: 'move', x: 0.1, y: 0.1 }));
   assert.match(await page.locator('[data-toccatevi-status]').textContent(), /ha il dito sullo schermo: cercatevi/);
-  assert.equal(await page.evaluate(() => document.getElementById('usToccatevi').classList.contains('is-met')), false);
-  await page.evaluate(() => window.UsToccatevi.onTouch({ u: 'b1', k: 'move', x: 0.52, y: 0.49 }));
+  await page.evaluate(() => window.UsTrovami.onTouch({ u: 'b1', k: 'move', x: 0.52, y: 0.49 }));
   await page.waitForTimeout(450);
   assert.equal(await page.evaluate(() => document.getElementById('usToccatevi').classList.contains('is-met')), true, 'together: the heart');
-  assert.equal(await page.locator('[data-toccatevi-status]').textContent(), 'Vi state toccando ♡');
-  await page.screenshot({ path: path.join(ROOT, '.claude', 'prova-toccatevi.png') });
-
-  // Their finger goes: no heart any more; mine goes: «up» on the channel; closed: «bye».
-  await page.evaluate(() => window.UsToccatevi.onTouch({ u: 'b1', k: 'up' }));
-  assert.equal(await page.evaluate(() => document.getElementById('usToccatevi').classList.contains('is-met')), false);
+  assert.equal(await page.locator('[data-toccatevi-status]').textContent(), 'Vi siete trovati ♡');
+  assert.equal(await page.locator('[data-toccatevi-kiss] svg').count(), 2, 'the two characters kiss');
+  await page.screenshot({ path: path.join(ROOT, '.claude', 'prova-trovami-incontro.png') });
+  await page.evaluate(() => window.UsTrovami.onTouch({ u: 'b1', k: 'up' }));
+  assert.equal(await page.locator('[data-toccatevi-kiss] svg').count(), 0);
   await page.mouse.up();
   await page.click('[data-toccatevi-close]');
-  assert.equal(await page.evaluate(() => window.UsToccatevi.isOpen()), false);
-  const tail = await page.evaluate(() => window.__SENT.slice(-2).map((m) => m.k));
-  assert.deepEqual(tail, ['up', 'bye']);
+  assert.deepEqual((await sent(page)).slice(-2), ['up', 'bye']);
 
-  // Their call while I am elsewhere in US: the banner; a tap opens it without a new push.
-  await page.evaluate(() => window.UsToccatevi.onTouch({ u: 'b1', k: 'call' }));
-  assert.match(await page.locator('.us-toccatevi-call').textContent(), /ti sta toccando/);
+  // Their call while I am elsewhere in US: «here» at once, the banner; «Eccomi» opens it, no ring of mine.
+  const before = await page.evaluate(() => [window.__PUSH.filter((p) => p === 'touch').length, window.__SENT.filter((m) => m.k === 'call').length]);
+  await page.evaluate(() => window.UsTrovami.onTouch({ u: 'b1', k: 'call', id: 'abc' }));
+  assert.deepEqual(await page.evaluate(() => window.__SENT.slice(-1)[0]), { event: 'touch', k: 'here', id: 'abc' });
+  assert.match(await page.locator('.us-toccatevi-call').textContent(), /\S+ ti cerca/);
+  assert.equal(await page.locator('.us-toccatevi-call-go').textContent(), 'Eccomi');
   await page.click('.us-toccatevi-call');
-  assert.equal(await page.evaluate(() => window.UsToccatevi.isOpen()), true);
-  assert.deepEqual(await page.evaluate(() => window.__PUSH), ['touch']);
+  assert.equal(await isOpen(page), true);
+  assert.equal(await page.evaluate(() => window.__SENT.slice(-1)[0].k), 'open');
+  assert.match(await page.locator('[data-toccatevi-status]').textContent(), /^\S+ ti cerca: metti il dito$/);
+  assert.deepEqual(await page.evaluate(() => [window.__PUSH.filter((p) => p === 'touch').length, window.__SENT.filter((m) => m.k === 'call').length]), before);
+  await page.click('[data-toccatevi-close]');
+
+  // The reminder above the heart: «Prova» fills the ring once and rings no one; a hold is «Non dirmelo più».
+  const n = await page.evaluate(() => window.__SENT.length);
+  let held = 0;
+  await page.exposeFunction('__held', () => { held += 1; });
+  assert.equal(await page.evaluate(() => window.UsTrovami.ricorda({ text: 'Tieni premuto il cuore: la tua persona sente il tuo dito e vi cercate.', onHold: () => window.__held() })), true);
+  assert.equal(await page.locator('.us-trovami-tip-go').textContent(), 'Prova');
+  await page.screenshot({ path: path.join(ROOT, '.claude', 'prova-trovami-promemoria.png') });
+  await page.click('.us-trovami-tip-go');
+  assert.equal(await page.locator('.us-trovami-tip').count(), 0);
+  assert.equal(await page.locator('#thinkButton .us-trovami-hold').count(), 1, 'the ring fills once');
+  await page.waitForTimeout(1500);
+  assert.equal(await page.evaluate(() => window.__SENT.length), n, 'Prova rings no one');
+  assert.equal(await isOpen(page), false);
+  await page.evaluate(() => window.UsTrovami.ricorda({ text: 'x', onHold: () => window.__held() }));
+  const tip = await center(page, '.us-trovami-tip-text');
+  await page.mouse.move(tip.x, tip.y);
+  await page.mouse.down();
+  await page.waitForTimeout(700);
+  await page.mouse.up();
+  await page.waitForTimeout(100);
+  assert.equal(held, 1, 'the hold asks «Non dirmelo più»');
   assert.deepEqual(errors, []);
 });
 
-test('toccatevi: far apart a beat every ~0.9 s, close every ~0.16 s', async (t) => {
+test('trovami: far apart a beat every ~0.9 s, close every ~0.16 s', () => {
   // The rule is plain arithmetic, read from the file itself.
   const src = read('toccatevi.js');
   assert.match(src, /const interval = \(dist\) => Math\.round\(160 \+ Math\.min\(1, dist \/ 0\.9\) \* 740\);/);
@@ -269,5 +435,4 @@ test('toccatevi: far apart a beat every ~0.9 s, close every ~0.16 s', async (t) 
   assert.equal(interval(0), 160);
   assert.equal(interval(0.9), 900);
   assert.equal(interval(1.4), 900);
-  void t;
 });
