@@ -413,8 +413,9 @@
 .us-intro.is-open{opacity:1}
 .us-intro-hole{position:absolute;box-shadow:0 0 0 200vmax rgba(16,10,16,.62),0 0 0 2px rgba(255,255,255,.92) inset,0 0 26px rgba(255,255,255,.32);transition:left .55s cubic-bezier(.3,.8,.25,1),top .55s cubic-bezier(.3,.8,.25,1),width .55s cubic-bezier(.3,.8,.25,1),height .55s cubic-bezier(.3,.8,.25,1),border-radius .3s;pointer-events:none}
 .us-intro-hole.is-none{left:50%;top:50%;width:0;height:0}
-/* Trovami (13/12/2026): the ring of a held heart fills around the light, as in the app. */
-.us-intro-hole.is-hold::before{content:"";position:absolute;inset:-8px;border-radius:50%;background:conic-gradient(var(--us-tu,#ff7c96) var(--us-intro-hold,0%),rgba(255,255,255,.18) 0);-webkit-mask:radial-gradient(circle,transparent calc(50% - 5px),#000 calc(50% - 4px));mask:radial-gradient(circle,transparent calc(50% - 5px),#000 calc(50% - 4px));animation:us-intro-hold 1.6s ease-in-out infinite}
+/* Trovami (13/12/2026): the ring of a held heart fills around the light, as in the app; still and
+   nearly full with reduced motion. */
+.us-intro-hole.is-hold::before{content:"";position:absolute;inset:-9px;border-radius:50%;--us-intro-hold:72%;background:conic-gradient(var(--us-tu,#ff7c96) var(--us-intro-hold),rgba(255,255,255,.18) 0);-webkit-mask:radial-gradient(closest-side,transparent calc(100% - 5px),#000 calc(100% - 4px));mask:radial-gradient(closest-side,transparent calc(100% - 5px),#000 calc(100% - 4px));animation:us-intro-hold 1.6s ease-in-out infinite}
 @property --us-intro-hold{syntax:'<percentage>';inherits:false;initial-value:0%}
 @keyframes us-intro-hold{0%{--us-intro-hold:0%}70%,100%{--us-intro-hold:100%}}
 /* Scorri e pizzica: the two gestures, written on the lit page. */
