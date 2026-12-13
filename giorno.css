@@ -59,7 +59,9 @@
   background:#f3ece1!important;
 }
 /* colori.css paints html with the night: the day wins by specificity. */
-:root[data-us-luce="giorno"],:root[data-us-luce="giorno"] body{background:#f3ece1!important}
+:root[data-us-luce="giorno"]{background:#f3ece1!important}
+/* The body stays clear so the filigrana «us» (due-colori.css, body::before) shows through. */
+:root[data-us-luce="giorno"] body{background:transparent!important}
 
 /* ---------- The photo viewers and the camera stay night ----------
    As a phone's gallery. The first steps (sign-in, the tour, Tu/Voi, the
