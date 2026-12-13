@@ -112,6 +112,238 @@
     return value < guard || (width > 0 && value > width - guard);
   }
 
+  // Il pizzico (1.7.0, tavola 3kGWj1mkGVp9LCfQ8YQ6fZ): two fingers. On a grid it
+  // steps between levels (spread = bigger photos, pinch = smaller); on an open
+  // photo it zooms at the fingers. Pure numbers, the drivers feed them.
+  const PINCH = Object.freeze({
+    liveMin: 0.55,          // the grid follows the fingers between these…
+    liveMax: 1.7,
+    stepIn: 1.12,           // …and changes level past them when let go
+    stepOut: 0.89,
+    zoomMax: 4,             // an open photo: 1x to 4x
+    doubleTapZoom: 2.5,     // a double tap goes to 2.5x at the tap point
+    doubleTapMs: 300,
+    doubleTapSlop: 24
+  });
+  function pinchDistance(a, b) {
+    return Math.hypot((Number(a?.x) || 0) - (Number(b?.x) || 0), (Number(a?.y) || 0) - (Number(b?.y) || 0));
+  }
+  function pinchRatio(startDistance, distance) {
+    const start = Number(startDistance) || 0;
+    if (start <= 0) return 1;
+    return Math.max(PINCH.liveMin, Math.min(PINCH.liveMax, (Number(distance) || 0) / start));
+  }
+  // -1 = one level bigger (fewer photos a row), 1 = one level smaller, 0 = stay.
+  function pinchStep(ratio) {
+    const value = Number(ratio) || 1;
+    if (value > PINCH.stepIn) return -1;
+    if (value < PINCH.stepOut) return 1;
+    return 0;
+  }
+  function levelStep(levels, current, step) {
+    const list = Array.isArray(levels) ? levels : [];
+    if (!list.length) return null;
+    const at = Math.max(0, list.indexOf(current));
+    return list[Math.max(0, Math.min(list.length - 1, at + (Number(step) || 0)))];
+  }
+  // A view is {scale, x, y}: translate(x, y) scale(scale) with the origin at the
+  // top left of a box of width w and height h. Keep the photo covering the box.
+  function clampPan(view, w, h) {
+    const scale = Math.max(1, Math.min(PINCH.zoomMax, Number(view?.scale) || 1));
+    const width = Math.max(0, Number(w) || 0);
+    const height = Math.max(0, Number(h) || 0);
+    const clamp = (value, size) => Math.max(size - size * scale, Math.min(0, Number(value) || 0));
+    return { scale, x: clamp(view?.x, width), y: clamp(view?.y, height) };
+  }
+  // Zoom to a new scale keeping the point under the fingers (box coordinates) still.
+  function zoomAt(view, scale, point, w, h) {
+    const from = Math.max(1, Number(view?.scale) || 1);
+    const to = Math.max(1, Math.min(PINCH.zoomMax, Number(scale) || 1));
+    const px = Number(point?.x) || 0;
+    const py = Number(point?.y) || 0;
+    const x = px - (px - (Number(view?.x) || 0)) * (to / from);
+    const y = py - (py - (Number(view?.y) || 0)) * (to / from);
+    return clampPan({ scale: to, x, y }, w, h);
+  }
+  // La foto aperta (1.7.0): two fingers zoom from 1x to 4x at the fingers, a
+  // double tap goes to 2.5x where it touched (another one back to whole), one
+  // finger moves the zoomed photo. While zoomed the stage says
+  // data-us-photo-zoomed and data-us-gesture="off": the arrows, the swipe to
+  // the next photo and «tira giù per chiudere» wait until it is whole again.
+  // No number on screen. claimed() tells the stage's own swipe handlers that
+  // this touch was a zoom, not a swipe.
+  function photoZoom(stage, options = {}) {
+    if (!stage) return null;
+    if (stage.__usPhotoZoom) return stage.__usPhotoZoom;
+    const target = typeof options.target === 'function' ? options.target : () => stage.querySelector('img');
+    const reduced = typeof options.reduced === 'function' ? options.reduced : () => false;
+    let view = { scale: 1, x: 0, y: 0 };
+    let img = null;
+    let box = null;
+    let gesture = null;
+    let claimed = false;
+    let zoomed = false;
+    let tap = null;
+    let lastTap = null;
+    let clearTimer = null;
+    const priorGesture = stage.getAttribute('data-us-gesture');
+    const point = (touch) => ({ x: touch.clientX, y: touch.clientY });
+    function measure(el) {
+      const rect = el.getBoundingClientRect();
+      return { left: rect.left - view.x, top: rect.top - view.y, width: rect.width / view.scale, height: rect.height / view.scale };
+    }
+    function setZoomed(next) {
+      if (next === zoomed) return;
+      zoomed = next;
+      if (next) {
+        stage.setAttribute('data-us-photo-zoomed', '');
+        stage.setAttribute('data-us-gesture', 'off');
+      } else {
+        stage.removeAttribute('data-us-photo-zoomed');
+        if (priorGesture == null) stage.removeAttribute('data-us-gesture');
+        else stage.setAttribute('data-us-gesture', priorGesture);
+      }
+      options.onChange?.(next);
+    }
+    function clearStyles(el) {
+      if (!el) return;
+      el.style.removeProperty('transform');
+      el.style.removeProperty('transform-origin');
+      el.style.removeProperty('transition');
+      el.style.removeProperty('will-change');
+    }
+    function paint(animated) {
+      if (!img) return;
+      clearTimeout(clearTimer);
+      const whole = view.scale <= 1.001 && Math.abs(view.x) < 0.5 && Math.abs(view.y) < 0.5;
+      const animate = animated && !reduced();
+      img.style.setProperty('transform-origin', '0 0');
+      img.style.setProperty('transition', animate ? 'transform 280ms cubic-bezier(.2,.8,.2,1)' : 'none');
+      img.style.setProperty('transform', `translate3d(${view.x.toFixed(1)}px, ${view.y.toFixed(1)}px, 0) scale(${view.scale.toFixed(4)})`);
+      if (whole) {
+        const el = img;
+        if (animate) clearTimer = setTimeout(() => { if (!zoomed) clearStyles(el); }, 300);
+        else clearStyles(el);
+      }
+      setZoomed(!whole);
+    }
+    function reset() {
+      clearTimeout(clearTimer);
+      clearStyles(img);
+      view = { scale: 1, x: 0, y: 0 };
+      img = null;
+      box = null;
+      gesture = null;
+      lastTap = null;
+      setZoomed(false);
+    }
+    function ensureTarget() {
+      const el = target();
+      if (!el) return null;
+      if (el !== img) { clearStyles(img); view = { scale: 1, x: 0, y: 0 }; img = el; setZoomed(false); }
+      return img;
+    }
+    function toggleAt(client) {
+      if (!ensureTarget()) return;
+      box = measure(img);
+      if (zoomed) view = { scale: 1, x: 0, y: 0 };
+      else view = zoomAt(view, PINCH.doubleTapZoom, { x: client.x - box.left, y: client.y - box.top }, box.width, box.height);
+      paint(true);
+    }
+    function onStart(event) {
+      const touches = event.touches;
+      if (touches.length === 1 && event.target?.closest?.('button,a,input,textarea,select')) { tap = null; lastTap = null; return; }
+      if (touches.length === 1) {
+        claimed = zoomed;
+        tap = { ...point(touches[0]), at: Date.now(), moved: false };
+        if (zoomed && ensureTarget()) {
+          box = measure(img);
+          gesture = { kind: 'pan', from: point(touches[0]), view: { ...view } };
+        }
+        return;
+      }
+      if (touches.length !== 2 || !ensureTarget()) return;
+      claimed = true;
+      tap = null;
+      box = measure(img);
+      const a = point(touches[0]);
+      const b = point(touches[1]);
+      const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+      gesture = {
+        kind: 'pinch',
+        start: pinchDistance(a, b) || 1,
+        view: { ...view },
+        // the photo point under the fingers, in the photo's own pixels
+        anchor: { x: (mid.x - box.left - view.x) / view.scale, y: (mid.y - box.top - view.y) / view.scale }
+      };
+      img.style.setProperty('will-change', 'transform');
+    }
+    function onMove(event) {
+      if (tap && event.touches.length === 1) {
+        const p = point(event.touches[0]);
+        if (Math.hypot(p.x - tap.x, p.y - tap.y) > 10) tap.moved = true;
+      }
+      if (!gesture || !img || !box) return;
+      if (gesture.kind === 'pinch') {
+        if (event.touches.length !== 2) return;
+        if (event.cancelable) event.preventDefault();
+        const a = point(event.touches[0]);
+        const b = point(event.touches[1]);
+        const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+        const raw = gesture.view.scale * (pinchDistance(a, b) / gesture.start);
+        const scale = Math.max(0.8, Math.min(PINCH.zoomMax * 1.15, raw));
+        view = { scale, x: mid.x - box.left - gesture.anchor.x * scale, y: mid.y - box.top - gesture.anchor.y * scale };
+        if (scale < 1) view = { scale, x: (box.width - box.width * scale) / 2, y: (box.height - box.height * scale) / 2 };
+        paint(false);
+        return;
+      }
+      if (gesture.kind === 'pan' && event.touches.length === 1) {
+        if (event.cancelable) event.preventDefault();
+        const p = point(event.touches[0]);
+        view = clampPan({ scale: gesture.view.scale, x: gesture.view.x + p.x - gesture.from.x, y: gesture.view.y + p.y - gesture.from.y }, box.width, box.height);
+        paint(false);
+      }
+    }
+    function onEnd(event) {
+      if (gesture?.kind === 'pinch' && event.touches.length < 2) {
+        gesture = null;
+        view = view.scale < 1.02 ? { scale: 1, x: 0, y: 0 } : clampPan(view, box.width, box.height);
+        paint(true);
+        img?.style.removeProperty('will-change');
+        if (event.touches.length === 1 && zoomed) {
+          box = measure(img);
+          gesture = { kind: 'pan', from: point(event.touches[0]), view: { ...view } };
+        }
+        return;
+      }
+      if (gesture?.kind === 'pan' && event.touches.length === 0) gesture = null;
+      if (event.touches.length || !tap || tap.moved || Date.now() - tap.at > 260) { tap = null; return; }
+      const here = { x: tap.x, y: tap.y, at: Date.now() };
+      tap = null;
+      if (lastTap && here.at - lastTap.at < PINCH.doubleTapMs && Math.hypot(here.x - lastTap.x, here.y - lastTap.y) < PINCH.doubleTapSlop) {
+        lastTap = null;
+        claimed = true;
+        if (event.cancelable) event.preventDefault();
+        toggleAt(here);
+        return;
+      }
+      lastTap = here;
+    }
+    stage.addEventListener('touchstart', onStart, { passive: true });
+    stage.addEventListener('touchmove', onMove, { passive: false });
+    stage.addEventListener('touchend', onEnd, { passive: false });
+    stage.addEventListener('touchcancel', () => { gesture = null; tap = null; if (img) { view = view.scale < 1.02 ? { scale: 1, x: 0, y: 0 } : view; paint(true); } }, { passive: true });
+    // With a mouse: a double click does what the double tap does.
+    stage.addEventListener('dblclick', (event) => {
+      if (event.target?.closest?.('button,a,input')) return;
+      event.preventDefault();
+      toggleAt({ x: event.clientX, y: event.clientY });
+    });
+    const api = Object.freeze({ reset, zoomed: () => zoomed, claimed: () => claimed || zoomed, view: () => ({ ...view }) });
+    stage.__usPhotoZoom = api;
+    return api;
+  }
+
   // A surface on its way out (data-us-motion-exiting) is closed already: the
   // page under it takes taps at once instead of after the exit (25/11/2026,
   // founder: «i tap non sono reattivi sul calendario»).
@@ -1520,6 +1752,16 @@
       scrolledFromTop,
       nearEdge
     }),
+    pinch: Object.freeze({
+      config: PINCH,
+      distance: pinchDistance,
+      ratio: pinchRatio,
+      step: pinchStep,
+      levelStep,
+      clampPan,
+      zoomAt
+    }),
+    photoZoom,
     createFeedback,
     done,
     enter,

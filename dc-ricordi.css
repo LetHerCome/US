@@ -801,3 +801,63 @@
 #moments .ricordi-story-head:has(.ricordi-lens) .ricordi-views{grid-column:1;grid-row:1;min-width:0}
 #moments .ricordi-lens{grid-column:2;grid-row:1;display:grid;place-items:center;width:52px;height:52px;margin:0;padding:0;border:1px solid var(--us-color-line-strong);border-radius:50%;background:color-mix(in srgb,var(--us-color-text) 6%,transparent);color:var(--us-color-text);box-shadow:none;--us-icon-size:21px}
 #moments .ricordi-lens:focus-visible{outline:2px solid var(--us-pg);outline-offset:2px}
+
+/* ===== Il pizzico (1.7.0, tavola «Ricordi col pizzico» 3kGWj1mkGVp9LCfQ8YQ6fZ, 13/12/2026) =====
+   Ricordi starts as today: the embroidered polaroids, two a row. Pinching in
+   goes to 3 a row, then 5 with the places of the month, then 9 with the year
+   alone, as flat squares; spreading goes back. The level is kept on the phone
+   (moments-albums.js puts it on #momentsGrid as data-ricordi-level; no
+   attribute = the polaroids, untouched). The small levels show the thumbnail
+   only and let the browser skip the photos off screen. */
+#moments.page:not(.ricordi-map-on){touch-action:pan-y}
+#moments #momentsGrid.ricordi-story .ricordi-period :is(.ricordi-period-short,.ricordi-period-places,.ricordi-period-year){display:none}
+#moments #momentsGrid.ricordi-story.is-pinching{will-change:transform;transition:none}
+#moments #momentsGrid.ricordi-story.is-pinch-settling{transition:transform 260ms cubic-bezier(.22,1.15,.36,1)}
+#moments #momentsGrid.ricordi-story[data-ricordi-level="mese"]{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:3px!important;padding:4px 0 0!important}
+#moments #momentsGrid.ricordi-story[data-ricordi-level="fitto"]{grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:2px!important;padding:4px 0 0!important}
+#moments #momentsGrid.ricordi-story[data-ricordi-level="anno"]{grid-template-columns:repeat(9,minmax(0,1fr))!important;gap:1px!important;padding:4px 0 0!important}
+#moments #momentsGrid.ricordi-story[data-ricordi-level] article.moment-card.moment-postit{display:block!important;position:relative;aspect-ratio:auto!important;grid-column:auto!important;min-height:0!important;margin:0!important;padding:0!important;border-radius:8px!important;overflow:hidden!important;background:var(--us-color-surface-2,#2a1a24)!important;box-shadow:none!important;filter:none!important;transform:none!important;content-visibility:auto;contain-intrinsic-size:auto 120px}
+#moments #momentsGrid.ricordi-story[data-ricordi-level="fitto"] article.moment-card.moment-postit{border-radius:4px!important;contain-intrinsic-size:auto 72px}
+#moments #momentsGrid.ricordi-story[data-ricordi-level="anno"] article.moment-card.moment-postit{border-radius:2px!important;contain-intrinsic-size:auto 40px}
+#moments #momentsGrid.ricordi-story[data-ricordi-level] article.moment-card.moment-postit:active{transform:scale(.96)!important}
+#moments #momentsGrid.ricordi-story[data-ricordi-level] article.moment-card.moment-postit::before,
+#moments #momentsGrid.ricordi-story[data-ricordi-level] article.moment-card.moment-postit::after{display:none!important;content:none!important}
+#moments #momentsGrid.ricordi-story[data-ricordi-level] article.moment-card.moment-postit>img,
+#moments #momentsGrid.ricordi-story[data-ricordi-level] article.moment-card.moment-postit>.ricordi-inline-stage{display:block;position:relative;width:100%!important;height:auto!important;aspect-ratio:1/1!important;margin:0!important;border-radius:0!important;object-fit:cover!important}
+#moments #momentsGrid.ricordi-story[data-ricordi-level] article.moment-card.moment-postit>.ricordi-inline-stage :is(.ricordi-inline-control,.ricordi-inline-dots){display:none!important}
+#moments #momentsGrid.ricordi-story[data-ricordi-level] article.moment-card.moment-postit>:is(.moment-meta,.moment-delete,.us-wc-mark){display:none!important}
+#moments #momentsGrid.ricordi-story[data-ricordi-level="mese"] .moment-card .ricordi-new-label{top:4px;left:4px;min-height:18px;padding:0 6px;font-size:9.5px}
+#moments #momentsGrid.ricordi-story[data-ricordi-level="mese"] .moment-card .moment-album-count{top:4px!important;right:4px!important;min-height:18px!important;padding:2px 6px!important;font-size:10px!important}
+#moments #momentsGrid.ricordi-story:is([data-ricordi-level="fitto"],[data-ricordi-level="anno"]) .moment-card :is(.ricordi-new-label,.moment-album-count){display:none!important}
+#moments #momentsGrid.ricordi-story:is([data-ricordi-level="fitto"],[data-ricordi-level="anno"]) .moment-card[data-ricordi-new]{box-shadow:inset 0 0 0 2px var(--us-ambra)!important}
+/* the heads: Mese as the polaroids, fitto «dic 2026 · Roma e Pescara», Anno the year alone */
+#moments #momentsGrid.ricordi-story[data-ricordi-level="mese"] .ricordi-period{margin:16px 2px 6px}
+#moments #momentsGrid.ricordi-story[data-ricordi-level="fitto"] .ricordi-period{margin:14px 4px 6px;gap:7px}
+#moments #momentsGrid.ricordi-story[data-ricordi-level="fitto"] .ricordi-period>:is(b,span){display:none}
+#moments #momentsGrid.ricordi-story[data-ricordi-level="fitto"] .ricordi-period>.ricordi-period-short{display:inline;font:700 15px/1.3 var(--us-font-ui);font-style:normal;color:var(--us-color-text)}
+#moments #momentsGrid.ricordi-story[data-ricordi-level="fitto"] .ricordi-period>.ricordi-period-places{display:inline;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:600 15px/1.3 var(--us-font-ui);color:var(--us-color-text-3)}
+#moments #momentsGrid.ricordi-story[data-ricordi-level="anno"] .ricordi-period:not([data-year-start]){display:none!important}
+#moments #momentsGrid.ricordi-story[data-ricordi-level="anno"] .ricordi-period{margin:12px 4px 8px;padding-top:0;border-top:0}
+#moments #momentsGrid.ricordi-story[data-ricordi-level="anno"] .ricordi-period:first-child{margin-top:0}
+#moments #momentsGrid.ricordi-story[data-ricordi-level="anno"] .ricordi-period>:is(b,span){display:none}
+#moments #momentsGrid.ricordi-story[data-ricordi-level="anno"] .ricordi-period>.ricordi-period-year{display:inline;font:500 24px/1.2 var(--us-font-display);color:var(--us-color-text)}
+/* «Più piccole · Più grandi»: there for the keyboard and the screen reader,
+   seen only when one of them has the focus (on the phone the pinch does it). */
+#moments .ricordi-zoom-keys{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+#moments .ricordi-zoom-keys:focus-within{position:static;width:auto;height:auto;overflow:visible;clip:auto;display:flex;justify-content:center;gap:10px;margin:0 0 10px}
+#moments .ricordi-zoom-keys button{min-height:44px;margin:0;padding:0 16px;border:1px solid var(--us-color-line-strong,rgba(247,239,233,.3));border-radius:999px;background:transparent;color:var(--us-color-text);font:600 14px/1 var(--us-font-ui);box-shadow:none}
+#moments .ricordi-zoom-keys button[aria-disabled="true"]{opacity:.45}
+#moments .ricordi-zoom-keys button:focus-visible{outline:2px solid var(--us-pg);outline-offset:2px}
+#moments.page.ricordi-map-on .ricordi-zoom-keys{display:none!important}
+:root[data-us-motion="reduced"] #moments #momentsGrid.ricordi-story.is-pinch-settling{transition:none}
+@media (prefers-reduced-motion:reduce){#moments #momentsGrid.ricordi-story.is-pinch-settling{transition:none}}
+/* La foto aperta (1.7.0): two fingers and the double tap zoom up to 4x
+   (UsUiFoundation.photoZoom). The page keeps scrolling up and down under the
+   album photo until it is zoomed; zoomed, the finger moves the photo and the
+   arrows, the caption and the hint step aside until it is whole again. */
+#usAlbumOverlay #usAlbumCarousel{touch-action:pan-y}
+#usAlbumOverlay #usAlbumCarousel[data-us-photo-zoomed]{touch-action:none;cursor:grab}
+#usAlbumLightbox .us-album-lightbox-stage{touch-action:none}
+#usAlbumOverlay.is-photo-zoomed :is(.us-album-carousel-arrow,#usAlbumCarouselHint,.us-album-fav){visibility:hidden}
+#usAlbumLightbox .us-album-lightbox-info{transition:opacity 160ms linear}
+#usAlbumLightbox.is-photo-zoomed .us-album-lightbox-info{opacity:0;pointer-events:none}

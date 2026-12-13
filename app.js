@@ -4194,6 +4194,16 @@ function ricordiShapeOf(row){
   const shape=P.shapeOf(role);
   return /^[a-z]{3,12}$/.test(String(shape||''))?shape:'';
 }
+// Il pizzico (1.7.0): the two places the month was lived in most, «Roma e Pescara».
+function ricordiPeriodPlaces(labels){
+  const counts=new Map();
+  for(const raw of labels||[]){
+    const label=String(raw||'').trim();
+    if(label)counts.set(label,(counts.get(label)||0)+1);
+  }
+  const top=[...counts].sort((a,b)=>b[1]-a[1]).slice(0,2).map(([label])=>label);
+  return top.join(' e ');
+}
 function ricordiMomentCard(row,signedUrls,author,canDelete,feature,source,priority=false,fresh=false){
   const displayISO=/^\d{4}-\d{2}-\d{2}$/.test(String(source?.date||''))?String(source.date):row.moment_date;
   const dateLabel=new Date(displayISO+'T12:00:00').toLocaleDateString((globalThis.UsI18n?.tag||'it-IT'),{day:'2-digit',month:'short',year:'numeric'});
@@ -4472,6 +4482,16 @@ async function hydrateMomentsCore(){
   const displayUrls=localMedia.size?new Map([...signedUrls,...localMedia]):signedUrls;
   const html=[];
   let period='';
+  let periodYear='';
+  // Il pizzico (1.7.0): the fitto level heads a month with its two places,
+  // the Anno level only the first month of a year, with the year alone; all
+  // is written now and dc-ricordi.css shows what the level needs.
+  const placesByPeriod=new Map();
+  for(const item of timeline){
+    const key=ricordiPeriodKey(item.date);
+    if(!placesByPeriod.has(key))placesByPeriod.set(key,[]);
+    placesByPeriod.get(key).push(item.moment?.place_label);
+  }
   // Three photos a row, all the same size: an album, not a story.
   let visiblePhotoIndex=0;
   for(const item of timeline){
@@ -4479,7 +4499,11 @@ async function hydrateMomentsCore(){
     if(key!==period){
       period=key;
       const {month,year}=ricordiPeriodLabel(item.date);
-      html.push(`<div class="ricordi-period" data-period="${key}" data-year="${year}"><b>${month}</b><span>${year}</span></div>`);
+      const yearStart=String(year)!==periodYear;
+      periodYear=String(year);
+      const short=new Date(String(item.date).slice(0,10)+'T12:00:00').toLocaleDateString((globalThis.UsI18n?.tag||'it-IT'),{month:'short'}).replace('.','');
+      const places=ricordiPeriodPlaces(placesByPeriod.get(key));
+      html.push(`<div class="ricordi-period" data-period="${key}" data-year="${year}"${yearStart?' data-year-start':''}><b>${month}</b><span>${year}</span><em class="ricordi-period-short" aria-hidden="true">${escapeHtml(short)} ${year}</em>${places?`<small class="ricordi-period-places" translate="no">· ${escapeHtml(places)}</small>`:''}${yearStart?`<strong class="ricordi-period-year" aria-hidden="true">${year}</strong>`:''}</div>`);
     }
     // Un Moment, o la foto di un'esperienza/Evento vissuto: una sola voce.
     const row=item.moment;

@@ -2,6 +2,24 @@
 
 ## Dopo la 1.6.0 (in raccolta)
 
+### Il pizzico in Ricordi e lo zoom sulla foto (1.7.0, 13/12)
+
+**Stato:** ramo `claude/pizzico-ricordi` (sopra `claude/gesti-fogli-f1cbec` @ 07988327), solo commit locali. Tavola «Ricordi col pizzico» approvata il 13/12 con tutte le consigliate (artefatto 3kGWj1mkGVp9LCfQ8YQ6fZ); si parte dalle polaroid di oggi. Entra nella 1.7.0 solo se passa il controllo del 17/12 dopo la prova sui telefoni. Solo sito: niente SQL, niente Edge, niente codice nativo.
+
+**Cosa cambia:**
+- **Ricordi col pizzico:** nella Raccolta, due dita che si chiudono fanno le foto più piccole: dalle polaroid ricamate di oggi (2 per riga, identiche per chi non pizzica) a **3 per riga**, poi **5 per riga** col mese corto e i due posti più presenti («dic 2026 · Pescara e Padova»), poi **9 per riga** con solo l'anno («2026»). Le dita che si aprono tornano indietro. La griglia segue le dita e poi scatta al livello vicino, tenendo ferma la foto che stavi guardando; un avviso breve dice il livello («Mese · 3 per riga»).
+- Il livello resta **su quel telefono** (ognuno il suo). Un tocco su una foto apre l'album come oggi, a ogni livello; il pizzico non apre mai la foto su cui finisce.
+- Ai livelli piccoli solo le miniature e niente scritte sulle foto; le foto fuori schermo non si disegnano finché non ci arrivi (`content-visibility`).
+- Una volta sola, su un telefono con almeno 30 foto: «Pizzica le foto per vederne di più».
+- Senza touch: **Ctrl +** e **Ctrl −** (anche Ctrl + rotella), e due tasti «Più piccole / Più grandi» che si vedono solo col fuoco della tastiera o col lettore di schermo.
+- **La foto aperta** (l'album di un Ricordo e la foto a tutto schermo): **doppio tocco** = 2,5× proprio dove tocchi, altro doppio tocco torna intera; **due dita** = zoom libero fino a 4×, sotto 1× torna intera con la molla; ingrandita, **un dito la sposta**. Finché è ingrandita lo scorrere alla foto dopo, le frecce, la didascalia e il «tira giù per chiudere» aspettano. Nessun numero sullo schermo. Con il mouse: doppio clic.
+
+**Non c'è ancora:** lo zoom sulla foto di **Lasciato per te** e della **polaroid** (nella tavola): la foto lì sta dentro la lettera senza una cornice che la ritagli; serve cambiare il suo markup in `left-for-you.js` e due regole CSS. Da decidere se farlo prima del 17/12 o alla 1.7.1.
+
+**Da provare sui telefoni:** il pizzico su Android e su iPhone (su iPhone il WebView non deve fare lo zoom suo: c'è `touch-action: pan-y` sulla pagina di Ricordi), lo scorrere della Raccolta a ogni livello, lo scorrere delle foto nell'album dopo uno zoom, il tira giù per chiudere a foto intera, tema chiaro e scuro, un album con tante foto.
+
+**Controlli:** `tests/pizzico-primitiva.test.js` (soglie, passo, livelli, zoom sul punto, bordi, posti del mese, CSS dei livelli), `tests/pizzico-ricordi-browser.test.js` (due dita vere via CDP: livelli avanti e indietro, pizzico piccolo, livello ricordato, Ctrl +/−, tasti nascosti, avviso; doppio tocco, spostamento, tira giù che aspetta, 4×, ritorno sotto 1×).
+
 ### Gesti fluidi: fogli e finestre che si chiudono col dito (1.7.0, 13/12)
 
 **Stato:** ramo `claude/gesti-fogli-f1cbec` (da `claude/toccatevi` @ 0e9ff3e0), solo commit locali. Entra nella 1.7.0 solo se passa il controllo del 17/12 dopo la prova sui telefoni; se no, alla 1.7.1. Piano: `docs/missions/piano-trovami-gesti-avvio.md` sul ramo `claude/piano-gesti-fluidi-641afc`, sezione C1. Solo sito: niente SQL, niente Edge, niente codice nativo.
