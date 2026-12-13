@@ -31,6 +31,12 @@ export function leftForYouDedupeKey(itemId) {
   return `left-for-you:${itemId}`;
 }
 
+// Capsula del tempo (13/12/2026): the day's own push, «Oggi puoi aprire la
+// capsula», has its own key: the one of the day it was left is already used.
+export function capsuleOpenDedupeKey(itemId) {
+  return `capsule-open:${itemId}`;
+}
+
 export function leftForYouPushPayload({ itemId, senderName, locale = 'it' }) {
   // Mai il contenuto dell'item: solo chi l'ha lasciato.
   return webPushPayload(leftForYouNotification({ itemId, senderName, locale }));
@@ -49,20 +55,26 @@ export function leftForYouNotification({ itemId, senderName, locale = 'it' }) {
  * @param options.ensureVapid       async () => void, validato PRIMA di consumare la chiave
  * @param options.sendNotification  async (subscription, payload, options) => void
  * @param options.native            trasporto nativo (native-push-transport.mjs) o null
+ * @param options.opening           Capsula del tempo: la push del giorno (worker), solo se il giorno è arrivato
+ * @param options.now               ms, per i test
  */
 export async function dispatchLeftForYouPush(admin, options) {
-  const { itemId, expectedSenderId = null, skipIfSeen = false, ensureVapid, sendNotification, native = null } = options || {};
+  const { itemId, expectedSenderId = null, skipIfSeen = false, ensureVapid, sendNotification, native = null, opening = false, now = Date.now() } = options || {};
   if (!itemId) return { delivered: 0, failed: 0, reason: 'missing-item' };
 
   const { data: row, error: rowError } = await admin.from('left_for_you')
-    .select('id,couple_id,sender_id,recipient_id,seen_at')
+    .select('id,couple_id,sender_id,recipient_id,seen_at,opens_at')
     .eq('id', itemId)
     .maybeSingle();
   if (rowError) throw rowError;
   if (!row) return { delivered: 0, failed: 0, reason: 'not-found' };
   if (expectedSenderId && row.sender_id !== expectedSenderId) return { delivered: 0, failed: 0, reason: 'forbidden' };
   if (!row.recipient_id || row.recipient_id === row.sender_id) return { delivered: 0, failed: 0, reason: 'invalid-recipient' };
-  if (skipIfSeen && row.seen_at) return { delivered: 0, failed: 0, reason: 'already-seen' };
+  if ((skipIfSeen || opening) && row.seen_at) return { delivered: 0, failed: 0, reason: 'already-seen' };
+  // Capsula del tempo: sealed until its day; the day's push only once it came.
+  const opensAt = row.opens_at ? Date.parse(row.opens_at) : NaN;
+  const sealed = Number.isFinite(opensAt) && opensAt > now;
+  if (opening && (!Number.isFinite(opensAt) || sealed)) return { delivered: 0, failed: 0, reason: 'not-due' };
 
   // Mittente e destinatario devono essere ancora nella coppia della riga.
   const { data: people, error: peopleError } = await admin.from('profiles')
@@ -87,12 +99,16 @@ export async function dispatchLeftForYouPush(admin, options) {
     return { delivered: 0, failed: 0, reason: 'disabled-by-preference' };
   }
 
+  const locale = await recipientLocale(admin, row.recipient_id);
+  const args = { itemId: row.id, senderName: sender.display_name, locale, opensAt: row.opens_at };
   return deliverNotification(admin, {
-    notification: leftForYouNotification({ itemId: row.id, senderName: sender.display_name, locale: await recipientLocale(admin, row.recipient_id) }),
+    notification: opening ? buildNotification('capsule_open', args)
+      : sealed ? buildNotification('capsule_sealed', args)
+        : leftForYouNotification(args),
     recipientIds: [row.recipient_id],
     coupleId: row.couple_id,
     senderId: row.sender_id,
-    dedupeKey: leftForYouDedupeKey(row.id),
+    dedupeKey: opening ? capsuleOpenDedupeKey(row.id) : leftForYouDedupeKey(row.id),
     eventType: LEFT_FOR_YOU_EVENT_TYPE,
     web: typeof sendNotification === 'function' ? { ensure: ensureVapid, send: sendNotification } : null,
     native,

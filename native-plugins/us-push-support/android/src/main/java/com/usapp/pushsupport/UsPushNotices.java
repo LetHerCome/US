@@ -35,7 +35,7 @@ public final class UsPushNotices {
     /** Every kind the server may send. Tests keep it equal to ANDROID_NOTICE_KINDS and ANDROID_PLURAL_KINDS. */
     public static final String[] KINDS = {
         "test", "think", "think_many", "think_reply", "daily_turn", "daily_ready", "daily_reaction", "daily_new",
-        "quest", "left_for_you", "game_turn", "game_ready", "game_weekly", "game_weekly_turn", "play_invite",
+        "quest", "left_for_you", "capsule", "capsule_open", "game_turn", "game_ready", "game_weekly", "game_weekly_turn", "play_invite",
         "calendar", "anniversary", "partner_joined", "lavagna", "postit", "bacheca_postit", "challenge", "challenge_reminder", "challenge_photo",
         "invite_reminder",
         "birthday_week", "birthday", "anniversary_week", "year_ago", "bacheca",
@@ -111,6 +111,14 @@ public final class UsPushNotices {
             case "left_for_you":
                 return notice(en, "US.", "US.",
                     who + " ti ha lasciato qualcosa ♡", who + " left something for you ♡", "oggi");
+            // Capsula del tempo (13/12/2026): left with its day (the push never
+            // carries the day), then on the day at 9 «Oggi puoi aprire la capsula».
+            case "capsule":
+                return notice(en, "US.", "US.",
+                    who + " ti ha lasciato una capsula del tempo ♡", who + " left you a time capsule ♡", "oggi");
+            case "capsule_open":
+                return notice(en, "US.", "US.",
+                    "Oggi puoi aprire la capsula di " + whom + " ♡", "Today you can open " + whom + "’s time capsule ♡", "oggi");
             case "game_turn":
                 return notice(en, "US. · Gioca", "US. · Play",
                     who + " ha giocato: tocca a te", who + " played: your turn", "gioca");

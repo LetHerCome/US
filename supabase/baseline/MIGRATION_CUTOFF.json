@@ -106,7 +106,8 @@
     "20261206120000_gioca_categorie_plus.sql",
     "20261207120000_ricordi_preferiti.sql",
     "20261207164740_calendario_telefono.sql",
-    "20261211183252_avatar_profilo.sql"
+    "20261211183252_avatar_profilo.sql",
+    "20261213180000_capsula_del_tempo.sql"
   ],
   "forward_migrations": [
     "20261004110718_f2c_edge_cron_source_of_truth.sql",
@@ -208,7 +209,8 @@
     "20261206120000_gioca_categorie_plus.sql",
     "20261207120000_ricordi_preferiti.sql",
     "20261207164740_calendario_telefono.sql",
-    "20261211183252_avatar_profilo.sql"
+    "20261211183252_avatar_profilo.sql",
+    "20261213180000_capsula_del_tempo.sql"
   ],
   "counts": {
     "repo_files": 47,

@@ -133,6 +133,9 @@ export const ANDROID_NOTICE_KINDS = Object.freeze({
   daily_question: 'daily_new',
   quest_confirmed: 'quest',
   left_for_you: 'left_for_you',
+  // Capsula del tempo (13/12/2026): left with its day, then the day itself.
+  capsule_sealed: 'capsule',
+  capsule_open: 'capsule_open',
   game_waiting: 'game_turn',
   game_reveal: 'game_ready',
   game_weekly_created: 'game_weekly',

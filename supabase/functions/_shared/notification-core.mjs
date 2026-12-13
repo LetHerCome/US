@@ -101,6 +101,17 @@ function relationshipCopy(a, en) {
 const RICORDA = Object.freeze({ title: 'US.', tag: 'us-ricorda', target: 'home', channel: 'reminders', urgency: 'normal' });
 // The name inside a sentence: lower case when there is none.
 const midName = (value, en = false) => value || (en ? 'your person' : 'la tua persona');
+// Capsula del tempo: «il 25 dicembre» / «on 25 December», the day in Rome.
+const capsuleDay = (value, en = false) => {
+  const at = new Date(value);
+  if (!value || Number.isNaN(at.getTime())) return en ? 'on its day' : 'il giorno scelto';
+  const parts = new Intl.DateTimeFormat(en ? 'en-GB' : 'it-IT', { day: 'numeric', month: 'long', timeZone: 'Europe/Rome' }).formatToParts(at);
+  const n = Number(parts.find((p) => p.type === 'day')?.value);
+  const month = parts.find((p) => p.type === 'month')?.value || '';
+  if (en) return `on ${n} ${month}`;
+  // il 1° gennaio, l'8 dicembre, l'11 marzo, il 25 dicembre.
+  return n === 1 ? `il 1° ${month}` : n === 8 || n === 11 ? `l’${n} ${month}` : `il ${n} ${month}`;
+};
 const yearsCopy = (n, en) => (Number(n) === 1 ? pick(en, 'un anno', 'one year') : pick(en, `${Number(n)} anni`, `${Number(n)} years`));
 function yearAgoCopy(a, en) {
   if (a.source === 'meet' && a.title) return pick(en, `Un anno fa, oggi: «${a.title}» ♡`, `A year ago today: “${a.title}” ♡`);
@@ -136,6 +147,11 @@ const CATALOGUE = Object.freeze({
   // N5: "Bea ha fatto «titolo». Ora tocca a te", opens Missioni (target bond).
   quest_confirmed: (a, en) => ({ title: pick(en, 'US. · Missioni', 'US. · Missions'), body: a.questTitle ? pick(en, `${name(a.senderName)} ha fatto «${a.questTitle}». Ora tocca a te`, `${name(a.senderName, true)} did “${a.questTitle}”. Your turn now`) : pick(en, `${name(a.senderName)} ha fatto una missione. Ora tocca a te`, `${name(a.senderName, true)} did a mission. Your turn now`), target: 'bond', ref: a.questId, tag: `quest-${a.questId}`, channel: 'partner', urgency: 'normal' }),
   left_for_you: (a, en) => ({ title: 'US.', body: pick(en, `${name(a.senderName)} ti ha lasciato qualcosa ♡`, `${name(a.senderName, true)} left something for you ♡`), target: 'left_for_you', ref: a.itemId, tag: `left-for-you:${a.itemId}`, channel: 'partner', urgency: 'high' }),
+  // Capsula del tempo (13/12/2026): left today with its day, then on the day at
+  // 9:00 «Oggi puoi aprire la capsula». One tag: the second replaces the first.
+  // Never what is inside.
+  capsule_sealed: (a, en) => ({ title: 'US.', body: pick(en, `${name(a.senderName)} ti ha lasciato una capsula del tempo: si apre ${capsuleDay(a.opensAt, en)} ♡`, `${name(a.senderName, true)} left you a time capsule: it opens ${capsuleDay(a.opensAt, en)} ♡`), target: 'left_for_you', ref: a.itemId, tag: `capsule-${a.itemId}`, channel: 'partner', urgency: 'high' }),
+  capsule_open: (a, en) => ({ title: 'US.', body: pick(en, `Oggi puoi aprire la capsula di ${midName(a.senderName)} ♡`, `Today you can open ${midName(a.senderName, true)}’s time capsule ♡`), target: 'left_for_you', ref: a.itemId, tag: `capsule-${a.itemId}`, channel: 'partner', urgency: 'high', ttl: 60 * 60 * 24 }),
   // G11: game pushes name the game ("Bea ha giocato a «Ridete»: tocca a te").
   game_waiting: (a, en) => ({ title: pick(en, 'US. · Gioca', 'US. · Play'), body: a.gameName ? pick(en, `${name(a.senderName)} ha giocato a «${a.gameName}»: tocca a te`, `${name(a.senderName, true)} played “${a.gameName}”: your turn`) : pick(en, `${name(a.senderName)} ha giocato: tocca a te`, `${name(a.senderName, true)} played: your turn`), target: 'quiz', ref: a.sessionId, tag: a.tag, channel: 'partner', urgency: 'normal' }),
   game_reveal: (a, en) => ({ title: pick(en, 'US. · Gioca', 'US. · Play'), body: a.gameName ? pick(en, `Risposte pronte per «${a.gameName}» ♡`, `Answers ready for “${a.gameName}” ♡`) : pick(en, 'Le vostre risposte sono pronte ♡', 'Your answers are ready ♡'), target: 'quiz', ref: a.sessionId, tag: a.tag, channel: 'partner', urgency: 'normal' }),
