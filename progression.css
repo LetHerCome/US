@@ -215,8 +215,7 @@
 .us-progression-unlock-place[hidden],.us-progression-unlock-extra[hidden]{display:none!important}
 .us-progression-unlock-extra{display:flex;align-items:center;gap:12px;margin:12px auto 0;max-width:290px;padding:8px 12px 8px 8px;border-radius:18px;border:1px solid rgb(var(--unlock-tint) / .28);background:linear-gradient(120deg,rgb(var(--unlock-tint) / .10),rgba(255,255,255,.02));text-align:left}
 .us-progression-unlock-extra-art{position:relative;flex:0 0 64px;width:64px;height:52px;display:grid;place-items:center;overflow:hidden;border-radius:12px;background:radial-gradient(ellipse at 30% 20%,rgba(162,100,151,.22),transparent 70%),linear-gradient(135deg,#25222e,#0d0e16)}
-.us-progression-unlock-extra-art .us-countdown-art{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) scale(.3);min-width:170px}
-.us-progression-unlock-extra-art [data-countdown-style="orbit"]{width:180px;height:180px}
+.us-progression-unlock-extra-art .us-cd{position:absolute;left:50%;top:50%;width:312px;transform:translate(-50%,-50%) scale(.26)}
 .us-progression-unlock-extra-copy{display:flex;flex-direction:column;gap:3px;min-width:0}
 .us-progression-unlock-extra-copy small{font-size:9px;font-weight:850;letter-spacing:.16em;color:rgb(var(--unlock-tint))}
 .us-progression-unlock-extra-copy b{font:500 16px/1.15 var(--us-font-editorial);color:var(--us-color-text)}
@@ -242,9 +241,8 @@
    themselves are a group whose entitlement is the existing reward row. */
 .us-progression-reward-plus{position:absolute;z-index:3;right:4px;bottom:4px;padding:2px 5px;border-radius:999px;background:rgba(10,8,14,.72);color:var(--us-color-accent-ink);font:800 7.5px/1.2 var(--us-font-ui);letter-spacing:.04em;font-style:normal}
 .us-cos-countdown{overflow:hidden;background:radial-gradient(ellipse at 30% 20%,rgba(162,100,151,.2),transparent 70%),linear-gradient(135deg,#25222e,#0d0e16)}
-.us-cos-countdown .us-countdown-art{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) scale(.36);min-width:170px}
-.us-cos-countdown [data-countdown-style="orbit"]{width:180px;height:180px}
-.us-cos-countdown .us-countdown-art *,.us-cos-countdown .us-countdown-art::after{animation:none!important}
+.us-cos-countdown .us-cd{position:absolute;left:50%;top:50%;width:312px;transform:translate(-50%,-50%) scale(.3)}
+.us-cos-countdown .us-cd *{animation:none!important}
 
 @keyframes us-progression-reveal{to{transform:none;opacity:1}}
 @keyframes us-progression-swoosh{0%{left:-70%;opacity:0}20%{opacity:1}100%{left:128%;opacity:0}}

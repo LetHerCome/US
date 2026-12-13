@@ -342,9 +342,9 @@ function heroSnapshot() {
   const text = (selector) => (visible ? art.querySelector(selector)?.textContent?.trim() : '') || '';
   return {
     photo: photo && photo !== 'none' ? photo : '',
-    title: text('.us-countdown-title') || 'Insieme da',
-    value: text('.us-countdown-number') || '1204',
-    unit: text('.us-countdown-unit') || 'giorni'
+    title: text('.us-cd-title') || 'Insieme da',
+    value: text('.us-cd-number') || '1204',
+    unit: text('.us-cd-unit') || 'giorni'
   };
 }
 function phoneMarkup(theme, effect, snapshot, { compact = false } = {}) {

@@ -13,7 +13,7 @@ const read = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 test('Oggi: the one-line title and caption keep their «…» and give their shadow room', () => {
   const css = read('dc-oggi.css');
   assert.match(css, /#home #usOggiCaption em\{padding:12px 16px;margin:-12px -16px\}/);
-  assert.match(css, /#home #homeHero \.us-countdown-title\{max-width:calc\(100% \+ 32px\);padding:12px 16px;margin:-12px -16px\}/);
+  assert.match(css, /#home #homeHero \.us-cd\[data-countdown-style="editorial"\] \.us-cd-title\{max-width:calc\(100% \+ 32px\);padding:12px 16px;margin:-12px -16px\}/);
 });
 
 // I vostri preferiti (07/12/2026): the corkboard with its own height is gone;

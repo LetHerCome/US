@@ -902,8 +902,11 @@
     if (!cd) return;
     delete cd.dataset.usFumetto;
     cd.style.removeProperty('--us-fumetto-push');
+    cd.style.removeProperty('--us-fumetto-zoom');
     const f = fumetto();
     if (!open || !f || cd.hidden || !d.getElementById('home')?.classList.contains('active')) return;
+    // The keyboard is up (a window this short): the countdown stays where it is, small.
+    if (w.innerHeight <= 480) return;
     const box = cd.getBoundingClientRect();
     const parent = f.offsetParent?.getBoundingClientRect?.();
     if (!box.height || !parent) return;
@@ -916,8 +919,19 @@
     if (box.bottom + push <= floor) {
       cd.style.setProperty('--us-fumetto-push', `${push}px`);
       cd.dataset.usFumetto = 'giu';
+      return;
+    }
+    // The countdowns redrawn (13/12/2026) are taller: under the bubble they shrink to fit,
+    // never below 60%; with less room they step aside as before.
+    const k = Math.floor(((floor - below) / box.height) * 100) / 100;
+    if (k >= 0.6) {
+      cd.style.setProperty('--us-fumetto-zoom', String(k));
+      cd.style.setProperty('--us-fumetto-push', `${push}px`);
+      cd.dataset.usFumetto = 'giu';
     } else cd.dataset.usFumetto = 'via';
   }
+  // The window changes (the keyboard, a rotation) while the bubble is open: measure again.
+  w?.addEventListener?.('resize', () => { if (d?.getElementById('usCountdownDisplay')?.dataset.usFumetto) spazioFumetto(true); });
   function parla({ text, speaker = 'me', cta = '', reaction, onTap, onHold, ms = 8000 } = {}) {
     const f = fumetto();
     if (!f || !text || !paired() || receiving) return false;

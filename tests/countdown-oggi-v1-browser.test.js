@@ -13,7 +13,7 @@ test('countdown and daily question never overlap at base viewports, all styles a
   const m=await page.evaluate(()=>{
    const box=e=>{const r=e.getBoundingClientRect();return {x:r.x,y:r.y,right:r.right,bottom:r.bottom,width:r.width,height:r.height};};
    const visible=e=>!e.hidden&&getComputedStyle(e).display!=='none'&&getComputedStyle(e).visibility!=='hidden';
-   return {count:box(document.getElementById('usCountdownDisplay')),number:box(document.querySelector('#usCountdownDisplay .us-countdown-number')),stack:box(document.getElementById('usOggiStack')),top:box(document.querySelector('.top')),nav:box(document.querySelector('.nav')),surfaces:[...document.querySelectorAll('#usOggiStack > *')].filter(visible).map(box),sw:document.scrollingElement.scrollWidth,sh:document.scrollingElement.scrollHeight,w:innerWidth,h:innerHeight};
+   return {count:box(document.getElementById('usCountdownDisplay')),number:box(document.querySelector('#usCountdownDisplay .us-cd-number')),stack:box(document.getElementById('usOggiStack')),top:box(document.querySelector('.top')),nav:box(document.querySelector('.nav')),surfaces:[...document.querySelectorAll('#usOggiStack > *')].filter(visible).map(box),sw:document.scrollingElement.scrollWidth,sh:document.scrollingElement.scrollHeight,w:innerWidth,h:innerHeight};
   });
   const overlap=(a,b)=>a.x<b.right-.5&&b.x<a.right-.5&&a.y<b.bottom-.5&&b.y<a.bottom-.5;
   // Parity 2026-10: the mockup puts the time at 15% of the screen (.cd top:15%), clear of the top bar;

@@ -147,11 +147,10 @@ html.us-oggi-fx-paused #homeHero>.us-oggi-deco::before{animation-play-state:paus
 
 /* Countdown: color, glow and typography follow the theme where the style is
    compatible (Editoriale / Vetro). Aurora, Orbita, Cromo keep their own art. */
-html[data-us-oggi-theme] #homeHero :is([data-countdown-style="editorial"],[data-countdown-style="glass"]).us-countdown-art{color:var(--oggi-ink);text-shadow:var(--oggi-glow)}
-html[data-us-oggi-theme] #homeHero [data-countdown-style="editorial"] .us-countdown-number{font-weight:var(--oggi-num-weight)}
-html[data-us-oggi-theme] #homeHero [data-countdown-style="editorial"] .us-countdown-unit{font:var(--oggi-unit-font);color:var(--oggi-ink-soft)}
-html[data-us-oggi-theme] #homeHero [data-countdown-style="editorial"] .us-countdown-unit::before,
-html[data-us-oggi-theme] #homeHero [data-countdown-style="editorial"] .us-countdown-unit::after{background:var(--oggi-hairline)}
+html[data-us-oggi-theme] #homeHero .us-cd[data-countdown-style="editorial"]{color:var(--oggi-ink);text-shadow:var(--oggi-glow)}
+html[data-us-oggi-theme] #homeHero .us-cd[data-countdown-style="editorial"] .us-cd-number{font-weight:var(--oggi-num-weight)}
+html[data-us-oggi-theme] #homeHero .us-cd[data-countdown-style="editorial"] .us-cd-unit{font:var(--oggi-unit-font);color:var(--oggi-ink-soft)}
+html[data-us-oggi-theme] #homeHero .us-cd[data-countdown-style="editorial"] .us-cd-rule{background:var(--oggi-hairline)}
 
 /* Daily card and the top chrome while Oggi is the page on screen. */
 html[data-us-oggi-theme] #home .us-daily-ritual,.us-look-phone .us-look-card{background:var(--oggi-card-bg)!important;border-color:var(--oggi-card-line)!important;border-radius:var(--oggi-card-radius)!important}
