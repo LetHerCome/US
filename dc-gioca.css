@@ -518,7 +518,7 @@ body.us-gv2-sheet-open{overflow:hidden}
 .us-level-moment-actions{display:grid;gap:8px;width:100%;margin-top:14px}
 .us-level-moment-actions .primary{display:inline-flex;align-items:center;justify-content:center;width:100%;min-height:52px;padding:0 18px;border:0;border-radius:999px;background:var(--us-tu);color:var(--us-inchiostro);font:700 16px/1.2 var(--us-font-ui);box-shadow:none}
 .us-level-moment-actions .primary:focus-visible{outline:2px solid var(--us-latte);outline-offset:3px}
-.lvx{position:relative;width:292px;height:236px;margin:0 0 6px}
+.lvx{position:relative;width:292px;height:268px;margin:0 0 6px}
 .lvx>*{position:absolute}
 .lvx-num{left:0;right:0;top:0;display:grid;place-items:center;pointer-events:none}
 .lvx-odo{display:block;height:1em;overflow:hidden;padding:0 .08em;-webkit-mask-image:linear-gradient(transparent,#000 22%,#000 80%,transparent);mask-image:linear-gradient(transparent,#000 22%,#000 80%,transparent);font:400 72px/1 var(--us-font-display);font-variation-settings:"SOFT" 100,"WONK" 1;font-style:italic;color:var(--us-noi)}
@@ -529,12 +529,16 @@ body.us-gv2-sheet-open{overflow:hidden}
 .lvx-one.is-b{right:calc(50% - 126px)}
 .lvx-hop{display:block;transform-origin:50% 100%}
 .lvx-one .us-char{display:block;overflow:visible}
-.lvx-burst{left:50%;top:124px;width:0;height:0;pointer-events:none}
+/* Avatars (13/12/2026): long hair hangs below the face's box (up to a third of it): the two stand
+   higher, faces level, and the hair never covers «Il vostro angolo» under them. */
+.lvx-one:has(.us-avatar){bottom:46px}
+.lvx:has(.us-avatar) .lvx-shadow{bottom:40px}
+.lvx-burst{left:50%;top:140px;width:0;height:0;pointer-events:none}
 .lvx-dot{position:absolute;left:-4px;top:-2px;width:8px;height:4px;border-radius:1px;opacity:0}
 .lvx-dot.is-a{background:var(--us-tu)}
 .lvx-dot.is-b{background:var(--us-partner)}
 .lvx-dot:nth-child(3n){width:6px;height:6px;border-radius:50%}
-.lvx-wash{left:50%;top:124px;width:40px;height:40px;margin:-20px 0 0 -20px;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--us-noi) 80%,transparent),transparent 70%);opacity:0;pointer-events:none}
+.lvx-wash{left:50%;top:140px;width:40px;height:40px;margin:-20px 0 0 -20px;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--us-noi) 80%,transparent),transparent 70%);opacity:0;pointer-events:none}
 .lvx.is-solo{height:110px}
 .lvx.is-solo .lvx-num{top:16px}
 .lvx.is-done .lvx-odo i{translate:0 -100%}
@@ -549,7 +553,7 @@ body.us-gv2-sheet-open{overflow:hidden}
 }
 @media (max-height:640px){
   #usProgressionUnlock .us-progression-unlock-preview{width:120px;height:160px}
-  .lvx{height:184px;transform:scale(.84);margin:-16px 0 -10px}
+  .lvx{height:212px;transform:scale(.84);margin:-20px 0 -12px}
 }
 
 /* ---------- Reduced motion: fades or nothing ---------- */
