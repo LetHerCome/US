@@ -1889,6 +1889,8 @@ function install(){
   window.addEventListener('us:moments-updated',()=>setTimeout(maybeHint,600));
 }
 window.UsRicordiPinch=Object.freeze({levels:LEVELS,level:readLevel,setLevel});
+// The intro shows «Scorri e pizzica» only where the pinch is (window.UsPinch).
+window.UsPinch=Object.assign(window.UsPinch||{},{ricordi:window.UsRicordiPinch});
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',install,{once:true});
 else install();
 })();
