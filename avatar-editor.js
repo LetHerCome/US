@@ -55,6 +55,9 @@
     el.setAttribute('role', 'dialog');
     el.setAttribute('aria-modal', 'true');
     el.setAttribute('aria-label', 'Il tuo avatar');
+    // A modal of its own (13/12/2026): opened from «Il vostro angolo» (a modal) it sat outside it and
+    // ui-foundation turned it inert, no tap answered. Opened last, it is the top one.
+    el.setAttribute('data-us-modal', '');
     d.body.appendChild(el);
     el.addEventListener('click', onClick);
     el.addEventListener('pointermove', onMove);
