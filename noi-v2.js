@@ -979,6 +979,8 @@ window.USNoiV2=Object.freeze({
   clearIdeaPick:()=>{ideaPick=null;render();},
   getSelectedDate:()=>selected,
   closeWeek,
+  // Scorri tra le schede (1.7.0): a sideways swipe on the month moves the month.
+  shiftMonth:delta=>{if(mode==='calendar'&&(delta===1||delta===-1))shiftMonth(delta);},
   openYear,
   closeYear,
   addSpecialDate,

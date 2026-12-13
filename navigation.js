@@ -538,7 +538,7 @@ function installNativeBackButton(){
   });
 }
 
-window.UsNavigation=Object.freeze({handleNativeBack,closeSurface});
+window.UsNavigation=Object.freeze({handleNativeBack,closeSurface,hasOpenLayer:()=>Boolean(topOpenLayer())});
 
 if(document.readyState==='loading'){
   document.addEventListener('DOMContentLoaded',installHistory,{once:true});

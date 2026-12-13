@@ -1483,6 +1483,8 @@
     'Grandezza delle foto': 'Photo size',
     '− Più piccole': '− Smaller',
     '+ Più grandi': '+ Bigger',
+    'Scorri tra le schede': 'Swipe between tabs',
+    'Oggi, Noi, Ricordi e Gioca col dito di lato': 'Today, Us, Memories and Play with a sideways swipe',
     'Carico il calendario…': 'Loading the calendar…',
     'Giorno selezionato': 'Selected day',
     'Da vivere · tocca il giorno': 'To do together · tap the day',

@@ -2,6 +2,21 @@
 
 ## Dopo la 1.6.0 (in raccolta)
 
+### Scorri tra le schede (1.7.0, 13/12)
+
+**Stato:** ramo `claude/gesti-schede` (sopra `claude/pizzico-noi` @ b0cf7c45), solo commit locali. Dal piano dei gesti fluidi approvato il 13/12; nessuna tavola a parte (la pagina accanto è la pagina vera, l'interruttore è una riga come «Proteggi US»). Entra nella 1.7.0 solo se passa il controllo del 17/12 dopo la prova sui telefoni; è il pezzo più a rischio dei gesti, se dà problemi si spegne di partenza o va alla 1.7.1.
+
+**Cosa cambia:**
+- **Col dito di lato si passa tra Oggi, Noi, Ricordi e Gioca** (il Profilo no). La pagina accanto si vede mentre il dito va; oltre il 30% della larghezza, o con un colpo veloce, scatta con la molla; sotto torna al suo posto. Prima e dopo l'ultima scheda la pagina fa solo un po' di resistenza.
+- **Perché era stato tolto il 10/10** (commit 0d587d84): litigava con l'Indietro dal bordo di Android e con gli swipe dentro le pagine. Ora non parte **entro 24 px dai bordi** (l'Indietro del telefono resta suo), da ciò che **scorre di lato** o ha **un suo swipe** (la domanda del giorno da togliere, i caroselli dei Ricordi, i post-it, la lavagna, la mappa, la foto di Oggi a tutto schermo), da campi di testo, **con due dita** (il pizzico), **con un foglio aperto**, né se **i primi 10 px vanno in verticale** (lo scorrere della pagina vince).
+- **Sul Mese di Noi** lo swipe di lato **cambia mese** invece della scheda.
+- **Impostazioni › Aspetto › «Scorri tra le schede»**, acceso di partenza, su quel telefono.
+- Con «Riduci movimento» la pagina non segue il dito: oltre la soglia cambia scheda e basta.
+
+**Da provare sui telefoni:** Android con navigazione a gesti (l'Indietro dal bordo deve restare l'Indietro), iPhone (il gesto dal bordo sinistro), lo scorrere in su e in giù di ogni scheda (non deve mai scattare di lato per sbaglio), i caroselli di Gioca e dei Ricordi, la domanda del giorno da togliere, la lavagna, il Mese di Noi; un telefono lento (la pagina accanto ancora vuota la prima volta).
+
+**Controlli:** `tests/gesti-schede-browser.test.js` (un dito vero via CDP: segue e torna, oltre il 30%, colpo veloce, bordi, verticale, due dita, Gioca ultima, Mese di Noi, foglio aperto, interruttore); i test che fissavano la vecchia rimozione (`premium-motion-v1`, `vnext-foundation-01`, `ios-native-baseline`) aggiornati.
+
 ### Il pizzico nel calendario di Noi: l'Anno (1.7.0, 13/12)
 
 **Stato:** ramo `claude/pizzico-noi` (sopra `claude/pizzico-ricordi` @ ad0bfabb), solo commit locali. Tavola «Il calendario di Noi» approvata il 13/12 (artefatto 3kGWj1mkGVp9LCfQ8YQ6fZ). Entra nella 1.7.0 solo se passa il controllo del 17/12 dopo la prova sui telefoni. Solo sito: niente SQL, niente Edge, niente codice nativo.
