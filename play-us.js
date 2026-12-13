@@ -98,6 +98,8 @@
         if (online !== partnerOnline || first) { partnerOnline = online; paintCard(); }
       })
       .on('broadcast', { event: 'score' }, ({ payload }) => { if (payload?.u && payload.u !== me()) { herLive = Number(payload.s) || 0; paintHerScore(); } })
+      // Toccatevi (13/12/2026) rides this channel: the only one open to the two of you.
+      .on('broadcast', { event: 'touch' }, ({ payload }) => { if (payload?.u && payload.u !== me()) { try { w.UsToccatevi?.onTouch?.(payload); } catch (_) {} } })
       .subscribe((status) => { if (status === 'SUBSCRIBED' && !d.hidden) couple.track({ at: Date.now() }).catch?.(() => {}); });
   }
   function stopLive() {
@@ -672,5 +674,10 @@
     view = 'joined'; d.getElementById('usPlayUsInvite')?.remove(); feedback('action'); open();
     return true;
   }
-  w.UsPlayUs = { refresh, paintCard, open, close, isOpen, fromNotice, state: () => ({ today, session, partnerOnline }) };
+  // Toccatevi: a message on the couple's channel; false when it is not open yet.
+  function sendCouple(event, payload) {
+    if (!couple || !me()) return false;
+    try { couple.send({ type: 'broadcast', event, payload: { ...payload, u: me() } }); return true; } catch (_) { return false; }
+  }
+  w.UsPlayUs = { refresh, paintCard, open, close, isOpen, fromNotice, sendCouple, state: () => ({ today, session, partnerOnline }) };
 })();

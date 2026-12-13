@@ -203,9 +203,10 @@ test('notices: the phone knows exactly the kinds the server sends, and writes ea
   assert.equal(javaString(notices, 'FALLBACK_TITLE'), ANDROID_SAFE_COPY.title);
   assert.equal(javaString(notices, 'FALLBACK_BODY'), ANDROID_SAFE_COPY.body);
   // Every page is one of the four public app-link pages: a tab, never an action.
-  const { APP_LINK_PAGES } = await load('app-links.mjs');
+  // Toccatevi (13/12/2026) opens Oggi and its page, which only shows the two fingers.
+  const { APP_LINK_PAGES, APP_LINK_TOUCH } = await load('app-links.mjs');
   for (const [, page] of notices.matchAll(/, "(oggi|noi|ricordi|gioca|[a-z_]+)"\);/g)) {
-    assert.ok(Object.prototype.hasOwnProperty.call(APP_LINK_PAGES, page), `page ${page}`);
+    assert.ok(Object.prototype.hasOwnProperty.call(APP_LINK_PAGES, page) || page === APP_LINK_TOUCH, `page ${page}`);
   }
 });
 

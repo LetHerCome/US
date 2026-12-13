@@ -161,6 +161,9 @@ const CATALOGUE = Object.freeze({
   // Lock screen (13/12/2026): «Accetta» on the iPhone (category play), and Time
   // Sensitive so it passes a Focus: it lives 3 minutes.
   play_invite: (a, en) => ({ category: 'play', interruption: 'time-sensitive', title: pick(en, 'US. · Play Us', 'US. · Play Us'), body: pick(en, `${name(a.senderName)} ti sfida a Play Us ♡`, `${name(a.senderName, true)} challenges you to Play Us ♡`), target: 'quiz', ref: a.sessionId, tag: `play-invite-${a.sessionId}`, channel: 'partner', urgency: 'high', ttl: 180 }),
+  // Toccatevi (13/12/2026): the partner has a finger on the screen for you. It opens the
+  // touch page; at most one every 10 minutes (send-web-push), and it lives 2 minutes.
+  touch: (a, en) => ({ title: pick(en, 'US. · Toccatevi', 'US. · Touch'), body: pick(en, `${name(a.senderName)} ti sta toccando: metti il dito qui ♡`, `${name(a.senderName, true)} is touching you: put your finger here ♡`), target: 'home', tag: 'us-touch', channel: 'partner', urgency: 'high', ttl: 120 }),
   calendar_reminder: (a, en) => ({ title: pick(en, 'US. · Calendario', 'US. · Calendar'), body: a.body, target: 'calendar', ref: a.entryId, tag: `calendar-reminder-${a.reminderId}`, channel: 'reminders', urgency: 'high' }),
   // A11/N7: mesiversario / anniversario, no points in the text, opens Eventi.
   relationship: (a, en) => ({ ...relationshipCopy(a, en), target: a.kind ? 'events' : 'home', tag: a.tag, channel: 'reminders', urgency: 'normal', ttl: 60 * 60 * 24 }),

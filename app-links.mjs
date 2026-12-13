@@ -21,6 +21,8 @@ export const APP_LINK_PAGES = Object.freeze({
 // itself decides (UsPlayUs.fromNotice): only the partner's live invite can be
 // accepted, within its 3 minutes; anything else opens Gioca.
 export const APP_LINK_PLAY = Object.freeze({ playus: 'open', 'playus-accetta': 'accept' });
+// Toccatevi (13/12/2026): the partner is touching the screen for you; Oggi and the touch page.
+export const APP_LINK_TOUCH = 'toccatevi';
 
 export function parseAppLink(value) {
   const raw = typeof value === 'string' ? value : value?.url;
@@ -32,6 +34,7 @@ export function parseAppLink(value) {
   if (segments.length !== 1) return null;
   const key = segments[0].toLowerCase();
   if (Object.prototype.hasOwnProperty.call(APP_LINK_PLAY, key)) return { page: 'quiz', play: APP_LINK_PLAY[key], url: raw };
+  if (key === APP_LINK_TOUCH) return { page: 'home', play: 'touch', url: raw };
   return Object.prototype.hasOwnProperty.call(APP_LINK_PAGES, key)
     ? { page: APP_LINK_PAGES[key], url: raw }
     : null;
@@ -47,6 +50,7 @@ export function openAppPage(target, page, play = '') {
   }
   if (typeof target.go !== 'function') return false;
   target.go(page, { nav: true });
+  if (play === 'touch' && typeof target.UsToccatevi?.open === 'function') target.UsToccatevi.open({ called: true });
   return true;
 }
 

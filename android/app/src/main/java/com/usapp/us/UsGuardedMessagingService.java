@@ -44,6 +44,14 @@ public final class UsGuardedMessagingService extends MessagingService {
     static final String INVITE_TAG = "us-play-invite";
     static final int INVITE_ID = 1702;
     private static final long INVITE_MS = 180_000L;
+    // Toccatevi (13/12/2026): «se io tocco quel punto inizia a vibrare il mio
+    // telefono ma pure il suo». A channel of its own, so the phone beats like a
+    // heart; it opens US on the touch page (app link toccatevi).
+    static final String TOUCH_CHANNEL = "us_touch";
+    private static final String TOUCH_TAG = "us-touch";
+    private static final int TOUCH_ID = 1705;
+    private static final long TOUCH_MS = 120_000L;
+    static final long[] HEARTBEAT = { 0, 90, 120, 160, 700, 90, 120, 160 };
 
     @Override
     public void onMessageReceived(@NonNull RemoteMessage message) {
@@ -111,6 +119,10 @@ public final class UsGuardedMessagingService extends MessagingService {
                 final boolean known = kind != null && java.util.Arrays.asList(UsPushNotices.KINDS).contains(kind);
                 if (known && "play_invite".equals(kind)) {
                     postPlayInvite(manager, launch, notice, sentAt);
+                    return;
+                }
+                if (known && "touch".equals(kind)) {
+                    postTouch(manager, launch, notice);
                     return;
                 }
                 // Opens the matching tab through the public app link (app-links.mjs):
@@ -181,6 +193,38 @@ public final class UsGuardedMessagingService extends MessagingService {
             .addAction(0, en ? "Not now" : "Non ora", later)
             .build();
         manager.notify(INVITE_TAG, INVITE_ID, notification);
+    }
+
+    /**
+     * Toccatevi: the heartbeat is the channel's own vibration (Android 8+ takes
+     * it from the channel, made once; the user's choices on it stay). Gone
+     * after 2 minutes: an old touch means nothing.
+     */
+    private void postTouch(NotificationManager manager, Intent launch, UsPushNotices.Notice notice) {
+        final boolean en = UsPushNotices.english(Locale.getDefault());
+        if (manager.getNotificationChannel(TOUCH_CHANNEL) == null) {
+            final NotificationChannel created = new NotificationChannel(TOUCH_CHANNEL, en ? "Touch" : "Toccatevi", NotificationManager.IMPORTANCE_HIGH);
+            created.setDescription(en ? "Your person is touching the screen for you: the phone beats like a heart."
+                : "La tua persona ti sta toccando: il telefono batte come un cuore.");
+            created.enableVibration(true);
+            created.setVibrationPattern(HEARTBEAT);
+            created.setShowBadge(false);
+            manager.createNotificationChannel(created);
+        }
+        final NotificationChannel touch = manager.getNotificationChannel(TOUCH_CHANNEL);
+        if (touch == null || touch.getImportance() == NotificationManager.IMPORTANCE_NONE) return;
+        final Notification notification = new NotificationCompat.Builder(this, TOUCH_CHANNEL)
+            .setSmallIcon(R.drawable.us_adaptive_foreground_v1)
+            .setContentTitle(notice.title)
+            .setContentText(notice.body)
+            .setCategory(NotificationCompat.CATEGORY_MESSAGE)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+            .setTimeoutAfter(TOUCH_MS)
+            .setAutoCancel(true)
+            .setContentIntent(appLink(launch, "toccatevi", 1705))
+            .build();
+        manager.notify(TOUCH_TAG, TOUCH_ID, notification);
     }
 
     /** A public app link of US (app-links.mjs) opened in this app only. */

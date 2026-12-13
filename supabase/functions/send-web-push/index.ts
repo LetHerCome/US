@@ -14,8 +14,10 @@ import { statusResponseEvent } from "../_shared/come-stai-push-core.mjs";
 const VAPID_PUBLIC_KEY = "BChjUsr-rF5fq-qgLrbsFn76z9GQaWJ7-a-_UX0gzU6hkSRC4r4GLwmQLtkuad_ntDBE6Fhr76jr_r7OBQdfuss";
 const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization,x-client-info,apikey,content-type", "Access-Control-Allow-Methods": "POST,OPTIONS", "Content-Type": "application/json" };
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: cors });
-type EventType = "test" | "think" | "think_reaction" | "daily_answer" | "daily_reaction" | "quest_confirmed" | "left_for_you" | "partner_joined" | "lavagna" | "postit" | "bacheca_postit" | "challenge_photo" | "partner_look" | "partner_status" | "status_response" | "play_invite";
-const EVENT_TYPES: EventType[] = ["test", "think", "think_reaction", "daily_answer", "daily_reaction", "quest_confirmed", "left_for_you", "partner_joined", "lavagna", "postit", "bacheca_postit", "challenge_photo", "partner_look", "partner_status", "status_response", "play_invite"];
+type EventType = "test" | "think" | "think_reaction" | "daily_answer" | "daily_reaction" | "quest_confirmed" | "left_for_you" | "partner_joined" | "lavagna" | "postit" | "bacheca_postit" | "challenge_photo" | "partner_look" | "partner_status" | "status_response" | "play_invite" | "touch";
+const EVENT_TYPES: EventType[] = ["test", "think", "think_reaction", "daily_answer", "daily_reaction", "quest_confirmed", "left_for_you", "partner_joined", "lavagna", "postit", "bacheca_postit", "challenge_photo", "partner_look", "partner_status", "status_response", "play_invite", "touch"];
+// Toccatevi (13/12/2026): one push every 10 minutes at most for each person.
+const TOUCH_WINDOW_MS = 10 * 60 * 1000;
 // US 1.0 (A2): a join older than this is not "just joined" (legacy couples, stale retries).
 const PARTNER_JOINED_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -265,6 +267,16 @@ Deno.serve(async (request) => {
       compose = async (locale) => buildNotification("play_invite", { senderName: sender.display_name, sessionId, locale });
       dedupeKey = `play-invite:${sessionId}`;
       prefKey = "games";
+    }
+    if (type === "touch") {
+      // Toccatevi (13/12/2026): the caller has a finger on the touch page and the
+      // partner is not in US. Nothing to read back: only the couple, and the
+      // window keeps it to one push every 10 minutes (the dedupe key).
+      if (!partner) return json({ delivered: 0, reason: "no-recipient" });
+      recipientIds = [partner.id];
+      compose = async (locale) => buildNotification("touch", { senderName: sender.display_name, locale });
+      dedupeKey = `touch:${sender.id}:${Math.floor(Date.now() / TOUCH_WINDOW_MS)}`;
+      prefKey = "think";
     }
     if (type === "partner_joined") {
       // US 1.0 (A2): the joiner's own client, right after accept_partner_invite,

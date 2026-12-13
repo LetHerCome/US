@@ -74,6 +74,8 @@ const RUNTIME_FILES = [
   'plus.css',
   'play-us-maze.js',
   'play-us.js',
+  'toccatevi.css',
+  'toccatevi.js',
   'gioca-insieme.js',
   'progression.css',
   'progression.js',

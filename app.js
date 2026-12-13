@@ -838,6 +838,8 @@ window.disableWebPush=disableWebPush;
 // surface; every surface re-reads its data through the normal RLS/RPC paths.
 const US_PUSH_TARGETS=Object.freeze(['home','today','think','left_for_you','quiz','bond','calendar','events','lavagna','bacheca']);
 async function performPushNavigation(target,intent={}){
+  // Toccatevi (13/12/2026): Oggi and the touch page, where the partner's finger is waiting.
+  if(intent?.type==='touch'){go('home',{nav:true});window.UsToccatevi?.open?.({called:true});return;}
   if(!US_PUSH_TARGETS.includes(target))return;
   if(!window.usProfile){usPendingPushTarget=target;return;}
   const ref=typeof intent?.ref==='string'?intent.ref:'';

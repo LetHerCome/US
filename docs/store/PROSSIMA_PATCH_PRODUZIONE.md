@@ -2,6 +2,35 @@
 
 ## Dopo la 1.6.0 (in raccolta)
 
+### La 1.7.0: rientro, Capsula del tempo, invito sul blocco schermo, Toccatevi (13/12)
+
+**Stato:** rami in fila sopra gli avatar vivi (`claude/apertura-rientro` → `claude/capsula-del-tempo` → `claude/invito-blocco-schermo` → `claude/toccatevi`), PR verso staging. Scelte del founder del 13/12 («Il mio consiglio»): Capsula dentro Lasciato per te, busta chiusa col conto alla rovescia, apertura alle 9 di Roma, Toccatevi dalla lunetta. Rotazione di Play Us, corona e Live Activity iPhone vanno alla 1.7.1 di gennaio.
+
+**Server:** **una migrazione** (`20261213180000_capsula_del_tempo.sql`, «STAGING ONLY» finché non esce): colonna `left_for_you.opens_at`, il giorno portato alle 9 di Roma (da domani a un anno), la busta che non si segna come vista e non va in Conserva prima del giorno, chi la riceve non legge testo né foto fino alle 9 (anche lo storage: i file `capsule-…` solo a chi l'ha mandata, o a chi la riceve dopo l'apertura), RPC `left_for_you_capsules()` che dà solo giorno e mittente. **Edge da pubblicare:** `send-web-push` (capsula chiusa, invito con «Accetta» e Time Sensitive, Toccatevi) e `left-for-you-push-worker` (l'avviso «Oggi puoi aprire la capsula» alle 9).
+
+**Cosa cambia:**
+- **Rientro:** se il telefono chiude US in background e lo riapri entro 30 minuti, niente animazione d'apertura e torni nella scheda e al punto dove eri. L'animazione resta per l'apertura vera.
+- **Capsula del tempo:** in Lasciato per te, «Da aprire il…» con il giorno (il 25 dicembre già proposto a dicembre). Chi la riceve vede la busta col lucchetto e i giorni che mancano («si apre il 25 dicembre alle 9 · mancano 12 giorni»), mai il contenuto prima. Due notifiche: quando arriva («Francesco ti ha lasciato una capsula del tempo: si apre il 25 dicembre ♡») e il giorno alle 9 («Oggi puoi aprire la capsula di Francesco ♡»). Foto, video e audio valgono come in Lasciato per te.
+- **Invito di Play Us sul blocco schermo:** Android ha una notifica sua con «Accetta» e «Non ora» e i 3 minuti che scorrono; sparisce quando l'invito scade. Su iPhone «Accetta» tenendo premuta la notifica. «Accetta» apre US e la partita parte; se l'invito è scaduto, «L'invito di X è scaduto: rilancia tu la sfida ♡». Corretto il tocco sull'invito da iPhone che apriva Gioca con «Non riesco ad aprire la partita».
+- **Toccatevi:** tieni premuta la lunetta di Oggi (i due avatar in alto). Si apre una pagina scura: metti il dito sullo schermo. Se l'altra persona è in US le arriva in alto «Francesco ti sta toccando · Metti il dito qui ♡»; se non c'è, una notifica (al massimo una ogni 10 minuti; su Android il telefono batte come un cuore). Con le dita di tutti e due sullo schermo i telefoni battono più veloci man mano che i punti si avvicinano; quando si trovano, battito insieme, cuore e avatar con gli occhi a cuore. Niente viene salvato. La notifica si spegne con l'interruttore di Ti penso; la vibrazione segue quello dell'app.
+
+**Da fare a mano (founder):** per il Time Sensitive su iPhone va accesa la capacità «Time Sensitive Notifications» sull'App ID `app.uscouple`; poi si aggiunge l'entitlement nel progetto. Senza, l'invito arriva come notifica normale.
+
+**Da provare sui telefoni:** capsula chiusa e aperta il giorno dopo alle 9 (le due notifiche, la busta col conto, il contenuto che compare); invito Play Us col telefono bloccato (Accetta, Non ora, scadenza dei 3 minuti) su Android e iPhone; Toccatevi coi due telefoni, uno con US aperta e uno in tasca; il rientro dopo aver aperto un'altra app pesante.
+
+**Non c'è ancora:** il giorno dell'apertura la capsula si vede come un normale Lasciato per te (senza la scritta «capsula»); sul sito (non l'app) il tocco su Toccatevi e su «Accetta» apre solo Oggi e Gioca.
+
+**Controlli:** `tests/apertura-rientro*.test.js`, `tests/capsula-del-tempo-*.test.js`, `tests/invito-blocco-schermo.test.js`, `tests/toccatevi.test.js`.
+
+### Avatar vivi e Play Us con gli avatar (12–13/12)
+
+**Stato:** nella stessa fila di rami (commit da `8aba31be` a `1cccff61`), l'ultimo APK di staging (1797098668) è ancora da provare. Solo app: niente SQL, niente Edge.
+
+- **Teste vive** (3D) solo nella lunetta e nell'editor, ferme quando non si vedono; altrove le facce disegnate. Niente costruzione all'avvio: l'app resta fluida.
+- **Facce col carattere** (senza sopracciglia), alloro e antenne a cuore, niente grigio sotto il mento; l'editor non si blocca più.
+- **Come stai, Gioca e l'apertura** con l'avatar e la faccia di ogni stato; ogni gioco e tema ha la sua scena.
+- **Play Us** con gli avatar al posto dei personaggi: una faccia per ogni momento della partita.
+
 ### Gli avatar al posto dei personaggi (11/12)
 
 **Stato:** ramo `claude/avatar-ovunque`, PR verso staging. Sito, widget nativi (Android e iPhone) e **una migrazione** (`20261211183252_avatar_profilo.sql`: colonna `profiles.character_avatar` con il controllo dei pezzi, RPC `set_my_avatar`, il trigger dei look che avvisa il partner). La migrazione va su US-STAGING solo col via del founder; in produzione mai senza un sì a parte. Le app 1.6 continuano a vedere le forme (`character_shape` resta).

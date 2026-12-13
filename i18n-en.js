@@ -104,6 +104,16 @@
     'Sfida {name}': 'Challenge {name}',
     '{name} ti sfida a Play Us!': '{name} challenges you to Play Us!',
     '{name} ti sfida a Play Us': '{name} challenges you to Play Us',
+    // Toccatevi (13/12/2026).
+    'Toccatevi': 'Touch',
+    'Metti il dito sullo schermo. Quando i vostri punti si trovano, i telefoni battono insieme.': 'Put your finger on the screen. When your two points meet, the phones beat together.',
+    'Vi state toccando ♡': 'You are touching ♡',
+    '{name} ha il dito sullo schermo: cercatevi': '{name} has a finger on the screen: find each other',
+    '{name} è in US: sente che la cerchi': '{name} is in US: they feel you looking for them',
+    'Ho mandato a {name} un tocco: quando apre, vi trovate qui': 'I sent {name} a touch: when they open US, you meet here',
+    '{name} ti sta toccando': '{name} is touching you',
+    'Metti il dito qui ♡': 'Put your finger here ♡',
+    'Tocca': 'Touch',
     // L'invito sulla schermata di blocco (13/12/2026).
     'L’invito di {name} è scaduto: rilancia tu la sfida ♡': '{name}’s invite has expired: challenge them back ♡',
     'Non riesco ad accettare ora. Riprova.': 'I can’t accept right now. Try again.',

@@ -142,6 +142,8 @@ export const ANDROID_NOTICE_KINDS = Object.freeze({
   game_weekly_turn: 'game_weekly_turn',
   // Play Us (28/11/2026): the live invite; the phone says it with the partner's name, it opens Gioca.
   play_invite: 'play_invite',
+  // Toccatevi (13/12/2026): the phone beats like a heart and opens the touch page.
+  touch: 'touch',
   calendar_reminder: 'calendar',
   relationship: 'anniversary',
   partner_joined: 'partner_joined',
