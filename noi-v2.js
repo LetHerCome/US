@@ -972,6 +972,7 @@ function openMainCalendar(dateISO,requestedMode='calendar'){
   mode=requestedMode==='week'?'week':'calendar';
   render();refresh();
 }
+window.UsPinch=Object.assign(window.UsPinch||{},{noi:Object.freeze({openYear,closeYear})});
 window.USNoiV2=Object.freeze({
   openDay,closeDay,
   openCalendar:({date,mode:requestedMode}={})=>openMainCalendar(date,requestedMode),
