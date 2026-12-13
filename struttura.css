@@ -413,8 +413,19 @@
 .us-intro.is-open{opacity:1}
 .us-intro-hole{position:absolute;box-shadow:0 0 0 200vmax rgba(16,10,16,.62),0 0 0 2px rgba(255,255,255,.92) inset,0 0 26px rgba(255,255,255,.32);transition:left .55s cubic-bezier(.3,.8,.25,1),top .55s cubic-bezier(.3,.8,.25,1),width .55s cubic-bezier(.3,.8,.25,1),height .55s cubic-bezier(.3,.8,.25,1),border-radius .3s;pointer-events:none}
 .us-intro-hole.is-none{left:50%;top:50%;width:0;height:0}
-/* The light grows with the opening bar, frame by frame (intro.js followIsola). */
-.us-intro-hole.is-follow{transition:none}
+/* Trovami (13/12/2026): the ring of a held heart fills around the light, as in the app. */
+.us-intro-hole.is-hold::before{content:"";position:absolute;inset:-8px;border-radius:50%;background:conic-gradient(var(--us-tu,#ff7c96) var(--us-intro-hold,0%),rgba(255,255,255,.18) 0);-webkit-mask:radial-gradient(circle,transparent calc(50% - 5px),#000 calc(50% - 4px));mask:radial-gradient(circle,transparent calc(50% - 5px),#000 calc(50% - 4px));animation:us-intro-hold 1.6s ease-in-out infinite}
+@property --us-intro-hold{syntax:'<percentage>';inherits:false;initial-value:0%}
+@keyframes us-intro-hold{0%{--us-intro-hold:0%}70%,100%{--us-intro-hold:100%}}
+/* Scorri e pizzica: the two gestures, written on the lit page. */
+.us-intro-gestures{position:absolute;left:0;right:0;display:flex;flex-direction:column;align-items:center;gap:12px;pointer-events:none}
+.us-intro-gestures[hidden],.us-intro-gestures [hidden]{display:none}
+.us-intro-gestures span{display:inline-flex;align-items:center;gap:8px;padding:9px 15px;border-radius:999px;background:rgba(255,255,255,.94);color:#241a20;font:800 14px/1 var(--us-font-ui,'Figtree',sans-serif);box-shadow:0 8px 22px rgba(0,0,0,.28)}
+.us-intro-gestures svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.us-intro-gestures [data-g="swipe"]{animation:us-intro-swipe 1.8s ease-in-out infinite}
+.us-intro-gestures [data-g="pinch"] svg{animation:us-intro-pinch 1.8s ease-in-out infinite}
+@keyframes us-intro-swipe{0%,100%{transform:translateX(-14px)}50%{transform:translateX(14px)}}
+@keyframes us-intro-pinch{0%,100%{transform:scale(1)}50%{transform:scale(.72)}}
 /* Under the intro the page holds its endless animations (orbits, breaths, beats):
    less work on every frame, so the intro runs smooth on a phone (28/11/2026). */
 html.us-intro-open .app *,html.us-intro-open .app *::before,html.us-intro-open .app *::after{animation-play-state:paused!important}
@@ -445,6 +456,11 @@ html.us-intro-open .app *,html.us-intro-open .app *::before,html.us-intro-open .
 .us-intro-other.is-on{opacity:1;transform:none}
 .us-intro-other svg{display:block;width:56px;height:auto;overflow:visible}
 .us-intro-other-say{max-width:170px;margin:0 0 30px;padding:9px 12px;border-radius:16px 16px 4px 16px;background:#efe6ff;color:#2a2040;font:600 13.5px/1.3 var(--us-font-ui,'Figtree',sans-serif)}
+.us-intro-other-say[hidden]{display:none}
+/* The last stop: the two side by side, the kiss (13/12/2026). */
+.us-intro-other.is-duo{transform:translateY(12px)}
+.us-intro-other.is-duo.is-on{transform:none}
+.us-intro-other.is-duo svg{width:var(--us-intro-duo,84px)}
 html.us-intro-open .us-fumetto{visibility:hidden}
 /* Giro 02/12: the status pill (offline, update) sits where the bubble opens; the bubble waits under it, as during the intro. */
 html:has(#appStatusBar:not([hidden])) .us-fumetto{visibility:hidden}
@@ -466,6 +482,6 @@ html:has(#appStatusBar:not([hidden])) .us-fumetto{visibility:hidden}
 /* Each colour at least 44px tall and 40px wide (27/11/2026): under 402px the eight go on two rows of four. */
 @media (max-width:401px){.us-intro-swatches{grid-template-columns:repeat(4,minmax(0,1fr));row-gap:4px}}
 .us-intro-maker-note{margin:10px 0 0;color:#6d5e64;font:500 13px/1.35 var(--us-font-ui,'Figtree',sans-serif)}
-@media (prefers-reduced-motion:reduce){.us-intro,.us-intro-hole,.us-intro-guide,.us-intro-bubble,.us-intro-other{transition:none!important}.us-intro-guide svg,.us-intro-hole.is-tap::after{animation:none!important}}
+@media (prefers-reduced-motion:reduce){.us-intro,.us-intro-hole,.us-intro-guide,.us-intro-bubble,.us-intro-other{transition:none!important}.us-intro-guide svg,.us-intro-hole.is-tap::after,.us-intro-hole.is-hold::before,.us-intro-gestures span,.us-intro-gestures svg{animation:none!important}}
 :root[data-us-motion="reduced"] :is(.us-intro,.us-intro-hole,.us-intro-guide,.us-intro-bubble,.us-intro-other){transition:none!important}
-:root[data-us-motion="reduced"] .us-intro-guide svg{animation:none!important}
+:root[data-us-motion="reduced"] :is(.us-intro-guide svg,.us-intro-hole.is-hold::before,.us-intro-gestures span,.us-intro-gestures svg){animation:none!important}

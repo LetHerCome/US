@@ -22,7 +22,7 @@
 
   // The kinds «Non dirmelo più» switches off, as Profilo › Notifiche names them (one switch each).
   const KIND_NAMES = Object.freeze({ compleanno: 'I compleanni', anniversario: 'Gli anniversari', mesiversario: 'I mesiversari', giorni: 'I giorni insieme', un_anno_fa: 'Un anno fa, oggi', traguardo: 'I traguardi', conoscervi: 'Le domande per conoscervi', ti_aspetta: 'Quando tocca a te', primi_passi: 'La prima settimana', bacheca: 'La bacheca', come_sta: 'Quando la tua persona non sta bene' });
-  const PRIORITY = Object.freeze({ presentazione: 0, compleanno: 1, anniversario: 1, come_sta: 1.5, ti_aspetta: 2, primi_passi: 2, bacheca: 2.5, guardaroba: 2.2, un_anno_fa: 3, mesiversario: 4, giorni: 4, traguardo: 4, conoscervi: 5 });
+  const PRIORITY = Object.freeze({ presentazione: 0, compleanno: 1, anniversario: 1, come_sta: 1.5, ti_aspetta: 2, primi_passi: 2, bacheca: 2.5, guardaroba: 2.2, un_anno_fa: 3, mesiversario: 4, giorni: 4, traguardo: 4, conoscervi: 5, scopri: 6 });
   const hash = (s) => { let h = 2166136261; for (const c of String(s || '')) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0; return h; };
   const pick = (list, key) => list[hash(key) % list.length];
   // The date in the app's language (UsI18n.tag), with or without the year.
@@ -86,6 +86,15 @@
         return [`${P} è giù da ${h} ore. Un pensiero?`];
       }
       case 'guardaroba': return ['C’è un cappello nuovo nel guardaroba.'];
+      // Scopri (13/12/2026): what the intro with the avatars no longer tells, one a day after it.
+      case 'scopri':
+        switch (v.what) {
+          case 'gioca': return ['In Gioca ci sono i giochi da fare in due, a turni: ognuno risponde quando può. Provate una partita?'];
+          case 'playus': return [`In Gioca c’è anche Play Us: sfidi ${p} e giocate nello stesso momento, otto tappe in sei minuti.`];
+          case 'noi': return ['In Noi c’è il vostro tempo: il calendario, «Ci vediamo» che conta i giorni e la lavagna coi post-it.'];
+          case 'mese': return ['A fine mese arriva la vostra busta: dentro ci sono le carte del vostro mese, e una è rara.'];
+          default: return [];
+        }
       case 'ti_aspetta':
         if (v.what === 'game') return [`${P} ha giocato e aspetta te.`, `C'è una partita che ti aspetta: tocca a te.`, `${P} ha fatto la sua mossa. Tocca a te.`];
         return [`${P} ha già risposto alla domanda di oggi. Tocca a te.`, `La risposta di ${p} c'è già: manca la tua.`, `${P} ti aspetta sulla domanda di oggi.`];
@@ -108,6 +117,7 @@
       case 'traguardo': return { label: 'Apri Ricordi', go: 'moments' };
       case 'bacheca': return { label: 'Apri la bacheca', go: 'bacheca' };
       case 'guardaroba': return { label: 'Apri il guardaroba', go: 'look' };
+      case 'scopri': return v.what === 'noi' ? { label: 'Apri Noi', go: 'noi' } : v.what === 'mese' ? { label: 'Va bene', go: 'close' } : { label: 'Gioca', go: 'games' };
       case 'primi_passi': {
         const step = { domanda: { label: 'Rispondi', go: 'daily' }, ricordo: { label: 'Metti una foto', go: 'compose' }, gioco: { label: 'Gioca', go: 'games' }, postit: { label: 'Apri Noi', go: 'noi' }, tipenso: { label: 'Provalo', go: 'think' }, compleanni: { label: 'Aggiungi il tuo', go: 'birthday', name: v.name } }[v.step];
         return step || { label: 'Va bene', go: 'close' };
@@ -125,13 +135,14 @@
     return b.slot !== 'sera' || hour >= 17;
   }
   // The line of the moment: the introduction first, then the strongest.
-  function choose({ server, tocca, introduced, mutedKinds, bacheca = null, comeSta = null, stagione = null }) {
+  function choose({ server, tocca, introduced, mutedKinds, bacheca = null, comeSta = null, stagione = null, scopri = null }) {
     const list = [];
     if (!introduced) list.push({ kind: 'presentazione', ref_key: 'presentazione', speaker: 'both', slot: 'mattina', vars: {} });
     if (server) list.push(server);
     if (bacheca && !mutedKinds.has('bacheca')) list.push(bacheca);
     if (comeSta && !mutedKinds.has('come_sta')) list.push(comeSta);
     if (stagione) list.push(stagione);
+    if (scopri) list.push(scopri);
     if (tocca && !mutedKinds.has('ti_aspetta')) list.push({ kind: 'ti_aspetta', ref_key: `ti_aspetta:${tocca}`, speaker: 'me', slot: 'mattina', vars: { what: tocca } });
     return list.sort((a, b) => (PRIORITY[a.kind] ?? 9) - (PRIORITY[b.kind] ?? 9))[0] || null;
   }
@@ -148,6 +159,14 @@
     const INTRO = () => `us:ricorda:intro:v1:${me()}`;
     const COMESTA = () => `us:ricorda:comesta:v1:${me()}`;
     const STAGIONE = () => `us:ricorda:guardaroba:v1:${me()}`;
+    // Scopri: { n: how many told, day: the last day one was told (or the intro's) }; never the intro's day.
+    const SCOPRI = () => `us:ricorda:scopri:v1:${me()}`;
+    const SCOPRI_WHAT = Object.freeze(['gioca', 'playus', 'noi', 'mese']);
+    const scopriNow = () => { try { return JSON.parse(store(SCOPRI()) || 'null'); } catch (_) { return null; } };
+    const scopriLine = (day) => {
+      const s = scopriNow(), what = s && SCOPRI_WHAT[s.n];
+      return !what || s.day === day ? null : { kind: 'scopri', ref_key: `scopri:${what}`, speaker: 'me', slot: 'mattina', vars: { what } };
+    };
     // The Natale hat once a season (the season of 2026 runs into January 2027),
     // and once more for the Capodanno hat, from 27 December.
     const seasonLine = (day) => {
@@ -198,7 +217,7 @@
         let comeSta = null;
         try { comeSta = w.UsMemberStatus?.ricordaLine?.() || null; } catch (_) { comeSta = null; }
         if (comeSta && store(COMESTA()) === comeSta.ref_key) comeSta = null;
-        const b = choose({ server: server && !server.seen ? server : null, tocca, introduced: Boolean(store(INTRO())), mutedKinds, bacheca: w.UsBacheca?.news?.() || null, comeSta, stagione: seasonLine(day) });
+        const b = choose({ server: server && !server.seen ? server : null, tocca, introduced: Boolean(store(INTRO())), mutedKinds, bacheca: w.UsBacheca?.news?.() || null, comeSta, stagione: seasonLine(day), scopri: scopriLine(day) });
         if (!b || !inWindow(b, hour)) return;
         const text = sentence(b, partnerName());
         if (!text) return;
@@ -210,6 +229,7 @@
         if (b.kind === 'presentazione') store(INTRO(), '1');
         if (b.kind === 'come_sta') store(COMESTA(), b.ref_key);
         if (b.kind === 'guardaroba') store(STAGIONE(), b.ref_key);
+        if (b.kind === 'scopri') store(SCOPRI(), JSON.stringify({ n: (scopriNow()?.n || 0) + 1, day }));
         if (b.kind === 'bacheca') w.UsBacheca?.markSeen?.();
         if (b.id) db()?.rpc('mark_my_battuta_v1', { p_id: b.id, p_action: 'seen' }).then(() => {}, () => {});
         paintVoi();
@@ -301,8 +321,8 @@
       }
     }
     async function askMute(b) {
-      // The hat's line comes once a season and has no switch of its own.
-      if (!b || b.kind === 'presentazione' || b.kind === 'guardaroba') return;
+      // The hat's line comes once a season, the scopri lines four times ever: no switch of their own.
+      if (!b || b.kind === 'presentazione' || b.kind === 'guardaroba' || b.kind === 'scopri') return;
       const ok = await w.UsUiFoundation?.confirm?.({ title: 'Non dirmelo più?', body: 'Non ti diremo più cose di questo tipo. Puoi riaccenderle da Profilo › Notifiche.', confirmLabel: 'Non dirmelo più', cancelLabel: 'Annulla' });
       if (!ok) return;
       // Muted only once the server keeps it: otherwise it says so and nothing changes.
@@ -386,7 +406,8 @@
     // Come stai che conta (D9/D17): the other person's state, or its two hours passing (every minute).
     w.addEventListener('us:member-status-changed', () => { if (w.UsMemberStatus?.ricordaLine?.()) maybeSay(); });
     // The intro held the line back while it was open: it is tried again when it closes.
-    w.addEventListener('us:intro-done', () => maybeSay());
+    // The intro told its seven stops: from tomorrow, the rest, one a day.
+    w.addEventListener('us:intro-done', () => { if (me() && !scopriNow()) store(SCOPRI(), JSON.stringify({ n: 0, day: romeNow().day })); maybeSay(); });
     d.addEventListener('visibilitychange', () => { if (!d.hidden) maybeSay(); });
     const home = $('home');
     if (home && typeof w.MutationObserver === 'function') new w.MutationObserver(() => { if (home.classList.contains('active')) maybeSay(); }).observe(home, { attributes: true, attributeFilter: ['class'] });

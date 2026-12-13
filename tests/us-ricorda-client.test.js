@@ -79,3 +79,20 @@ test('wiring: the bubble out of the island, the sheet, Voi, the switch, back, ca
   assert.ok(read('service-worker.js').includes('versioned("/us-ricorda.js")'));
   for (const f of ['scripts/build-cloudflare-pages.mjs', 'scripts/build-capacitor-web.mjs']) assert.ok(read(f).includes("'us-ricorda.js'"), f);
 });
+
+// L'intro con gli avatar (13/12/2026): what the intro no longer tells (Gioca, Play Us, Noi, the
+// month's pack) comes from US vi ricorda, one a day from the day after the intro, the weakest line.
+test('scopri: four lines after the intro, one a day, never over a real one, no switch of its own', () => {
+  const said = ['gioca', 'playus', 'noi', 'mese'].map((what) => R.lines('scopri', { what }, 'Bea'));
+  for (const list of said) { assert.equal(list.length, 1); assert.match(list[0], /^[A-Z]/); assert.doesNotMatch(list[0], /tutti e due|\bprimo\b|\bprima\b/); }
+  assert.match(said[1][0], /sfidi Bea/);
+  assert.deepEqual(R.action(b('scopri', { what: 'gioca' }), 'Bea'), { label: 'Gioca', go: 'games' });
+  assert.deepEqual(R.action(b('scopri', { what: 'noi' }), 'Bea'), { label: 'Apri Noi', go: 'noi' });
+  assert.deepEqual(R.action(b('scopri', { what: 'mese' }), 'Bea'), { label: 'Va bene', go: 'close' });
+  const scopri = b('scopri', { what: 'gioca' });
+  assert.equal(R.choose({ server: b('giorni', { days: 300 }), tocca: '', introduced: true, mutedKinds: new Set(), scopri }).kind, 'giorni', 'a real line wins');
+  assert.equal(R.choose({ server: null, tocca: '', introduced: true, mutedKinds: new Set(), scopri }).kind, 'scopri');
+  const src = read('us-ricorda.js');
+  assert.match(src, /return !what \|\| s\.day === day \? null :/, 'never the day of the intro, never twice a day');
+  assert.match(src, /b\.kind === 'guardaroba' \|\| b\.kind === 'scopri'\) return;/, 'no switch: it ends by itself');
+});

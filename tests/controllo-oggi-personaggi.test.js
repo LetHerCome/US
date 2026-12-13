@@ -44,7 +44,7 @@ test('Profilo › Notifiche reads the voices from the server before showing the 
 
 test('the intro closing tries again what it held back', () => {
   assert.match(intro, /w\.dispatchEvent\?\.\(new CustomEvent\('us:intro-done'\)\)/);
-  assert.match(ricordaSrc, /w\.addEventListener\('us:intro-done', \(\) => maybeSay\(\)\);/);
+  assert.match(ricordaSrc, /w\.addEventListener\('us:intro-done', \(\) => \{ if \(me\(\) && !scopriNow\(\)\) store\(SCOPRI\(\), JSON\.stringify\(\{ n: 0, day: romeNow\(\)\.day \}\)\); maybeSay\(\); \}\);/);
   assert.match(personaggi, /w\.addEventListener\('us:intro-done', \(\) => maybePeek\(\)\);/);
 });
 
@@ -62,10 +62,10 @@ test('words: neutral, and a name at the start of a sentence takes a capital', ()
   assert.doesNotMatch(settings.slice(settings.indexOf('function personColorLockedModal'), settings.indexOf('async function plusSoonModal') + 2000), /tutti e due|ognuno di voi/);
 });
 
-test('the intro waits a moment for what it lights, and the last stop always says «Fine»', () => {
+test('the intro waits a moment for what it lights, and the last stop says «Entra in US» (from the Profilo «Fine»)', () => {
   assert.doesNotMatch(intro, /steps\(\{ force \}\)\.filter\(/, 'no stop is dropped once, at the start');
   assert.match(intro, /const TARGET_WAIT = 1500;/);
-  assert.match(intro, /nextBtn\.textContent = last \? 'Fine' : step\.cta \|\| 'Avanti';/);
+  assert.match(intro, /nextBtn\.textContent = last \? \(forced \? 'Fine' : step\.cta \|\| 'Fine'\) : step\.cta \|\| 'Avanti';/);
   assert.match(intro, /if \(waitTimer\) return; \/\/ the next stop is still being waited for/);
 });
 

@@ -1,5 +1,5 @@
-// L'intro col tuo personaggio (tavola approved 26/11/2026): eight stops on Oggi, once per person,
-// right after the first «Entra in US»; «Salta» always; «Rivedi l'intro» in the Profilo.
+// L'intro di US con gli avatar (tavola approved 13/12/2026): seven stops on Oggi, under a minute,
+// once per person (everyone again with the 1.7.0); «Salta» always; «Rivedi l'intro» in the Profilo.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -16,31 +16,34 @@ test('intro: shipped like every other script (page, service worker, both builds)
   assert.match(read('scripts/build-cloudflare-pages.mjs'), /'intro\.js'/);
 });
 
-test('intro: eight stops in the approved order, two lines of the other person, neutral words', () => {
+test('intro: the seven stops of the tavola, both avatars acting, neutral words', () => {
   const ids = [...intro.matchAll(/\{ id: '([a-z]+)'/g)].map((m) => m[1]);
-  // «crea» comes first only for whoever never made their character (see below).
-  // 27/11/2026: distance and battery, Come stai, the Ti penso ×N, US (the app that remembers) and US Plus.
-  assert.deepEqual(ids, ['crea', 'ciao', 'domanda', 'distanza', 'comestai', 'tipenso', 'noi', 'ricordi', 'gioca', 'playus', 'profilo', 'angolo', 'us', 'mese', 'plus']);
-  // 28/11/2026: Play Us and the month pack each bring a line of the other person.
-  assert.equal((intro.match(/other: '/g) || []).length, 6);
-  assert.match(intro, /other: 'Ti batto io, vedrai.'/);
-  assert.match(intro, /other: 'Io faccio collezione di quelle rare.'/);
-  assert.match(intro, /other: 'Io li conto tutti, eh\.'/);
-  assert.match(intro, /other: 'Una specie di amico che non dimentica niente\.'/);
-  assert.match(intro, /other: 'Io intanto mi prenoto un cappello nuovo\.', cta: 'Fine'/);
+  // «crea» only for whoever never made their avatar; Trovami and the gestures only where the build has them.
+  assert.deepEqual(ids, ['crea', 'ciao', 'domanda', 'tipenso', 'trovami', 'gesti', 'comestai', 'profilo']);
+  assert.match(intro, /const trovamiOn = \(\) => Boolean\(w\.UsTrovami \|\| w\.UsToccatevi\);/);
+  assert.match(intro, /const tabSwipeOn = \(\) => d\.documentElement\?\.dataset\?\.usTabSwipe === 'on';/);
+  assert.match(intro, /const pinchOn = \(\) => Boolean\(w\.UsPinch\);/);
+  // The other person's lines tell only what is true: the question as it stands, their Come stai.
+  assert.match(intro, /ritual\(\) === 'invited' \? 'Io ho già risposto…'/);
+  assert.match(intro, /theirMood\(\) \? 'Guarda la mia faccia: oggi sto così\.' : 'Io te lo dico dopo\.'/);
+  assert.match(intro, /other: 'Arrivato ♡', otherExpr: 'innamorato'/);
+  assert.match(intro, /other: 'Ti trovo io!', otherExpr: 'sorpreso'/);
+  // The end: the two side by side, the kiss, «Entra in US»; the rest told by US vi ricorda.
+  assert.match(intro, /expr: 'bacio', otherExpr: 'bacio', duo: true/);
+  assert.match(intro, /Il resto te lo racconto io, una cosa al giorno\.', cta: 'Entra in US'/);
+  // Your avatar looks at the lit thing.
+  assert.match(intro, /look: s\.look, size: s\.g/);
   assert.doesNotMatch(intro, /Cupido/, 'the system is called US');
-  assert.match(intro, /other: 'Ci vediamo qui ogni giorno!'/);
-  // The logo opens into the bar, as if tapped (it is only the logo before).
-  assert.match(intro, /island: true/);
-  assert.match(intro, /w\.UsAngolo\?\.isola\?\.\(true/);
-  assert.doesNotMatch(intro, /\bla stai pensando\b|\bmandale\b/i, 'no guess about who the other person is');
+  assert.doesNotMatch(intro, /\bla stai pensando\b|\bmandale\b|\bprimo\b|\bprima\b(?! del giro)/i, 'no guess about who the other person is');
+  // Nothing is done for you: the intro never opens the island nor sends anything.
+  assert.doesNotMatch(intro, /isola\?\.\(true|sendWebPushEvent|usNavHeartTap/);
 });
 
 test('intro: only the first entry starts it, on this phone, and the Profilo starts it again', () => {
   const onboarding = read('onboarding.js');
   assert.match(onboarding, /const firstEntry=!silent&&mode!=='device';/);
   assert.match(onboarding, /if\(firstEntry\)setTimeout\(\(\)=>window\.UsIntro\?\.start\?\.\(\)/);
-  assert.match(intro, /const SEEN = \(\) => `us:intro:v2:\$\{w\.usProfile\?\.id \|\| ''\}`;/);
+  assert.match(intro, /const SEEN = \(\) => `us:intro:v3:\$\{w\.usProfile\?\.id \|\| ''\}`;/);
   assert.match(intro, /if \(!force && store\.get\(SEEN\(\)\)\) return false;/);
   assert.match(read('index.html'), /data-us-setting="intro"[\s\S]{0,260}Rivedi l’intro/);
   assert.match(read('settings.js'), /if\(name==='intro'\)\{window\.usSettingsReturn\?\.\(\);return window\.UsIntro\?\.start\?\.\(\{force:true\}\);\}/);
@@ -96,16 +99,16 @@ test('intro: in the real app it walks the eight stops and is not shown twice', a
     const { page, ctx, errors } = await pageFor(h, { width: 390, height: 844 });
     assert.equal(await page.evaluate(() => window.UsIntro.start()), true);
     const seen = [];
-    for (let i = 0; i < 16 && await page.evaluate(() => window.UsIntro.active()); i++) {
+    for (let i = 0; i < 12 && await page.evaluate(() => window.UsIntro.active()); i++) {
       await page.waitForTimeout(250);
       seen.push(await page.evaluate(() => document.getElementById('usIntro').dataset.step));
       const inside = await page.evaluate(() => { const b = document.querySelector('[data-intro-bubble]').getBoundingClientRect(); return b.top >= 0 && b.bottom <= innerHeight; });
       assert.ok(inside, `bubble on screen at ${seen[i]}`);
       await page.click('[data-intro-next]');
     }
-    // Nobody in the test couple made a character yet: first «crea», then the eight stops.
-    // The test couple shares no distance: that stop is waited for, then left out.
-    assert.deepEqual(seen, ['crea', 'ciao', 'domanda', 'comestai', 'tipenso', 'noi', 'ricordi', 'gioca', 'playus', 'profilo', 'angolo', 'us', 'mese', 'plus']);
+    // Nobody in the test couple made a character yet: first «crea», then the tour (Toccatevi is in
+    // this build, the gestures not yet).
+    assert.deepEqual(seen, ['crea', 'ciao', 'domanda', 'tipenso', 'trovami', 'comestai', 'profilo']);
     assert.deepEqual(await page.evaluate(() => ({ active: window.UsIntro.active(), seen: window.UsIntro.seen(), again: window.UsIntro.start() })), { active: false, seen: true, again: false });
     // «Salta» closes it at once.
     assert.equal(await page.evaluate(() => window.UsIntro.start({ force: true })), true);
@@ -126,7 +129,7 @@ test('intro: «crea» before the tour, shapes and colours only, saved with the u
   assert.ok(intro.includes("const avatarsOn = () => Boolean(w.UsAvatarEditor && P()?.hasAvatar && mine() && 'character_avatar' in mine());"));
   assert.ok(intro.includes('const made = () => (avatarsOn() ? P().hasAvatar(me()) : Boolean(mine()?.character_shape || mine()?.person_color || w.usProfile?.character_shape || w.usProfile?.person_color));'));
   // With avatars the maker is one button that opens the editor, instead of the shapes.
-  assert.match(intro, /data-intro-avatar>\$\{character\(role, '', 48\)\}<span><b>\$\{P\(\)\.hasAvatar\(role\) \? 'Il tuo avatar' : 'Componi il tuo avatar'\}<\/b>/);
+  assert.match(intro, /data-intro-avatar>\$\{character\(role, \{ size: 48 \}\)\}<span><b>\$\{P\(\)\.hasAvatar\(role\) \? 'Il tuo avatar' : 'Componi il tuo avatar'\}<\/b>/);
   assert.match(intro, /w\.UsAvatarEditor\?\.open\(\{ mode: P\(\)\?\.hasAvatar\?\.\(me\(\)\) \? 'edit' : 'first'/);
   assert.match(intro, /const maker = canMake\(\) && \(force \|\| !made\(\)\);/);
   assert.match(intro, /save\('set_my_character_shape', \{ p_shape: shape \}\)/);
@@ -161,14 +164,14 @@ test('intro: in the real app you make your character, then the tour; once made, 
     await page.waitForTimeout(300);
     const after = await page.evaluate(() => {
       const r = document.getElementById('usIntro');
-      return { calls: window.__QA.calls, pressed: r.querySelector('[data-intro-shape][aria-pressed="true"]')?.dataset.introShape, colour: r.querySelector('[data-intro-colour][aria-pressed="true"]')?.dataset.introColour, guide: (() => { const t = document.createElement('div'); t.innerHTML = window.UsPersonaggi.character('francesco', { size: 72, reaction: 'saluta', shape: 'nuvola' }); const norm = (x) => x.replace(/uav[0-9a-z]+/g, 'U'); return norm(r.querySelector('[data-intro-guide]').innerHTML) === norm(t.innerHTML); })(), tu: ['#6f9bff', '#8faad6'].includes(getComputedStyle(document.documentElement).getPropertyValue('--us-rosa').trim().toLowerCase()) };
+      return { calls: window.__QA.calls, pressed: r.querySelector('[data-intro-shape][aria-pressed="true"]')?.dataset.introShape, colour: r.querySelector('[data-intro-colour][aria-pressed="true"]')?.dataset.introColour, guide: (() => { const t = document.createElement('div'); t.innerHTML = window.UsPersonaggi.character('francesco', { size: 78, reaction: '', expr: 'felice', look: [0.3, 0], shape: 'nuvola' }); const norm = (x) => x.replace(/uav[0-9a-z]+/g, 'U'); return norm(r.querySelector('[data-intro-guide]').innerHTML) === norm(t.innerHTML); })(), tu: ['#6f9bff', '#8faad6'].includes(getComputedStyle(document.documentElement).getPropertyValue('--us-rosa').trim().toLowerCase()) };
     });
     assert.deepEqual(after, { calls: [['shape', 'nuvola'], ['color', 'blu']], pressed: 'nuvola', colour: 'blu', guide: true, tu: true });
     await page.click('[data-intro-next]');
     assert.equal(await page.evaluate(() => document.getElementById('usIntro').dataset.step), 'ciao');
     await page.click('[data-intro-skip]');
     // Made now: the next first time (another phone) starts from «ciao».
-    await page.evaluate(async () => { await window.UsCoupleContext?.hydrate?.(); localStorage.removeItem(`us:intro:v2:${window.usProfile.id}`); });
+    await page.evaluate(async () => { await window.UsCoupleContext?.hydrate?.(); localStorage.removeItem(`us:intro:v3:${window.usProfile.id}`); });
     assert.equal(await page.evaluate(() => window.UsIntro.start()), true);
     assert.equal(await page.evaluate(() => document.getElementById('usIntro').dataset.step), 'ciao');
     await page.click('[data-intro-skip]');
@@ -177,14 +180,12 @@ test('intro: in the real app you make your character, then the tour; once made, 
   } finally { await h.close(); }
 });
 
-test('intro più fluida (28/11/2026): the light grows with the bar, «us» keeps it open, the page holds its endless animations, never over the opening', () => {
-  const src = fs.readFileSync(path.join(__dirname, '..', 'intro.js'), 'utf8');
-  const css = fs.readFileSync(path.join(__dirname, '..', 'struttura.css'), 'utf8');
-  assert.match(src, /id: 'us', target: \(\) => firstVisible\('#usIsola'\), pill: true, keep: true/);
-  assert.match(src, /if \(step\.keep && isolaAperta\(\)\)/);
-  assert.match(src, /function followIsola\(step\)/);
-  assert.match(src, /\}, reduced\(\) \? 200 : 500\);/, 'the bar opens after half a second, not 1.1 s');
-  assert.match(src, /!d\.documentElement\.classList\.contains\('us-launch-play'\)/);
-  assert.match(css, /\.us-intro-hole\.is-follow\{transition:none\}/);
+test('intro with the avatars (13/12/2026): the held heart rings, the gestures move, the page holds its endless animations, never over the opening', () => {
+  const css = read('struttura.css');
+  assert.match(intro, /!d\.documentElement\.classList\.contains\('us-launch-play'\)/);
+  assert.match(intro, /hole\.classList\.toggle\('is-hold', Boolean\(step\.hold\)\)/);
+  assert.match(css, /\.us-intro-hole\.is-hold::before\{content:"";/);
+  assert.match(css, /@keyframes us-intro-swipe\{/);
+  assert.match(css, /\.us-intro-hole\.is-hold::before,\.us-intro-gestures span,\.us-intro-gestures svg\{animation:none!important\}/, 'reduced motion holds them still');
   assert.match(css, /html\.us-intro-open \.app \*,html\.us-intro-open \.app \*::before,html\.us-intro-open \.app \*::after\{animation-play-state:paused!important\}/);
 });
