@@ -4,7 +4,7 @@
 
 ### I richiami di US: US vi ricorda all'ora di ciascuno (1.7.0, 14/12)
 
-**Stato:** ramo `claude/richiami-us`, commit locale; migrazione `20261214110000_richiami_us` NON ancora applicata su US-STAGING; Edge `us-ricorda-push-worker` da rideployare su staging. Grill D1–D12 e tavola dei testi approvati il 14/12.
+**Stato:** ramo `claude/richiami-us` (commit `a960ce72`, anche su `claude/mappa-ricordi`); migrazione `20261214110000_richiami_us` applicata su US-STAGING il 14/12 con la run 49174508651 e controllata con una lettura (tabelle, funzioni, flag acceso, colonna `consigli`, export; `us_richiami_due_v1(21)` gira senza errori); Edge `us-ricorda-push-worker` pubblicata su staging con la run 49174511771; APK di staging 1797202072 (run 49174514904). In produzione ancora niente. Grill D1–D12 e tavola dei testi approvati il 14/12.
 
 **Cosa cambia:**
 - **L'app segna quando la apri** (`note_app_open_v1`, a ogni ritorno in primo piano, al massimo una ogni 20 minuti): solo giorno e ora, tenuti 60 giorni, nell'export dei dati, cancellati con l'account. Privacy IT/EN, etichette Apple e dichiarazioni Play aggiornate (14 dicembre 2026).
