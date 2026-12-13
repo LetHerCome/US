@@ -118,9 +118,12 @@ public class UsPushNoticesTest {
         for (String kind : UsPushNotices.KINDS) {
             UsPushNotices.Notice notice = UsPushNotices.forKind(kind, "Bea", IT);
             assertFalse(kind, UsPushNotices.FALLBACK_BODY.equals(notice.body));
+            // Toccatevi (13/12/2026) opens Oggi and its page (app-links.mjs APP_LINK_TOUCH).
             assertTrue(kind, notice.page.equals("oggi") || notice.page.equals("noi")
-                || notice.page.equals("ricordi") || notice.page.equals("gioca"));
+                || notice.page.equals("ricordi") || notice.page.equals("gioca") || notice.page.equals("toccatevi"));
         }
+        assertEquals("toccatevi", UsPushNotices.forKind("touch", "Bea", IT).page);
+        assertEquals("Bea ti sta toccando: metti il dito qui ♡", UsPushNotices.forKind("touch", "Bea", IT).body);
         assertEquals("gioca", UsPushNotices.forKind("game_turn", "Bea", IT).page);
         assertEquals("noi", UsPushNotices.forKind("calendar", "Bea", IT).page);
         // A calendar reminder never repeats its private title: a generic line.
