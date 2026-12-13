@@ -12,7 +12,7 @@
 - Il gesto parte solo col contenuto già in cima: altrimenti il dito scorre il foglio come prima. Mai da campi di testo, lavagna, mappa, slider, «scorri per confermare», video, e mai con due dita.
 - L'album tirato giù riporta la foto alla sua miniatura da dove l'hai lasciata. Le due chiusure di prima a dito alzato (album e foto aperta) sono sostituite.
 - Con «Riduci movimento» il foglio segue il dito ma non c'è molla: torna o si chiude e basta.
-- **Correzione:** il capitolo dell'anno di Ricordi, il posto di un Ricordo e i due fogli del calendario del telefono non avevano un livello di navigazione: l'Indietro di Android o il gesto di iPhone uscivano dalla pagina invece di chiudere il foglio. Ora li chiude.
+- **Correzione:** il capitolo dell'anno di Ricordi, il posto di un Ricordo e i due fogli del calendario del telefono non avevano un livello di navigazione: l'Indietro di Android o il gesto di iPhone uscivano dalla pagina invece di chiudere il foglio. Ora li chiude. Il primo foglio del calendario del telefono ora resta aperto mentre il telefono chiede il permesso e passa la mano al foglio dei calendari nello stesso istante (prima, col nuovo livello, l'Indietro in ritardo chiudeva anche il secondo).
 
 **Da provare sui telefoni:** tutti i fogli di Noi, Ricordi, Oggi, Impostazioni; un foglio lungo scrollato a metà (deve scorrere, non chiudersi); la tastiera aperta in un foglio; l'album e la foto aperta (le frecce di lato devono ancora cambiare foto); tema chiaro e scuro; Xiaomi e iPhone (su iPhone il gesto Indietro dal bordo resta quello di sistema).
 
