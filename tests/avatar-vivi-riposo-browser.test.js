@@ -15,7 +15,8 @@ test('avatar vivi: fermi all\'avvio e a lunetta chiusa, vivi a lunetta aperta', 
   const h = await start();
   if (!h) return t.skip('Chromium non disponibile');
   try {
-    const { page, errors } = await pageFor(h, {});
+    // At midday: from 22 to 6 the two have their sleepy face and keep their eyes shut (personaggi.js).
+    const { page, errors } = await pageFor(h, { at: '2026-12-14T12:00:00+01:00' });
     // every frame a live head draws is a copy of the WebGL canvas into its own
     await page.evaluate(() => {
       window.__draws = 0;
