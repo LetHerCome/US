@@ -112,30 +112,24 @@
 .us-cd-stamp{position:absolute;left:40%;top:38%;padding:6px 14px;border:3px solid #c0434f;border-radius:10px;background:rgba(251,243,228,.6);color:#c0434f;font:800 22px/1 var(--us-font-ui);letter-spacing:.12em;text-transform:uppercase;transform:rotate(-12deg)}
 
 /* Sotto le stelle (level 24): the night sky, the golden number among the stars, you two on the hill. */
-.us-cd[data-countdown-style="chrome"]{min-height:300px;padding:28px 0 0;box-sizing:border-box;border-radius:28px;overflow:hidden;box-shadow:0 18px 40px rgba(5,6,20,.45)}
-.us-cd-sky{position:absolute;inset:0;z-index:-1;background:
-  radial-gradient(1.6px 1.6px at 12% 18%,#fff6dc 50%,transparent 51%),radial-gradient(1.2px 1.2px at 28% 8%,#fff6dc 50%,transparent 51%),
-  radial-gradient(2px 2px at 44% 22%,#fff6dc 50%,transparent 51%),radial-gradient(1.2px 1.2px at 63% 12%,#fff6dc 50%,transparent 51%),
-  radial-gradient(1.6px 1.6px at 80% 26%,#fff6dc 50%,transparent 51%),radial-gradient(1.2px 1.2px at 92% 9%,#fff6dc 50%,transparent 51%),
-  radial-gradient(1.2px 1.2px at 7% 44%,#fff6dc 50%,transparent 51%),radial-gradient(2px 2px at 22% 58%,#fff6dc 50%,transparent 51%),
-  radial-gradient(1.2px 1.2px at 88% 50%,#fff6dc 50%,transparent 51%),radial-gradient(1.6px 1.6px at 70% 62%,#fff6dc 50%,transparent 51%),
-  radial-gradient(1.2px 1.2px at 36% 70%,#fff6dc 50%,transparent 51%),radial-gradient(1.2px 1.2px at 54% 6%,#fff6dc 50%,transparent 51%),
-  linear-gradient(180deg,#070a1f 0%,#141a44 50%,#2b2457 78%,#4a2f5e 100%)}
-.us-cd-sky i{position:absolute;display:block}
-.us-cd-moon{right:22px;top:58%;width:34px;height:34px;border-radius:50%;box-shadow:9px -5px 0 0 #ffe7a8;transform:rotate(-20deg)}
-.us-cd-shoot{left:8%;top:16%;width:110px;height:2px;border-radius:2px;background:linear-gradient(90deg,rgba(255,246,220,0),#fff6dc);transform:rotate(-24deg)}
-.us-cd-hill{left:0;right:0;bottom:0;height:70px;background:#0b0a1c;clip-path:ellipse(75% 60% at 40% 100%)}
-.us-cd-front{display:flex;flex-direction:column;align-items:center;padding:0 16px 96px}
-.us-cd-front .us-cd-number{font-size:108px;color:#ffe2a0;text-shadow:0 0 24px rgba(255,214,140,.55)}
-.us-cd[data-cd-moment="together"] .us-cd-front .us-cd-number{font-size:82px}
-.us-cd[data-cd-moment="clock"] .us-cd-front .us-cd-number{font-size:54px}
-.us-cd-front .us-cd-number.is-word{font-size:58px}
-.us-cd-front .us-cd-unit,.us-cd-front .us-cd-line{font:italic 400 19px/1.3 var(--us-font-display);color:#f3e7d0}
-.us-cd-front .us-cd-title{margin-top:8px;font-size:15px;color:#e8dcf3}
-.us-cd-front :is(.us-cd-date,.us-cd-sub){font-size:13px;color:#d9cfe8}
-.us-cd[data-countdown-style="chrome"] .us-cd-pair{position:absolute;left:50%;bottom:6px;display:flex;transform:translateX(-50%)}
-.us-cd[data-countdown-style="chrome"] .us-cd-one{width:64px}
-.us-cd[data-countdown-style="chrome"] .us-cd-one+.us-cd-one{margin-left:-8px}
+/* 14/12/2026 (tavola «Sotto le stelle, premium», B approved): no card, straight on the photo. The
+   couple's constellation (one star a year, or a day left), a gold thread that draws itself and a
+   gold number that shines once when Oggi opens, then everything stays still. */
+.us-cd[data-countdown-style="chrome"]{padding:0;background:none;text-shadow:0 1px 12px rgba(0,0,0,.55)}
+.us-cd[data-countdown-style="chrome"] .us-cd-stars{display:block;width:100%;height:auto;aspect-ratio:312/112;overflow:visible;margin-bottom:-6px}
+.us-cd[data-countdown-style="chrome"] .us-cd-thread{fill:none;stroke:rgba(255,232,170,.85);stroke-width:1.1;stroke-dasharray:100;stroke-dashoffset:0;filter:drop-shadow(0 0 3px rgba(255,220,150,.6));animation:us-cd-thread 2.2s .2s cubic-bezier(.3,.6,.3,1) both}
+.us-cd[data-countdown-style="chrome"] .us-cd-star{fill:#fff6dc;filter:drop-shadow(0 0 4px rgba(255,226,160,.95))}
+.us-cd[data-countdown-style="chrome"] .us-cd-star.is-you{fill:#fff2c4}
+.us-cd[data-countdown-style="chrome"] text{font:700 9px var(--us-font-ui);letter-spacing:.06em;fill:#fff1cc;text-anchor:middle;paint-order:stroke;stroke:rgba(0,0,0,.4);stroke-width:3px}
+.us-cd[data-countdown-style="chrome"] .us-cd-number{font-size:104px;font-weight:260;background:linear-gradient(100deg,#c99a4c 0%,#f7e2a8 22%,#fffaea 34%,#e2bd73 48%,#b8873a 62%,#f5d995 80%,#d2a659 100%) 0 0/240% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 14px rgba(0,0,0,.45));animation:us-cd-gold 2.6s .3s ease-out both}
+.us-cd[data-countdown-style="chrome"][data-cd-moment="together"] .us-cd-number{font-size:86px}
+.us-cd[data-countdown-style="chrome"][data-cd-moment="clock"] .us-cd-number{font-size:54px}
+.us-cd[data-countdown-style="chrome"] .us-cd-number.is-word{font-size:58px}
+.us-cd[data-countdown-style="chrome"] :is(.us-cd-unit,.us-cd-line){font:italic 300 19px/1.3 var(--us-font-display);color:#fff4e2}
+.us-cd[data-countdown-style="chrome"] .us-cd-title{margin-top:10px;font-size:15px}
+.us-cd[data-countdown-style="chrome"] :is(.us-cd-date,.us-cd-sub){font-size:13px;color:rgba(255,255,255,.8)}
+@keyframes us-cd-thread{from{stroke-dashoffset:100}}
+@keyframes us-cd-gold{from{background-position:100% 0}}
 @media (prefers-reduced-motion:reduce){.us-cd-digit.is-changing{animation:none}}
 .us-oggi-focus .us-countdown-display{opacity:0;pointer-events:none;}
 .us-countdown-display:focus-visible{outline:2px solid var(--us-color-accent-ink);outline-offset:5px;}

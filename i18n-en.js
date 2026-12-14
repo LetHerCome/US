@@ -3913,7 +3913,7 @@
     Biglietto: 'Ticket',
     'Un biglietto del treno, andata per due.': 'A train ticket, one way for two.',
     'Sotto le stelle': 'Under the stars',
-    'Il numero d’oro tra le stelle, voi due sulla collina.': 'The golden number among the stars, the two of you on the hill.',
+    'La vostra costellazione sulla foto: una stella per ogni anno insieme.': 'Your constellation on the photo: one star for every year together.',
     // The countdowns redrawn (13/12/2026)
     Tra: 'In',
     Mancano: 'Still',
@@ -3930,7 +3930,8 @@
     '2 · noi': '2 · us',
     'noi due, insieme ♡': 'the two of us, together ♡',
     'si parte! ♡': 'here we go! ♡',
-    'sotto lo stesso cielo': 'under the same sky',
+    'una stella per ogni anno insieme': 'one star for every year together',
+    'una stella per ogni giorno che manca': 'one star for every day to go',
     'il cielo è tutto nostro': 'the sky is all ours',
 
     // The characters, the corner and Sintonia

@@ -15,7 +15,7 @@ const STYLES=Object.freeze([
   // leaves and chrome, the level 24 prize, becomes Sotto le stelle.
   {id:'aurora',name:'Post-it',note:'Un post-it nei vostri colori, attaccato con lo scotch.',reward:'frame_aurora',level:5},
   {id:'orbit',name:'Biglietto',note:'Un biglietto del treno, andata per due.',reward:'ring_orbit',level:15},
-  {id:'chrome',name:'Sotto le stelle',note:'Il numero d’oro tra le stelle, voi due sulla collina.',reward:'frame_chrome',level:24}
+  {id:'chrome',name:'Sotto le stelle',note:'La vostra costellazione sulla foto: una stella per ogni anno insieme.',reward:'frame_chrome',level:24}
 ]);
 const civil=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Rome',year:'numeric',month:'2-digit',day:'2-digit'});
 function dayNumber(value){
@@ -102,6 +102,21 @@ function install(w){
     if(m==='oggi')return '<span class="us-cd-number is-word">Ci siamo</span>';
     return `<span class="us-cd-number" aria-hidden="true">${[...view.value].map(c=>`<span class="us-cd-digit${/\d/.test(c)?'':' is-sep'}">${esc(c)}</span>`).join('')}</span>`;
   }
+  // Sotto le stelle (14/12/2026): the couple's constellation. The shape comes from their own
+  // dates, so it stays the same every time; the gold thread draws itself once on opening.
+  function constellation(m,view,seedText){
+    let seed=7;for(const c of String(seedText||'us'))seed=(seed*31+c.charCodeAt(0))%2147483647||7;
+    const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+    const days=Number(view.value)||0,years=Math.floor(days/365.25);
+    const n=m==='together'?Math.min(30,years+1):m==='days'?Math.min(30,Math.max(1,days))+1:m==='clock'?2:7;
+    const pts=[];
+    for(let i=0;i<n;i++){const t=n>1?i/(n-1):.5;pts.push([28+t*256,62-Math.sin(t*Math.PI*1.1+.3)*38+(rnd()-.5)*(n>12?14:26)]);}
+    const d=pts.map((p,i)=>`${i?'L':'M'}${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(' ');
+    const dots=pts.map((p,i)=>`<circle class="${i===0||i===n-1||m==='oggi'?'us-cd-star is-you':'us-cd-star'}" cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="${i===0||i===n-1?3.4:n>16?1.5:2.1}"/>`).join('');
+    const from=/^\d{4}/.test(state?.started_on||'')?state.started_on.slice(0,4):'';
+    const labels=m==='together'&&from&&n>1?`<text x="${pts[0][0].toFixed(1)}" y="${(pts[0][1]+18).toFixed(1)}">${from}</text><text x="${pts[n-1][0].toFixed(1)}" y="${(pts[n-1][1]+18).toFixed(1)}">${new Date().getFullYear()}</text>`:'';
+    return `<svg class="us-cd-stars" viewBox="0 0 312 112" aria-hidden="true">${n>1?`<path class="us-cd-thread" d="${d}" pathLength="100"/>`:''}${dots}${labels}</svg>`;
+  }
   // own: the title is the one you wrote (not "Insieme da" or the editor's placeholder), kept as written.
   function markup(view,title,style,together=false,own=!together&&Boolean(title),date=''){
     if(!view)return '';
@@ -128,8 +143,10 @@ function install(w){
       const count={together:'In viaggio da',days:'Tra',clock:'Mancano',oggi:'Parte'}[m];
       body=`<span class="us-cd-ticket"><span class="us-cd-main"><span class="us-cd-kicker">${head}</span>${t}<span class="us-cd-field"><small>${at}</small>${dt}</span><span class="us-cd-field"><small>${count}</small><span class="us-cd-row">${num}${u}</span></span>${sub}</span><span class="us-cd-stub" aria-hidden="true"><span class="us-cd-pair">${pair(m==='oggi'?['festa']:['felice'],34)}</span><span class="us-cd-seat">Posto<br>2 · noi</span><span class="us-cd-code"></span></span></span>${m==='oggi'?'<span class="us-cd-stamp" aria-hidden="true">Oggi</span>':''}`;
     }else if(style==='chrome'){
-      const line={together:'sotto lo stesso cielo',days:'',clock:'',oggi:'il cielo è tutto nostro'}[m];
-      body=`<span class="us-cd-sky" aria-hidden="true"><i class="us-cd-moon"></i>${m==='days'?'<i class="us-cd-shoot"></i>':''}<i class="us-cd-hill"></i></span><span class="us-cd-front">${num}${u}${line?`<span class="us-cd-line">${line}</span>`:''}${t}${dt}${sub}</span><span class="us-cd-pair" aria-hidden="true">${pair(m==='oggi'?['bacio']:['innamorato'],56)}</span>`;
+      // 14/12/2026 (tavola «Sotto le stelle, premium», B approved): no card, straight on the photo.
+      // Insieme da: one star for every year together; the days: one star for every day left (30 at most).
+      const line={together:'una stella per ogni anno insieme',days:'una stella per ogni giorno che manca',clock:'',oggi:'il cielo è tutto nostro'}[m];
+      body=`${constellation(m,view,`${title}|${date}|${state?.started_on||''}`)}${num}${u}${line?`<span class="us-cd-line">${line}</span>`:''}${t}${dt}${sub}`;
     }else{
       body=`${k}${num}${u}<span class="us-cd-rule" aria-hidden="true"></span>${t}${dt}${sub}`;
     }
@@ -148,7 +165,8 @@ function install(w){
     if(!shown)return;
     surface.setAttribute('aria-label',`${e.title}, ${view.value} ${view.unit}${view.label?` ${view.label}`:''}. Modifica countdown`);
     const moment=momentOf(view,Boolean(e.together)),date=dateOf(e);
-    const signature=`${e.together?'together':state.active_id}:${e.style}:${moment}:${view.value.length}:${e.title}:${date}`;
+    // Sotto le stelle draws one star per year or per day: a new count redraws it.
+    const signature=`${e.together?'together':state.active_id}:${e.style}:${moment}:${view.value.length}:${e.title}:${date}${e.style==='chrome'&&moment!=='clock'?`:${view.value}`:''}`;
     if(surface.dataset.signature!==signature){surface.innerHTML=markup(view,e.title,e.style,Boolean(e.together),!e.together&&Boolean(e.title),date);surface.dataset.signature=signature;}
     else if(moment!=='oggi'){
       const digits=surface.querySelectorAll('.us-cd-digit');

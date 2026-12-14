@@ -32,7 +32,14 @@ test('Countdown visual pass: every style owns typography, composition and its ow
   // The digits rise; the board's flaps turn. Vetro and the three reward styles are still.
   assert.match(countdownCss, /\.us-cd-digit\.is-changing\{animation:us-cd-rise/);
   assert.match(countdownCss, /\.us-cd-board \.us-cd-digit\.is-changing\{animation:us-cd-flap/);
-  for (const id of ['glass', 'aurora', 'orbit', 'chrome']) assert.doesNotMatch(block(id), /animation:/, id);
+  for (const id of ['glass', 'aurora', 'orbit']) assert.doesNotMatch(block(id), /animation:/, id);
+  // Sotto le stelle (14/12/2026, tavola «Sotto le stelle, premium», B): no card, the couple's
+  // constellation on the photo; the thread and the gold move once on opening (both), never in a loop.
+  assert.doesNotMatch(block('chrome'), /min-height|border-radius|box-shadow|infinite/);
+  assert.match(block('chrome'), /\.us-cd-thread\{[^}]*animation:us-cd-thread [^}]* both\}/);
+  assert.match(block('chrome'), /\.us-cd-number\{[^}]*animation:us-cd-gold [^}]* both\}/);
+  assert.doesNotMatch(countdownCss, /us-cd-sky|us-cd-moon|us-cd-hill|us-cd-front/);
+  assert.match(countdownJs, /class="us-cd-stars"/);
   // Filo rosso left on 13/12/2026: no thread anywhere.
   assert.doesNotMatch(countdownCss, /us-cd-filo/);
   assert.doesNotMatch(countdownJs, /us-cd-filo|filoK/);

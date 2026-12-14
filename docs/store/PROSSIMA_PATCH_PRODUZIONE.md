@@ -2,6 +2,12 @@
 
 ## Dopo la 1.6.0 (in raccolta)
 
+### Sotto le stelle diventa la vostra costellazione (1.7.0, 14/12)
+
+**Stato:** ramo `claude/costellazione`, commit locale. Solo app: niente SQL, niente Edge. Tavola «Sotto le stelle, premium» (artifact da4d423c), scelta la B il 14/12.
+
+**Cosa cambia:** il premio del livello 24 non è più una card col cielo, la luna e la collina: il conto sta direttamente sulla foto di Oggi. Sopra il numero c'è la costellazione della coppia: una stella per ogni anno insieme (dall'anno d'inizio a quest'anno) o, nel conto alla rovescia, una per ogni giorno che manca (fino a 30). La forma nasce dalle date della coppia e resta sempre la stessa. Il filo d'oro si disegna e il numero d'oro brilla una volta sola quando si apre Oggi, poi tutto sta fermo (niente animazioni continue). Nuova descrizione del tema in IT/EN.
+
 ### I richiami di US: US vi ricorda all'ora di ciascuno (1.7.0, 14/12)
 
 **Stato:** ramo `claude/richiami-us` (commit `a960ce72`, anche su `claude/mappa-ricordi`); migrazione `20261214110000_richiami_us` applicata su US-STAGING il 14/12 con la run 49174508651 e controllata con una lettura (tabelle, funzioni, flag acceso, colonna `consigli`, export; `us_richiami_due_v1(21)` gira senza errori); Edge `us-ricorda-push-worker` pubblicata su staging con la run 49174511771; APK di staging 1797202072 (run 49174514904). In produzione ancora niente. Grill D1–D12 e tavola dei testi approvati il 14/12.
