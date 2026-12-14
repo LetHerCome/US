@@ -110,4 +110,5 @@
     <string name="us_widget_think_tap_hint">Tocca e %1$s lo sente subito</string>
     <string name="us_widget_think_send_one">Manda un pensiero</string>
     <string name="us_widget_think_of">Pensa a %1$s</string>
+    <string name="us_widget_think_asleep">dorme</string>
 </resources>

@@ -451,6 +451,73 @@ final class UsWidgetModels {
     }
 
     /**
+     * Ti penso B (founder, 14/12/2026, tavola L2zSBMXUVhYHJ6FEbdPQTh): their
+     * avatar with the face of the moment, and under it three short lines. The
+     * name is never inside a sentence (a long one would cut the sentence): it
+     * has a line of its own, the rest goes above or below it. The heart in
+     * the corner counts the taps, then says the burst has left.
+     */
+    static final class ThinkFace {
+        /** The small line above the name: «Pensa a», «5 min fa». */
+        String over = "";
+        /** The bold line: their name, or what is happening («Tocca ancora», «Inviato ×10»). */
+        String name = "";
+        /** The small line below: how they are, «ti ha pensato 5 volte», «adesso». */
+        String under = "";
+        /** idle | count | sent | got | retry | open. */
+        String heart = "idle";
+        /** The taps on the heart while it counts. */
+        int count = 0;
+    }
+
+    /** @param theirStatus their Come stai as the widgets write it («felice · da 1 ora»), "" when nothing is said */
+    static ThinkFace thinkFace(Think model, String theirStatus) {
+        ThinkFace out = new ThinkFace();
+        if (!model.canSend) {
+            out.heart = "open";
+            out.name = model.line;
+            out.under = model.hint;
+            return out;
+        }
+        if (model.counting) {
+            out.heart = "count";
+            out.count = model.taps;
+            out.name = t("Tocca ancora", "Tap again");
+            out.under = t("parte quando ti fermi", "it leaves when you stop");
+            return out;
+        }
+        if (model.done) {
+            out.heart = "sent";
+            out.name = model.line;
+            out.under = model.when;
+            return out;
+        }
+        if (model.cta.equals("Riprova")) {
+            out.heart = "retry";
+            out.name = model.line;
+            out.under = t("tocca per riprovare", "tap to try again");
+            return out;
+        }
+        if (model.cta.equals("Ricambia")) {
+            out.heart = "got";
+            out.over = model.when;
+            out.name = model.partner.isEmpty() ? t("La tua persona", "Your person") : model.partner;
+            out.under = model.receivedTaps > 1
+                ? t("ti ha pensato " + model.receivedTaps + " volte", "thought of you " + model.receivedTaps + " times")
+                : t("ti ha pensato", "thought of you");
+            return out;
+        }
+        if (model.partner.isEmpty()) {
+            out.name = model.line;
+        } else {
+            out.over = t("Pensa a", "Think of");
+            out.name = model.partner;
+        }
+        out.under = theirStatus == null ? "" : theirStatus;
+        return out;
+    }
+
+    /**
      * How many times the two of you thought of each other today (Rome day): the
      * app's count plus the widget's own sends after it. -1 when nothing knows.
      */
@@ -460,6 +527,11 @@ final class UsWidgetModels {
         if (date.isEmpty()) return widgetSendsAfter > 0 ? widgetSendsAfter : -1;
         int app = date.equals(romeToday(now).toString()) ? Math.max(0, t.optInt("todayCount", 0)) : 0;
         return app + Math.max(0, widgetSendsAfter);
+    }
+
+    /** «oggi 12 tra voi»: the thoughts of the two of you today, on the wide Ti penso. */
+    static String thinkToday(int count) {
+        return t("oggi " + count + " tra voi", count + " today between you");
     }
 
     static String ago(long minutes) {

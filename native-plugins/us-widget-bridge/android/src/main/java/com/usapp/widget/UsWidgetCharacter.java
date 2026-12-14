@@ -150,10 +150,10 @@ final class UsWidgetCharacter {
     static Bitmap avatar(Context context, Person p, String face, String reaction, float unitsWidthPx) {
         try {
             UsWidgetStore store = new UsWidgetStore(context);
-            byte[] bytes = store.readNoiPortrait(UsWidgetStore.avatarSlot(p.me, UsCharacterShapes.avatarFace(face, reaction)));
+            String shown = UsCharacterShapes.avatarFace(face, reaction);
+            byte[] bytes = store.readNoiPortrait(UsWidgetStore.avatarSlot(p.me, shown));
             if (bytes == null) bytes = store.readNoiPortrait(UsWidgetStore.avatarSlot(p.me, "normale"));
-            if (bytes == null) return null;
-            Bitmap picture = BitmapFactory.decodeByteArray(bytes, 0, bytes.length);
+            Bitmap picture = bytes == null ? starting(context, p, shown) : BitmapFactory.decodeByteArray(bytes, 0, bytes.length);
             if (picture == null || picture.getWidth() < 1 || picture.getHeight() < 1) return null;
             float scale = Math.max(0.2f, unitsWidthPx / 108f);
             int w = Math.max(1, Math.round(BOX_W * scale)), h = Math.max(1, Math.round(BOX_H * scale));
@@ -167,6 +167,20 @@ final class UsWidgetCharacter {
         } catch (Throwable ignored) {
             return null;
         }
+    }
+
+    /**
+     * Only avatars (founder, 14/12/2026: «ormai solamente avatar»): until the
+     * app has painted this person's own, the app's starting avatar with the
+     * same face (personaggi.js AVATAR_START: Lei for the square and the drop,
+     * Lui for the others), bundled as us_widget_avatar_<lui|lei>_<face>.
+     */
+    static Bitmap starting(Context context, Person p, String face) {
+        String who = "quadrato".equals(p.shape) || "goccia".equals(p.shape) ? "lei" : "lui";
+        android.content.res.Resources res = context.getResources();
+        int id = res.getIdentifier("us_widget_avatar_" + who + "_" + face, "drawable", context.getPackageName());
+        if (id == 0) id = res.getIdentifier("us_widget_avatar_" + who + "_normale", "drawable", context.getPackageName());
+        return id == 0 ? null : BitmapFactory.decodeResource(res, id);
     }
 
     private static void draw(Context context, Canvas canvas, Paint paint, UsCharacterShapes.Op op) {
@@ -251,6 +265,91 @@ final class UsWidgetCharacter {
             Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
             paint.setShader(new LinearGradient(24, 48, 232, 224, from, to, Shader.TileMode.CLAMP));
             canvas.drawPath(path(HEART), paint);
+            return out;
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    /**
+     * The heart of Ti penso B (14/12/2026) in its states: plain, counting
+     * («×7» inside it), sent (a tick), and quieter when the send failed or US
+     * must be opened first.
+     * @param kind UsWidgetModels.ThinkFace.heart
+     */
+    static void thinkHeart(RemoteViews views, Context context, int id, Person me, Person partner, float sizeDp, String kind, int count) {
+        float px = sizeDp * UsWidgets.density(context);
+        Typeface bold = bold(context);
+        String inside = "count".equals(kind) ? "×" + Math.max(1, count) : "";
+        boolean tick = "sent".equals(kind);
+        Bitmap night = thinkHeart(px, me.night, partner.night, inside, tick, bold);
+        Bitmap day = thinkHeart(px, me.day, partner.day, inside, tick, bold);
+        themed(views, context, id, day, night);
+        views.setInt(id, "setImageAlpha", "retry".equals(kind) || "open".equals(kind) ? 120 : 255);
+    }
+
+    /** Figtree bold, the font of the numbers inside the heart. */
+    static Typeface bold(Context context) {
+        return Typeface.create(figtree(context), Typeface.BOLD);
+    }
+
+    static Bitmap thinkHeart(float px, int from, int to, String inside, boolean tick, Typeface bold) {
+        Bitmap out = heart(px, from, to);
+        if (out == null || (inside.isEmpty() && !tick)) return out;
+        try {
+            Canvas canvas = new Canvas(out);
+            float side = out.getWidth();
+            Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+            paint.setColor(0xFFFFFFFF);
+            if (tick) {
+                paint.setStyle(Paint.Style.STROKE);
+                paint.setStrokeWidth(side * 0.07f);
+                paint.setStrokeCap(Paint.Cap.ROUND);
+                paint.setStrokeJoin(Paint.Join.ROUND);
+                Path path = new Path();
+                path.moveTo(side * 0.36f, side * 0.50f);
+                path.lineTo(side * 0.46f, side * 0.60f);
+                path.lineTo(side * 0.65f, side * 0.40f);
+                canvas.drawPath(path, paint);
+                return out;
+            }
+            paint.setTypeface(bold);
+            paint.setTextAlign(Paint.Align.CENTER);
+            // «×7» wide, «×99» a little smaller, both inside the heart's lobes.
+            paint.setTextSize(side * (inside.length() > 2 ? 0.27f : 0.32f));
+            canvas.drawText(inside, side / 2f, side * 0.54f, paint);
+        } catch (Throwable ignored) {}
+        return out;
+    }
+
+    /**
+     * A thread of the couple's colours instead of a flat card (ritocco,
+     * 14/12/2026): a faint light of one colour from one corner and, with two,
+     * of the other from the opposite one. Stretched over the card (fitXY).
+     * @param mine rosa from the start side, theirs from the end side; null leaves that side out
+     */
+    static void glow(RemoteViews views, Context context, int id, Person mine, Person theirs) {
+        Bitmap night = glow(mine == null ? 0 : mine.night, theirs == null ? 0 : theirs.night, 0x30);
+        Bitmap day = glow(mine == null ? 0 : mine.day, theirs == null ? 0 : theirs.day, 0x3D);
+        themed(views, context, id, day, night);
+    }
+
+    static Bitmap glow(int start, int end, int alpha) {
+        try {
+            int side = 96;
+            Bitmap out = Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888);
+            Canvas canvas = new Canvas(out);
+            Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.DITHER_FLAG);
+            if (start != 0) {
+                paint.setShader(new android.graphics.RadialGradient(0f, side * 0.15f, side * 0.95f,
+                    (start & 0x00FFFFFF) | (alpha << 24), start & 0x00FFFFFF, Shader.TileMode.CLAMP));
+                canvas.drawRect(0, 0, side, side, paint);
+            }
+            if (end != 0) {
+                paint.setShader(new android.graphics.RadialGradient(side, side * 0.85f, side * 0.95f,
+                    (end & 0x00FFFFFF) | (alpha << 24), end & 0x00FFFFFF, Shader.TileMode.CLAMP));
+                canvas.drawRect(0, 0, side, side, paint);
+            }
             return out;
         } catch (Throwable ignored) {
             return null;

@@ -114,4 +114,5 @@
     <string name="us_widget_think_tap_hint">Tap and %1$s feels it right away</string>
     <string name="us_widget_think_send_one">Send a Thinking of you</string>
     <string name="us_widget_think_of">Think of %1$s</string>
+    <string name="us_widget_think_asleep">asleep</string>
 </resources>

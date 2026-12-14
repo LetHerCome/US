@@ -907,4 +907,66 @@ public class UsWidgetModelsTest {
         assertEquals("ieri", UsWidgetModels.bubbleAgo(at, at.plusSeconds(30 * 3600)));
     }
 
+    // Ti penso B (14/12/2026): their avatar, and under it the name on a line of its own.
+    private static UsWidgetModels.Think thinkOf(String cta, String line, String when, String partner) {
+        UsWidgetModels.Think m = new UsWidgetModels.Think();
+        m.cta = cta; m.line = line; m.when = when; m.partner = partner; m.canSend = !cta.equals("Apri");
+        return m;
+    }
+
+    @Test
+    public void theNameStaysOnALineOfItsOwn() {
+        UsWidgetModels.ThinkFace idle = UsWidgetModels.thinkFace(thinkOf("Ti penso", "Pensa a Massimiliano", "", "Massimiliano"), "felice · da 1 ora");
+        assertEquals("Pensa a", idle.over);
+        assertEquals("Massimiliano", idle.name);
+        assertEquals("felice · da 1 ora", idle.under);
+        assertEquals("idle", idle.heart);
+        UsWidgetModels.ThinkFace nameless = UsWidgetModels.thinkFace(thinkOf("Ti penso", "Manda un pensiero", "", ""), "");
+        assertEquals("", nameless.over);
+        assertEquals("Manda un pensiero", nameless.name);
+
+        UsWidgetModels.Think got = thinkOf("Ricambia", "Alessandra ti ha pensato 5 volte", "5 min fa", "Alessandra");
+        got.receivedTaps = 5;
+        UsWidgetModels.ThinkFace five = UsWidgetModels.thinkFace(got, "stanca · da 2 ore");
+        assertEquals("5 min fa", five.over);
+        assertEquals("Alessandra", five.name);
+        assertEquals("the sentence never carries the name", "ti ha pensato 5 volte", five.under);
+        assertEquals("got", five.heart);
+        got.receivedTaps = 1;
+        assertEquals("ti ha pensato", UsWidgetModels.thinkFace(got, "").under);
+        got.partner = "";
+        assertEquals("La tua persona", UsWidgetModels.thinkFace(got, "").name);
+    }
+
+    @Test
+    public void theHeartCountsThenSaysItLeft() {
+        UsWidgetModels.Think counting = thinkOf("Ancora", "×7", "tocca ancora", "Bea");
+        counting.counting = true; counting.done = true; counting.taps = 7;
+        UsWidgetModels.ThinkFace seven = UsWidgetModels.thinkFace(counting, "felice · da 1 ora");
+        assertEquals("count", seven.heart);
+        assertEquals(7, seven.count);
+        assertEquals("", seven.over);
+        assertEquals("Tocca ancora", seven.name);
+        assertEquals("parte quando ti fermi", seven.under);
+
+        UsWidgetModels.Think sent = thinkOf("Ancora", "Inviato ×10", "adesso", "Bea");
+        sent.done = true; sent.taps = 10;
+        UsWidgetModels.ThinkFace ten = UsWidgetModels.thinkFace(sent, "");
+        assertEquals("sent", ten.heart);
+        assertEquals("Inviato ×10", ten.name);
+        assertEquals("adesso", ten.under);
+
+        UsWidgetModels.ThinkFace retry = UsWidgetModels.thinkFace(thinkOf("Riprova", "Non è partito", "", "Bea"), "");
+        assertEquals("retry", retry.heart);
+        assertEquals("Non è partito", retry.name);
+        assertEquals("tocca per riprovare", retry.under);
+
+        UsWidgetModels.Think closed = thinkOf("Apri", "Apri US", "", "Bea");
+        closed.hint = "per riattivare l’invio";
+        UsWidgetModels.ThinkFace open = UsWidgetModels.thinkFace(closed, "");
+        assertEquals("open", open.heart);
+        assertEquals("Apri US", open.name);
+        assertEquals("per riattivare l’invio", open.under);
+    }
+
 }

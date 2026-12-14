@@ -80,7 +80,7 @@ final class UsWidgets {
             snapshot = store.read();
             action = store.readAction();
             String owner = store.owner();
-            hasCredential = !owner.isEmpty() && !new UsWidgetCredentialStore(context).readToken(owner).isEmpty();
+            hasCredential = !owner.isEmpty() && (gallery || !new UsWidgetCredentialStore(context).readToken(owner).isEmpty());
         }
 
         void needsUpdateAt(Instant at) {

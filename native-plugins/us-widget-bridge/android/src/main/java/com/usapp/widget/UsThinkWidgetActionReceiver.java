@@ -61,8 +61,11 @@ public final class UsThinkWidgetActionReceiver extends BroadcastReceiver {
         tap(context);
     }
 
-    /** One more tap on the heart: counted and painted at once, sent with its burst. */
-    static void tap(Context context) {
+    /**
+     * One more tap on the heart: counted and painted at once, sent with its
+     * burst. Returns the taps of the burst so far, 0 when nothing can be sent.
+     */
+    static int tap(Context context) {
         Context app = context.getApplicationContext();
         UsWidgetModels.Tap tap;
         synchronized (LOCK) {
@@ -70,16 +73,17 @@ public final class UsThinkWidgetActionReceiver extends BroadcastReceiver {
             UsWidgetModels.Think model = UsWidgetModels.think(state.snapshot, state.action, state.hasCredential, state.now);
             if (!model.canSend) {
                 UsWidgets.refreshThink(app);
-                return;
+                return 0;
             }
             // "Ricambiato" when the burst answers the partner's thought, "Inviato" otherwise.
             tap = UsWidgetModels.tap(state.action,
                 UsWidgetModels.unanswered(UsWidgetContract.optObject(state.snapshot, "think"), state.action), state.now);
-            if (!state.store.writeAction("counting", tap.actionId, tap.reply, tap.taps)) return;
+            if (!state.store.writeAction("counting", tap.actionId, tap.reply, tap.taps)) return 0;
         }
         // Paint «×N» at once, without re-encoding the photos.
         UsWidgets.refreshThink(app);
         schedule(app, tap.actionId, tap.full);
+        return tap.taps;
     }
 
     /**
