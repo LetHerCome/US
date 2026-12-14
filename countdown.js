@@ -145,7 +145,7 @@ function install(w){
     }else if(style==='chrome'){
       // 14/12/2026 (tavola «Sotto le stelle, premium», B approved): no card, straight on the photo.
       // Insieme da: one star for every year together; the days: one star for every day left (30 at most).
-      const line={together:'una stella per ogni anno insieme',days:'una stella per ogni giorno che manca',clock:'',oggi:'il cielo è tutto nostro'}[m];
+      const line={together:'una stella per ogni anno insieme',days:(Number(view.value)||0)<=30?'una stella per ogni giorno che manca':'il cielo che vi aspetta',clock:'',oggi:'il cielo è tutto nostro'}[m];
       body=`${constellation(m,view,`${title}|${date}|${state?.started_on||''}`)}${num}${u}${line?`<span class="us-cd-line">${line}</span>`:''}${t}${dt}${sub}`;
     }else{
       body=`${k}${num}${u}<span class="us-cd-rule" aria-hidden="true"></span>${t}${dt}${sub}`;

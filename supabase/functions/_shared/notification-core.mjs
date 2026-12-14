@@ -103,6 +103,9 @@ function relationshipCopy(a, en) {
 const RICORDA = Object.freeze({ title: 'US.', tag: 'us-ricorda', target: 'home', channel: 'reminders', urgency: 'normal' });
 // The name inside a sentence: lower case when there is none.
 const midName = (value, en = false) => value || (en ? 'your person' : 'la tua persona');
+// Italian prepositions with the name: «di Bea» but «della tua persona», «a Bea» but «alla tua persona».
+const diName = (p) => (p === 'la tua persona' ? 'della tua persona' : `di ${p}`);
+const aName = (p) => (p === 'la tua persona' ? 'alla tua persona' : `a ${p}`);
 // Capsula del tempo: «il 25 dicembre» / «on 25 December», the day in Rome.
 const capsuleDay = (value, en = false) => {
   const at = new Date(value);
@@ -148,7 +151,7 @@ function richiamoNonApriCopy(a, en) {
     pick(en, `Sono ${dayWords(days, en)} che non passi. ${P} ti ha lasciato una risposta: la leggi appena rispondi anche tu.`, `${dayWords(days, en, true)} since you stopped by. ${P} left you an answer: you can read it once you answer too.`),
   ], a.variant);
   if (a.what === 'foto') return pick(en, `${P} ha messo una foto nuova mentre non c’eri.`, `${P} added a new photo while you were away.`);
-  if (a.what === 'postit') return pick(en, `Sulla lavagna di Noi c’è un post-it di ${p} per te.`, `There is a sticky note from ${p} for you on the Us board.`);
+  if (a.what === 'postit') return pick(en, `Sulla lavagna di Noi c’è un post-it ${diName(p)} per te.`, `There is a sticky note from ${p} for you on the Us board.`);
   const question = en ? a.questionEn : a.question;
   if (question && !(days >= 3 && Number(a.variant) % 2)) return pick(en, `La domanda di oggi: «${question}» Bastano due minuti.`, `Today’s question: “${question}” Two minutes is all it takes.`);
   return pick(en, `${dayWords(days, en, true)} senza di te in US. Oggi ${p} e la domanda del giorno ti aspettano.`, `${dayWords(days, en, true)} without you in US. Today ${p} and the question of the day are waiting for you.`);
@@ -162,10 +165,10 @@ function richiamoRicordiCopy(a, en) {
   return nth(list, a.variant);
 }
 const RICHIAMO_MAI = Object.freeze({
-  trovami: (p, en) => pick(en, `Tieni premuto il cuore in basso: il telefono di ${p} vibra finché le vostre dita non si trovano.`, `Hold the heart at the bottom: ${p}’s phone buzzes until your fingers find each other.`),
+  trovami: (p, en) => pick(en, `Tieni premuto il cuore in basso: il telefono ${diName(p)} vibra finché le vostre dita non si trovano.`, `Hold the heart at the bottom: ${p}’s phone buzzes until your fingers find each other.`),
   capsula: (p, en) => pick(en, `Puoi chiudere una capsula per ${p}: la apre il giorno che scegli tu, alle 9.`, `You can seal a capsule for ${p}: it opens on the day you choose, at 9.`),
   play_us: (p, en) => pick(en, `Play Us: una sfida al giorno da fare insieme, nello stesso momento. Stasera con ${p}?`, `Play Us: one challenge a day to play together, at the same time. Tonight with ${p}?`),
-  lasciato: (p, en) => pick(en, `Lascia a ${p} qualcosa da trovare: un biglietto, una foto o un vocale. Lo apre appena entra in US.`, `Leave ${p} something to find: a note, a photo or a voice message. They open it as soon as they come into US.`),
+  lasciato: (p, en) => pick(en, `Lascia ${aName(p)} qualcosa da trovare: un biglietto, una foto o un vocale. Lo apre appena entra in US.`, `Leave ${p} something to find: a note, a photo or a voice message. They open it as soon as they come into US.`),
 });
 // What a richiamo is about, the one word Android turns into its own kind (native-push-transport.mjs).
 export const RICHIAMI = Object.freeze(['risposta', 'foto', 'postit', 'domanda', 'ricordi', 'trovami', 'capsula', 'play_us', 'lasciato']);
@@ -204,7 +207,7 @@ const CATALOGUE = Object.freeze({
   // 9:00 «Oggi puoi aprire la capsula». One tag: the second replaces the first.
   // Never what is inside.
   capsule_sealed: (a, en) => ({ title: 'US.', body: pick(en, `${name(a.senderName)} ti ha lasciato una capsula del tempo: si apre ${capsuleDay(a.opensAt, en)} ♡`, `${name(a.senderName, true)} left you a time capsule: it opens ${capsuleDay(a.opensAt, en)} ♡`), target: 'left_for_you', ref: a.itemId, tag: `capsule-${a.itemId}`, channel: 'partner', urgency: 'high' }),
-  capsule_open: (a, en) => ({ title: 'US.', body: pick(en, `Oggi puoi aprire la capsula di ${midName(a.senderName)} ♡`, `Today you can open ${midName(a.senderName, true)}’s time capsule ♡`), target: 'left_for_you', ref: a.itemId, tag: `capsule-${a.itemId}`, channel: 'partner', urgency: 'high', ttl: 60 * 60 * 24 }),
+  capsule_open: (a, en) => ({ title: 'US.', body: pick(en, `Oggi puoi aprire la capsula ${diName(midName(a.senderName))} ♡`, `Today you can open ${midName(a.senderName, true)}’s time capsule ♡`), target: 'left_for_you', ref: a.itemId, tag: `capsule-${a.itemId}`, channel: 'partner', urgency: 'high', ttl: 60 * 60 * 24 }),
   // G11: game pushes name the game ("Bea ha giocato a «Ridete»: tocca a te").
   game_waiting: (a, en) => ({ title: pick(en, 'US. · Gioca', 'US. · Play'), body: a.gameName ? pick(en, `${name(a.senderName)} ha giocato a «${a.gameName}»: tocca a te`, `${name(a.senderName, true)} played “${a.gameName}”: your turn`) : pick(en, `${name(a.senderName)} ha giocato: tocca a te`, `${name(a.senderName, true)} played: your turn`), target: 'quiz', ref: a.sessionId, tag: a.tag, channel: 'partner', urgency: 'normal' }),
   game_reveal: (a, en) => ({ title: pick(en, 'US. · Gioca', 'US. · Play'), body: a.gameName ? pick(en, `Risposte pronte per «${a.gameName}» ♡`, `Answers ready for “${a.gameName}” ♡`) : pick(en, 'Le vostre risposte sono pronte ♡', 'Your answers are ready ♡'), target: 'quiz', ref: a.sessionId, tag: a.tag, channel: 'partner', urgency: 'normal' }),
@@ -237,8 +240,8 @@ const CATALOGUE = Object.freeze({
   challenge_new: (a, en) => ({ title: CHALLENGE_TITLE(en), body: a.title || pick(en, 'C’è una nuova sfida per voi ♡', 'There is a new challenge for you two ♡'), target: 'quiz', ref: a.challengeId, tag: `challenge-new-${a.challengeId}`, channel: 'reminders', urgency: 'normal' }),
   challenge_reminder: (a, en) => ({ title: CHALLENGE_TITLE(en), body: a.shortTitle ? pick(en, `Domani è l’ultimo giorno per «${a.shortTitle}» ♡`, `Tomorrow is the last day for “${a.shortTitle}” ♡`) : pick(en, 'Domani è l’ultimo giorno per la sfida ♡', 'Tomorrow is the last day for the challenge ♡'), target: 'quiz', ref: a.challengeId, tag: `challenge-reminder-${a.challengeId}`, channel: 'reminders', urgency: 'normal' }),
   challenge_photo: (a, en) => ({ title: CHALLENGE_TITLE(en), body: pick(en, `${name(a.senderName)} ha messo la sua foto: manca solo la tua`, `${name(a.senderName, true)} added their photo: only yours is missing`), target: 'quiz', ref: a.challengeId, tag: `challenge-photo-${a.challengeId}`, channel: 'partner', urgency: 'normal' }),
-  ricorda_birthday_week: (a, en) => ({ ...RICORDA, body: pick(en, `Tra una settimana è il compleanno di ${midName(a.name)}. C’è tempo per una sorpresa ♡`, `${name(a.name, true)}’s birthday is a week away. There is time for a surprise ♡`) }),
-  ricorda_birthday: (a, en) => ({ ...RICORDA, body: pick(en, `Oggi è il compleanno di ${midName(a.name)}. Un pensiero vale tantissimo ♡`, `Today is ${midName(a.name, true)}’s birthday. A thought means a lot ♡`) }),
+  ricorda_birthday_week: (a, en) => ({ ...RICORDA, body: pick(en, `Tra una settimana è il compleanno ${diName(midName(a.name))}. C’è tempo per una sorpresa ♡`, `${name(a.name, true)}’s birthday is a week away. There is time for a surprise ♡`) }),
+  ricorda_birthday: (a, en) => ({ ...RICORDA, body: pick(en, `Oggi è il compleanno ${diName(midName(a.name))}. Un pensiero vale tantissimo ♡`, `Today is ${midName(a.name, true)}’s birthday. A thought means a lot ♡`) }),
   ricorda_anniversary_week: (a, en) => ({ ...RICORDA, body: pick(en, `Tra una settimana fate ${yearsCopy(a.years, en)} insieme. Ci pensiamo? ♡`, `One week until ${yearsCopy(a.years, en)} together. Shall we plan something? ♡`) }),
   ricorda_year_ago: (a, en) => ({ ...RICORDA, body: yearAgoCopy(a, en) }),
   // I richiami di US (14/12/2026): the same tag and title as US vi ricorda, one a day in all.

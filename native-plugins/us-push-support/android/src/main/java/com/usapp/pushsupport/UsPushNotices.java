@@ -79,6 +79,9 @@ public final class UsPushNotices {
         final String who = name.isEmpty() ? (en ? "Your person" : "La tua persona") : name;
         // Inside a sentence (US vi ricorda, 27/11/2026).
         final String whom = name.isEmpty() ? (en ? "your person" : "la tua persona") : name;
+        // «di Bea» but «della tua persona», «a Bea» but «alla tua persona».
+        final String diWhom = name.isEmpty() ? "della tua persona" : "di " + name;
+        final String aWhom = name.isEmpty() ? "alla tua persona" : "a " + name;
         switch (kind == null ? "" : kind) {
             case "test":
                 return notice(en, "US.", "US.", "Notifiche attive ♡", "Notifications are on ♡", "oggi");
@@ -121,7 +124,7 @@ public final class UsPushNotices {
                     who + " ti ha lasciato una capsula del tempo ♡", who + " left you a time capsule ♡", "oggi");
             case "capsule_open":
                 return notice(en, "US.", "US.",
-                    "Oggi puoi aprire la capsula di " + whom + " ♡", "Today you can open " + whom + "’s time capsule ♡", "oggi");
+                    "Oggi puoi aprire la capsula " + diWhom + " ♡", "Today you can open " + whom + "’s time capsule ♡", "oggi");
             case "game_turn":
                 return notice(en, "US. · Gioca", "US. · Play",
                     who + " ha giocato: tocca a te", who + " played: your turn", "gioca");
@@ -176,10 +179,10 @@ public final class UsPushNotices {
             // US vi ricorda (27/11/2026): a birthday is always the other person's.
             case "birthday_week":
                 return notice(en, "US.", "US.",
-                    "Tra una settimana è il compleanno di " + whom + " ♡", who + "’s birthday is a week away ♡", "oggi");
+                    "Tra una settimana è il compleanno " + diWhom + " ♡", who + "’s birthday is a week away ♡", "oggi");
             case "birthday":
                 return notice(en, "US.", "US.",
-                    "Oggi è il compleanno di " + whom + " ♡", "Today is " + whom + "’s birthday ♡", "oggi");
+                    "Oggi è il compleanno " + diWhom + " ♡", "Today is " + whom + "’s birthday ♡", "oggi");
             case "anniversary_week":
                 return notice(en, "US.", "US.",
                     "Tra una settimana è il vostro anniversario ♡", "Your anniversary is a week away ♡", "oggi");
@@ -198,7 +201,7 @@ public final class UsPushNotices {
                     who + " ha messo una foto nuova mentre non c’eri.", who + " added a new photo while you were away.", "ricordi");
             case "richiamo_postit":
                 return notice(en, "US.", "US.",
-                    "Sulla lavagna di Noi c’è un post-it di " + whom + " per te.", "There is a sticky note from " + whom + " for you on the Us board.", "noi");
+                    "Sulla lavagna di Noi c’è un post-it " + diWhom + " per te.", "There is a sticky note from " + whom + " for you on the Us board.", "noi");
             case "richiamo_domanda":
                 return notice(en, "US.", "US.",
                     (times >= 2 ? capital(days(times)) + " senza di te in US. " : "") + "Oggi " + whom + " e la domanda del giorno ti aspettano.",
@@ -209,7 +212,7 @@ public final class UsPushNotices {
                     (times >= 2 ? times + " days" : "A while") + " without a memory. A photo from tonight will do.", "ricordi");
             case "richiamo_trovami":
                 return notice(en, "US.", "US.",
-                    "Tieni premuto il cuore in basso: il telefono di " + whom + " vibra finché le vostre dita non si trovano.",
+                    "Tieni premuto il cuore in basso: il telefono " + diWhom + " vibra finché le vostre dita non si trovano.",
                     "Hold the heart at the bottom: " + whom + "’s phone buzzes until your fingers find each other.", "oggi");
             case "richiamo_capsula":
                 return notice(en, "US.", "US.",
@@ -221,7 +224,7 @@ public final class UsPushNotices {
                     "Play Us: one challenge a day to play together, at the same time. Tonight with " + whom + "?", "gioca");
             case "richiamo_lasciato":
                 return notice(en, "US.", "US.",
-                    "Lascia a " + whom + " qualcosa da trovare: un biglietto, una foto o un vocale. Lo apre appena entra in US.",
+                    "Lascia " + aWhom + " qualcosa da trovare: un biglietto, una foto o un vocale. Lo apre appena entra in US.",
                     "Leave " + whom + " something to find: a note, a photo or a voice message. They open it as soon as they come into US.", "oggi");
             // Come stai che conta (27/11/2026): the gesture to my Come stai, like a Ti penso.
             case "status_reply":

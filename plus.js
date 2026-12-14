@@ -123,7 +123,7 @@
     ['L’archivio delle vostre risposte', 'tutte le domande, rilette quando volete'],
     ['Colori, icone e vestiti in più', 'per i vostri avatar e per l’app'],
   ];
-  const ALWAYS_FREE = 'Ti penso, la domanda di oggi, Come stai, i biglietti scritti, il calendario, Noi, i widget, la cosa di oggi, i premi e il vostro avatar.';
+  const ALWAYS_FREE = 'Ti penso, la domanda di oggi, Come stai, i biglietti scritti, il calendario, Noi, i widget, la cosa di oggi, Trovami, i premi e i vostri avatar.';
 
   const pure = { RULES, COUNTER_FROM, PRICE, COPY, canAutoSheet, modeOf, counterLine, quotaFromError, romeParts, saving };
   if (!w || !w.document) return Object.freeze({ ...pure });

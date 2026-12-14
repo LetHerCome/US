@@ -122,7 +122,7 @@ test('capsula: Android knows both kinds and writes them itself', async () => {
   const notices = read('native-plugins/us-push-support/android/src/main/java/com/usapp/pushsupport/UsPushNotices.java');
   assert.match(notices, /"capsule", "capsule_open"/);
   assert.match(notices, /case "capsule":[\s\S]*?ti ha lasciato una capsula del tempo/);
-  assert.match(notices, /case "capsule_open":[\s\S]*?Oggi puoi aprire la capsula di/);
+  assert.match(notices, /case "capsule_open":[\s\S]*?Oggi puoi aprire la capsula /);
 });
 
 test('capsula: the worker sweeps the capsules of the day with their own key', () => {

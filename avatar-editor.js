@@ -166,7 +166,7 @@
     const faces = [{ val: '', name: 'Niente', face: null }, ...p.LOOK_FACE.filter(inSeason).map((k) => ({ val: k, name: p.LOOK_NAMES[k], face: k, locked: lockOf(k) }))];
     const ears = [{ val: '', name: 'Niente', over: { earrings: undefined } }, ...Object.entries(a.EARRINGS).map(([k, o]) => ({ val: k, name: o.name, over: { earrings: k } }))];
     return `<p class="us-ave-label">IN TESTA</p><div class="us-ave-grid is-4">${tiles(heads.map((o) => ({ ...o, face: state.face })), 'head', state.head || '', { items: true })}</div>
-      <p class="us-ave-label">SUL VISO</p><div class="us-ave-grid is-4">${tiles(faces.map((o) => ({ ...o, head: state.head })), 'faceItem', state.face || '', { items: true })}</div>
+      <p class="us-ave-label">SUL VISO E AL COLLO</p><div class="us-ave-grid is-4">${tiles(faces.map((o) => ({ ...o, head: state.head })), 'faceItem', state.face || '', { items: true })}</div>
       <p class="us-ave-label">ORECCHINI</p><div class="us-ave-grid is-4">${tiles(ears, 'earrings', av.earrings || '', { items: true })}</div>`;
   }
 

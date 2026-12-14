@@ -114,7 +114,7 @@
   // «scelto da te», «scelto da Beatrice»; nothing for what US pinned before.
   function chosenBy(pin, partner) {
     if (!pin || pin.by_us) return '';
-    return pin.mine ? 'scelto da te' : `scelto da ${partner || 'La tua persona'}`;
+    return pin.mine ? 'scelto da te' : `scelto da ${partner || 'la tua persona'}`;
   }
   // The line under the photo: the newest of your lines (the old post-its),
   // else the memory's own words, else US's why.
@@ -358,7 +358,7 @@
         + (list ? `<div class="ub-notes-list">${list}</div>` : '<p class="ub-notes-none">Ancora nessuna riga: la prima è tua.</p>')
         + '<label class="ub-note-label" for="usBachecaNoteInput">La tua riga</label>'
         + `<div class="ub-note-edit" data-who="me"><textarea id="usBachecaNoteInput" rows="2" maxlength="${NOTE_MAX}" placeholder="Due parole su questo ricordo" aria-describedby="usBachecaNoteCount usBachecaNoteHint"></textarea><span class="ub-note-count" id="usBachecaNoteCount">0/${NOTE_MAX}</span></div>`
-        + `<p class="ub-note-hint" id="usBachecaNoteHint" translate="no">${esc(`Arriva un avviso a ${partnerName()}. La tua riga la cambi o la togli quando vuoi; quella dell’altra persona no.`)}</p>`
+        + `<p class="ub-note-hint" id="usBachecaNoteHint" translate="no">${esc(partnerName() === 'La tua persona' ? 'Arriva un avviso alla tua persona. La tua riga la cambi o la togli quando vuoi, la sua no.' : `Arriva un avviso a ${partnerName()}. La tua riga la cambi o la togli quando vuoi, la sua no.`)}</p>`
         + `<div class="ub-note-actions"><button type="button" class="ub-note-remove" data-ub-note="remove"${mine ? '' : ' hidden'}>Togli la mia</button><button type="button" class="primary ub-note-save" data-ub-note="save">Scrivi</button></div>`;
       const input = $('usBachecaNoteInput');
       if (input) { input.value = mine?.body || ''; $('usBachecaNoteCount').textContent = noteCount(input.value); }

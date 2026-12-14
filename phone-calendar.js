@@ -14,7 +14,7 @@
 // - Sync: at launch and on return to the foreground (app.js), at most every 15
 //   minutes, while the import is on: the next 60 days of the chosen calendars,
 //   only id, title, start, end, all day and calendar id, replace all of this
-//   person's rows (phone_calendar_replace). With «Solo «Impegnato»» the title
+//   person's rows (phone_calendar_replace). With «Solo «Impegno»» the title
 //   is null before it leaves the phone.
 // - The choices are per phone and per person (localStorage): the calendars
 //   are this phone's.
@@ -63,7 +63,7 @@
   }
 
   // Pure: what goes to the server. Only the chosen calendars, at most 500;
-  // with «Solo Impegnato» (titles 'busy') the title is null, never sent.
+  // with «Solo Impegno» (titles 'busy') the title is null, never sent.
   function buildPayload(events, prefs) {
     const p = normalizePrefs(prefs);
     const chosen = new Set(p.calendars);
@@ -158,7 +158,7 @@
   }
   const available = () => Boolean(plugin());
   const userId = () => w.usProfile?.id || '';
-  const partnerName = () => String(w.UsIdentity?.current?.()?.partnerName || '').trim() || 'la tua persona';
+  const partnerName = () => { const n = String(w.UsIdentity?.current?.()?.partnerName || '').trim(); return n && n !== 'La tua persona' ? n : 'la tua persona'; };
 
   function readPrefs() {
     const id = userId();
@@ -259,7 +259,7 @@
 
   function paintIntro() {
     const text = $('usPhoneCalIntroText');
-    if (text) text.textContent = `Così ${partnerName()} vede quando sei a lavoro o in palestra, senza chiedertelo. Scegli tu quali calendari, e se mostrare il titolo o solo «Impegnato».`;
+    if (text) text.textContent = `Così ${partnerName()} vede quando sei al lavoro o in palestra, senza chiedertelo. Scegli tu quali calendari, e se mostrare il titolo o solo «Impegno».`;
   }
 
   // The first time Noi opens in the app (not again after «Non ora»).
@@ -333,7 +333,7 @@
         : '<p class="us-phone-cal-empty">Sul telefono non c’è nessun calendario da mostrare.</p>';
       list += `<fieldset class="us-phone-cal-group"><legend>Cosa vede ${esc(name)}</legend><div class="us-phone-cal-choices" role="radiogroup" aria-label="Cosa vede ${esc(name)}">`
         + `<label class="us-phone-cal-choice"><input type="radio" name="usPhoneCalTitles" value="full"${prefs.titles === 'full' ? ' checked' : ''}><span>Titolo e orario</span></label>`
-        + `<label class="us-phone-cal-choice"><input type="radio" name="usPhoneCalTitles" value="busy"${prefs.titles === 'busy' ? ' checked' : ''}><span>Solo «Impegnato»</span></label>`
+        + `<label class="us-phone-cal-choice"><input type="radio" name="usPhoneCalTitles" value="busy"${prefs.titles === 'busy' ? ' checked' : ''}><span>Solo «Impegno»</span></label>`
         + '</div></fieldset>';
     } else if (on && state.access && !granted) {
       list = '<p class="us-phone-cal-empty">Senza il permesso US non vede il calendario. Puoi darlo dalle impostazioni del telefono.</p>';

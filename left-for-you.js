@@ -2339,7 +2339,7 @@
       const words = document.createElement('span');
       words.className = 'left-for-you-capsule-words';
       const title = document.createElement('b');
-      title.textContent = c.mine ? `La tua capsula per ${who}` : `Una capsula di ${who}`;
+      title.textContent = c.mine ? `La tua capsula per ${who}` : (who === PARTNER_FALLBACK || /^la tua persona$/i.test(who) ? 'Una capsula della tua persona' : `Una capsula di ${who}`);
       const when = document.createElement('span');
       // The countdown is said first in the app's language: the dictionary does not nest patterns.
       const left = capsuleCountdown(c.at, now);

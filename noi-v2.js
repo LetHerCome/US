@@ -158,12 +158,12 @@ function itemsByDate(data=snapshot,span=nearMonths()) {
     for(const date of e.dates||[])push(date,{kind:'calendar',id:e.id,title:e.title||'Impegno',entryType:e.entry_type,ownerId:e.owner_id,meet:Boolean(e.ci_vediamo),time:time||'Tutto il giorno',sort:time||'00:02'});
   }
   // Calendario del telefono (07/12/2026): what each of you brought from the
-  // phone, read only, beside the commitments of Noi. No title: «Impegnato».
+  // phone, read only, beside the commitments of Noi. No title: «Impegno».
   for(const e of data?.phone||[]){
     const clock=value=>new Date(value).toLocaleTimeString(tag,{hour:'2-digit',minute:'2-digit'});
     const time=e.is_all_day?'':clock(e.starts_at);
     const span=e.is_all_day?'Tutto il giorno':`${time}–${clock(e.ends_at||e.starts_at)}`;
-    for(const date of e.dates||[])push(date,{kind:'phone',id:e.id,title:e.title||'Impegnato',busy:!e.title,ownerId:e.owner_id,time:time||'Tutto il giorno',span,sort:time||'00:03'});
+    for(const date of e.dates||[])push(date,{kind:'phone',id:e.id,title:e.title||'Impegno',busy:!e.title,ownerId:e.owner_id,time:time||'Tutto il giorno',span,sort:time||'00:03'});
   }
   for(const list of map.values())list.sort((a,b)=>a.sort.localeCompare(b.sort));
   return map;

@@ -22,7 +22,8 @@ const P = () => w.UsPersonaggi;
 const me = () => P()?.myRole?.() || 'francesco';
 const other = () => (me() === 'beatrice' ? 'francesco' : 'beatrice');
 function nameOf(role, fallback) {
-  try { return w.UsIdentity?.current?.()?.nameForRole?.(role) || fallback; } catch (_) { return fallback; }
+  // nameForRole answers «La tua persona» / «Tu» when there is no name: the caller's fallback reads better mid-sentence.
+  try { const n = w.UsIdentity?.current?.()?.nameForRole?.(role); return n && n !== 'La tua persona' && n !== 'Tu' ? n : fallback; } catch (_) { return fallback; }
 }
 const visible = (el) => { if (!el || el.closest('[hidden]')) return false; const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
 const firstVisible = (selector) => [...d.querySelectorAll(selector)].find(visible) || null;
@@ -56,7 +57,7 @@ function steps({ force = false } = {}) {
   const gestures = tabSwipeOn() || pinchOn();
   return [
     // Whole sentences, with and without the name, so the English dictionary finds each one.
-    ...(maker ? [{ id: 'crea', maker: true, say: name ? `Prima del giro, crea me, ${name}: sono il tuo avatar. Componimi come sei e scegli il mio colore. Ti seguo in tutta l’app, anche nei widget.` : 'Prima del giro, crea me: sono il tuo avatar. Componimi come sei e scegli il mio colore. Ti seguo in tutta l’app, anche nei widget.', cta: 'Eccomi', expr: 'felice' }] : []),
+    ...(maker ? [{ id: 'crea', maker: true, say: name ? `Prima del giro, creami, ${name}: sono il tuo avatar. Componimi come sei e scegli il mio colore. Ti seguo in tutta l’app, anche nei widget.` : 'Prima del giro, creami: sono il tuo avatar. Componimi come sei e scegli il mio colore. Ti seguo in tutta l’app, anche nei widget.', cta: 'Eccomi', expr: 'felice' }] : []),
     { id: 'ciao', target: () => firstVisible('#usIsola'), optional: true, pill: true, expr: maker ? 'festa' : 'felice',
       say: two ? (name ? `Ciao ${name}! Sono il tuo avatar, e qui accanto c’è ${theirs}. In un minuto ti faccio vedere US.` : `Ciao! Sono il tuo avatar, e qui accanto c’è ${theirs}. In un minuto ti faccio vedere US.`)
         : (name ? `Ciao ${name}! Sono il tuo avatar. Quando entra anche ${theirs}, comparirà qui accanto a me. In un minuto ti faccio vedere US.` : `Ciao! Sono il tuo avatar. Quando entra anche ${theirs}, comparirà qui accanto a me. In un minuto ti faccio vedere US.`),
@@ -68,7 +69,7 @@ function steps({ force = false } = {}) {
       say: `Questo è il Ti penso: toccalo e ${theirs} lo riceve. Tanti tocchi di fila, tanti cuori.`,
       other: 'Arrivato ♡', otherExpr: 'innamorato' },
     ...(trovamiOn() ? [{ id: 'trovami', target: () => firstVisible('#thinkButton'), round: true, hold: true, expr: 'curioso',
-      say: `Ora tienilo premuto: si apre Trovami. Metti il dito sullo schermo e il telefono di ${theirs} vibra per 30 secondi, finché non vi trovate.`,
+      say: (theirs === 'la tua persona' ? 'Ora tienilo premuto: si apre Trovami. Metti il dito sullo schermo e il telefono della tua persona vibra per 30 secondi, finché non vi trovate.' : `Ora tienilo premuto: si apre Trovami. Metti il dito sullo schermo e il telefono di ${theirs} vibra per 30 secondi, finché non vi trovate.`),
       other: 'Ti trovo io!', otherExpr: 'sorpreso' }] : []),
     // Lasciato per te and the widgets: the two things nobody finds alone (founder, 13/12/2026).
     { id: 'lasciato', target: () => firstVisible('#leftForYouPartnerEntry'), round: true, expr: 'occhiolino',
@@ -79,7 +80,7 @@ function steps({ force = false } = {}) {
         : tabSwipeOn() ? 'Scorri di lato per passare a Noi, Ricordi e Gioca.' : 'Nelle foto di Ricordi pizzica per vederle tutte, mese per mese.',
       other: 'Così ritrovi tutto.', otherExpr: 'ride' }] : []),
     { id: 'comestai', target: () => firstVisible('#usOggiStatus'), pill: true,
-      say: `Dimmi come stai con un tocco: la mia faccia cambia, anche sul telefono di ${theirs}. E il logo in alto apre il vostro angolo.`,
+      say: (theirs === 'la tua persona' ? 'Dimmi come stai con un tocco: la mia faccia cambia, anche sul telefono della tua persona. E il logo in alto apre il vostro angolo.' : `Dimmi come stai con un tocco: la mia faccia cambia, anche sul telefono di ${theirs}. E il logo in alto apre il vostro angolo.`),
       other: () => (theirMood() ? 'Guarda la mia faccia: oggi sto così.' : 'Io te lo dico dopo.') },
     ...(nativeApp() ? [{ id: 'widget', expr: 'felice',
       say: 'Mettimi anche sulla schermata del telefono: tieni premuto lo sfondo e aggiungi il widget di US. Così ci vedi senza aprire l’app.',
