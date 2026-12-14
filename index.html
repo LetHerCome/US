@@ -380,7 +380,7 @@ html.us-launch-play .us-launch-intro{display:block}
 .us-launch-intro .duo{position:absolute;left:50%;top:50%;width:0;height:0;transform-origin:0 0;will-change:transform}
 /* 12/12/2026 (founder: «nella splash non si vedeva bene»): the two of you under the logo, big and whole, the heart between. */
 .us-launch-intro .duo>span{position:absolute;bottom:-158px;width:96px;margin-left:-48px;opacity:0;transform-origin:50% 100%;will-change:transform,opacity}
-.us-launch-intro .duo>span svg{display:block;width:96px;height:auto;overflow:visible}
+.us-launch-intro .duo>span img{display:block;width:96px;height:auto}
 .us-launch-intro .heart{position:absolute;left:-11px;top:92px;width:22px;height:22px;fill:#ffffff;opacity:0}
 .us-launch-intro .hello{position:absolute;left:16px;right:16px;top:calc(50% + 92px);display:flex;flex-direction:column;gap:6px;text-align:center}
 .us-launch-intro .hello b{font:italic 400 26px/1.15 var(--us-font-display,Georgia,serif);color:#ffffff;opacity:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -467,7 +467,17 @@ html.us-launch-play .us-launch-intro{display:block}
     wash.style.cssText = `width:${2 * R}px;height:${2 * R}px;margin:-${R}px 0 0 -${R}px;background:linear-gradient(45deg,#fe8c83 ${at(0)},#f55c85 ${at(22)},#de4896 ${at(48)},#9841ca ${at(80)},#7f43e4 ${at(100)})`;
     const me = duo.querySelector('.me'), them = duo.querySelector('.them'), heart = duo.querySelector('.heart');
     const two = Boolean(saved && safe(saved.me) && safe(saved.them));
-    if (two) { me.innerHTML = saved.me; them.innerHTML = saved.them; } else duo.remove();
+    // The two as pictures (founder, 14/12/2026: on Android the opening lagged): an avatar is a
+    // heavy drawing, redrawn by the phone every time it changed size while the app was loading;
+    // a picture is drawn once and then only moved. As a picture an SVG runs nothing either.
+    const picture = (el, svg) => {
+      const img = new Image();
+      img.alt = '';
+      img.decoding = 'async';
+      img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(/\sxmlns=/.test(svg.slice(0, 400)) ? svg : svg.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" '))}`;
+      el.appendChild(img);
+    };
+    if (two) { picture(me, saved.me); picture(them, saved.them); } else duo.remove();
     // With the two of you under the logo the hello goes below them (not with Riduci movimento: they stay out).
     const calm = typeof intro.animate !== 'function' || Boolean(w.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
     if (two && !calm) intro.classList.add('has-duo');
@@ -522,13 +532,6 @@ html.us-launch-play .us-launch-intro{display:block}
       A(me, [{ transform: 'translate(-58px, 0) scale(1) rotate(-7deg)' }, { transform: 'translate(-52px, -2px) scale(1) rotate(4deg)' }], { duration: 420, delay: 1810, easing: OUT, fill: 'forwards' });
       A(them, [{ transform: 'translate(58px, 0) scale(1) rotate(7deg)' }, { transform: 'translate(52px, -2px) scale(1) rotate(-4deg)' }], { duration: 420, delay: 1850, easing: OUT, fill: 'forwards' });
       A(heart, [{ opacity: 0, transform: 'translateY(16px) scale(.2)' }, { opacity: 1, transform: 'translateY(-4px) scale(1.25)', offset: 0.6 }, { opacity: 1, transform: 'translateY(0) scale(1)' }], { duration: 520, delay: 1650, easing: OUT });
-      for (const [el, delay] of [[me, 2050], [them, 2110]]) {
-        const eyes = el.querySelector('.us-char-eyes');
-        if (!eyes) continue;
-        eyes.style.transformBox = 'fill-box';
-        eyes.style.transformOrigin = '50% 50%';
-        A(eyes, [{ transform: 'scaleY(1)' }, { transform: 'scaleY(.1)', offset: 0.5 }, { transform: 'scaleY(1)' }], { duration: 180, delay, fill: 'none' });
-      }
       // On the phone, a light tap when the heart is born (UsFeedback: the haptics setting decides).
       later(() => { if (native) w.UsFeedback?.landing?.(); }, 1650);
     }
@@ -551,18 +554,11 @@ html.us-launch-play .us-launch-intro{display:block}
       timers.forEach(clearTimeout);
       timers.length = 0;
       idle.forEach((a) => a?.cancel());
-      // 8. They fly into the island (personaggi.js opens it under the opening, its own two out of sight).
-      if (two) { try { landing = w.UsAngolo?.accogli?.({ ms: 3000 }) || null; } catch (_) { landing = null; } }
-      let path = landing && flight(landing), inside = false;
-      if (!path && two) {
-        // The island cannot open now (a sheet over it, the couple still loading): they still go
-        // into the lunetta, closed, smaller and smaller into its middle (founder, 14/12/2026:
-        // «devono andare dentro la lunetta»).
-        landing?.land?.(false);
-        landing = lunetta();
-        path = landing && flight(landing);
-        inside = Boolean(path);
-      }
+      // 8. They fly into the lunetta, closed, smaller and smaller into its middle (founder,
+      // 14/12/2026: «devono andare dentro la lunetta»). It no longer opens for them: one
+      // measure, nothing else for the phone to work out while the app is still loading.
+      landing = two ? lunetta() : null;
+      const path = landing && flight(landing);
       if (!path) {
         // No island to fly to: the plain way out, a fade and a slight scale.
         landing?.land?.(false);
@@ -575,20 +571,13 @@ html.us-launch-play .us-launch-intro{display:block}
       A(me, path.me, { duration: FLY_MS, easing: 'linear' });
       A(them, path.them, { duration: FLY_MS, easing: 'linear' });
       const fly = A(duo, path.duo, { duration: FLY_MS, easing: 'linear' });
-      // Into the closed lunetta: at the very end they are gone inside it.
-      if (inside) A(duo, [{ opacity: 1 }, { opacity: 1, offset: 0.7 }, { opacity: 0 }], { duration: FLY_MS, easing: 'linear' });
+      // Into the lunetta: at the very end they are gone inside it.
+      A(duo, [{ opacity: 1 }, { opacity: 1, offset: 0.7 }, { opacity: 0 }], { duration: FLY_MS, easing: 'linear' });
       // The colour closes back into the middle, soft, while they fly: the dark ground under it
       // goes at once (the circle covers the whole screen), then the circle shrinks.
       A(intro.querySelector('.bg'), [{ opacity: 0 }, { opacity: 0 }], { duration: 700 });
       A(wash, [{ transform: 'scale(1)', opacity: 1 }, { opacity: 1, offset: 0.88 }, { transform: 'scale(.01)', opacity: 0 }], { duration: 700, easing: 'cubic-bezier(.65,0,.35,1)' });
-      // The app opens from behind.
-      const app = d.querySelector('body > .app');
-      if (app?.animate) {
-        app.style.transformOrigin = `50% ${Math.round((w.innerHeight || 800) * 0.4)}px`;
-        const opening = app.animate([{ transform: 'scale(.96) translateY(12px)' }, { transform: 'none' }], { duration: 640, easing: OUT });
-        opening.onfinish = opening.oncancel = () => app.style.removeProperty('transform-origin');
-      }
-      // 9. Landing: the island takes them, with a little squash.
+      // 9. Landing: the lunetta takes them, with a little squash.
       return settle(fly, FLY_MS).then(() => landing?.land?.(true));
     }).then(done, done);
 

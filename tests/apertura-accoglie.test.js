@@ -41,7 +41,11 @@ test('the opening: markup, the safe saved characters, the timings and the way ou
   // The saved characters keep their check; the hello is text, never markup.
   assert.match(js, /svg\.startsWith\('<svg class="us-char'\) && !\/<script\|<foreignObject\|<image\|\\son\[a-z\]\+\\s\*=\|javascript:\|href\\s\*=\/i\.test\(svg\)/);
   assert.match(js, /line\.textContent = words\.hello; sub\.textContent = words\.sub;/);
-  assert.doesNotMatch(js.replace(/me\.innerHTML = saved\.me; them\.innerHTML = saved\.them;/, ''), /innerHTML/);
+  assert.doesNotMatch(js, /innerHTML/);
+  // The two are pictures (data:image/svg+xml): drawn once, then only moved; no island opening,
+  // no zoom of the app behind (founder, 14/12/2026: on Android it lagged).
+  assert.match(js, /if \(two\) \{ picture\(me, saved\.me\); picture\(them, saved\.them\); \} else duo\.remove\(\);/);
+  assert.doesNotMatch(js, /accogli|body > \.app|us-char-eyes/);
   // One curve, 30 samples, easeInOutCubic, linear between samples; only transform and opacity.
   assert.match(js, /const N = 30, ctrl = \{ x: dx \* 0\.12, y: dy \* 0\.72 \}/);
   assert.match(js, /\{ duration: FLY_MS, easing: 'linear' \}/);
@@ -100,7 +104,7 @@ async function launch(h, { readyAt = 2600, reduced = false, hideIsola = false, c
         const who = this.id || String(this.className?.baseVal ?? this.className ?? this.tagName);
         log.calls.push({ at: performance.now(), who, n: frames.length, duration: opts?.duration, last: JSON.stringify(frames[frames.length - 1]) });
         if (who === 'duo' && frames.length === 31) {
-          a.finished.then(() => { log.flyEnd = { me: box('#usLaunchIntro .me svg'), them: box('#usLaunchIntro .them svg'), arriving: document.getElementById('usIsola')?.dataset.usArriving || '' }; }, () => {});
+          a.finished.then(() => { log.flyEnd = { me: box('#usLaunchIntro .me img'), them: box('#usLaunchIntro .them img'), arriving: document.getElementById('usIsola')?.dataset.usArriving || '' }; }, () => {});
         }
       }
       return a;
@@ -113,7 +117,7 @@ async function launch(h, { readyAt = 2600, reduced = false, hideIsola = false, c
         log.playAt = performance.now();
         log.hello = intro?.querySelector('.hello b')?.textContent ?? null;
         log.sub = intro?.querySelector('.hello span')?.textContent ?? null;
-        log.chars = intro ? intro.querySelectorAll('.duo svg.us-char').length : -1;
+        log.chars = intro ? [...intro.querySelectorAll('.duo img')].filter((i) => i.src.startsWith('data:image/svg+xml')).length : -1;
       }
       if (seen && !intro && !log.removedAt) log.removedAt = performance.now();
     }).observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
@@ -125,7 +129,7 @@ const gone = (page, timeout = 6000) => page.waitForFunction(() => window.__launc
 const log = (page) => page.evaluate(() => window.__launch);
 const exitOf = (l) => l.calls.find((c) => (c.who === 'duo' && c.n === 31) || (c.who === 'usLaunchIntro'));
 
-test('in the installed app: the hello by name, the two lean out, then they fly into the island when the app is ready', async (t) => {
+test('in the installed app: the hello by name, the two lean out, then they fly into the lunetta when the app is ready', async (t) => {
   const h = await start();
   if (!h) return t.skip('Playwright unavailable');
   try {
@@ -143,21 +147,12 @@ test('in the installed app: the hello by name, the two lean out, then they fly i
     // Timers on a loaded machine run late: never before the app is ready, soon after.
     assert.ok(fly.at >= l.readyAt - 5 && fly.at - l.readyAt < 600, `the flight starts when the app is ready (${Math.round(fly.at - l.readyAt)} ms after)`);
     assert.ok(l.removedAt - fly.at >= 560 && l.removedAt - fly.at < 1000, `about 600 ms of flight (${Math.round(l.removedAt - fly.at)})`);
-    // They land exactly on the island's own two, which were hidden while flying and are back now.
-    assert.equal(l.flyEnd?.arriving, '1', 'the island kept its own two out of sight during the flight');
-    // Measured once the landing squash is over.
-    await page.waitForFunction(() => document.getElementById('usIsola').getAnimations().length === 0, null, { timeout: 3000 });
-    const island = await page.evaluate(() => ({
-      open: document.getElementById('usIsola').getAttribute('aria-expanded'),
-      arriving: document.getElementById('usIsola').dataset.usArriving || '',
-      chars: [...document.querySelectorAll('#usIsola [data-us-isola-duo] .us-char')].map((c) => { const r = c.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, vis: getComputedStyle(c).visibility }; })
-    }));
-    assert.equal(island.open, 'true');
-    assert.equal(island.arriving, '');
-    assert.deepEqual(island.chars.map((c) => c.vis), ['visible', 'visible']);
-    for (const [flown, home] of [[l.flyEnd.me, island.chars[0]], [l.flyEnd.them, island.chars[1]]]) {
-      assert.ok(Math.abs(flown.x - home.x) < 3 && Math.abs(flown.y - home.y) < 3 && Math.abs(flown.w - home.w) < 3, `landed on the island (${JSON.stringify(flown)} vs ${JSON.stringify(home)})`);
-    }
+    // They go into the lunetta, closed (it no longer opens for them), small, in its middle.
+    const home = await page.evaluate(() => { const b = document.getElementById('usIsola'), r = b.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, open: b.getAttribute('aria-expanded'), arriving: b.dataset.usArriving || '' }; });
+    assert.equal(home.open, 'false');
+    assert.equal(home.arriving, '');
+    const mid = { x: (l.flyEnd.me.x + l.flyEnd.them.x) / 2, y: (l.flyEnd.me.y + l.flyEnd.them.y) / 2 };
+    assert.ok(Math.abs(mid.x - home.x) < 4 && Math.abs(mid.y - home.y) < 6 && l.flyEnd.me.w < home.w, `into the lunetta (${JSON.stringify(mid)} vs ${JSON.stringify(home)})`);
     assert.deepEqual(errors, []);
     await ctx.close();
   } finally {
