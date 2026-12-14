@@ -2,16 +2,22 @@ package com.usapp.splash;
 
 import android.app.Activity;
 import android.content.pm.PackageInfo;
+import android.net.Uri;
 import android.os.Build;
+import android.os.Bundle;
 import android.os.Process;
 import android.os.SystemClock;
 import android.util.Log;
+import android.webkit.WebView;
 import androidx.annotation.RequiresApi;
+import androidx.webkit.WebViewCompat;
+import androidx.webkit.WebViewFeature;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
+import java.util.Collections;
 
 /**
  * 18/10/2026: the launch splash takes the colour of the app theme ("Atmosfera").
@@ -23,17 +29,52 @@ import com.getcapacitor.annotation.CapacitorPlugin;
  * Activity.reportFullyDrawn() (the «Fully drawn» line of ActivityTaskManager) and
  * writes one «UsBoot» line in logcat with the web steps (numbers only, see index.html
  * UsBoot), the ms since Android started the process and since this screen was created.
+ *
+ * 15/12/2026, the opening (founder: «se l'applicazione è ancora in background si riapre e
+ * basta, se l'applicazione viene chiusa invece si deve rifare lo splash screen»). UsActivity
+ * says, before the page exists, whether Android gave its screen back (savedInstanceState:
+ * the phone closed US while it was in the background, still among the recent apps) or it
+ * starts anew (swiped away, closed with Back, first time). The page reads it before its
+ * first line as window.UsLaunchKind, 'restored' or 'fresh' (index.html UsForeground).
  */
 @CapacitorPlugin(name = "UsSplashTheme")
 public class UsSplashThemePlugin extends Plugin {
     static final String DEFAULT_STYLE = "AppTheme.NoActionBarLaunch";
     static final String BOOT_TAG = "UsBoot";
     private long createdAt = 0L;
+    private static volatile String launchKind = "";
+
+    /** Called by UsActivity before its bridge exists: given back by Android, or new. */
+    public static void noteLaunch(Bundle savedInstanceState) {
+        launchKind = launchKindOf(savedInstanceState != null);
+    }
+
+    static String launchKindOf(boolean restored) {
+        return restored ? "restored" : "fresh";
+    }
+
+    /** The line the page reads before its own: only the two known words. */
+    static String launchScript(String kind) {
+        return "restored".equals(kind) || "fresh".equals(kind) ? "window.UsLaunchKind='" + kind + "';" : "";
+    }
 
     @Override
     public void load() {
-        // The bridge loads its plugins while the activity is created.
+        // The bridge loads its plugins while the activity is created, before the page.
         createdAt = SystemClock.elapsedRealtime();
+        String script = launchScript(launchKind);
+        launchKind = "";
+        if (script.isEmpty()) return;
+        try {
+            WebView webView = getBridge().getWebView();
+            String appUrl = getBridge().getAppUrl();
+            if (webView == null || appUrl == null || !WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) return;
+            // The same origin Capacitor gives its own first script.
+            String origin = Uri.parse(appUrl).buildUpon().path(null).fragment(null).clearQuery().build().toString();
+            WebViewCompat.addDocumentStartJavaScript(webView, script, Collections.singleton(origin));
+        } catch (RuntimeException ignored) {
+            // Without it the page keeps its own rule (30 minutes).
+        }
     }
 
     /** Numbers, letters and = / . - _ only, at most 300 characters: never free text. */

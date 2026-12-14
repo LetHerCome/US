@@ -37,8 +37,16 @@ test('the opening: markup, the safe saved characters, the timings and the way ou
   assert.match(read('service-worker.js'), /versioned\("\/assets\/derived\/brand\/us-launch-letters-v3\.png"\)/);
   assert.match(js, /Promise\.race\(\[Promise\.all\(\[ready, wait\(min\)\]\), wait\(MAX_MS\)\]\)/);
   assert.match(js, /const ready = Promise\.resolve\(w\.UsAppReady\?\.whenReady\);/);
+  // 15/12/2026 («l'uscita degli omini non è fluida»): they fly in a quiet moment, at most 600 ms
+  // after the app is ready, still breathing until then; how it went goes to Tempi d'apertura.
+  assert.match(js, /return until\(MIN_MS\)\.then\(\(\) => quiet\(two \? 600 : 0\)\)\.then\(\(\) => \{/);
+  assert.match(js, /good = last && now - last < 36 \? good \+ 1 : 0;/);
+  assert.doesNotMatch(js, /idle\.forEach\(\(a\) => a\?\.cancel\(\)\)/);
+  assert.match(js, /how = 'volo';/);
+  assert.match(js, /how = 'dissolvenza';/);
+  assert.match(js, /how = 'calmo';/);
   // The safety net always takes the overlay away, and a throw ends it at once.
-  assert.match(js, /setTimeout\(done, MAX_MS \+ 1600\);/);
+  assert.match(js, /setTimeout\(\(\) => \{ if \(!over\) late = true; done\(\); \}, MAX_MS \+ 1600\);/);
   assert.match(js, /try \{ play\(\); \} catch \(_\) \{ done\(\); \}/);
   assert.match(js, /\}\)\.then\(done, done\);/);
   // The saved characters keep their check; the hello is text, never markup.
@@ -285,4 +293,12 @@ test('back after more than an hour: «Eccoti» in the island, then as it was; si
   } finally {
     await h.close();
   }
+});
+
+test('what can wait waits for the opening to be gone (Play Us, the pictures of the two)', () => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8').replace(/\r\n/g, '\n');
+  assert.match(html, /const whenShown = whenReady\.then\(\(\) => new Promise\(\(resolve\) => \{/);
+  assert.match(html, /w\.UsAppReady = Object\.freeze\(\{ mark, whenReady, whenShown,/);
+  assert.match(fs.readFileSync(path.join(__dirname, '..', 'play-us.js'), 'utf8'), /Promise\.resolve\(w\.UsAppReady\?\.whenShown \|\| w\.UsAppReady\?\.whenReady\)\.then\(go, go\)/);
+  assert.match(fs.readFileSync(path.join(__dirname, '..', 'personaggi.js'), 'utf8'), /const after = Promise\.resolve\(w\.UsAppReady\?\.whenShown\)\.catch\(\(\) => \{\}\);/);
 });

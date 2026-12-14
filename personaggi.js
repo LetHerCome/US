@@ -1043,7 +1043,10 @@
       img.onerror = () => resolve('');
       img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(/\sxmlns=/.test(svg.slice(0, 400)) ? svg : svg.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" '))}`;
     });
-    const quiet = w.requestIdleCallback ? (fn) => w.requestIdleCallback(fn, { timeout: 8000 }) : (fn) => setTimeout(fn, 4000);
+    // Once the opening is gone and the phone is idle: never while the two fly (15/12/2026).
+    const idle = w.requestIdleCallback ? (fn) => w.requestIdleCallback(fn, { timeout: 8000 }) : (fn) => setTimeout(fn, 4000);
+    const after = Promise.resolve(w.UsAppReady?.whenShown).catch(() => {});
+    const quiet = (fn) => after.then(() => setTimeout(() => idle(fn), 1500));
     quiet(() => Promise.all([one(pair.me), one(pair.them)]).then(([me, them]) => {
       if (!/^data:image\/png;base64,/.test(me) || !/^data:image\/png;base64,/.test(them)) return;
       try { if (w.localStorage.getItem('us:launch-duo:v1') === duo) w.localStorage.setItem('us:launch-duo-png:v1', JSON.stringify({ me, them })); } catch (_) {}

@@ -111,7 +111,7 @@ test('opening animation: installed app only, at load (never on resume), from the
   has("if (!intro || (!native && !standalone)) { intro?.remove(); return; }");
   has("localStorage.getItem('us:splash-theme:v1')");
   // L'apertura che accoglie (founder 27/11/2026; Apertura A before it): 1.4–3.2 s, always gone.
-  has('setTimeout(done, MAX_MS + 1600);');
+  has('setTimeout(() => { if (!over) late = true; done(); }, MAX_MS + 1600);');
   has("localStorage.getItem('us:launch-duo:v1')");
   has("localStorage.getItem('us:launch-hello:v1')");
   // It lives in the page markup: a resume does not reload the page, so it never replays.

@@ -655,8 +655,9 @@
     refresh();
   }
   w.addEventListener('us-identity-change', () => { stopLive(); today = session = null; boot(); });
-  // After the first screen (UsAppReady), in an idle moment: Play Us never costs the opening.
-  const start = () => { const go = () => (typeof w.requestIdleCallback === 'function' ? w.requestIdleCallback(() => boot(), { timeout: 3000 }) : setTimeout(boot, 1200)); Promise.resolve(w.UsAppReady?.whenReady).then(go, go); };
+  // After the first screen and the opening (UsAppReady.whenShown), in an idle moment: Play Us
+  // never costs the opening, nor the flight of the two into the lunetta (15/12/2026).
+  const start = () => { const go = () => (typeof w.requestIdleCallback === 'function' ? w.requestIdleCallback(() => boot(), { timeout: 3000 }) : setTimeout(boot, 1200)); Promise.resolve(w.UsAppReady?.whenShown || w.UsAppReady?.whenReady).then(go, go); };
   if (d.readyState === 'loading') d.addEventListener('DOMContentLoaded', start, { once: true }); else start();
   // L'invito sulla schermata di blocco (13/12/2026): from the notice (Android
   // app link, iPhone action) «Accetta» accepts the partner's live invite at once,

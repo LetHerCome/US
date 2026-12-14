@@ -162,7 +162,7 @@ test('app.js marks the session and the couple checked by the server', () => {
 });
 
 test('the opening tells UsBoot when it is gone', () => {
-  assert.match(html, /intro\.remove\(\);\n\s+\/\/ Misure d'avvio[^\n]*\n\s+try \{ w\.dispatchEvent\(new Event\('us:launch-done'\)\); \} catch \(_\) \{\}/);
+  assert.match(html, /intro\.remove\(\);\n\s+\/\/ Misure d'avvio[^\n]*\n[^\n]*\n\s+const detail = Object\.freeze\(\{ how: how \|\| 'errore', gap: Math\.round\(gap\), late \}\);\n\s+try \{ w\.UsLaunchDone = detail; \} catch \(_\) \{\}\n\s+try \{ w\.dispatchEvent\(new CustomEvent\('us:launch-done', \{ detail \}\)\); \} catch \(_\) \{\}/);
 });
 
 test('Profile: seven taps on the version open the hidden page of the times', () => {

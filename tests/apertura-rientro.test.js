@@ -34,7 +34,7 @@ function storage(seed = {}) {
   };
 }
 
-function runHead({ now = () => 0, seed = {}, page = 'home', scrollY = 0 } = {}) {
+function runHead({ now = () => 0, seed = {}, page = 'home', scrollY = 0, kind, session } = {}) {
   const docListeners = {};
   const winListeners = {};
   const localStorage = storage(seed);
@@ -47,6 +47,8 @@ function runHead({ now = () => 0, seed = {}, page = 'home', scrollY = 0 } = {}) 
   const window = {
     document,
     localStorage,
+    ...(session ? { sessionStorage: session } : {}),
+    ...(kind ? { UsLaunchKind: kind } : {}),
     scrollY,
     performance: { now: () => 1 },
     requestAnimationFrame: (fn) => fn(),
@@ -198,4 +200,50 @@ test('rientro: the scroll comes back when the first screen is ready, not after a
   none.fire('us:app-ready');
   none.runTimers();
   assert.deepEqual(none.scrolls, []);
+});
+
+// Chiusa o ancora in background (15/12/2026, founder: «se l'applicazione è ancora in background
+// si riapre e basta, se l'applicazione viene chiusa invece si deve rifare lo splash screen»).
+// On Android UsSplashThemePlugin says it before the page (window.UsLaunchKind).
+test('chiusa a mano e riaperta subito: the opening, from Oggi, the note forgotten', () => {
+  const at = 1_000_000;
+  const seed = { [KEY]: JSON.stringify({ at, page: 'moments', y: 640 }) };
+  const h = runHead({ now: () => at + 5000, seed, kind: 'fresh', session: storage() });
+  assert.equal(h.window.UsForeground.resumed, null);
+  assert.equal(h.window.UsForeground.launch, 'fresh');
+  assert.equal(h.localStorage.getItem(KEY), null);
+});
+
+test('ancora nelle app recenti (Android gave the screen back): no opening, whatever the time', () => {
+  const at = 1_000_000;
+  const seed = { [KEY]: JSON.stringify({ at, page: 'bond', y: 120 }) };
+  const late = runHead({ now: () => at + 3 * 60 * 60 * 1000, seed, kind: 'restored', session: storage() });
+  assert.equal(late.window.UsForeground.resumed?.page, 'bond');
+  assert.equal(late.window.UsForeground.launch, 'restored');
+  // Nothing kept (storage full, a crash): still no opening, Oggi as it is.
+  const bare = runHead({ now: () => at, kind: 'restored', session: storage() }).window.UsForeground.resumed;
+  assert.deepEqual({ ...bare }, { page: '', y: 0, awayMs: 0 });
+});
+
+test('a reload inside the app, the iPhone, the browser: the 30 minutes as before', () => {
+  const at = 1_000_000;
+  const seed = { [KEY]: JSON.stringify({ at, page: 'moments', y: 0 }) };
+  // The page already ran in this screen: Android's word was for the first page only.
+  const again = runHead({ now: () => at + 5000, seed, kind: 'fresh', session: storage({ 'us:launch-seen:v1': '1' }) });
+  assert.ok(again.window.UsForeground.resumed);
+  assert.equal(again.window.UsForeground.launch, '');
+  assert.ok(runHead({ now: () => at + 5000, seed }).window.UsForeground.resumed);
+  assert.equal(runHead({ now: () => at + 5000, seed, kind: 'evil', session: storage() }).window.UsForeground.launch, '');
+});
+
+test('Android: UsActivity tells the plugin before the bridge, the plugin tells the page before its first line', () => {
+  const activity = read('android/app/src/main/java/com/usapp/us/UsActivity.java');
+  const note = activity.indexOf('UsSplashThemePlugin.noteLaunch(savedInstanceState);');
+  assert.ok(note > 0 && note < activity.indexOf('super.onCreate(savedInstanceState);'));
+  const plugin = read('native-plugins/us-splash-theme/android/src/main/java/com/usapp/splash/UsSplashThemePlugin.java');
+  assert.match(plugin, /launchKind = launchKindOf\(savedInstanceState != null\);/);
+  assert.match(plugin, /"restored"\.equals\(kind\) \|\| "fresh"\.equals\(kind\) \? "window\.UsLaunchKind='" \+ kind \+ "';" : ""/);
+  assert.match(plugin, /WebViewFeature\.isFeatureSupported\(WebViewFeature\.DOCUMENT_START_SCRIPT\)/);
+  assert.match(plugin, /WebViewCompat\.addDocumentStartJavaScript\(webView, script, Collections\.singleton\(origin\)\)/);
+  assert.match(read('native-plugins/us-splash-theme/android/build.gradle'), /androidx\.webkit:webkit:/);
 });

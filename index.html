@@ -134,14 +134,31 @@
     } catch (_) {}
   };
   const forget = () => { try { w.localStorage.removeItem(RESUME_KEY); } catch (_) {} };
+  // 4. Chiusa o ancora in background (15/12/2026, founder: «se l'applicazione è ancora in
+  //    background si riapre e basta, se l'applicazione viene chiusa invece si deve rifare lo
+  //    splash screen»). On Android the native side says it before this line runs
+  //    (UsSplashThemePlugin, window.UsLaunchKind): 'restored' = the phone closed US while it
+  //    was in the background and gave its screen back (still among the recent apps): a return,
+  //    whatever the time; 'fresh' = started anew (swiped away from the recent apps, closed
+  //    with Back): an opening, whatever the time. Only the first page of the screen: a reload
+  //    inside the app keeps the 30 minutes, and so do the iPhone and the browser.
+  let launch = '';
+  try {
+    const seen = w.sessionStorage.getItem('us:launch-seen:v1');
+    w.sessionStorage.setItem('us:launch-seen:v1', '1');
+    if (!seen && (w.UsLaunchKind === 'fresh' || w.UsLaunchKind === 'restored')) launch = w.UsLaunchKind;
+  } catch (_) { launch = ''; }
   let resumed = null;
   try {
-    const kept = JSON.parse(w.localStorage.getItem(RESUME_KEY) || 'null');
+    const kept = launch === 'fresh' ? null : JSON.parse(w.localStorage.getItem(RESUME_KEY) || 'null');
     const age = Date.now() - Number(kept?.at);
-    if (kept && age >= 0 && age < RESUME_MS) {
+    if (kept && age >= 0 && (age < RESUME_MS || launch === 'restored')) {
       resumed = Object.freeze({ page: TABS.includes(kept.page) ? kept.page : '', y: Math.max(0, Math.round(Number(kept.y) || 0)), awayMs: age });
+    } else if (launch === 'restored') {
+      resumed = Object.freeze({ page: '', y: 0, awayMs: 0 });
     }
   } catch (_) { resumed = null; }
+  if (launch === 'fresh') forget();
   let hiddenAt = 0, away = Infinity;
   const onVisibility = () => {
     if (d.hidden) { hiddenAt = Date.now(); keep(); return; }
@@ -156,7 +173,7 @@
   w.addEventListener('pagehide', keep);
   const SHORT_AWAY_MS = 30000;
   const awayMs = () => { if (!d.hidden && hiddenAt) onVisibility(); return away; };
-  w.UsForeground = Object.freeze({ SHORT_AWAY_MS, awayMs, shortAway: (limit = SHORT_AWAY_MS) => awayMs() < limit, resumed });
+  w.UsForeground = Object.freeze({ SHORT_AWAY_MS, awayMs, shortAway: (limit = SHORT_AWAY_MS) => awayMs() < limit, resumed, launch });
 
   let ready = null, open;
   const whenReady = new Promise((resolve) => { open = resolve; });
@@ -172,7 +189,14 @@
     };
     if (w.requestAnimationFrame) w.requestAnimationFrame(() => w.requestAnimationFrame(done)); else setTimeout(done, 0);
   };
-  w.UsAppReady = Object.freeze({ mark, whenReady, get ready() { return Boolean(ready?.at); }, get detail() { return ready ? { ...ready } : null; } });
+  // The opening gone too (#usLaunchIntro, us:launch-done): work that can wait (Play Us, the
+  // pictures of the opening) starts after it, never while the two fly (15/12/2026).
+  const whenShown = whenReady.then(() => new Promise((resolve) => {
+    if (!d.getElementById?.('usLaunchIntro')?.isConnected) { resolve(); return; }
+    const timer = setTimeout(resolve, 6000);
+    w.addEventListener('us:launch-done', () => { clearTimeout(timer); resolve(); }, { once: true });
+  }));
+  w.UsAppReady = Object.freeze({ mark, whenReady, whenShown, get ready() { return Boolean(ready?.at); }, get detail() { return ready ? { ...ready } : null; } });
   // Not signed in or not paired: the login is the first screen. Locked: the lock is.
   w.addEventListener('us-auth-resolved', (event) => { if (!event.detail?.paired) mark('auth'); });
   w.addEventListener('us-app-lock-change', (event) => { if (event.detail?.locked) mark('lock'); });
@@ -224,13 +248,15 @@
     return { n: v.length, median: Math.round(v.length % 2 ? v[mid] : (v[mid - 1] + v[mid]) / 2), p90: Math.round(v[Math.ceil(v.length * 0.9) - 1]) };
   };
   const frame = () => new Promise((resolve) => { if (w.requestAnimationFrame) w.requestAnimationFrame(() => w.requestAnimationFrame(resolve)); else setTimeout(resolve, 0); });
+  // How the opening went (us:launch-done): the way out, the longest wait between two frames
+  // while the two flew, and whether the safety net closed it.
   const introGone = () => new Promise((resolve) => {
-    if (!d.getElementById('usLaunchIntro')?.isConnected) { resolve(); return; }
-    const timer = setTimeout(resolve, 6000);
-    w.addEventListener('us:launch-done', () => { clearTimeout(timer); resolve(); }, { once: true });
+    if (!d.getElementById('usLaunchIntro')?.isConnected) { resolve(w.UsLaunchDone || null); return; }
+    const timer = setTimeout(() => resolve(null), 6000);
+    w.addEventListener('us:launch-done', (event) => { clearTimeout(timer); resolve(event?.detail || null); }, { once: true });
   });
   async function finish(ready) {
-    await introGone();
+    const opening = await introGone();
     await frame();
     step('shown');
     counting = false;
@@ -240,6 +266,10 @@
       page: steps.page, script: steps.script, session: steps.session, couple: steps.couple,
       oggi: Number(ready?.at) || undefined, shown: steps.shown,
       lt: { n: long.n, ms: Math.round(long.ms), max: Math.round(long.max) },
+      launch: String(w.UsForeground?.launch || '').slice(0, 10) || undefined,
+      op: typeof opening?.how === 'string' ? opening.how.slice(0, 12) : undefined,
+      gap: Number.isFinite(opening?.gap) ? Math.round(opening.gap) : undefined,
+      late: opening?.late === true ? true : undefined,
       build: String(d.querySelector('meta[name="us-build"]')?.content || '').slice(0, 40)
     };
     const fields = ['page', 'script', 'session', 'couple', 'oggi', 'shown'].filter((k) => Number.isFinite(record[k])).map((k) => `${k}=${record[k]}`);
@@ -401,12 +431,13 @@ html.us-launch-play .us-launch-intro{display:block}
   const standalone = w.matchMedia?.('(display-mode: standalone)')?.matches || w.navigator.standalone === true;
   if (!intro || (!native && !standalone)) { intro?.remove(); return; }
   // Back from the background after the phone closed US (UsForeground.resumed): no animation.
+  // Closed by hand and opened again: always the opening (UsForeground.launch, 15/12/2026).
   if (w.UsForeground?.resumed) { intro.remove(); return; }
   // Tempi del prototipo approvato (14/12/2026, the colour first): at least 2.3 s, at most 3.2 s; 0.9 s with Riduci movimento.
   const MIN_MS = 2300, MAX_MS = 3200, CALM_MIN_MS = 900, FLY_MS = 600;
   const SPRING = 'cubic-bezier(.22,1.45,.36,1)', OUT = 'cubic-bezier(.16,1,.3,1)';
   const timers = [];
-  let over = false, landing = null;
+  let over = false, landing = null, how = '', gap = 0, late = false;
   // The one way out: the opening goes, the island's own two come back.
   function done() {
     if (over) return;
@@ -415,11 +446,14 @@ html.us-launch-play .us-launch-intro{display:block}
     try { landing?.land?.(false); } catch (_) {}
     root.classList.remove('us-launch-play');
     intro.remove();
-    // Misure d'avvio: the screen is in view now (UsBoot «shown»).
-    try { w.dispatchEvent(new Event('us:launch-done')); } catch (_) {}
+    // Misure d'avvio: the screen is in view now (UsBoot «shown»), and how the opening went
+    // (volo, dissolvenza, calmo), for the hidden page of the Profile.
+    const detail = Object.freeze({ how: how || 'errore', gap: Math.round(gap), late });
+    try { w.UsLaunchDone = detail; } catch (_) {}
+    try { w.dispatchEvent(new CustomEvent('us:launch-done', { detail })); } catch (_) {}
   }
   // Safety net: whatever throws or never resolves, the opening always goes away.
-  setTimeout(done, MAX_MS + 1600);
+  setTimeout(() => { if (!over) late = true; done(); }, MAX_MS + 1600);
   const later = (fn, ms) => { timers.push(setTimeout(() => { if (!over) { try { fn(); } catch (_) {} } }, ms)); };
   const wait = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
   const settle = (a, ms) => Promise.race([a?.finished?.catch?.(() => {}) || wait(ms), wait(ms + 150)]);
@@ -523,6 +557,7 @@ html.us-launch-play .us-launch-intro{display:block}
 
     // Riduci movimento: the logo and the hello, then a fade when the app is ready.
     if (!can || w.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches) {
+      how = 'calmo';
       if (!can) { line.style.opacity = '1'; sub.style.opacity = '1'; }
       A(line, [{ opacity: 0 }, { opacity: 1 }], { duration: 300, delay: 150 });
       A(sub, [{ opacity: 0 }, { opacity: 1 }], { duration: 300, delay: 250 });
@@ -574,10 +609,28 @@ html.us-launch-play .us-launch-intro{display:block}
     }, MIN_MS);
     later(() => kind(true), 2700);
 
-    return until(MIN_MS).then(() => {
+    // Before they fly, a quiet moment (founder, 15/12/2026: «l'uscita degli omini non è
+    // fluida»): the app has only just drawn its first screen and the phone is still busy with
+    // it. They go on breathing until three frames in a row come on time, at most 600 ms more.
+    const quiet = (limit) => new Promise((resolve) => {
+      const raf = w.requestAnimationFrame;
+      if (!limit || typeof raf !== 'function') { resolve(); return; }
+      let last = 0, good = 0, gone = false;
+      const end = () => { if (!gone) { gone = true; resolve(); } };
+      setTimeout(end, limit);
+      const tick = (now) => {
+        if (gone || over) { end(); return; }
+        good = last && now - last < 36 ? good + 1 : 0;
+        last = now;
+        if (good >= 3) end(); else raf.call(w, tick);
+      };
+      raf.call(w, tick);
+    });
+
+    return until(MIN_MS).then(() => quiet(two ? 600 : 0)).then(() => {
       timers.forEach(clearTimeout);
       timers.length = 0;
-      idle.forEach((a) => a?.cancel());
+      // Their breathing goes on under the flight: stopping it made a small jump (15/12/2026).
       // 8. They fly into the lunetta, closed, smaller and smaller into its middle (founder,
       // 14/12/2026: «devono andare dentro la lunetta»). It no longer opens for them: one
       // measure, nothing else for the phone to work out while the app is still loading.
@@ -585,8 +638,16 @@ html.us-launch-play .us-launch-intro{display:block}
       const path = landing && flight(landing);
       if (!path) {
         // No island to fly to: the plain way out, a fade and a slight scale.
+        how = 'dissolvenza';
         landing?.land?.(false);
         return settle(A(intro, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(1.05)' }], { duration: 400, easing: 'cubic-bezier(.4,0,.2,1)' }), 400);
+      }
+      how = 'volo';
+      // The longest wait between two frames while they fly (Tempi d'apertura).
+      if (typeof w.requestAnimationFrame === 'function') {
+        let last = 0;
+        const tick = (now) => { if (last) gap = Math.max(gap, now - last); last = now; if (!over) w.requestAnimationFrame(tick); };
+        w.requestAnimationFrame(tick);
       }
       A(logo, [{ opacity: 1, transform: 'scale(1.03)' }, { opacity: 0, transform: 'scale(.86)' }], { duration: 240, easing: 'ease-in' });
       A(line, [{ opacity: 1 }, { opacity: 0, transform: 'translateY(-8px)' }], { duration: 200, easing: 'ease-in' });
@@ -612,13 +673,17 @@ html.us-launch-play .us-launch-intro{display:block}
     // centring transform stays).
     function lunetta() {
       const b = d.getElementById('usIsola');
-      const r = b && !b.hidden ? b.getBoundingClientRect() : null;
+      // Not shown yet (the profiles still on the way, a slow start): its place, the middle of
+      // the bar at the top (struttura.css), 56 × 44. Without it they used to fade away instead
+      // of flying: the opening changed from one time to the next (founder, 15/12/2026).
+      const bar = b?.hidden ? b.closest('.top') : null;
+      const r = b ? (bar || b).getBoundingClientRect() : null;
       const vw = w.innerWidth || 0, vh = w.innerHeight || 0;
       if (!r || !r.width || !r.height || r.bottom < 0 || r.right < 0 || (vh && r.top > vh) || (vw && r.left > vw)) return null;
-      const x = r.left + r.width / 2, y = r.top + r.height / 2, k = Math.min(r.width, r.height) / 2;
+      const x = r.left + r.width / 2, y = r.top + r.height / 2, k = bar ? 22 : Math.min(r.width, r.height) / 2;
       return {
         me: { x: x - k * 0.3, y }, them: { x: x + k * 0.3, y }, width: k,
-        land(squash) { if (squash && !calm && typeof b.animate === 'function') b.animate([{ scale: '1' }, { scale: '1.1 0.9', offset: 0.35 }, { scale: '1' }], { duration: 380, easing: SPRING }); }
+        land(squash) { if (squash && !bar && !calm && typeof b.animate === 'function') b.animate([{ scale: '1' }, { scale: '1.1 0.9', offset: 0.35 }, { scale: '1' }], { duration: 380, easing: SPRING }); }
       };
     }
 

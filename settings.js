@@ -1156,6 +1156,10 @@ async function action(name){
 // The last 10 openings kept by UsBoot (index.html), with median and p90 per kind:
 // readable without adb, on Android and on the iPhone (TestFlight). Numbers only.
 const BOOT_KINDS={freddo:'A freddo',tiepido:'Tiepido',rientro:'Rientro'};
+// How the opening went (15/12/2026): the way out, Android's word on the launch, the longest
+// wait between two frames while the two flew into the lunetta.
+const BOOT_OPS={volo:'apertura col volo',dissolvenza:'apertura senza volo',calmo:'apertura calma',errore:'apertura interrotta'};
+const BOOT_LAUNCH={fresh:'chiusa e riaperta',restored:'ripresa dalle recenti'};
 function bootMs(value){return Number.isFinite(value)?`${Math.round(value).toLocaleString('it-IT')} ms`:'—';}
 function bootTimesModal(){
   const boot=window.UsBoot;
@@ -1171,7 +1175,8 @@ function bootTimesModal(){
     const time=Number.isFinite(when.getTime())?when.toLocaleString('it-IT',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'';
     const steps=['page','script','session','couple','oggi','shown'].filter(k=>Number.isFinite(r[k])).map(k=>`${k} ${Math.round(r[k])}`).join(' · ');
     const lt=r.lt||{};
-    return `<div><span><b>${esc(time)} · ${esc(BOOT_KINDS[r.kind]||r.kind||'')}${Number.isFinite(r.process)?` · ${bootMs(r.process)}`:''}</b><small>${esc(steps)}<br>compiti lunghi ${Number(lt.n)||0} (${bootMs(Number(lt.ms)||0)}, il più lungo ${bootMs(Number(lt.max)||0)}) · ${esc(r.versionCode||r.build||'')}${r.reason&&r.reason!=='oggi'?` · ${esc(r.reason)}`:''}</small></span></div>`;
+    const op=[BOOT_LAUNCH[r.launch],r.op?(BOOT_OPS[r.op]||r.op):(r.kind==='rientro'?'senza apertura':''),r.op==='volo'&&Number.isFinite(r.gap)?`scatto più lungo ${bootMs(r.gap)}`:'',r.late?'chiusa dal tempo massimo':''].filter(Boolean).join(' · ');
+    return `<div><span><b>${esc(time)} · ${esc(BOOT_KINDS[r.kind]||r.kind||'')}${Number.isFinite(r.process)?` · ${bootMs(r.process)}`:''}</b><small>${op?`${esc(op)}<br>`:''}${esc(steps)}<br>compiti lunghi ${Number(lt.n)||0} (${bootMs(Number(lt.ms)||0)}, il più lungo ${bootMs(Number(lt.max)||0)}) · ${esc(r.versionCode||r.build||'')}${r.reason&&r.reason!=='oggi'?` · ${esc(r.reason)}`:''}</small></span></div>`;
   }).join('');
   openModal('Tempi d\'apertura',list.length
     ?`${groups}<p class="us-settings2-build-detail">Ultime ${list.length} aperture</p><div class="us-settings2-status-list">${recent}</div><div class="us-settings2-action-stack"><button type="button" class="ghost" id="usBootTimesClear">Azzera</button></div>`

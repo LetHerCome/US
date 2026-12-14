@@ -27,6 +27,15 @@
   - **avatar stabili:** prima, a ogni apertura e chiusura, la testa viva veniva ricostruita da capo quando cambiava espressione (si vedeva il disegno, poi la testa nuova). Ora resta la stessa testa e cambia solo la faccia (`avatar-vivo.js`);
   - **tocco altrove:** con la lunetta aperta, un tocco in qualsiasi altro punto la richiude («qualsiasi altra parte dove tocco si chiude»). Toccare la lunetta aperta porta ancora nel vostro angolo.
 - **Quando si vede:** solo quando l'app parte da chiusa. Se Android l'ha tenuta in memoria, US riapre dove eri, senza animazione: è voluto.
+- **Chiusa o ancora in background** (15/12, founder sull'APK 1797288347: «a volte si vede, altre volte non si vede l'apertura»; la regola: «se l'applicazione è ancora in background si riapre e basta, se l'applicazione viene chiusa invece si deve rifare lo splash screen»):
+  - **la causa:** dal 13/12 un caricamento entro 30 minuti dall'ultima uscita valeva come rientro. Quindi chiudere US dalle app recenti e riaprirla subito non faceva mai l'apertura;
+  - **ora su Android** lo dice il telefono, prima che la pagina parta. Se Android le ridà lo stato salvato (app ancora nelle recenti, chiusa dal telefono mentre eri altrove), è un rientro senza apertura, a qualsiasi ora. Se parte da zero (tolta dalle recenti, chiusa con Indietro), è un'apertura e si parte da Oggi. Il pezzo nativo: `UsActivity` → `UsSplashThemePlugin.noteLaunch`, che scrive `window.UsLaunchKind` con `addDocumentStartJavaScript`;
+  - **senza quella parola** (iPhone, browser, ricarica dentro l'app) resta la regola dei 30 minuti.
+- **Il volo sempre uguale:** se l'app ci metteva più di 3,2 s, la lunetta non era ancora comparsa e gli omini sparivano con una dissolvenza invece di volare. Ora volano al suo posto, il centro della barra in alto.
+- **Uscita più fluida:**
+  - gli omini partono in un momento calmo, cioè dopo tre fotogrammi puntuali di fila, al massimo 600 ms dopo che l'app è pronta. Intanto continuano a respirare: prima il respiro si fermava di colpo con un piccolo salto;
+  - Play Us e le foto PNG dell'apertura partono solo dopo l'apertura (`UsAppReady.whenShown`).
+- **Tempi d'apertura** (Profilo, 7 tocchi sulla versione): per ogni avvio dice anche «chiusa e riaperta» o «ripresa dalle recenti», se l'apertura ha fatto il volo, e lo scatto più lungo durante il volo.
 - **I due finiscono sempre nella lunetta** (founder, 14/12: «devono andare dentro la lunetta»). Prima, se l'isola non si poteva aprire (un foglio sopra, come le Novità dopo l'aggiornamento, o la coppia ancora da caricare), il volo saltava e sparivano col colore. Ora in quel caso volano nella lunetta chiusa, rimpiccioliscono e ci entrano, e lei fa un piccolo sobbalzo. Solo se la lunetta non c'è proprio resta la dissolvenza.
 - **File:** `index.html` (`#usLaunchIntro`), `scripts/build-app-icon-v3.py` (splash a sole lettere e `assets/derived/brand/us-launch-letters-v3.png`, 57 KB, tenuta nella cache dell'app in `service-worker.js`), immagini della splash Android e iPhone.
 - **Prove:** `tests/apertura-accoglie.test.js` 6/6 nel browser vero, test delle icone e della splash; foto dei momenti dell'animazione.

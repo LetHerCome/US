@@ -21,6 +21,17 @@ public class UsSplashThemePluginTest {
     }
 
     @Test
+    public void launchKindIsOneOfTwoWords() {
+        assertEquals("restored", UsSplashThemePlugin.launchKindOf(true));
+        assertEquals("fresh", UsSplashThemePlugin.launchKindOf(false));
+        assertEquals("window.UsLaunchKind='fresh';", UsSplashThemePlugin.launchScript("fresh"));
+        assertEquals("window.UsLaunchKind='restored';", UsSplashThemePlugin.launchScript("restored"));
+        assertEquals("", UsSplashThemePlugin.launchScript("';alert(1);'"));
+        assertEquals("", UsSplashThemePlugin.launchScript(""));
+        assertEquals("", UsSplashThemePlugin.launchScript(null));
+    }
+
+    @Test
     public void themesStayAClosedList() {
         assertEquals("AppTheme.NoActionBarLaunch.Rose", UsSplashThemePlugin.styleFor("rose"));
         assertEquals("AppTheme.NoActionBarLaunch", UsSplashThemePlugin.styleFor("../evil"));
