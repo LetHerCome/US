@@ -21,14 +21,16 @@
 </head>
 <body>
 <main class="hero" id="hero">
-  <img class="logo" src="/us.png" alt="US" width="64" height="64">
+  <img class="logo" data-keep src="/us.png" alt="US" width="64" height="64">
   <div class="copy">
-    <div class="words">
+    <div class="words" data-keep>
       <h1>{{t1}} <em>{{t2}}</em></h1>
       <p class="sub">{{sub}}</p>
     </div>
-    <div class="stores">{{stores}}</div>
+    <div class="stores" data-keep>{{stores}}</div>
   </div>
+  <p class="hint" aria-hidden="true" data-mouse="{{hintMouse}}" data-touch="{{hintTouch}}" data-after-mouse="{{afterMouse}}" data-after-touch="{{afterTouch}}">{{hintMouse}}</p>
+  <div class="trail" aria-hidden="true">{{characters}}</div>
 </main>
 <footer class="foot">
   <img src="/us.png" alt="" width="24" height="24">
@@ -36,5 +38,6 @@
   <nav aria-label="US">{{links}}</nav>
   <div class="langs" role="group" aria-label="{{langLabel}}"><a href="/?lingua=en" hreflang="en" lang="en"{{enCurrent}}>EN</a><a href="/?lingua=it" hreflang="it" lang="it"{{itCurrent}}>IT</a></div>
 </footer>
+<script src="/sito.js?v={{v}}" defer></script>
 </body>
 </html>

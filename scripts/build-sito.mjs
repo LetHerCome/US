@@ -5,6 +5,7 @@
 // The app is not here: it lives in the stores (and in its own web build).
 import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
+import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -30,6 +31,8 @@ const COPY = {
     title: 'US · A place just for the two of you',
     t1: 'A place just for', t2: 'the two of you.', sub: 'The couple app for you and your person.',
     soon: 'Coming soon on', get: 'Download on', getPlay: 'Get it on',
+    hintMouse: 'Move your mouse around the page', afterMouse: 'That’s you two, in all your moods.',
+    hintTouch: 'Tap the screen', afterTouch: 'Again, tap anywhere.',
     contact: 'Contact', privacy: '/privacy-en', privacyLabel: 'Privacy', terms: '/termini-en', termsLabel: 'Terms',
     del: 'Delete your account', langLabel: 'Language',
   },
@@ -37,13 +40,40 @@ const COPY = {
     title: 'US · Un posto solo per voi due',
     t1: 'Un posto solo', t2: 'per voi due.', sub: 'L’app di coppia per te e la tua persona.',
     soon: 'Presto su', get: 'Scarica su', getPlay: 'Disponibile su',
+    hintMouse: 'Muovi il mouse sulla pagina', afterMouse: 'Siete voi, in tutti i vostri modi.',
+    hintTouch: 'Tocca lo schermo', afterTouch: 'Ancora, tocca dove vuoi.',
     contact: 'Contatti', privacy: '/privacy', privacyLabel: 'Privacy', terms: '/termini', termsLabel: 'Termini',
     del: 'Elimina l’account', langLabel: 'Lingua',
   },
 };
 
-// No characters on the site any more (founder, 14/12/2026: «senza personaggini»):
-// the words, the store buttons and the footer, nothing following the mouse.
+// The twelve characters of the approved board, drawn by personaggi.js itself
+// (approved assets are never redrawn), coloured through the CSS palette so
+// they follow Notte and Giorno.
+const NIGHT = { rosa: '#ff7c96', lilla: '#a98bff', blu: '#6f9bff', salvia: '#8fd49b', pesca: '#ff9f6e', prugna: '#c98bd6', menta: '#6fd6c8', perla: '#e8e1f0' };
+// Gli avatar (11/12/2026): the twelve are avatars now, many faces, hair and skins.
+export const CHARACTERS = [
+  [{ face: 'lui_tranquillo', hair: 'corti_lui', hairColor: 'castano', skin: 'miele' }, 'rosa', { reaction: 'saluta', head: 'cappello' }],
+  [{ face: 'lei_dolce', hair: 'mossi', hairColor: 'nero', skin: 'latte', earrings: 'perla' }, 'lilla', { reaction: 'cuore' }],
+  [{ face: 'lei_birichina', hair: 'codini', hairColor: 'rosa', skin: 'cacao' }, 'menta', { reaction: 'festa', head: 'festa' }],
+  [{ face: 'lui_dolce', hair: 'ricci', hairColor: 'castano', skin: 'ambra' }, 'pesca', { head: 'cuffie', face: 'occhiali' }],
+  [{ face: 'lei_sognante', hair: 'caschetto', hairColor: 'biondo', skin: 'pesca' }, 'blu', { head: 'fiocco' }],
+  [{ face: 'lui_sveglio', hair: 'ciuffo', hairColor: 'nero', skin: 'ebano' }, 'salvia', { face: 'sole' }],
+  [{ face: 'lei_tenera', hair: 'chignon', hairColor: 'rosso', skin: 'latte' }, 'prugna', { reaction: 'festa', head: 'corona' }],
+  [{ face: 'lui_assonnato', hair: 'spettinati', hairColor: 'grigio', skin: 'pesca' }, 'perla', { face: 'macchinetta' }],
+  [{ face: 'lei_assonnata', hair: 'lisci', hairColor: 'lilla', skin: 'miele', earrings: 'cerchio' }, 'rosa', { reaction: 'saluta' }],
+  [{ face: 'lui_deciso', hair: 'rasati', hairColor: 'castano', skin: 'cacao' }, 'pesca', { head: 'cappello' }],
+  [{ face: 'lei_dolce', hair: 'frangia', hairColor: 'blu', skin: 'ambra', earrings: 'cuore' }, 'lilla', { reaction: 'cuore', head: 'fiocco' }],
+  [{ face: 'lui_tranquillo', hair: 'lunghi_lui', hairColor: 'biondo', skin: 'latte' }, 'salvia', { reaction: 'festa', head: 'festa' }],
+];
+
+export function characterSvgs() {
+  const P = createRequire(import.meta.url)(path.join(ROOT, 'personaggi.js'));
+  return CHARACTERS.map(([avatar, colour, opts]) => {
+    const svg = P.character({ avatar, color: NIGHT[colour] }, { size: 120, mood: '', ...opts });
+    return `<div class="tr">${svg.split(NIGHT[colour]).join(`var(--${colour})`)}</div>`;
+  });
+}
 
 // The web app moved from www to its own address (founder, 02/12/2026).
 export const WEB_APP = 'https://app.uscouple.app';
@@ -78,7 +108,7 @@ function storeButton(t, icon, name, href, getLabel) {
   return `<a class="st" ${attrs}>${icon}<span><small>${esc(live ? getLabel : t.soon)}</small><b>${name}</b></span></a>`;
 }
 
-export function renderPage(template, lang, v) {
+export function renderPage(template, lang, characters, v) {
   const t = COPY[lang];
   const links = [
     `<a href="${CONTACT}">${esc(t.contact)}</a>`,
@@ -91,11 +121,13 @@ export function renderPage(template, lang, v) {
   const values = {
     lang, v,
     title: esc(t.title), t1: esc(t.t1), t2: esc(t.t2), sub: esc(t.sub),
+    hintMouse: esc(t.hintMouse), hintTouch: esc(t.hintTouch), afterMouse: esc(t.afterMouse), afterTouch: esc(t.afterTouch),
     langLabel: esc(t.langLabel),
     enCurrent: lang === 'en' ? ' aria-current="true"' : '',
     itCurrent: lang === 'it' ? ' aria-current="true"' : '',
     stores: storeButton(t, APPLE, 'App Store', STORE_LINKS.appStore, t.get) + storeButton(t, PLAY, 'Google Play', STORE_LINKS.googlePlay, t.getPlay),
     links,
+    characters: characters.join(''),
   };
   const html = template.replace(/\{\{(\w+)\}\}/g, (m, key) => {
     if (!(key in values)) throw new Error(`build-sito: unknown placeholder ${m}`);
@@ -108,11 +140,13 @@ async function build() {
   await rm(OUT, { recursive: true, force: true });
   await mkdir(path.join(PUB, 'fonts'), { recursive: true });
 
-  const [template, css] = await Promise.all(['index.html', 'sito.css'].map((f) => readFile(path.join(SRC, f), 'utf8')));
-  const v = createHash('sha256').update(css).digest('hex').slice(0, 10);
-  await writeFile(path.join(PUB, 'index.html'), renderPage(template, 'en', v));
-  await writeFile(path.join(PUB, 'it.html'), renderPage(template, 'it', v));
+  const [template, css, js] = await Promise.all(['index.html', 'sito.css', 'sito.js'].map((f) => readFile(path.join(SRC, f), 'utf8')));
+  const v = createHash('sha256').update(css).update(js).digest('hex').slice(0, 10);
+  const characters = characterSvgs();
+  await writeFile(path.join(PUB, 'index.html'), renderPage(template, 'en', characters, v));
+  await writeFile(path.join(PUB, 'it.html'), renderPage(template, 'it', characters, v));
   await writeFile(path.join(PUB, 'sito.css'), css);
+  await writeFile(path.join(PUB, 'sito.js'), js);
 
   const copies = [
     ['assets/derived/runtime/us-symbol-256-v1.png', 'us.png'],

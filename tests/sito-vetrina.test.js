@@ -1,7 +1,6 @@
 // Il sito vetrina (www.uscouple.app, tavola approvata il 02/12/2026): English
 // for everyone, Italian only from Italy or by choice, store buttons «Coming
-// soon» until both apps are out, the app nowhere in it; no characters since
-// 14/12/2026 (founder: «senza personaggini»).
+// soon» until both apps are out, our characters, the app nowhere in it.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { execFileSync } = require('node:child_process');
@@ -78,12 +77,12 @@ test('every other address passes through untouched (legal pages, invites later)'
   assert.equal(post.calls.next, 1);
 });
 
-test('the build: two pages, no characters, stores coming soon, no app', () => {
+test('the build: two pages, our twelve characters, stores coming soon, no app', () => {
   execFileSync(process.execPath, [path.join(ROOT, 'scripts', 'build-sito.mjs')], { cwd: ROOT, stdio: 'pipe' });
   const en = fs.readFileSync(path.join(PUB, 'index.html'), 'utf8');
   const it = fs.readFileSync(path.join(PUB, 'it.html'), 'utf8');
   assert.ok(fs.existsSync(path.join(ROOT, 'dist', 'sito', 'functions', '_middleware.js')));
-  for (const file of ['sito.css', 'us.png', 'favicon.svg', '_headers', 'fonts/Fraunces-Soft-Roman.woff2', 'fonts/Fraunces-Soft-Italic.woff2', 'fonts/Figtree-Latin.woff2']) {
+  for (const file of ['sito.css', 'sito.js', 'us.png', 'favicon.svg', '_headers', 'fonts/Fraunces-Soft-Roman.woff2', 'fonts/Fraunces-Soft-Italic.woff2', 'fonts/Figtree-Latin.woff2']) {
     assert.ok(fs.existsSync(path.join(PUB, file)), file);
   }
 
@@ -93,7 +92,8 @@ test('the build: two pages, no characters, stores coming soon, no app', () => {
   assert.match(it, /Un posto solo <em>per voi due\.<\/em>/);
   for (const page of [en, it]) {
     assert.doesNotMatch(page, /\{\{/);
-    assert.doesNotMatch(page, /class="(?:tr|trail|hint)"|us-char|us-avatar|sito\.js/);
+    assert.equal((page.match(/<div class="tr">/g) || []).length, 12);
+    assert.match(page, /var\(--rosa\)/);
     // Coming soon: the buttons are not links yet.
     assert.equal((page.match(/<a class="st" aria-disabled="true">/g) || []).length, 2);
     assert.doesNotMatch(page, /<a class="st" href=/);
@@ -101,6 +101,7 @@ test('the build: two pages, no characters, stores coming soon, no app', () => {
     assert.doesNotMatch(page, /app\.js|supabase|service-worker/);
     assert.match(page, /href="mailto:moonee\.team@gmail\.com"/);
     assert.match(page, /href="https:\/\/www\.uscouple\.app\/elimina-account"/);
+    assert.equal((page.match(/data-keep/g) || []).length, 3);
   }
   assert.match(en, /Coming soon on/);
   assert.match(en, /href="https:\/\/www\.uscouple\.app\/privacy-en"/);
