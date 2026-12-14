@@ -1,6 +1,85 @@
 # Prossima patch in produzione
 
-## Dopo la 1.6.0 (in raccolta)
+## Patch 1.7.0: gli avatar, Trovami, la Capsula del tempo e il logo nuovo (15/12/2026)
+
+**Stato:** ramo `release/1.7.0` da `claude/mappa-ricordi` (`16f87b48`), che contiene `main` (`5c927d8e`, la 1.6.0), tutto il ramo di staging (`mission/us-store-s3-1-public-auth-staging-20261011`, `5b8596e7`, PR fino alla #363) e i rami della 1.7.0 provati con gli APK di staging (`claude/costellazione`, `claude/richiami-us` e i successivi). Nessun conflitto: `main` è un antenato. Il 15/12 il founder ha detto «perfetto! siamo pronti per produzione» dopo l'APK 1797290467. Niente ancora in produzione: SQL, funzioni, sito, AAB e TestFlight aspettano il suo via, un passo alla volta.
+
+**Staging prima:** l'ultima migrazione, `20261214150000_controllo_1_7_0`, applicata su US-STAGING il 15/12 (run 49420895438, HTTP 201) e controllata in sola lettura: testo nuovo di `frame_chrome`, esportazione con `phone_calendar_events` e `plus_entitlements`, `s32_export_user_data` non eseguibile da `authenticated`. Le altre 23 erano già su US-STAGING.
+
+### Novità per Play (1.7.0)
+
+**Italiano (it-IT):**
+I personaggi diventano avatar: tocca il tuo in alto per cambiare faccia, capelli e colori. Trovami: tieni premuto il cuore e il telefono della tua persona vibra finché le vostre dita non si trovano. In Lasciato per te arriva la Capsula del tempo, che si apre il giorno che scegliete. Scorri tra Oggi, Noi, Ricordi e Gioca. In Noi c'è anche il calendario del telefono. E poi Preferiti, widget nuovi, logo e apertura nuovi.
+
+**English (en-US):**
+Characters become avatars: tap yours at the top to change face, hair and colours. Find me: hold the heart and your person's phone vibrates until your fingers meet. Left for you gets the Time capsule, which opens on the day you pick. Swipe between Today, Us, Memories and Play. Us now shows your phone's calendar too. Plus Favourites, new widgets, a new logo and a new opening.
+
+### Novità in app (id `1.7.0`)
+
+Titolo «US si è aggiornata». Voci già in `app.js` (`US_WHATS_NEW`), inglese in `i18n-en.js`:
+- I personaggi sono diventati avatar: tocca il tuo in alto per cambiare faccia, capelli e colori.
+- Trovami: tieni premuto il cuore e il telefono della tua persona vibra finché le vostre dita non si trovano.
+- In Lasciato per te c'è «Da aprire il…»: una capsula che si apre alle 9 del giorno che scegli.
+- Scorri di lato tra Oggi, Noi, Ricordi e Gioca; in Ricordi pizzica le foto per vederle mese per mese.
+
+### Ordine in produzione
+
+Vincolo: i workflow «Supabase SQL (manual)» ed «Supabase Edge deploy (manual)» in production accettano solo `ref` = `main`, avviati da `main`. Quindi il codice va su `main` **prima** di SQL ed Edge, e l'app web non deve uscire prima del server.
+
+0. **Controlli in sola lettura (fatti il 15/12, vedi sotto)** e via del founder a ogni passo.
+1. **Cloudflare Pages, progetto `us`** (la web app su `app.uscouple.app`): il founder sospende le pubblicazioni automatiche della produzione (Impostazioni › Build › Production deployments). Il sito vetrina su `www.uscouple.app` è il progetto `us-sito`, pubblicato a mano: non cambia.
+2. **Build id:** `us-rilascio-20261215-111` (15/12).
+3. **Merge su `main`** di `release/1.7.0` (PR, CI verde).
+4. **24 migrazioni, una per run**, in quest'ordine, workflow «Supabase SQL (manual)», target production, ref `main`, conferma PRODUZIONE:
+   1. `20261202114552_giro_problemi_server`
+   2. `20261202120823_plus_limiti_v1` (crea gli interruttori `plus_on_sale_android`, `plus_on_sale_ios`, `plus_quotas_on`, tutti spenti, e toglie il vecchio `plus_on_sale`, oggi spento: **US Plus resta fuori vendita**, le quote non partono)
+   3. `20261202124251_plus_quote_nuove`
+   4. `20261202130503_plus_archivio_domande`
+   5. `20261202140725_plus_acquisti`
+   6. `20261202153759_natale_stagioni` (si ferma da sola se sei funzioni non sono le versioni controllate: in produzione lo sono tutte e sei, md5 letti il 15/12)
+   7. `20261202153802_contenuti_natale`
+   8. `20261202153806_guardaroba_natale` (cron `us-character-season-tidy`; controllo md5 su `character_unlocks` e `set_my_character_look`: giusti)
+   9. `20261202165602_pacchetto_del_mese` (controllo md5 su `get_plus_preview_v1`: giusto; le altre tre arrivano dalla 6)
+   10. `20261202165606_contenuti_buon_anno_nuovo`
+   11. `20261202170607_feste_stemmi`
+   12. `20261203020000_correzioni_domande`
+   13. `20261203025438_widget_tempo_reale` (crea `widget_board_state`; non rilanciabile, ma in produzione la tabella non c'è)
+   14. `20261203033331_lavagna_penne`
+   15. `20261206120000_gioca_categorie_plus`
+   16. `20261207120000_ricordi_preferiti`
+   17. `20261207164740_calendario_telefono`
+   18. `20261211183252_avatar_profilo`
+   19. `20261213180000_capsula_del_tempo`
+   20. `20261213200000_trovami_muto`
+   21. `20261213220000_testi_premi_rifatti`
+   22. `20261214090000_punti_data_vera`
+   23. `20261214110000_richiami_us` (accende `app_flags.richiami`: US vi ricorda all'ora di ciascuno, una notifica al giorno al massimo; si spegne con `update public.app_flags set enabled = false where key = 'richiami'`)
+   24. `20261214150000_controllo_1_7_0`
+   Nessuna cancella funzioni o fa partire cron che chiamano le Edge, quindi le Edge vanno tutte dopo.
+5. **16 funzioni Edge, in due run** (il workflow ne accetta al massimo 10), workflow «Supabase Edge deploy (manual)», ref `main`, PRODUZIONE. Sono tutte quelle il cui codice, o un file di `_shared` che importano anche di seconda mano, è cambiato dalla 1.6.0:
+   - run A: `send-web-push` `left-for-you-push-worker` `us-ricorda-push-worker` `invite-reminder-job` `widget-think-send` `widget-board-publish` `widget-board-read` `delete-account` `leave-couple` `account-deletion-worker`
+   - run B: `export-my-data` `calendar-reminders-worker` `daily-question-push-worker` `game-v2-push` `game-v2-push-worker` `monthiversary-job`
+   - `widget-board-publish` e `widget-board-read` sono nuove e usano solo `SUPABASE_URL`.
+   - **Fuori:** `s3-staging-send-web-push` (solo staging), `weekly-challenge-job` (cancellata con la 1.6.0), `plus-webhook` (gli acquisti di US Plus partono a gennaio con la 1.7.1: proposta di non pubblicarla ora, da confermare col founder).
+6. **Cloudflare:** il founder riattiva le pubblicazioni del progetto `us`; si controlla che `app.uscouple.app` serva `us-rilascio-20261215-111`, con le Novità 1.7.0 e nessun errore in console.
+7. **AAB 1.7.0** nel test interno di Play e **TestFlight 1.7.0**, stessa versione e stesso numero di build, da `main`.
+8. **Staging uguale a main:** il ramo di staging riparte da `main`.
+
+### Controlli in sola lettura sulla produzione (15/12)
+
+Le query sono in `docs/store/US_CONTROLLI_1_7_0.sql`.
+- Nessuna delle 24 migrazioni è già in produzione: `widget_board_state`, `phone_calendar_events`, `private.content_packs`, `profiles.character_avatar`, `plus_entitlements.sandbox`, `private.plus_sale()`, `private.season_open()` e il cron `us-character-season-tidy` non ci sono.
+- Interruttori di Plus: solo `plus_on_sale`, spento.
+- Le nove funzioni controllate con md5 dalle migrazioni 6, 8 e 9 sono le versioni attese.
+- 11 coppie in produzione.
+
+### Da sapere prima del via
+
+- **iPhone, Trovami:** la capacità «Time Sensitive Notifications» sull'App ID `app.uscouple` non è ancora accesa e l'entitlement non c'è. TestFlight parte lo stesso; l'avviso di Trovami arriva come una notifica normale e non passa attraverso la modalità Full immersion. Per accenderla serve il founder sul portale Apple, poi un ritocco del progetto.
+- **Web app:** chi aveva le notifiche web su `www` deve riattivarle su `app.uscouple.app` (cambio di dominio del 02/12).
+- **Dopo l'uscita:** `docs/CURRENT_STATE.md` e questa nota da chiudere; staging da riportare uguale a main.
+
+## Le voci della 1.7.0 (raccolte su staging dal 29/11 al 15/12)
 
 ### Il logo nuovo come icona di US (1.7.0, 14/12 sera)
 
