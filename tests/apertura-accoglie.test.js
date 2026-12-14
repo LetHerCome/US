@@ -24,11 +24,12 @@ test('the opening: markup, the safe saved characters, the timings and the way ou
   assert.match(js, /if \(!intro \|\| \(!native && !standalone\)\) \{ intro\?\.remove\(\); return; \}/);
   assert.doesNotMatch(js, /reduced\) \{ intro\?\.remove/);
   assert.match(js, /const MIN_MS = 2300, MAX_MS = 3200, CALM_MIN_MS = 900, FLY_MS = 600;/);
-  // Il logo nuovo (14/12/2026): the colour grows out of the letters as a soft circle (a mask on a
-  // registered radius) and closes back the same way; without it, a fade. Stars drift out slowly.
-  assert.match(js, /w\.CSS\.registerProperty\(\{ name, syntax: '<length>', inherits: false, initialValue: '0px' \}\)/);
-  assert.match(js, /if \(soft\) \{ intro\.classList\.add\('is-soft'\); later\(\(\) => intro\.classList\.add\('is-wash'\), 550\); \}/);
-  assert.match(js, /if \(soft\) intro\.classList\.add\('is-close'\);/);
+  // Il logo nuovo (14/12/2026): the colour grows out of the letters as a soft circle drawn once
+  // and only scaled, started by the animation itself (no timer, no mask redrawn every frame:
+  // on Android that lagged and sometimes never showed); it closes back the same way.
+  assert.match(js, /A\(wash, \[\{ transform: 'scale\(\.01\)', opacity: 0 \}, \{ opacity: 1, offset: 0\.12 \}, \{ transform: 'scale\(1\)', opacity: 1 \}\], \{ duration: 800, delay: 550,/);
+  assert.match(js, /A\(wash, \[\{ transform: 'scale\(1\)', opacity: 1 \}, \{ opacity: 1, offset: 0\.88 \}, \{ transform: 'scale\(\.01\)', opacity: 0 \}\], \{ duration: 700,/);
+  assert.doesNotMatch(html, /registerProperty|@keyframes us-launch|--us-wash-r/);
   assert.match(html, /\.us-launch-intro \.logo\{[^}]*url\("\/assets\/derived\/brand\/us-launch-letters-v3\.png"\)/);
   assert.match(read('service-worker.js'), /versioned\("\/assets\/derived\/brand\/us-launch-letters-v3\.png"\)/);
   assert.match(js, /Promise\.race\(\[Promise\.all\(\[ready, wait\(min\)\]\), wait\(MAX_MS\)\]\)/);

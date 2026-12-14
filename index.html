@@ -367,18 +367,14 @@ html.us-returning-device .auth-overlay{
    the logo grows out of them as a circle with a soft edge, a few stars drift out
    slowly, your two and the hello come as before, and at the end the colour closes
    back into the middle, soft too, while the two fly into the island. The soft
-   circle is a mask whose radius is a registered custom property (CSS.registerProperty);
-   where that is missing the colour simply fades in and out. */
+   circle is drawn once (the colours of the logo in a circle that fades at its edge)
+   and only scaled: on Android a mask redrawn every frame lagged while the app was
+   loading and, started by a timer, sometimes never showed (founder, 14/12/2026). */
 .us-launch-intro{position:fixed;inset:0;z-index:2147483000;display:none;pointer-events:none;contain:strict}
 html.us-launch-play .us-launch-intro{display:block}
 .us-launch-intro .bg{position:absolute;inset:0;background:var(--us-launch-bg,#26142E)}
 .us-launch-intro .paint{position:absolute;inset:0}
-.us-launch-intro .wash{position:absolute;inset:0;background:linear-gradient(45deg,#fe8c83 0%,#f55c85 22%,#de4896 48%,#9841ca 80%,#7f43e4 100%);opacity:0}
-.us-launch-intro.is-soft .wash{opacity:1;-webkit-mask-image:radial-gradient(circle at 50% 50%,#000 calc(var(--us-wash-r) - 130px),transparent var(--us-wash-r));mask-image:radial-gradient(circle at 50% 50%,#000 calc(var(--us-wash-r) - 130px),transparent var(--us-wash-r))}
-.us-launch-intro.is-soft.is-wash .wash{animation:us-launch-wash .8s cubic-bezier(.45,0,.2,1) both}
-.us-launch-intro.is-soft.is-close .paint{-webkit-mask-image:radial-gradient(circle at 50% 50%,#000 calc(var(--us-close-r) - 130px),transparent var(--us-close-r));mask-image:radial-gradient(circle at 50% 50%,#000 calc(var(--us-close-r) - 130px),transparent var(--us-close-r));animation:us-launch-close .7s cubic-bezier(.65,0,.35,1) both}
-@keyframes us-launch-wash{from{--us-wash-r:0px}to{--us-wash-r:calc(75vmax + 140px)}}
-@keyframes us-launch-close{from{--us-close-r:calc(75vmax + 140px)}to{--us-close-r:0px}}
+.us-launch-intro .wash{position:absolute;left:50%;top:50%;width:0;height:0;border-radius:50%;transform:scale(.01);opacity:0;will-change:transform;-webkit-mask-image:radial-gradient(closest-side,#000 calc(100% - 130px),transparent 100%);mask-image:radial-gradient(closest-side,#000 calc(100% - 130px),transparent 100%)}
 .us-launch-intro .spark{position:absolute;left:50%;top:50%;opacity:0;fill:#fff6fb}
 .us-launch-intro .logo{position:absolute;left:50%;top:50%;width:112px;height:112px;margin:-56px 0 0 -56px;background:url("/assets/derived/brand/us-launch-letters-v3.png") center/contain no-repeat}
 .us-launch-intro .duo{position:absolute;left:50%;top:50%;width:0;height:0;transform-origin:0 0;will-change:transform}
@@ -462,13 +458,13 @@ html.us-launch-play .us-launch-intro{display:block}
     // A pair kept before 12/12/2026 had all its ids renamed to one (grey faces): the logo alone, once.
     const safe = (svg) => typeof svg === 'string' && svg.length < 240000 && svg.startsWith('<svg class="us-char') && !/<script|<foreignObject|<image|\son[a-z]+\s*=|javascript:|href\s*=/i.test(svg) && !/ id="uavl[12]"/.test(svg);
     const paint = intro.querySelector('.paint'), wash = intro.querySelector('.wash'), logo = intro.querySelector('.logo'), duo = intro.querySelector('.duo');
-    let soft = false;
-    try {
-      for (const name of ['--us-wash-r', '--us-close-r']) {
-        try { w.CSS.registerProperty({ name, syntax: '<length>', inherits: false, initialValue: '0px' }); } catch (e) { if (e?.name !== 'InvalidModificationError') throw e; }
-      }
-      soft = Boolean(w.CSS?.supports?.('mask-image', 'radial-gradient(#000, transparent)') || w.CSS?.supports?.('-webkit-mask-image', 'radial-gradient(#000, transparent)'));
-    } catch (_) { soft = false; }
+    // The circle of colour: big enough that, whole, its soft edge (130 px) is past the corners
+    // of the screen; the colours of the logo across it, placed so that, whole, the screen shows
+    // them from corner to corner (coral bottom left, violet top right).
+    const vw = w.innerWidth || d.documentElement.clientWidth || 390, vh = w.innerHeight || d.documentElement.clientHeight || 844;
+    const R = Math.ceil(Math.hypot(vw, vh) / 2 + 140), f = (vw + vh) / (4 * R);
+    const at = (p) => `${(50 + (p - 50) * f).toFixed(1)}%`;
+    wash.style.cssText = `width:${2 * R}px;height:${2 * R}px;margin:-${R}px 0 0 -${R}px;background:linear-gradient(45deg,#fe8c83 ${at(0)},#f55c85 ${at(22)},#de4896 ${at(48)},#9841ca ${at(80)},#7f43e4 ${at(100)})`;
     const me = duo.querySelector('.me'), them = duo.querySelector('.them'), heart = duo.querySelector('.heart');
     const two = Boolean(saved && safe(saved.me) && safe(saved.them));
     if (two) { me.innerHTML = saved.me; them.innerHTML = saved.them; } else duo.remove();
@@ -502,12 +498,12 @@ html.us-launch-play .us-launch-intro{display:block}
 
     // 1. The white letters where the splash left them: a bounce.
     A(logo, [{ transform: 'scale(1)' }, { transform: 'scale(.9)', offset: 0.25 }, { transform: 'scale(1.12)', offset: 0.65 }, { transform: 'scale(1)' }], { duration: 600, easing: 'ease-out' });
-    // 2. The colour of the logo grows out of them: a circle with a soft edge (or a fade).
-    if (soft) { intro.classList.add('is-soft'); later(() => intro.classList.add('is-wash'), 550); }
-    else A(wash, [{ opacity: 0 }, { opacity: 1 }], { duration: 700, delay: 550, easing: 'ease-in-out' });
+    // 2. The colour of the logo grows out of them: the soft circle, scaled up (no timer: the
+    // animation itself waits, and runs even while the app is busy loading).
+    A(wash, [{ transform: 'scale(.01)', opacity: 0 }, { opacity: 1, offset: 0.12 }, { transform: 'scale(1)', opacity: 1 }], { duration: 800, delay: 550, easing: 'cubic-bezier(.45,0,.2,1)' });
     // 3. A few stars drift out of the middle, slowly.
-    for (let i = 0; i < 10; i++) {
-      const a = (i / 10) * Math.PI * 2 + (i % 2 ? 0.25 : -0.1), r = 95 + (i % 3) * 40, size = 8 + (i % 3) * 4;
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2 + (i % 2 ? 0.25 : -0.1), r = 95 + (i % 3) * 40, size = 8 + (i % 3) * 4;
       const star = d.createElementNS('http://www.w3.org/2000/svg', 'svg');
       star.setAttribute('viewBox', '0 0 24 24');
       star.setAttribute('class', 'spark');
@@ -516,7 +512,7 @@ html.us-launch-play .us-launch-intro{display:block}
       p.setAttribute('d', 'M12 0C12.9 7.4 16.6 11.1 24 12C16.6 12.9 12.9 16.6 12 24C11.1 16.6 7.4 12.9 0 12C7.4 11.1 11.1 7.4 12 0Z');
       star.appendChild(p);
       paint.appendChild(star);
-      A(star, [{ opacity: 0, transform: 'translate(0, 0) scale(.6)' }, { opacity: 0.95, offset: 0.35 }, { opacity: 0, transform: `translate(${Math.round(Math.cos(a) * r)}px, ${Math.round(Math.sin(a) * r)}px) scale(1)` }], { duration: 1500, delay: 700 + (i % 5) * 120, easing: 'ease-out' });
+      A(star, [{ opacity: 0, transform: 'translate(0, 0) scale(.6)' }, { opacity: 0.95, offset: 0.35 }, { opacity: 0, transform: `translate(${Math.round(Math.cos(a) * r)}px, ${Math.round(Math.sin(a) * r)}px) scale(1)` }], { duration: 1500, delay: 700 + (i % 3) * 140, easing: 'ease-out' });
     }
     if (two) {
       // 4. The two of you come down from behind the logo, with a spring, once the colour is there.
@@ -581,9 +577,10 @@ html.us-launch-play .us-launch-intro{display:block}
       const fly = A(duo, path.duo, { duration: FLY_MS, easing: 'linear' });
       // Into the closed lunetta: at the very end they are gone inside it.
       if (inside) A(duo, [{ opacity: 1 }, { opacity: 1, offset: 0.7 }, { opacity: 0 }], { duration: FLY_MS, easing: 'linear' });
-      // The colour closes back into the middle, soft, while they fly (or fades where the mask cannot).
-      if (soft) intro.classList.add('is-close');
-      else A(paint, [{ opacity: 1 }, { opacity: 1, offset: 0.15 }, { opacity: 0 }], { duration: 500, easing: 'ease-out' });
+      // The colour closes back into the middle, soft, while they fly: the dark ground under it
+      // goes at once (the circle covers the whole screen), then the circle shrinks.
+      A(intro.querySelector('.bg'), [{ opacity: 0 }, { opacity: 0 }], { duration: 700 });
+      A(wash, [{ transform: 'scale(1)', opacity: 1 }, { opacity: 1, offset: 0.88 }, { transform: 'scale(.01)', opacity: 0 }], { duration: 700, easing: 'cubic-bezier(.65,0,.35,1)' });
       // The app opens from behind.
       const app = d.querySelector('body > .app');
       if (app?.animate) {
