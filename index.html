@@ -557,7 +557,16 @@ html.us-launch-play .us-launch-intro{display:block}
       idle.forEach((a) => a?.cancel());
       // 8. They fly into the island (personaggi.js opens it under the opening, its own two out of sight).
       if (two) { try { landing = w.UsAngolo?.accogli?.({ ms: 3000 }) || null; } catch (_) { landing = null; } }
-      const path = landing && flight(landing);
+      let path = landing && flight(landing), inside = false;
+      if (!path && two) {
+        // The island cannot open now (a sheet over it, the couple still loading): they still go
+        // into the lunetta, closed, smaller and smaller into its middle (founder, 14/12/2026:
+        // «devono andare dentro la lunetta»).
+        landing?.land?.(false);
+        landing = lunetta();
+        path = landing && flight(landing);
+        inside = Boolean(path);
+      }
       if (!path) {
         // No island to fly to: the plain way out, a fade and a slight scale.
         landing?.land?.(false);
@@ -570,6 +579,8 @@ html.us-launch-play .us-launch-intro{display:block}
       A(me, path.me, { duration: FLY_MS, easing: 'linear' });
       A(them, path.them, { duration: FLY_MS, easing: 'linear' });
       const fly = A(duo, path.duo, { duration: FLY_MS, easing: 'linear' });
+      // Into the closed lunetta: at the very end they are gone inside it.
+      if (inside) A(duo, [{ opacity: 1 }, { opacity: 1, offset: 0.7 }, { opacity: 0 }], { duration: FLY_MS, easing: 'linear' });
       // The colour closes back into the middle, soft, while they fly (or fades where the mask cannot).
       if (soft) intro.classList.add('is-close');
       else A(paint, [{ opacity: 1 }, { opacity: 1, offset: 0.15 }, { opacity: 0 }], { duration: 500, easing: 'ease-out' });
@@ -583,6 +594,21 @@ html.us-launch-play .us-launch-intro{display:block}
       // 9. Landing: the island takes them, with a little squash.
       return settle(fly, FLY_MS).then(() => landing?.land?.(true));
     }).then(done, done);
+
+    // The closed lunetta (the island at the top, struttura.css): its middle, the two side by
+    // side and small; landing, a little squash of the island (the scale property, so its own
+    // centring transform stays).
+    function lunetta() {
+      const b = d.getElementById('usIsola');
+      const r = b && !b.hidden ? b.getBoundingClientRect() : null;
+      const vw = w.innerWidth || 0, vh = w.innerHeight || 0;
+      if (!r || !r.width || !r.height || r.bottom < 0 || r.right < 0 || (vh && r.top > vh) || (vw && r.left > vw)) return null;
+      const x = r.left + r.width / 2, y = r.top + r.height / 2, k = Math.min(r.width, r.height) / 2;
+      return {
+        me: { x: x - k * 0.3, y }, them: { x: x + k * 0.3, y }, width: k,
+        land(squash) { if (squash && !calm && typeof b.animate === 'function') b.animate([{ scale: '1' }, { scale: '1.1 0.9', offset: 0.35 }, { scale: '1' }], { duration: 380, easing: SPRING }); }
+      };
+    }
 
     // One quadratic curve, sampled (30 samples, easeInOutCubic, linear in between), the
     // same for the group and the two: scale and spacing end on the island's own two.

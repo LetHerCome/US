@@ -69,7 +69,7 @@ test('what the opening reads: kept by personaggi.js, forgotten at sign-out, in E
 
 // The real app, installed (display-mode: standalone), with the moment it is ready
 // decided by the test: a frozen UsAppReady the page cannot replace.
-async function launch(h, { readyAt = 2600, reduced = false, hideIsola = false, throwAnimate = false, rejectReady = false, saved } = {}) {
+async function launch(h, { readyAt = 2600, reduced = false, hideIsola = false, coverIsola = false, throwAnimate = false, rejectReady = false, saved } = {}) {
   const { page, ctx, errors } = await pageFor(h, { width: 390, height: 844, reduced });
   if (!saved) {
     await page.waitForFunction(() => localStorage.getItem('us:launch-duo:v1') && localStorage.getItem('us:launch-hello:v1'), null, { timeout: 15000 });
@@ -87,6 +87,8 @@ async function launch(h, { readyAt = 2600, reduced = false, hideIsola = false, t
     if (!o.rejectReady && o.readyAt >= 0) setTimeout(() => { log.readyAt = performance.now(); open({ reason: 'oggi', at: log.readyAt }); }, o.readyAt);
     Object.defineProperty(window, 'UsAppReady', { value: Object.freeze({ mark() {}, whenReady, ready: false, detail: null }), writable: false, configurable: false });
     if (o.hideIsola) document.addEventListener('DOMContentLoaded', () => { const s = document.createElement('style'); s.textContent = '#usIsola{display:none!important}'; document.head.appendChild(s); });
+    // A sheet over the island (as the Novità after an update): it cannot open for them.
+    if (o.coverIsola) document.addEventListener('DOMContentLoaded', () => { const c = document.createElement('div'); c.id = 'testCover'; c.style.cssText = 'position:fixed;left:0;right:0;top:0;height:120px;z-index:2147482000;background:transparent'; document.body.appendChild(c); });
     const animate = Element.prototype.animate;
     const box = (sel) => { const r = document.querySelector(sel)?.getBoundingClientRect(); return r && { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width }; };
     Element.prototype.animate = function (frames, opts) {
@@ -114,7 +116,7 @@ async function launch(h, { readyAt = 2600, reduced = false, hideIsola = false, t
       }
       if (seen && !intro && !log.removedAt) log.removedAt = performance.now();
     }).observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
-  }, { saved, readyAt, hideIsola, throwAnimate, rejectReady });
+  }, { saved, readyAt, hideIsola, coverIsola, throwAnimate, rejectReady });
   await page.reload({ waitUntil: 'commit' });
   return { page, ctx, errors, saved };
 }
@@ -204,6 +206,21 @@ test('no island to fly to: the plain fade; Riduci movimento: logo and hello, the
   const h = await start();
   if (!h) return t.skip('Playwright unavailable');
   try {
+    {
+      // The island cannot open (something over it): they still fly into the closed lunetta.
+      const { page, ctx, errors } = await launch(h, { readyAt: 2000, coverIsola: true });
+      await gone(page);
+      const l = await log(page);
+      assert.equal(exitOf(l)?.who, 'duo', 'they flew (no plain fade)');
+      assert.equal(l.flyEnd?.arriving, '', 'the island stayed closed');
+      const home = await page.evaluate(() => { const r = document.getElementById('usIsola').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, open: document.getElementById('usIsola').getAttribute('aria-expanded') }; });
+      assert.equal(home.open, 'false');
+      const mid = { x: (l.flyEnd.me.x + l.flyEnd.them.x) / 2, y: (l.flyEnd.me.y + l.flyEnd.them.y) / 2 };
+      assert.ok(Math.abs(mid.x - home.x) < 4 && Math.abs(mid.y - home.y) < 6 && l.flyEnd.me.w < home.w, `into the lunetta (${JSON.stringify(mid)} vs ${JSON.stringify(home)})`);
+      assert.ok(l.calls.some((c) => c.who === 'duo' && c.n === 3 && /"opacity":0/.test(c.last)), 'gone inside it at the end');
+      assert.deepEqual(errors, []);
+      await ctx.close();
+    }
     {
       const { page, ctx, errors } = await launch(h, { readyAt: 2000, hideIsola: true });
       await gone(page);
