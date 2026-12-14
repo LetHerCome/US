@@ -170,7 +170,7 @@ test('Noi: the calendar read carries the phone commitments; Noi shows them apart
   assert.match(calendar, /phone:Array\.isArray\(phone\)\?phone:\[\]/);
   const noi = read('noi-v2.js');
   assert.match(noi, /for\(const e of data\?\.phone\|\|\[\]\)/);
-  assert.match(noi, /title:e\.title\|\|'Impegnato'/);
+  assert.match(noi, /title:e\.title\|\|'Impegno'/);
   assert.match(noi, /'dal tuo calendario':`dal calendario di \$\{personName\(item\.ownerId\)\}`/);
   assert.match(noi, /us-noi-v2-item is-phone/);
   assert.match(noi, /icon\('device-mobile'\)/);

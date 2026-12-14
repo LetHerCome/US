@@ -57,7 +57,7 @@ test('app: the first sheet, the permission, the calendars, «Solo Impegnato» wi
     assert.equal(await page.evaluate(() => document.getElementById('usNoiV2PhoneCal').hidden), false, 'the button is there in the app');
     const intro = await page.evaluate(() => document.getElementById('usPhoneCalIntro').innerText);
     assert.match(intro, /Porta i tuoi impegni in Noi/);
-    assert.match(intro, /Così Beatrice vede quando sei a lavoro o in palestra/);
+    assert.match(intro, /Così Beatrice vede quando sei al lavoro o in palestra/);
     assert.match(intro, /Solo i prossimi 60 giorni/);
     await page.waitForTimeout(400);
     await shot(page, 'intro-notte');
@@ -93,7 +93,7 @@ test('app: the first sheet, the permission, the calendars, «Solo Impegnato» wi
     await page.waitForFunction(() => document.getElementById('usNoiDay')?.classList.contains('open'), null, { timeout: 4000 });
     const day = await page.evaluate(() => [...document.querySelectorAll('#usNoiDay .us-noi-v2-item.is-phone')].map((b) => ({ text: b.innerText.replace(/\s+/g, ' '), own: b.dataset.own })));
     assert.equal(day.length, 2, JSON.stringify(day));
-    assert.match(day[0].text, /Impegnato/);
+    assert.match(day[0].text, /Impegno/);
     assert.match(day[0].text, /dal calendario di Beatrice/);
     assert.equal(day[0].own, '0');
     assert.match(day[1].text, /Palestra/);
