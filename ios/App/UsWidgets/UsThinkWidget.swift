@@ -186,13 +186,12 @@ struct UsThinkWidgetView: View {
     private var medium: some View {
         let said = face
         let today = UsWidgetModels.thinkCount(entry.snapshot, now: entry.date)
-        var shown = said
-        if said.heart == "idle" && today > 0 {
-            shown.under = [said.under, UsWidgetModels.thinkToday(today)].filter { !$0.isEmpty }.joined(separator: " · ")
-        }
+        // «oggi 12 tra voi» on a line of its own: joined to «Innamorata · da 1 ora»
+        // it was cut with «…» (galleria iPhone, 14/12/2026).
+        let extra = said.heart == "idle" && today > 0 ? UsWidgetModels.thinkToday(today) : ""
         return HStack(spacing: 10) {
             UsCharacterView(person: them, face: got ? "innamorato" : theirFace, size: 96)
-            words(shown, name: UsFonts.fraunces(shown.name.count > 12 ? 18 : 22), caption: 12, alignment: .leading)
+            words(said, name: UsFonts.fraunces(said.name.count > 12 ? 18 : 22), caption: 12, alignment: .leading, extra: extra)
             Spacer(minLength: 0)
             UsThinkHeart(me: me, them: them, state: said.heart, count: said.count)
                 .frame(width: 54, height: 54)
@@ -202,7 +201,7 @@ struct UsThinkWidgetView: View {
 
     /// The names rule (founder, 14/12/2026): the name on a line of its own, never
     /// a nickname; it shrinks a little when long, and only the name may end in «…».
-    private func words(_ said: UsWidgetModels.ThinkFace, name: Font, caption: CGFloat, alignment: HorizontalAlignment) -> some View {
+    private func words(_ said: UsWidgetModels.ThinkFace, name: Font, caption: CGFloat, alignment: HorizontalAlignment, extra: String = "") -> some View {
         VStack(alignment: alignment, spacing: 1) {
             if !said.over.isEmpty {
                 Text(verbatim: said.over).font(UsFonts.figtree(caption)).foregroundColor(UsPalette.sub(scheme)).lineLimit(1)
@@ -210,6 +209,9 @@ struct UsThinkWidgetView: View {
             Text(verbatim: said.name).font(name).foregroundColor(UsPalette.ink(scheme)).lineLimit(1).minimumScaleFactor(0.75)
             if !said.under.isEmpty {
                 Text(verbatim: said.under).font(UsFonts.figtree(caption)).foregroundColor(UsPalette.sub(scheme)).lineLimit(1).minimumScaleFactor(0.8)
+            }
+            if !extra.isEmpty {
+                Text(verbatim: extra).font(UsFonts.figtree(caption)).foregroundColor(UsPalette.sub(scheme)).lineLimit(1).minimumScaleFactor(0.8)
             }
         }
     }
