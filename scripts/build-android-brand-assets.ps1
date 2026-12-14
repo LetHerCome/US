@@ -6,7 +6,6 @@ $manifest = Get-Content -Raw (Join-Path $root 'assets/ASSET_MANIFEST.json') | Co
 $res = Join-Path $root 'android/app/src/main/res'
 $sources = [ordered]@{
   'assets/source/brand/us-symbol-master-v1.png' = 'us-symbol-master-v1.png'
-  'assets/source/brand/app-icon/us-launcher-symbol-v2.png' = 'us-launcher-symbol-v2.png'
   'assets/source/brand/app-icon/us-adaptive-foreground-v1.png' = 'us-adaptive-foreground-v1.png'
   'assets/source/brand/app-icon/us-adaptive-background-v1.png' = 'us-adaptive-background-v1.png'
   'assets/source/brand/splash/us-splash-master-v1.png' = 'us-splash-master-v1.png'
@@ -98,79 +97,11 @@ function Write-AdaptiveForeground([string]$SourceRelative, [string]$Relative, [d
 
 # The framed symbol stays for the notification icon and the web brand copy.
 Write-AdaptiveForeground 'assets/source/brand/us-symbol-master-v1.png' 'android/app/src/main/res/drawable-nodpi/us_adaptive_foreground_v1.png'
-# 29/10/2026 (founder): the launcher icon drops the frame, the phone's own shape
-# frames it. The master is already fitted to the adaptive safe circle; the
-# splash keeps the framed symbol below.
-Write-AdaptiveForeground 'assets/source/brand/app-icon/us-launcher-symbol-v2.png' 'android/app/src/main/res/drawable-nodpi/us_adaptive_foreground_v2.png'
-# 25/11/2026 (founder): the launcher icon is the one of the staging PWA again, the
-# framed symbol on white, with the frame on the edge of the icon as on the PWA
-# (founder: «voglio il quadrato al confine dell'icona»); round masks cut its corners.
-Write-AdaptiveForeground 'assets/source/brand/us-symbol-master-v1.png' 'android/app/src/main/res/drawable-nodpi/us_adaptive_foreground_v3.png' 1.09 'FIT_EDGE_TRANSPARENT'
-
-$symbol = [System.Drawing.Image]::FromFile($sourceFiles['assets/source/brand/app-icon/us-launcher-symbol-v2.png'])
-try {
-
-  $sizes = [ordered]@{ 'mipmap-mdpi' = 48; 'mipmap-hdpi' = 72; 'mipmap-xhdpi' = 96; 'mipmap-xxhdpi' = 144; 'mipmap-xxxhdpi' = 192 }
-  foreach ($density in $sizes.Keys) {
-    $size = $sizes[$density]
-    $bitmap = New-Object System.Drawing.Bitmap $size, $size
-    $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
-    try {
-      $graphics.CompositingMode = [System.Drawing.Drawing2D.CompositingMode]::SourceOver
-      $graphics.CompositingQuality = [System.Drawing.Drawing2D.CompositingQuality]::HighQuality
-      $graphics.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
-      $graphics.PixelOffsetMode = [System.Drawing.Drawing2D.PixelOffsetMode]::HighQuality
-      $graphics.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::HighQuality
-      $rect = New-Object System.Drawing.Rectangle 0, 0, $size, $size
-      # 19/10/2026 (founder): the launcher icon keeps the logo on white, not black.
-      $graphics.Clear([System.Drawing.Color]::White)
-      $scale = [Math]::Min($size / $symbol.Width, $size / $symbol.Height)
-      $width = [int][Math]::Round($symbol.Width * $scale)
-      $height = [int][Math]::Round($symbol.Height * $scale)
-      $x = [int](($size - $width) / 2)
-      $y = [int](($size - $height) / 2)
-      $graphics.DrawImage($symbol, (New-Object System.Drawing.Rectangle $x, $y, $width, $height))
-      foreach ($name in @('ic_launcher.png', 'ic_launcher_round.png')) {
-        $relative = "android/app/src/main/res/$density/$name"
-        Write-Png $bitmap (Join-Path $root $relative)
-        Add-Derivative $relative 'FIT_CENTER_WHITE' @('assets/source/brand/app-icon/us-launcher-symbol-v2.png')
-      }
-    } finally {
-      $graphics.Dispose()
-      $bitmap.Dispose()
-    }
-  }
-} finally {
-  $symbol.Dispose()
-}
-
-$symbol = [System.Drawing.Image]::FromFile($sourceFiles['assets/source/brand/us-symbol-master-v1.png'])
-try {
-  # 18/10/2026: the splash background follows the app theme (values/styles.xml,
-  # UsSplashThemePlugin), so the symbol is transparent. Android 12+ shows the
-  # icon in a circle of 2/3 of its box: the master (with its own margin) is drawn at
-  # 79% so the framed logo spans about 46% and its corners stay inside the circle.
-  $size = 768
-  $bitmap = New-Object System.Drawing.Bitmap $size, $size
-  $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
-  try {
-    $graphics.Clear([System.Drawing.Color]::Transparent)
-    $scale = [Math]::Min($size * 0.79 / $symbol.Width, $size * 0.79 / $symbol.Height)
-    $width = [int][Math]::Round($symbol.Width * $scale)
-    $height = [int][Math]::Round($symbol.Height * $scale)
-    $x = [int](($size - $width) / 2)
-    $y = [int](($size - $height) / 2)
-    $graphics.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
-    $graphics.DrawImage($symbol, (New-Object System.Drawing.Rectangle $x, $y, $width, $height))
-    $relative = 'android/app/src/main/res/drawable-nodpi/us_splash_symbol.png'
-    Write-Png $bitmap (Join-Path $root $relative)
-    Add-Derivative $relative 'FIT_CIRCLE_SAFE_TRANSPARENT' @('assets/source/brand/us-symbol-master-v1.png')
-  } finally {
-    $graphics.Dispose()
-    $bitmap.Dispose()
-  }
-} finally {
-  $symbol.Dispose()
+# 14/12/2026 (founder): the launcher icon, the old-style launcher bitmaps and the
+# splash icon are the new logo, written by scripts/build-app-icon-v3.py.
+foreach ($old in @('us_adaptive_foreground_v2.png', 'us_adaptive_foreground_v3.png')) {
+  $path = Join-Path $drawableNoDpi $old
+  if (Test-Path -LiteralPath $path) { Remove-Item -LiteralPath $path -Force }
 }
 
 $sourceHashes = [ordered]@{}

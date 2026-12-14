@@ -149,7 +149,8 @@ async function build() {
   await writeFile(path.join(PUB, 'sito.js'), js);
 
   const copies = [
-    ['assets/derived/runtime/us-symbol-256-v1.png', 'us.png'],
+    // 14/12/2026 (founder): the site shows the new app icon (scripts/build-app-icon-v3.py).
+    ['assets/derived/brand/us-app-icon-v3-256.png', 'us.png'],
     ['assets/fonts/Fraunces-Soft-Roman.woff2', 'fonts/Fraunces-Soft-Roman.woff2'],
     ['assets/fonts/Fraunces-Soft-Italic.woff2', 'fonts/Fraunces-Soft-Italic.woff2'],
     ['assets/fonts/Figtree-Latin.woff2', 'fonts/Figtree-Latin.woff2'],

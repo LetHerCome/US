@@ -2,6 +2,13 @@
 
 ## Dopo la 1.6.0 (in raccolta)
 
+### Il logo nuovo come icona di US (1.7.0, 14/12 sera)
+
+- L'icona di sempre diventa il logo nuovo del founder: U e S bianche con la stellina su una sfumatura rosa-viola. Cambia su Android (launcher, anche tondo, e le icone dei telefoni vecchi), iPhone (AppIcon), splash di Android e schermata d'avvio dell'iPhone, animazione d'apertura dell'app, icone web (icon-512, icon-192, apple-touch-icon, favicon), logo del sito e casella «US» nella collezione delle icone.
+- Restano come prima: le icone sbloccabili (Notte, Oro, Neon), la lunetta, l'icona delle notifiche e i loghi dentro l'app.
+- Da dove viene: due strati approvati, `us-launcher-background-v3.png` e `us-launcher-symbol-v3.png` (in `assets/source/brand/app-icon/`), e lo script `scripts/build-app-icon-v3.py` che scrive tutti i file e il loro manifest. L'iPhone usa gli stessi strati (`scripts/build-ios-brand-assets.py`). Su Android le lettere sono al 92% perché i launcher tondi non taglino la stellina.
+- Per la produzione: niente migrazioni né Edge. Basta l'APK/AAB e la build iOS. Sul sito il logo cambia al prossimo deploy del sito.
+
 ### Controllo dell'Indietro e della creazione dell'account (14/12 sera)
 
 **Fonte:** founder, 14/12/2026 («controlla bene tutti quanti gli swipe e … i torni indietro», «vedere anche tutta la creazione … con tutti gli avatar nuovi», «Crescete insieme … 2 foto dietro alla coppia che non hanno senso»). Ramo `claude/widget-preview-functionality-c89010`. Nessun SQL, nessuna Edge Function.

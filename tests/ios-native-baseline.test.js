@@ -140,17 +140,14 @@ test('M15 iOS: icone 1024 opache e launch screen derivate dagli asset APPROVED, 
     assert.equal(sha(derivative.path), derivative.sha256, `${derivative.path} modificato a mano`);
     for (const [source, hash] of Object.entries(derivative.sources)) assert.equal(sha(source), hash, `${source} cambiato`);
   }
-  // The phone icon of 25/11/2026, as on Android 1.6.0 (founder, 28/11: the same
-  // on the iPhone): the Android adaptive foreground v3, the framed symbol made
-  // from the approved us-symbol-master-v1.
-  const androidBrand = JSON.parse(read('android/brand-assets-manifest.json').replace(/^\uFEFF/, ''));
-  const v3 = androidBrand.derivatives.find((entry) => entry.path === 'android/app/src/main/res/drawable-nodpi/us_adaptive_foreground_v3.png');
-  const master = approved.find((asset) => asset.path === 'assets/source/brand/us-symbol-master-v1.png');
-  assert.equal(master.status, 'APPROVED');
-  assert.deepEqual(v3.sources, [master.path], 'v3 comes from the approved master');
+  // The phone icon from 14/12/2026 (founder): the new logo, the approved layers v3,
+  // the same of the Android launcher.
   assert.equal(manifest.derivatives[0].path, 'ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png');
-  assert.equal(manifest.derivatives[0].sources[v3.path], v3.sha256);
-  assert.equal(manifest.derivatives[0].background, '#FFFFFF');
+  for (const layer of ['us-launcher-background-v3.png', 'us-launcher-symbol-v3.png']) {
+    const master = approved.find((asset) => asset.path === `assets/source/brand/app-icon/${layer}`);
+    assert.equal(master.status, 'APPROVED');
+    assert.equal(manifest.derivatives[0].sources[master.path], master.sha256, `${layer}: dagli strati approvati`);
+  }
 
   const icon = fs.readFileSync(path.join(IOS_APP, 'Assets.xcassets', 'AppIcon.appiconset', 'AppIcon-1024.png'));
   assert.equal(icon.readUInt32BE(16), 1024);

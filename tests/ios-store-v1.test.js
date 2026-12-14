@@ -58,17 +58,21 @@ test('icone: predefinita e premi Sintonia dagli strati APPROVED, come il launche
   // The same layers as the Android reward icons (us_launcher_fg_*/bg_* come from these sources).
   const sources = icons.flatMap((icon) => Object.keys(icon.sources)).sort();
   assert.deepEqual(sources, [
-    'android/app/src/main/res/drawable-nodpi/us_adaptive_foreground_v3.png',
     'assets/source/brand/app-icon/us-launcher-background-neon-v1.png',
     'assets/source/brand/app-icon/us-launcher-background-notte-v1.png',
     'assets/source/brand/app-icon/us-launcher-background-oro-v1.png',
+    'assets/source/brand/app-icon/us-launcher-background-v3.png',
     'assets/source/brand/app-icon/us-launcher-symbol-neon-v1.png',
     'assets/source/brand/app-icon/us-launcher-symbol-notte-v1.png',
-    'assets/source/brand/app-icon/us-launcher-symbol-oro-v1.png'
+    'assets/source/brand/app-icon/us-launcher-symbol-oro-v1.png',
+    'assets/source/brand/app-icon/us-launcher-symbol-v3.png'
   ]);
-  // Android shows the framed symbol on white (25/11/2026), the iPhone too (28/11).
-  assert.match(read('android/app/src/main/res/values/colors.xml'), /<color name="ic_launcher_background">#FFFFFF<\/color>/);
-  assert.equal(icons[0].background, '#FFFFFF');
+  // 14/12/2026 (founder): the usual icon is the new logo, the same layers as the Android launcher.
+  assert.deepEqual(Object.keys(icons[0].sources).sort(), [
+    'assets/source/brand/app-icon/us-launcher-background-v3.png',
+    'assets/source/brand/app-icon/us-launcher-symbol-v3.png'
+  ]);
+  assert.equal(icons[0].background, undefined);
 });
 
 test('icone premio: stessi id di Android, nomi del catalogo nel progetto Xcode e nel plugin', () => {

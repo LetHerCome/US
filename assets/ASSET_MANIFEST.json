@@ -661,6 +661,34 @@
       ]
     },
     {
+      "path": "assets/source/brand/app-icon/us-launcher-background-v3.png",
+      "status": "APPROVED",
+      "sha256": "90c54f1b46e0118b5e3b9f842f702401b33eed7e19d59c68faf42eec3ac0aaa4",
+      "immutable": true,
+      "purpose": "The US app icon from 14/12/2026: the pink-violet gradient of the new logo (founder, 14/12/2026), separated from its white letters on the 1254 px adaptive canvas (the visible 72 dp in the middle)",
+      "usedBy": [
+        "android-launcher",
+        "ios-app-icon",
+        "web-icons",
+        "android-splash",
+        "sito"
+      ]
+    },
+    {
+      "path": "assets/source/brand/app-icon/us-launcher-symbol-v3.png",
+      "status": "APPROVED",
+      "sha256": "2b04b176f64f09e6f87c2363b9c29f2545d8265115034250832c2fe97bed296e",
+      "immutable": true,
+      "purpose": "The US app icon from 14/12/2026: the white U and S with the star of the new logo (founder, 14/12/2026), transparent, on the 1254 px adaptive canvas at the size of the logo",
+      "usedBy": [
+        "android-launcher",
+        "ios-app-icon",
+        "web-icons",
+        "android-splash",
+        "sito"
+      ]
+    },
+    {
       "path": "assets/source/brand/app-icon/us-launcher-symbol-oro-v1.png",
       "status": "APPROVED",
       "sha256": "756a401bfeb30122374318bcef78972374baf79595bc42fce6f6bf33489dab68",
@@ -1709,6 +1737,32 @@
       "source": "assets/source/brand/app-icon/us-launcher-symbol-v2.png",
       "sourceSha256": "a75c69e23a4e5cf94a6ad06f4b2ae126d8499b281e0a7010f511077427715e4a",
       "operation": "COMPOSE_WHITE_FG_SQUIRCLE_160_WEBP_Q90"
+    },
+    {
+      "path": "assets/derived/rewards/us-app-icon-us-v2.webp",
+      "status": "APPROVED",
+      "sha256": "02693c24617b7575d5909b61f8d6165ac25a2cf4e5c1801e4239a955ea1f0a19",
+      "immutable": true,
+      "purpose": "The usual app icon from 14/12/2026 (founder): collection tile (160 px rounded), scripts/build-app-icon-v3.py",
+      "usedBy": [
+        "progression-collection"
+      ],
+      "source": "assets/source/brand/app-icon/us-launcher-symbol-v3.png",
+      "sourceSha256": "2b04b176f64f09e6f87c2363b9c29f2545d8265115034250832c2fe97bed296e",
+      "operation": "VISIBLE_ROUNDED_WEBP_Q90"
+    },
+    {
+      "path": "assets/derived/brand/us-app-icon-v3-256.png",
+      "status": "APPROVED",
+      "sha256": "2c1b35ae60670ca1ab116f5a91b03542aeeceaae3cd047cbd1cd650f63d22de7",
+      "immutable": true,
+      "purpose": "The app icon from 14/12/2026 (founder) at 256 px: the logo of the site (us.png), scripts/build-app-icon-v3.py",
+      "usedBy": [
+        "sito"
+      ],
+      "source": "assets/source/brand/app-icon/us-launcher-symbol-v3.png",
+      "sourceSha256": "2b04b176f64f09e6f87c2363b9c29f2545d8265115034250832c2fe97bed296e",
+      "operation": "VISIBLE_ROUNDED"
     },
     {
       "path": "assets/mese/pack-holo.webp",

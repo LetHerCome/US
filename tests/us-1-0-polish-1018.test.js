@@ -61,8 +61,9 @@ test('splash: one colour per app theme, a transparent symbol, and the app tells 
   const legacy = read('android/app/src/main/res/drawable/us_splash_background.xml');
   assert.match(legacy, /@drawable\/us_splash_symbol/);
   assert.doesNotMatch(legacy, /us_splash_master_v1/);
-  const brand = JSON.parse(read('android/brand-assets-manifest.json'));
-  assert.equal(brand.derivatives.find((d) => d.path.endsWith('/us_splash_symbol.png'))?.operation, 'FIT_CIRCLE_SAFE_TRANSPARENT');
+  // 14/12/2026 (founder): the splash icon is the new logo, transparent around it (scripts/build-app-icon-v3.py).
+  const brand = JSON.parse(read('assets/source/brand/app-icon/app-icon-v3-manifest.json'));
+  assert.equal(brand.derivatives.find((d) => d.path.endsWith('/us_splash_symbol.png'))?.operation, 'VISIBLE_ROUNDED_384_IN_768_TRANSPARENT');
 
   const plugin = read('native-plugins/us-splash-theme/android/src/main/java/com/usapp/splash/UsSplashThemePlugin.java');
   assert.match(plugin, /@CapacitorPlugin\(name = "UsSplashTheme"\)/);

@@ -1,0 +1,110 @@
+{
+  "schemaVersion": 1,
+  "generator": "scripts/build-app-icon-v3.py",
+  "sources": {
+    "assets/source/brand/app-icon/us-launcher-background-v3.png": "90c54f1b46e0118b5e3b9f842f702401b33eed7e19d59c68faf42eec3ac0aaa4",
+    "assets/source/brand/app-icon/us-launcher-symbol-v3.png": "2b04b176f64f09e6f87c2363b9c29f2545d8265115034250832c2fe97bed296e"
+  },
+  "derivatives": [
+    {
+      "path": "android/app/src/main/res/drawable-nodpi/us_launcher_bg_us.webp",
+      "sha256": "eb90b3ce47cba813c26d35f91e134fde0391aca1b7e476c12d04b17e9ac2a4be",
+      "operation": "RESIZE_432_WEBP_Q90"
+    },
+    {
+      "path": "android/app/src/main/res/drawable-nodpi/us_launcher_fg_us.webp",
+      "sha256": "a56fec1b12ff789b9c16029a27f37fd3fe206f76cb0790c8e077e41c3b9016cc",
+      "operation": "FIT_92_RESIZE_432_WEBP_Q90"
+    },
+    {
+      "path": "android/app/src/main/res/drawable-nodpi/us_splash_symbol.png",
+      "sha256": "da9ce44c22756bd61cf6b8bd85fdf6e858ad52a5493cdd5355a4d21ac9427432",
+      "operation": "VISIBLE_ROUNDED_384_IN_768_TRANSPARENT"
+    },
+    {
+      "path": "android/app/src/main/res/mipmap-hdpi/ic_launcher.png",
+      "sha256": "50661f9c61ad923e3e4ee942ff63f8e6f4601cf0827ac849b27f011be301f9fa",
+      "operation": "VISIBLE_ROUNDED"
+    },
+    {
+      "path": "android/app/src/main/res/mipmap-hdpi/ic_launcher_round.png",
+      "sha256": "e7fa6cd44d58d3338dd7268c1331e64d12dfc76d12c517dd5968ee48c8d88266",
+      "operation": "VISIBLE_FIT_92_CIRCLE"
+    },
+    {
+      "path": "android/app/src/main/res/mipmap-mdpi/ic_launcher.png",
+      "sha256": "8b2f0fb43efaa0ce8b2f3fe863fae521328dc382c5c202e8c37b6acd6986939c",
+      "operation": "VISIBLE_ROUNDED"
+    },
+    {
+      "path": "android/app/src/main/res/mipmap-mdpi/ic_launcher_round.png",
+      "sha256": "32bf24d1d0f2ea12d74bf0b72b7a1e50e33a6d0275af5c87d994173080acfc2a",
+      "operation": "VISIBLE_FIT_92_CIRCLE"
+    },
+    {
+      "path": "android/app/src/main/res/mipmap-xhdpi/ic_launcher.png",
+      "sha256": "e518ca0f9af2009c81987fab325b1eb7a74ce3b0dcea72a143dfc16b2f665ec4",
+      "operation": "VISIBLE_ROUNDED"
+    },
+    {
+      "path": "android/app/src/main/res/mipmap-xhdpi/ic_launcher_round.png",
+      "sha256": "6f89b0f5b1354b2d1fa6670fc23603403fd7413109f3c665a5bb98551db05a71",
+      "operation": "VISIBLE_FIT_92_CIRCLE"
+    },
+    {
+      "path": "android/app/src/main/res/mipmap-xxhdpi/ic_launcher.png",
+      "sha256": "ce9caab928754740238e5692ba2e0af463a4e4df4176ef33dc8cfc3f85ed8cb0",
+      "operation": "VISIBLE_ROUNDED"
+    },
+    {
+      "path": "android/app/src/main/res/mipmap-xxhdpi/ic_launcher_round.png",
+      "sha256": "9e8e0474094fa3df7386432d510938631a84866df1651566cd89445f33100fc8",
+      "operation": "VISIBLE_FIT_92_CIRCLE"
+    },
+    {
+      "path": "android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png",
+      "sha256": "977d919d902014304438a6a09ceba837f7554379b1dc39d924f3b91466e29e91",
+      "operation": "VISIBLE_ROUNDED"
+    },
+    {
+      "path": "android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.png",
+      "sha256": "85a6721a8c1c5946d7dad228e0d4fe576bf0b1e4d29ffd0cce6924ac8becf684",
+      "operation": "VISIBLE_FIT_92_CIRCLE"
+    },
+    {
+      "path": "apple-touch-icon.png",
+      "sha256": "132e6e196b9cdeb425600826f2fb42d093442cfe04dafa8cd14ccfec1cdf2d2d",
+      "operation": "VISIBLE_OPAQUE"
+    },
+    {
+      "path": "assets/derived/brand/us-app-icon-v3-256.png",
+      "sha256": "2c1b35ae60670ca1ab116f5a91b03542aeeceaae3cd047cbd1cd650f63d22de7",
+      "operation": "VISIBLE_ROUNDED"
+    },
+    {
+      "path": "assets/derived/rewards/us-app-icon-us-v2.webp",
+      "sha256": "02693c24617b7575d5909b61f8d6165ac25a2cf4e5c1801e4239a955ea1f0a19",
+      "operation": "VISIBLE_ROUNDED_WEBP_Q90"
+    },
+    {
+      "path": "favicon-32.png",
+      "sha256": "34595910b966e50cf78fd6b0b28703044a9616108ef6eb9747dc1f863777b258",
+      "operation": "VISIBLE_ROUNDED"
+    },
+    {
+      "path": "favicon.svg",
+      "sha256": "7c724fefbb91741092c49b7b38233d9603ae84389a14f26503db829adbdff741",
+      "operation": "VISIBLE_ROUNDED_64_PNG_IN_SVG"
+    },
+    {
+      "path": "icon-192.png",
+      "sha256": "977d919d902014304438a6a09ceba837f7554379b1dc39d924f3b91466e29e91",
+      "operation": "VISIBLE_ROUNDED"
+    },
+    {
+      "path": "icon-512.png",
+      "sha256": "e4ebbba868758ce91ad83f31f897ced6116beb70624e0da163b591b8fee43a43",
+      "operation": "VISIBLE_ROUNDED"
+    }
+  ]
+}
