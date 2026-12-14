@@ -324,30 +324,34 @@ final class UsWidgetCharacter {
 
     /**
      * A thread of the couple's colours instead of a flat card (ritocco,
-     * 14/12/2026): a faint light of one colour from one corner and, with two,
-     * of the other from the opposite one. Stretched over the card (fitXY).
-     * @param mine rosa from the start side, theirs from the end side; null leaves that side out
+     * 14/12/2026): a faint light of each colour, from where its person is.
+     * Stretched over the card (fitXY).
+     * @param where CORNERS (mine top start, theirs bottom end), BOTTOM (the two bottom corners), TOP (above each half; one alone, above the middle)
      */
-    static void glow(RemoteViews views, Context context, int id, Person mine, Person theirs) {
-        Bitmap night = glow(mine == null ? 0 : mine.night, theirs == null ? 0 : theirs.night, 0x30);
-        Bitmap day = glow(mine == null ? 0 : mine.day, theirs == null ? 0 : theirs.day, 0x3D);
+    static final int CORNERS = 0, BOTTOM = 1, TOP = 2;
+
+    static void glow(RemoteViews views, Context context, int id, Person mine, Person theirs, int where) {
+        float[] at = where == BOTTOM ? new float[] { 0f, 1f, 1f, 1f }
+            : where == TOP ? (mine == null || theirs == null ? new float[] { 0.5f, 0f, 0.5f, 0f } : new float[] { 0.22f, 0f, 0.78f, 0f })
+            : new float[] { 0f, 0.1f, 1f, 0.9f };
+        float reach = where == TOP ? 0.62f : 0.95f;
+        Bitmap night = glow(mine == null ? 0 : mine.night, theirs == null ? 0 : theirs.night, 0x30, at, reach);
+        Bitmap day = glow(mine == null ? 0 : mine.day, theirs == null ? 0 : theirs.day, 0x42, at, reach);
         themed(views, context, id, day, night);
     }
 
-    static Bitmap glow(int start, int end, int alpha) {
+    static Bitmap glow(int start, int end, int alpha, float[] at, float reach) {
         try {
             int side = 96;
             Bitmap out = Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888);
             Canvas canvas = new Canvas(out);
             Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.DITHER_FLAG);
-            if (start != 0) {
-                paint.setShader(new android.graphics.RadialGradient(0f, side * 0.15f, side * 0.95f,
-                    (start & 0x00FFFFFF) | (alpha << 24), start & 0x00FFFFFF, Shader.TileMode.CLAMP));
-                canvas.drawRect(0, 0, side, side, paint);
-            }
-            if (end != 0) {
-                paint.setShader(new android.graphics.RadialGradient(side, side * 0.85f, side * 0.95f,
-                    (end & 0x00FFFFFF) | (alpha << 24), end & 0x00FFFFFF, Shader.TileMode.CLAMP));
+            int[] colors = { start, end };
+            for (int i = 0; i < 2; i++) {
+                if (colors[i] == 0) continue;
+                int rgb = colors[i] & 0x00FFFFFF;
+                paint.setShader(new android.graphics.RadialGradient(side * at[i * 2], side * at[i * 2 + 1], side * reach,
+                    rgb | (alpha << 24), rgb, Shader.TileMode.CLAMP));
                 canvas.drawRect(0, 0, side, side, paint);
             }
             return out;
@@ -356,10 +360,10 @@ final class UsWidgetCharacter {
         }
     }
 
-    /** The main button's pill: the two of you blended at night, ceralacca on paper (colori.css, giorno.css). */
+    /** The main button's pill: my colour at night (plain since 14/12/2026: the blend is the Ti penso heart's alone), ceralacca on paper. */
     static void pill(RemoteViews views, Context context, int id, Person me, Person partner, float widthDp, float heightDp) {
         float density = UsWidgets.density(context);
-        Bitmap night = pill(widthDp * density, heightDp * density, me.night, partner.night);
+        Bitmap night = pill(widthDp * density, heightDp * density, me.night, me.night);
         Bitmap day = pill(widthDp * density, heightDp * density, 0xFFB8452F, 0xFFB8452F);
         themed(views, context, id, day, night);
     }

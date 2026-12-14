@@ -9,6 +9,14 @@
     android:background="@drawable/us_w_card"
     android:clipToOutline="true">
 
+    <ImageView
+        android:id="@+id/us_widget_glow"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:contentDescription="@null"
+        android:importantForAccessibility="no"
+        android:scaleType="fitXY" />
+
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -17,6 +25,16 @@
         android:paddingStart="16dp"
         android:paddingTop="16dp"
         android:paddingEnd="14dp">
+
+        <ImageView
+            android:id="@+id/us_message_name"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="1dp"
+            android:adjustViewBounds="true"
+            android:contentDescription="@null"
+            android:importantForAccessibility="no"
+            android:visibility="gone" />
 
         <ImageView
             android:id="@+id/us_message_text"
@@ -63,4 +81,16 @@
             android:scaleType="fitXY"
             android:src="@drawable/us_w_envelope_stripe" />
     </FrameLayout>
+
+    <!-- Who left it (ritocco, 14/12/2026). -->
+    <ImageView
+        android:id="@+id/us_message_from"
+        android:layout_width="54dp"
+        android:layout_height="52dp"
+        android:layout_gravity="bottom|end"
+        android:layout_marginEnd="2dp"
+        android:layout_marginBottom="40dp"
+        android:contentDescription="@null"
+        android:importantForAccessibility="no"
+        android:scaleType="fitCenter" />
 </FrameLayout>

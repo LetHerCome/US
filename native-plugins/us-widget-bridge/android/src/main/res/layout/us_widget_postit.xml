@@ -9,6 +9,14 @@
     android:background="@drawable/us_w_card"
     android:clipToOutline="true">
 
+    <ImageView
+        android:id="@+id/us_widget_glow"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:contentDescription="@null"
+        android:importantForAccessibility="no"
+        android:scaleType="fitXY" />
+
     <FrameLayout
         android:id="@+id/us_postit_paper"
         android:layout_width="match_parent"
@@ -29,6 +37,18 @@
             android:adjustViewBounds="true"
             android:contentDescription="@null"
             android:importantForAccessibility="no" />
+
+        <!-- Who wrote it (ritocco, 14/12/2026). -->
+        <ImageView
+            android:id="@+id/us_postit_by"
+            android:layout_width="36dp"
+            android:layout_height="35dp"
+            android:layout_gravity="bottom|start"
+            android:layout_marginStart="-8dp"
+            android:layout_marginBottom="-6dp"
+            android:contentDescription="@null"
+            android:importantForAccessibility="no"
+            android:scaleType="fitCenter" />
     </FrameLayout>
 
     <ImageView

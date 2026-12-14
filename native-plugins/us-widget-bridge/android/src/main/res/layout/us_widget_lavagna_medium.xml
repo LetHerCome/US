@@ -45,35 +45,54 @@
         android:importantForAccessibility="no"
         android:visibility="gone" />
 
+    <!-- Who drew last: a chip with their avatar and their whole name (ritocco, 14/12/2026). -->
     <LinearLayout
+        android:id="@+id/us_lav_chip"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="bottom|start"
-        android:layout_marginStart="14dp"
-        android:layout_marginEnd="130dp"
-        android:layout_marginBottom="14dp"
+        android:layout_marginStart="12dp"
+        android:layout_marginEnd="134dp"
+        android:layout_marginBottom="16dp"
+        android:background="@drawable/us_w_chip"
         android:gravity="center_vertical"
-        android:orientation="horizontal">
+        android:orientation="horizontal"
+        android:paddingStart="3dp"
+        android:paddingTop="2dp"
+        android:paddingEnd="10dp"
+        android:paddingBottom="2dp">
 
         <ImageView
             android:id="@+id/us_lav_by"
-            android:layout_width="34dp"
-            android:layout_height="33dp"
+            android:layout_width="30dp"
+            android:layout_height="29dp"
             android:contentDescription="@null"
             android:importantForAccessibility="no"
             android:scaleType="fitCenter" />
 
         <TextView
-            android:id="@+id/us_lav_line"
+            android:id="@+id/us_lav_name"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginStart="6dp"
+            android:layout_marginStart="3dp"
+            android:maxWidth="118dp"
             android:ellipsize="end"
             android:fontFamily="@font/us_figtree"
             android:importantForAccessibility="no"
             android:maxLines="1"
+            android:textColor="@color/us_w_ink"
+            android:textSize="11sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/us_lav_line"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:fontFamily="@font/us_figtree"
+            android:importantForAccessibility="no"
+            android:maxLines="1"
             android:textColor="@color/us_w_sub"
-            android:textSize="12sp" />
+            android:textSize="11sp" />
     </LinearLayout>
 
     <FrameLayout

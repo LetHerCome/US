@@ -43,6 +43,8 @@ public final class UsStatusWidgetProvider extends AppWidgetProvider {
         UsWidgetCharacter.put(small, context, R.id.us_status_partner, theirs, theirFace, "", 88);
         UsWidgetCharacter.put(medium, context, R.id.us_status_me, mine, myFace, "", 80);
         UsWidgetCharacter.put(medium, context, R.id.us_status_partner, theirs, theirFace, "", 76);
+        UsWidgetCharacter.glow(small, context, R.id.us_widget_glow, null, theirs, UsWidgetCharacter.TOP);
+        UsWidgetCharacter.glow(medium, context, R.id.us_widget_glow, mine, theirs, UsWidgetCharacter.TOP);
         medium.setTextViewText(R.id.us_status_me_line, me.shown ? capital(me.line) : context.getString(R.string.us_widget_status_tell));
         for (RemoteViews views : new RemoteViews[] { small, medium }) {
             views.setOnClickPendingIntent(R.id.us_status_root, UsWidgets.open(context, "status", 4801));

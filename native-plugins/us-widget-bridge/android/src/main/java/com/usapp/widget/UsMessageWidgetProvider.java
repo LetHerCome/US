@@ -30,16 +30,19 @@ public final class UsMessageWidgetProvider extends AppWidgetProvider {
         String partner = UsWidgetContract.optObject(state.snapshot, "think").optString("partnerName", "").trim();
         RemoteViews small = fill(context, state, message, partner, R.layout.us_widget_message);
         RemoteViews medium = fill(context, state, message, partner, R.layout.us_widget_message_medium);
-        UsWidgetArt.serif(small, context, R.id.us_message_text, message.text, 18f, 140, 3, false, Layout.Alignment.ALIGN_NORMAL);
-        UsWidgetArt.serif(medium, context, R.id.us_message_text, message.text, 20f, 170, 3, false, Layout.Alignment.ALIGN_NORMAL);
+        // The names rule (14/12/2026): their name on a line of its own, the sentence under it
+        // («Alessandra / ti ha lasciato una foto»), so a long name never cuts the sentence.
+        boolean named = !partner.isEmpty() && !message.empty && !message.text.isEmpty();
+        String text = named ? Character.toLowerCase(message.text.charAt(0)) + message.text.substring(1) : message.text;
+        UsWidgetArt.serif(small, context, R.id.us_message_name, named ? partner : "", partner.length() > 11 ? 16f : 18f, 140, 1, false, Layout.Alignment.ALIGN_NORMAL);
+        UsWidgetArt.serif(medium, context, R.id.us_message_name, named ? partner : "", partner.length() > 12 ? 18f : 20f, 170, 1, false, Layout.Alignment.ALIGN_NORMAL);
+        UsWidgetArt.serif(small, context, R.id.us_message_text, text, named ? 15f : 18f, 132, named ? 2 : 3, false, Layout.Alignment.ALIGN_NORMAL);
+        UsWidgetArt.serif(medium, context, R.id.us_message_text, text, named ? 17f : 20f, 170, named ? 2 : 3, false, Layout.Alignment.ALIGN_NORMAL);
         UsWidgets.themedColor(medium, context, R.id.us_message_label, "setTextColor", 0xFFB8452F, UsWidgetCharacter.person(state.snapshot, true).night);
-        // "da Bea · 10 min fa" under it; the 4x2 adds "la scopri solo dentro US".
-        String from = context.getString(R.string.us_widget_message_from, partner);
-        String who = partner.isEmpty() || message.empty ? message.when
-            : message.when.isEmpty() ? from : from + " · " + message.when;
+        // «10 min fa» under it; the 4x2 adds "la scopri solo dentro US".
         for (RemoteViews views : new RemoteViews[] { small, medium }) {
-            views.setTextViewText(R.id.us_message_when, who);
-            views.setViewVisibility(R.id.us_message_when, who.isEmpty() ? View.GONE : View.VISIBLE);
+            views.setTextViewText(R.id.us_message_when, message.when);
+            views.setViewVisibility(R.id.us_message_when, message.when.isEmpty() ? View.GONE : View.VISIBLE);
         }
         medium.setTextViewText(R.id.us_message_hint, message.hint);
         medium.setViewVisibility(R.id.us_message_hint, message.hint.isEmpty() ? View.GONE : View.VISIBLE);
@@ -52,6 +55,10 @@ public final class UsMessageWidgetProvider extends AppWidgetProvider {
         // The envelope's edge: the colour of whoever left it (widget del redesign, 26/11/2026).
         UsWidgetCharacter.Person them = UsWidgetCharacter.person(state.snapshot, false);
         UsWidgets.themedColor(views, context, R.id.us_message_stripe, "setColorFilter", them.day, them.night);
+        // Who left it, by the envelope, and their light on the card (ritocco, 14/12/2026).
+        views.setViewVisibility(R.id.us_message_from, message.empty ? View.GONE : View.VISIBLE);
+        if (!message.empty) UsWidgetCharacter.put(views, context, R.id.us_message_from, them, UsWidgetCharacter.face(state, false), "", 48);
+        UsWidgetCharacter.glow(views, context, R.id.us_widget_glow, null, them, UsWidgetCharacter.CORNERS);
         views.setContentDescription(R.id.us_message_root, description(context, message, partner));
         return views;
     }

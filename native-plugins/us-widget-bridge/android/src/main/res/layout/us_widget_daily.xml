@@ -8,6 +8,14 @@
     android:background="@drawable/us_w_card"
     android:clipToOutline="true">
 
+    <ImageView
+        android:id="@+id/us_widget_glow"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:contentDescription="@null"
+        android:importantForAccessibility="no"
+        android:scaleType="fitXY" />
+
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"

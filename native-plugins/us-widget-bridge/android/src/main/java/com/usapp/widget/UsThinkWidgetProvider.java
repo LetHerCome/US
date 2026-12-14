@@ -59,7 +59,7 @@ public class UsThinkWidgetProvider extends AppWidgetProvider {
         boolean got = face.heart.equals("got");
         UsWidgetCharacter.put(views, context, R.id.us_think_partner, partner, got ? "innamorato" : theirFace, "", wide ? 96 : 84);
         // Their light: the card is theirs (the heart carries both colours).
-        UsWidgetCharacter.glow(views, context, R.id.us_widget_glow, null, partner);
+        UsWidgetCharacter.glow(views, context, R.id.us_widget_glow, null, partner, UsWidgetCharacter.CORNERS);
         String under = face.under;
         if (wide && got) under += " · " + context.getString(R.string.us_widget_think_tap_back_lower);
         // «oggi 12 tra voi» where there is room: the app's count and the widget's own sends after it.

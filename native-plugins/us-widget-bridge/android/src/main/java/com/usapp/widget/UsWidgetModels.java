@@ -746,6 +746,8 @@ final class UsWidgetModels {
         boolean empty = false;
         /** "Bea · 5 min fa"; only the time when the author left the couple. */
         String line = "";
+        /** The two halves of the line, apart (the names rule, 14/12/2026: only the name may be cut). */
+        String who = "", when = "";
         Instant nextChange = null;
     }
 
@@ -764,6 +766,8 @@ final class UsWidgetModels {
         Instant at = UsWidgetContract.instant(in.optString("at", ""));
         String when = bubbleAgo(at, now);
         out.line = who.isEmpty() ? when : when.isEmpty() ? who : who + " · " + when;
+        out.who = who;
+        out.when = when;
         if (!when.isEmpty()) out.nextChange = bubbleNextChange(at, now);
         return out;
     }

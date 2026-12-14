@@ -43,20 +43,24 @@ public final class UsLavagnaWidgetProvider extends AppWidgetProvider {
                                     int layout, boolean wide, UsWidgetCharacter.Person me, UsWidgetCharacter.Person them) {
         RemoteViews views = new RemoteViews(context.getPackageName(), layout);
         views.setOnClickPendingIntent(R.id.us_lav_root, UsWidgets.open(context, "lavagna", 4901));
-        // The pencil: the two of you blended at night, ceralacca on paper (widget del redesign, 26/11/2026).
+        // The pencil: my colour at night, ceralacca on paper (widget del redesign, 26/11/2026; plain since 14/12/2026).
         UsWidgetCharacter.pill(views, context, R.id.us_lav_pen_bg, me, them, wide ? 112 : 40, wide ? 36 : 40);
         boolean shown = light != null && dark != null;
         if (shown) UsWidgetCharacter.themed(views, context, R.id.us_lav_drawing, light, dark);
         views.setViewVisibility(R.id.us_lav_drawing, shown ? View.VISIBLE : View.GONE);
-        views.setTextViewText(R.id.us_lav_line, shown ? model.line : "");
-        views.setViewVisibility(R.id.us_lav_line, shown && !model.line.isEmpty() ? View.VISIBLE : View.GONE);
-        if (wide) {
-            UsWidgets.themedColor(views, context, R.id.us_lav_label, "setTextColor", 0xFFB8452F, me.night);
-            String by = UsWidgetContract.optObject(state.snapshot, "lavagna").optString("by", "");
-            boolean someone = shown && (by.equals("me") || by.equals("partner"));
-            views.setViewVisibility(R.id.us_lav_by, someone ? View.VISIBLE : View.GONE);
-            if (someone) UsWidgetCharacter.put(views, context, R.id.us_lav_by, by.equals("me") ? me : them, UsWidgetCharacter.face(state, by.equals("me")), "", 30);
-        }
+        // Who drew last, in a chip: avatar, the whole name, then «· 5 min fa» (only the name may be cut).
+        String by = UsWidgetContract.optObject(state.snapshot, "lavagna").optString("by", "");
+        boolean someone = shown && (by.equals("me") || by.equals("partner"));
+        views.setViewVisibility(R.id.us_lav_chip, shown && !model.line.isEmpty() ? View.VISIBLE : View.GONE);
+        views.setViewVisibility(R.id.us_lav_by, someone ? View.VISIBLE : View.GONE);
+        if (someone) UsWidgetCharacter.put(views, context, R.id.us_lav_by, by.equals("me") ? me : them, UsWidgetCharacter.face(state, by.equals("me")), "", 26);
+        // The 2x2 has room for the avatar and the time (the avatar says who); the 4x2 adds the name.
+        boolean named = wide && !model.who.isEmpty();
+        views.setTextViewText(R.id.us_lav_name, model.who);
+        views.setViewVisibility(R.id.us_lav_name, named ? View.VISIBLE : View.GONE);
+        String when = model.when.isEmpty() ? (wide ? "" : model.who) : named ? " · " + model.when : (someone ? " " : "") + model.when;
+        views.setTextViewText(R.id.us_lav_line, when);
+        if (wide) UsWidgets.themedColor(views, context, R.id.us_lav_label, "setTextColor", 0xFFB8452F, me.night);
         if (shown) {
             views.setViewVisibility(R.id.us_lav_empty, View.GONE);
             views.setContentDescription(R.id.us_lav_root, description(context, model));
