@@ -374,9 +374,9 @@ html.us-returning-device .auth-overlay{
 html.us-launch-play .us-launch-intro{display:block}
 .us-launch-intro .bg{position:absolute;inset:0;background:var(--us-launch-bg,#26142E)}
 .us-launch-intro .paint{position:absolute;inset:0}
-.us-launch-intro .wash{position:absolute;left:50%;top:50%;width:0;height:0;border-radius:50%;transform:scale(.01);opacity:0;will-change:transform;-webkit-mask-image:radial-gradient(closest-side,#000 calc(100% - 130px),transparent 100%);mask-image:radial-gradient(closest-side,#000 calc(100% - 130px),transparent 100%)}
+.us-launch-intro .wash{position:absolute;left:50%;top:50%;width:0;height:0;max-width:none;max-height:none;transform:scale(.01);opacity:0;will-change:transform}
 .us-launch-intro .spark{position:absolute;left:50%;top:50%;opacity:0;fill:#fff6fb}
-.us-launch-intro .logo{position:absolute;left:50%;top:50%;width:112px;height:112px;margin:-56px 0 0 -56px;background:url("/assets/derived/brand/us-launch-letters-v3.png") center/contain no-repeat}
+.us-launch-intro .logo{position:absolute;left:50%;top:50%;width:120px;height:120px;margin:-60px 0 0 -60px;background:url("/assets/derived/brand/us-launch-letters-v3.png") center/contain no-repeat}
 .us-launch-intro .duo{position:absolute;left:50%;top:50%;width:0;height:0;transform-origin:0 0;will-change:transform}
 /* 12/12/2026 (founder: «nella splash non si vedeva bene»): the two of you under the logo, big and whole, the heart between. */
 .us-launch-intro .duo>span{position:absolute;bottom:-158px;width:96px;margin-left:-48px;opacity:0;transform-origin:50% 100%;will-change:transform,opacity}
@@ -391,7 +391,7 @@ html.us-launch-play .us-launch-intro{display:block}
 </head>
 <body>
 <!-- L'apertura che accoglie (27/11/2026): cold start of the installed app only. -->
-<div class="us-launch-intro" id="usLaunchIntro" aria-hidden="true"><span class="paint"><span class="bg"></span><span class="wash"></span></span><span class="duo"><span class="me"></span><span class="them"></span><svg class="heart" viewBox="0 0 256 256" focusable="false"><path d="M240,102c0,70-103.79,126.66-108.21,129a8,8,0,0,1-7.58,0C119.79,228.66,16,172,16,102A62.07,62.07,0,0,1,78,40c20.65,0,38.73,8.88,50,23.89C139.27,48.88,157.35,40,178,40A62.07,62.07,0,0,1,240,102Z"/></svg></span><span class="logo"></span><span class="hello" translate="no"><b></b><span></span></span></div>
+<div class="us-launch-intro" id="usLaunchIntro" aria-hidden="true"><span class="paint"><span class="bg"></span><canvas class="wash" width="256" height="256"></canvas></span><span class="duo"><span class="me"></span><span class="them"></span><svg class="heart" viewBox="0 0 256 256" focusable="false"><path d="M240,102c0,70-103.79,126.66-108.21,129a8,8,0,0,1-7.58,0C119.79,228.66,16,172,16,102A62.07,62.07,0,0,1,78,40c20.65,0,38.73,8.88,50,23.89C139.27,48.88,157.35,40,178,40A62.07,62.07,0,0,1,240,102Z"/></svg></span><span class="logo"></span><span class="hello" translate="no"><b></b><span></span></span></div>
 <script>
 (() => {
   // Only the installed app (native shell or home-screen PWA), never a browser tab.
@@ -463,21 +463,45 @@ html.us-launch-play .us-launch-intro{display:block}
     // them from corner to corner (coral bottom left, violet top right).
     const vw = w.innerWidth || d.documentElement.clientWidth || 390, vh = w.innerHeight || d.documentElement.clientHeight || 844;
     const R = Math.ceil(Math.hypot(vw, vh) / 2 + 140), f = (vw + vh) / (4 * R);
-    const at = (p) => `${(50 + (p - 50) * f).toFixed(1)}%`;
-    wash.style.cssText = `width:${2 * R}px;height:${2 * R}px;margin:-${R}px 0 0 -${R}px;background:linear-gradient(45deg,#fe8c83 ${at(0)},#f55c85 ${at(22)},#de4896 ${at(48)},#9841ca ${at(80)},#7f43e4 ${at(100)})`;
+    // Drawn once, small (256 px, the soft edge in its own pixels), and only scaled up: the phone
+    // moves a little picture instead of painting a screen-wide circle while the app loads.
+    const STOPS = [[0, '#fe8c83'], [22, '#f55c85'], [48, '#de4896'], [80, '#9841ca'], [100, '#7f43e4']];
+    wash.style.cssText = `width:${2 * R}px;height:${2 * R}px;margin:-${R}px 0 0 -${R}px`;
+    const g = typeof wash.getContext === 'function' ? wash.getContext('2d') : null;
+    if (g) {
+      const S = wash.width, lin = g.createLinearGradient(0, S, S, 0), rad = g.createRadialGradient(S / 2, S / 2, 0, S / 2, S / 2, S / 2);
+      for (const [p, c] of STOPS) lin.addColorStop(Math.min(1, Math.max(0, 0.5 + (p / 100 - 0.5) * f)), c);
+      g.fillStyle = lin;
+      g.fillRect(0, 0, S, S);
+      g.globalCompositeOperation = 'destination-in';
+      rad.addColorStop(0, '#000');
+      rad.addColorStop(Math.max(0, (R - 130) / R), '#000');
+      rad.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = rad;
+      g.fillRect(0, 0, S, S);
+    } else {
+      wash.style.borderRadius = '50%';
+      wash.style.background = `linear-gradient(45deg,${STOPS.map(([p, c]) => `${c} ${(50 + (p - 50) * f).toFixed(1)}%`).join(',')})`;
+    }
     const me = duo.querySelector('.me'), them = duo.querySelector('.them'), heart = duo.querySelector('.heart');
     const two = Boolean(saved && safe(saved.me) && safe(saved.them));
     // The two as pictures (founder, 14/12/2026: on Android the opening lagged): an avatar is a
     // heavy drawing, redrawn by the phone every time it changed size while the app was loading;
     // a picture is drawn once and then only moved. As a picture an SVG runs nothing either.
-    const picture = (el, svg) => {
+    // Better still, the PNGs personaggi.js prepares when the app is quiet: a drawing is still
+    // painted by the phone at the start, a PNG is decoded aside (founder: «non è ancora
+    // fluidissima proprio nell'inizio»).
+    let pngs = null;
+    try { pngs = JSON.parse(localStorage.getItem('us:launch-duo-png:v1') || 'null'); } catch (_) { pngs = null; }
+    const png = (s) => typeof s === 'string' && s.length < 400000 && /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(s);
+    const picture = (el, svg, ready) => {
       const img = new Image();
       img.alt = '';
       img.decoding = 'async';
-      img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(/\sxmlns=/.test(svg.slice(0, 400)) ? svg : svg.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" '))}`;
+      img.src = png(ready) ? ready : `data:image/svg+xml;charset=utf-8,${encodeURIComponent(/\sxmlns=/.test(svg.slice(0, 400)) ? svg : svg.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" '))}`;
       el.appendChild(img);
     };
-    if (two) { picture(me, saved.me); picture(them, saved.them); } else duo.remove();
+    if (two) { picture(me, saved.me, pngs?.me); picture(them, saved.them, pngs?.them); } else duo.remove();
     // With the two of you under the logo the hello goes below them (not with Riduci movimento: they stay out).
     const calm = typeof intro.animate !== 'function' || Boolean(w.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
     if (two && !calm) intro.classList.add('has-duo');
@@ -573,10 +597,12 @@ html.us-launch-play .us-launch-intro{display:block}
       const fly = A(duo, path.duo, { duration: FLY_MS, easing: 'linear' });
       // Into the lunetta: at the very end they are gone inside it.
       A(duo, [{ opacity: 1 }, { opacity: 1, offset: 0.7 }, { opacity: 0 }], { duration: FLY_MS, easing: 'linear' });
-      // The colour closes back into the middle, soft, while they fly: the dark ground under it
-      // goes at once (the circle covers the whole screen), then the circle shrinks.
-      A(intro.querySelector('.bg'), [{ opacity: 0 }, { opacity: 0 }], { duration: 700 });
-      A(wash, [{ transform: 'scale(1)', opacity: 1 }, { opacity: 1, offset: 0.88 }, { transform: 'scale(.01)', opacity: 0 }], { duration: 700, easing: 'cubic-bezier(.65,0,.35,1)' });
+      // The colour closes into the lunetta with them (founder, 14/12/2026: «se gli avatar vanno
+      // nella lunetta, il cerchio si deve chiudere nella lunetta»): the dark ground under it goes
+      // at once (the circle covers the whole screen), the circle shrinks and slides to the lunetta.
+      const tx = Math.round((landing.me.x + landing.them.x) / 2 - vw / 2), ty = Math.round((landing.me.y + landing.them.y) / 2 - vh / 2);
+      A(intro.querySelector('.bg'), [{ opacity: 0 }, { opacity: 0 }], { duration: FLY_MS });
+      A(wash, [{ transform: 'translate(0px, 0px) scale(1)', opacity: 1 }, { opacity: 1, offset: 0.85 }, { transform: `translate(${tx}px, ${ty}px) scale(.02)`, opacity: 0 }], { duration: FLY_MS, easing: 'cubic-bezier(.55,0,.35,1)' });
       // 9. Landing: the lunetta takes them, with a little squash.
       return settle(fly, FLY_MS).then(() => landing?.land?.(true));
     }).then(done, done);

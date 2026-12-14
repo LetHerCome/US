@@ -18,7 +18,7 @@ const launchScript = () => {
 };
 
 test('the opening: markup, the safe saved characters, the timings and the way out', () => {
-  assert.match(html, /<div class="us-launch-intro" id="usLaunchIntro" aria-hidden="true"><span class="paint"><span class="bg"><\/span><span class="wash"><\/span><\/span><span class="duo"><span class="me"><\/span><span class="them"><\/span><svg class="heart"[^>]*>.*?<\/svg><\/span><span class="logo"><\/span><span class="hello" translate="no"><b><\/b><span><\/span><\/span><\/div>/);
+  assert.match(html, /<div class="us-launch-intro" id="usLaunchIntro" aria-hidden="true"><span class="paint"><span class="bg"><\/span><canvas class="wash" width="256" height="256"><\/canvas><\/span><span class="duo"><span class="me"><\/span><span class="them"><\/span><svg class="heart"[^>]*>.*?<\/svg><\/span><span class="logo"><\/span><span class="hello" translate="no"><b><\/b><span><\/span><\/span><\/div>/);
   const js = launchScript();
   // Installed app only; with Riduci movimento it still plays (no longer removed).
   assert.match(js, /if \(!intro \|\| \(!native && !standalone\)\) \{ intro\?\.remove\(\); return; \}/);
@@ -28,7 +28,10 @@ test('the opening: markup, the safe saved characters, the timings and the way ou
   // and only scaled, started by the animation itself (no timer, no mask redrawn every frame:
   // on Android that lagged and sometimes never showed); it closes back the same way.
   assert.match(js, /A\(wash, \[\{ transform: 'scale\(\.01\)', opacity: 0 \}, \{ opacity: 1, offset: 0\.12 \}, \{ transform: 'scale\(1\)', opacity: 1 \}\], \{ duration: 800, delay: 550,/);
-  assert.match(js, /A\(wash, \[\{ transform: 'scale\(1\)', opacity: 1 \}, \{ opacity: 1, offset: 0\.88 \}, \{ transform: 'scale\(\.01\)', opacity: 0 \}\], \{ duration: 700,/);
+  // It closes into the lunetta, with the two (founder, 14/12/2026).
+  assert.match(js, /A\(wash, \[\{ transform: 'translate\(0px, 0px\) scale\(1\)', opacity: 1 \}, \{ opacity: 1, offset: 0\.85 \}, \{ transform: `translate\(\$\{tx\}px, \$\{ty\}px\) scale\(\.02\)`, opacity: 0 \}\], \{ duration: FLY_MS,/);
+  // The PNGs of the two, when the app has prepared them; else the drawings.
+  assert.match(js, /picture\(me, saved\.me, pngs\?\.me\); picture\(them, saved\.them, pngs\?\.them\);/);
   assert.doesNotMatch(html, /registerProperty|@keyframes us-launch|--us-wash-r/);
   assert.match(html, /\.us-launch-intro \.logo\{[^}]*url\("\/assets\/derived\/brand\/us-launch-letters-v3\.png"\)/);
   assert.match(read('service-worker.js'), /versioned\("\/assets\/derived\/brand\/us-launch-letters-v3\.png"\)/);
@@ -44,7 +47,6 @@ test('the opening: markup, the safe saved characters, the timings and the way ou
   assert.doesNotMatch(js, /innerHTML/);
   // The two are pictures (data:image/svg+xml): drawn once, then only moved; no island opening,
   // no zoom of the app behind (founder, 14/12/2026: on Android it lagged).
-  assert.match(js, /if \(two\) \{ picture\(me, saved\.me\); picture\(them, saved\.them\); \} else duo\.remove\(\);/);
   assert.doesNotMatch(js, /accogli|body > \.app|us-char-eyes/);
   // One curve, 30 samples, easeInOutCubic, linear between samples; only transform and opacity.
   assert.match(js, /const N = 30, ctrl = \{ x: dx \* 0\.12, y: dy \* 0\.72 \}/);
@@ -60,12 +62,13 @@ test('what the opening reads: kept by personaggi.js, forgotten at sign-out, in E
   // ids of their own (uavla…, uavlb…) so the two saved drawings never share one.
   assert.match(p, /\.replace\(\/uav\\d\+\/g, 'uavla'\)/);
   assert.match(p, /\.replace\(\/uav\\d\+\/g, 'uavlb'\)/);
-  assert.match(p, /if \(w\.localStorage\.getItem\('us:launch-duo:v1'\) !== duo\) w\.localStorage\.setItem\('us:launch-duo:v1', duo\);/);
+  assert.match(p, /if \(w\.localStorage\.getItem\('us:launch-duo:v1'\) !== duo\) \{ w\.localStorage\.setItem\('us:launch-duo:v1', duo\); w\.localStorage\.removeItem\('us:launch-duo-png:v1'\); \}/);
+  assert.match(p, /keepLaunchPictures\(duo\);/);
   // The opening accepts a saved avatar (up to 240 000 characters), still never a script or a link.
   assert.match(launchScript(), /svg\.length < 240000 && svg\.startsWith\('<svg class="us-char'\)/);
   assert.match(p, /w\.localStorage\.setItem\('us:launch-hello:v1', JSON\.stringify\(hello\)\);/);
   assert.match(p, /if \(!profileOf\(me\) \|\| !profileOf\(them\)\) return;/, 'only a couple of two');
-  assert.match(read('app.js'), /'us:launch-duo:v1',\n    'us:launch-hello:v1'\n  \];/, 'signing out forgets them');
+  assert.match(read('app.js'), /'us:launch-duo:v1',\n    'us:launch-duo-png:v1',\n    'us:launch-hello:v1'\n  \];/, 'signing out forgets them');
   const en = require('../i18n-en.js');
   for (const key of ['Buongiorno, {name}', 'Buon pomeriggio, {name}', 'Buonasera, {name}', 'Notte fonda, {name}', 'tu e {name}', 'Un attimo, vi preparo la giornata', 'Eccoti, {name}', '{n} giorni insieme', '1 giorno insieme']) assert.ok(en[key], key);
   // Never «Bentornato»: it has a gender.

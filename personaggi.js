@@ -1008,7 +1008,8 @@
       // eyelids (12/12/2026: renamed whole, every reference found the same thing and the faces
       // came out grey in the opening).
       const duo = JSON.stringify({ me: solid(character(me, { size: 50, reaction: '', mood: '' })).replace(/uav\d+/g, 'uavla'), them: solid(character(them, { size: 50, reaction: '', mood: '' })).replace(/uav\d+/g, 'uavlb') });
-      if (w.localStorage.getItem('us:launch-duo:v1') !== duo) w.localStorage.setItem('us:launch-duo:v1', duo);
+      if (w.localStorage.getItem('us:launch-duo:v1') !== duo) { w.localStorage.setItem('us:launch-duo:v1', duo); w.localStorage.removeItem('us:launch-duo-png:v1'); }
+      keepLaunchPictures(duo);
       let since = '';
       try { since = String(w.UsCoupleContext?.snapshot?.()?.couple?.started_on || ''); } catch (_) { since = ''; }
       // The couple's row can arrive after the profiles: a date already kept stays until a new one is known.
@@ -1016,6 +1017,37 @@
       const hello = { name: nameOf(me), partner: nameOf(them), since: /^\d{4}-\d{2}-\d{2}$/.test(since) ? since : '' };
       w.localStorage.setItem('us:launch-hello:v1', JSON.stringify(hello));
     } catch (_) {}
+  }
+  // The two of the opening as PNGs (founder, 14/12/2026: «non è ancora fluidissima proprio
+  // nell'inizio»): at the start the phone has to paint an avatar drawing while the app loads; a
+  // PNG it decodes aside. Made here when the app is quiet, 288 px wide (96 px at 3x), once for
+  // each pair (us:launch-duo-png:v1 goes when the pair changes, and at sign-out).
+  let picturesFor = '';
+  function keepLaunchPictures(duo) {
+    if (!d || typeof w.Image !== 'function' || picturesFor === duo) return;
+    try { if (w.localStorage.getItem('us:launch-duo-png:v1')) { picturesFor = duo; return; } } catch (_) { return; }
+    picturesFor = duo;
+    let pair;
+    try { pair = JSON.parse(duo); } catch (_) { return; }
+    const one = (svg) => new Promise((resolve) => {
+      const img = new w.Image();
+      img.onload = () => {
+        try {
+          const c = d.createElement('canvas');
+          c.width = 288;
+          c.height = Math.max(1, Math.round(288 * (img.naturalHeight || 1) / (img.naturalWidth || 1)));
+          c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+          resolve(c.toDataURL('image/png'));
+        } catch (_) { resolve(''); }
+      };
+      img.onerror = () => resolve('');
+      img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(/\sxmlns=/.test(svg.slice(0, 400)) ? svg : svg.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" '))}`;
+    });
+    const quiet = w.requestIdleCallback ? (fn) => w.requestIdleCallback(fn, { timeout: 8000 }) : (fn) => setTimeout(fn, 4000);
+    quiet(() => Promise.all([one(pair.me), one(pair.them)]).then(([me, them]) => {
+      if (!/^data:image\/png;base64,/.test(me) || !/^data:image\/png;base64,/.test(them)) return;
+      try { if (w.localStorage.getItem('us:launch-duo:v1') === duo) w.localStorage.setItem('us:launch-duo-png:v1', JSON.stringify({ me, them })); } catch (_) {}
+    }));
   }
   const paintAll = () => { paintMe(); paintDuo(); paintWardrobe(); paintIsola(); keepLaunchDuo(); };
   if (d && w.addEventListener) {
@@ -1041,6 +1073,9 @@
       const target = event.target;
       if (!target?.closest) return;
       if (target.closest('button[data-us-isola]')) { tapIsola(); return; }
+      // The lunetta open, a tap anywhere else: back to the little lunetta with the logo
+      // (founder, 14/12/2026: «qualsiasi altra parte dove tocco si chiude»). Its bubble keeps its own tap.
+      if (isola()?.getAttribute('aria-expanded') === 'true' && !target.closest('[data-us-fumetto]')) setIsola(false);
       if (target.closest('[data-us-fumetto]')) {
         if (held) { held = false; return; }
         const go = fumettoTap;

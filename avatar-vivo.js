@@ -779,7 +779,10 @@
   }
   const visible = (el) => (io ? onScreen.has(el) : el.isConnected);
   // what a repaint must match to keep the head that was there
-  const sigOf = (svg) => [svg.getAttribute('data-av'), svg.getAttribute('data-role') || '', svg.getAttribute('data-expr') || 'normale', svg.getAttribute('data-thing') || '', svg.getAttribute('viewBox'), svg.getAttribute('width'), svg.getAttribute('class')].join('|');
+  // The face is not part of it (founder, 14/12/2026: in the lunetta «i 2 avatar compaiono e
+  // scompaiono»): a new face on the same head is the same head showing another face, not the
+  // drawing for a moment and a new head built again.
+  const sigOf = (svg) => [svg.getAttribute('data-av'), svg.getAttribute('data-role') || '', svg.getAttribute('data-thing') || '', svg.getAttribute('viewBox'), svg.getAttribute('width'), svg.getAttribute('class')].join('|');
 
   function appear(el, svg, expr) {
     el.__usavHold = expr;
@@ -800,9 +803,13 @@
     if (i < 0) return false;
     const el = gone.splice(i, 1)[0];
     if (svg.hasAttribute('data-reaction')) el.setAttribute('data-reaction', svg.getAttribute('data-reaction')); else el.removeAttribute('data-reaction');
+    if (svg.hasAttribute('data-expr')) el.setAttribute('data-expr', svg.getAttribute('data-expr')); else el.removeAttribute('data-expr');
+    // the face asked now, with the thing it wears (that part of the old face stays: same thing)
+    const expr = (svg.getAttribute('data-expr') || 'normale') + (String(el.__usavHold || '').match(/\+.*$/)?.[0] || '');
     svg.replaceWith(el);
     live.add(el);
-    appear(el, svg, el.__usavHold);
+    appear(el, svg, expr);
+    if (visible(el) && !el.__usavRun && (el.__usavShown || 'normale') !== expr) show(el, expr);
     return true;
   }
 

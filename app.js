@@ -928,6 +928,7 @@ async function clearPrivateDeviceState(profileId=window.usProfile?.id||''){
     'us:home-photo:boot:v1',
     // L'apertura che accoglie: the two characters of the opening, and your names for its hello.
     'us:launch-duo:v1',
+    'us:launch-duo-png:v1',
     'us:launch-hello:v1'
   ];
   if(profileId)storageKeys.push(`us:push:subscription:${profileId}`);
