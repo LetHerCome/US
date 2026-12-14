@@ -2,13 +2,18 @@ import AppIntents
 import SwiftUI
 import WidgetKit
 
-/// Ti penso (UsThinkWidgetProvider on Android; widget del redesign
-/// 26/11/2026): the heart from your colour to theirs, the only place where
-/// the two blend, and «Pensa a Bea». Their thought, still unanswered: their
-/// character in love and «Bea ti pensa». The medium is you two with the heart
-/// between you. On iOS 17+ the heart sends from the widget (App Intent); on
+/// Ti penso (UsThinkWidgetProvider on Android). Ti penso B (founder,
+/// 14/12/2026; tavola L2zSBMXUVhYHJ6FEbdPQTh): the widget is the avatar of
+/// the person you think of, with the face of the moment and how they are;
+/// «Pensa a» above their name, which keeps a line of its own. The heart from
+/// your colour to theirs (the only place where the two blend) sits in the
+/// corner and counts: «×7» inside while the taps add up, a tick and «Inviato
+/// ×7» when it left. Their thought, still unanswered: their avatar in love,
+/// «5 min fa», their name, «ti ha pensato 5 volte». The medium adds «oggi 12
+/// tra voi». On iOS 17+ every tap is counted from the widget (App Intent); on
 /// iOS 16, or when not linked, the tap opens US on Ti penso. On the lock
-/// screen: the heart in a circle, or one line above the clock.
+/// screen: the heart in a circle (their avatar when they think of you), or
+/// one line above the clock.
 struct UsThinkEntry: TimelineEntry {
     let date: Date
     let model: UsWidgetModels.Think
@@ -19,7 +24,7 @@ struct UsThinkProvider: TimelineProvider {
     func placeholder(in context: Context) -> UsThinkEntry {
         var model = UsWidgetModels.Think()
         model.canSend = true
-        model.line = UsWidgetText.t("Pensa alla tua persona", "Think of your person")
+        model.line = UsWidgetText.t("Manda un pensiero", "Send a thought")
         return UsThinkEntry(date: Date(), model: model, snapshot: UsSample.snapshot)
     }
 
@@ -75,12 +80,22 @@ struct UsThinkWidgetView: View {
 
     private var model: UsWidgetModels.Think { entry.model }
     private var partner: String { UsWidgetModels.partnerName(entry.snapshot) }
+    private var me: UsWidgetModels.Person { UsWidgetModels.person(entry.snapshot, me: true) }
+    private var them: UsWidgetModels.Person { UsWidgetModels.person(entry.snapshot, me: false) }
+    /// Their face of the moment: their Come stai, asleep from 22 to 6.
+    private var theirFace: String { UsWidgetModels.face(entry.snapshot, me: false, now: entry.date).face }
+    /// «Felice · da 1 ora», «dorme», or nothing: how they are, under their name.
+    private var theirStatus: String {
+        if theirFace == "dorme" { return UsWidgetText.t("dorme", "asleep") }
+        let status = UsWidgetModels.statusPerson(entry.snapshot, me: false, now: entry.date)
+        return status.shown ? status.line : ""
+    }
+    /// What the widget says around their avatar, and what the heart shows.
+    private var face: UsWidgetModels.ThinkFace { UsWidgetModels.thinkFace(model, partner: partner, theirStatus: theirStatus) }
     /// Their thought is waiting for an answer.
     private var got: Bool { !model.done && model.unanswered }
     /// Ti penso ×N (27/11/2026): their Ti penso of several taps.
     private var many: Bool { got && model.receivedTaps > 1 }
-    /// «Bea ti ha pensato 5 volte», or «Bea ti pensa».
-    private var gotTitle: String { many ? model.line : thinking }
     /// «Bea ti pensa», «Ti pensa» without a name.
     private var thinking: String {
         partner.isEmpty ? UsWidgetText.t("Ti pensa", "Thinking of you")
@@ -96,7 +111,7 @@ struct UsThinkWidgetView: View {
     var body: some View {
         tappable
             .usLegacyContentPadding()
-            .usCard(family)
+            .usCard(family, glow: UsCards.glow("think", family, entry.snapshot))
     }
 
     @ViewBuilder
@@ -115,8 +130,6 @@ struct UsThinkWidgetView: View {
 
     @ViewBuilder
     private var content: some View {
-        let me = UsWidgetModels.person(entry.snapshot, me: true)
-        let them = UsWidgetModels.person(entry.snapshot, me: false)
         let dim = !model.canSend || (model.busy && !model.done)
         Group {
             switch family {
@@ -126,51 +139,22 @@ struct UsThinkWidgetView: View {
                         UsPathShape(data: UsPaths.heart).fill(.primary).frame(width: 22, height: 22)
                         Text(verbatim: short).font(.system(size: 12, weight: .bold)).lineLimit(1).minimumScaleFactor(0.7)
                     }
+                } else if got {
+                    // «Bea ti pensa»: their avatar in love, in grey like the rest of the lock screen.
+                    UsCharacterView(person: them, face: "innamorato", size: 46, mono: true)
                 } else {
                     UsPathShape(data: UsPaths.heart).fill(.primary).frame(width: 30, height: 30).opacity(dim ? 0.55 : 1)
                 }
             case .accessoryInline:
-                Text(verbatim: got ? "\(thinking)\(many ? " ×\(model.receivedTaps)" : "")\(model.when.isEmpty ? "" : " · " + model.when)"
-                     : model.counting ? UsWidgetText.t("Ti penso ", "Thinking of you ") + model.line
-                     : model.done ? model.line : (partner.isEmpty ? UsWidgetText.t("Ti penso", "Thinking of you") : UsWidgetText.t("Pensa a ", "Think of ") + partner))
+                Label {
+                    Text(verbatim: inlineText)
+                } icon: {
+                    Image(systemName: "heart.fill")
+                }
             case .systemMedium:
-                HStack(spacing: 8) {
-                    ZStack(alignment: .top) {
-                        HStack(alignment: .bottom, spacing: 4) {
-                            UsCharacterView(person: me, face: UsWidgetModels.face(entry.snapshot, me: true, now: entry.date).face, size: 74)
-                            UsCharacterView(person: them, face: got ? "innamorato" : UsWidgetModels.face(entry.snapshot, me: false, now: entry.date).face, size: 68)
-                        }
-                        .frame(maxHeight: .infinity, alignment: .bottom)
-                        UsBlendedHeart(me: me, them: them).frame(width: 30, height: 30).opacity(dim ? 0.55 : 1)
-                    }
-                    .frame(width: 160)
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text(verbatim: mediumTitle).font(UsFonts.fraunces(21)).foregroundColor(UsPalette.ink(scheme)).lineLimit(2).minimumScaleFactor(0.8)
-                        Text(verbatim: mediumLabel).font(UsFonts.figtree(13)).foregroundColor(UsPalette.sub(scheme)).lineLimit(2)
-                    }
-                    Spacer(minLength: 0)
-                }
+                medium
             default:
-                if got {
-                    ZStack(alignment: .topLeading) {
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(verbatim: gotTitle).font(UsFonts.fraunces(many ? 17 : 19)).foregroundColor(UsPalette.ink(scheme)).lineLimit(2).minimumScaleFactor(0.8)
-                            Text(verbatim: model.when).font(UsFonts.figtree(12)).foregroundColor(UsPalette.sub(scheme))
-                        }
-                        UsCharacterView(person: them, face: "innamorato", size: 82)
-                            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
-                            .offset(y: 14)
-                        UsBlendedHeart(me: me, them: them).frame(width: 24, height: 24)
-                            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
-                            .offset(x: -8, y: -60)
-                    }
-                } else {
-                    VStack(spacing: 12) {
-                        UsBlendedHeart(me: me, them: them).frame(width: 68, height: 68).opacity(dim ? 0.55 : 1)
-                        Text(verbatim: smallLabel).font(UsFonts.figtree(13, bold: true)).foregroundColor(UsPalette.sub(scheme)).lineLimit(1)
-                    }
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                }
+                small
             }
         }
         .contentShape(Rectangle())
@@ -179,27 +163,63 @@ struct UsThinkWidgetView: View {
         .accessibilityAddTraits(.isButton)
     }
 
-    private var smallLabel: String {
-        if model.done { return model.line + (model.when.isEmpty ? "" : " · " + model.when) }
-        if model.canSend { return partner.isEmpty ? UsWidgetText.t("Manda un pensiero", "Send a Thinking of you") : UsWidgetText.t("Pensa a ", "Think of ") + partner }
-        return model.line
-    }
-
-    private var mediumTitle: String {
-        if model.done { return model.line }
-        if got { return gotTitle }
-        return model.canSend ? UsWidgetText.t("Un pensiero,\nun tocco", "A thought,\none tap") : model.line
-    }
-
-    private var mediumLabel: String {
-        if model.done { return model.when }
-        if got {
-            return model.when.isEmpty ? UsWidgetText.t("Tocca per ricambiare", "Tap to send one back")
-                : model.when + UsWidgetText.t(" · tocca per ricambiare", " · tap to send one back")
+    /// The 2x2: their avatar is the widget, the words under it, the heart in the corner.
+    private var small: some View {
+        let said = face
+        let counting = said.heart == "count"
+        return ZStack(alignment: .topTrailing) {
+            VStack(spacing: 0) {
+                UsCharacterView(person: them, face: got ? "innamorato" : theirFace, size: 76)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                words(said, name: UsFonts.figtree(said.name.count > 13 ? 13 : 15, bold: true), caption: 11, alignment: .center)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 48)
+            }
+            UsThinkHeart(me: me, them: them, state: said.heart, count: said.count)
+                .frame(width: counting ? 52 : 28, height: counting ? 52 : 28)
+                .offset(x: 4, y: -4)
         }
-        guard model.canSend else { return UsWidgetText.t("Apri US per collegarlo", "Open US to connect it") }
-        return partner.isEmpty ? UsWidgetText.t("Tocca e la tua persona lo sente subito", "Tap and your person feels it right away")
-            : UsWidgetText.t("Tocca e \(partner) lo sente subito", "Tap and \(partner) feels it right away")
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    /// The 4x2: their avatar, the words beside it with «oggi 12 tra voi», the heart at the end.
+    private var medium: some View {
+        let said = face
+        let today = UsWidgetModels.thinkCount(entry.snapshot, now: entry.date)
+        var shown = said
+        if said.heart == "idle" && today > 0 {
+            shown.under = [said.under, UsWidgetModels.thinkToday(today)].filter { !$0.isEmpty }.joined(separator: " · ")
+        }
+        return HStack(spacing: 10) {
+            UsCharacterView(person: them, face: got ? "innamorato" : theirFace, size: 96)
+            words(shown, name: UsFonts.fraunces(shown.name.count > 12 ? 18 : 22), caption: 12, alignment: .leading)
+            Spacer(minLength: 0)
+            UsThinkHeart(me: me, them: them, state: said.heart, count: said.count)
+                .frame(width: 54, height: 54)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    /// The names rule (founder, 14/12/2026): the name on a line of its own, never
+    /// a nickname; it shrinks a little when long, and only the name may end in «…».
+    private func words(_ said: UsWidgetModels.ThinkFace, name: Font, caption: CGFloat, alignment: HorizontalAlignment) -> some View {
+        VStack(alignment: alignment, spacing: 1) {
+            if !said.over.isEmpty {
+                Text(verbatim: said.over).font(UsFonts.figtree(caption)).foregroundColor(UsPalette.sub(scheme)).lineLimit(1)
+            }
+            Text(verbatim: said.name).font(name).foregroundColor(UsPalette.ink(scheme)).lineLimit(1).minimumScaleFactor(0.75)
+            if !said.under.isEmpty {
+                Text(verbatim: said.under).font(UsFonts.figtree(caption)).foregroundColor(UsPalette.sub(scheme)).lineLimit(1).minimumScaleFactor(0.8)
+            }
+        }
+    }
+
+    /// Above the clock: «Bea ti pensa · 5 min fa», «Ti penso ×3», «Inviato ×3», «Pensa a Bea».
+    private var inlineText: String {
+        if got { return "\(thinking)\(many ? " ×\(model.receivedTaps)" : "")\(model.when.isEmpty ? "" : " · " + model.when)" }
+        if model.counting { return UsWidgetText.t("Ti penso ", "Thinking of you ") + model.line }
+        if model.done { return model.line }
+        return partner.isEmpty ? UsWidgetText.t("Ti penso", "Thinking of you") : UsWidgetText.t("Pensa a ", "Think of ") + partner
     }
 
     private var accessibilityText: String {

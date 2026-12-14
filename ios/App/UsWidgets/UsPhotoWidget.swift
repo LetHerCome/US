@@ -4,9 +4,11 @@ import WidgetKit
 
 /// Foto di Oggi (UsPhotoWidgetProvider on Android; widget del redesign
 /// 26/11/2026): Oggi's photo, which changes every hour with US closed, the
-/// veil at the bottom as on Oggi, «195 giorni insieme» in Fraunces and, from
-/// the medium, you two peeking in the corner. The large adds the day. On the
-/// lock screen: the days in a circle, or one line above the clock.
+/// veil at the bottom as on Oggi, «195 giorni insieme» in Fraunces and you
+/// two (your avatars) peeking in the corner, on the small one too since the
+/// ritocco of 14/12/2026, where the unit goes under the number to make room.
+/// The large adds the day. On the lock screen: the days in a circle, or one
+/// line above the clock.
 struct UsPhotoEntry: TimelineEntry {
     let date: Date
     let days: Int
@@ -64,10 +66,16 @@ struct UsPhotoWidgetView: View {
     var body: some View {
         switch family {
         case .accessoryCircular:
-            VStack(spacing: 2) {
-                Text(verbatim: entry.days >= 0 ? String(entry.days) : "–").font(.system(size: 22, weight: .bold, design: .rounded)).minimumScaleFactor(0.6)
-                UsPathShape(data: UsPaths.heart).fill(.primary).frame(width: 12, height: 12)
+            VStack(spacing: 0) {
+                Text(verbatim: entry.days >= 0 ? String(entry.days) : "–").font(.system(size: 21, weight: .bold, design: .rounded)).lineLimit(1).minimumScaleFactor(0.6)
+                if entry.days >= 0 {
+                    Text(verbatim: entry.days == 1 ? UsWidgetText.t("giorno", "day") : UsWidgetText.t("giorni", "days"))
+                        .font(.system(size: 10, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.8)
+                } else {
+                    UsPathShape(data: UsPaths.heart).fill(.primary).frame(width: 12, height: 12)
+                }
             }
+            .padding(.horizontal, 6)
             .usCard(family)
             .widgetURL(UsWidgetShared.openURL("photo"))
             .accessibilityLabel(entry.days >= 0 ? together : Self.name)
@@ -83,11 +91,9 @@ struct UsPhotoWidgetView: View {
         }
     }
 
-    /// "195 giorni con Bea", above the clock.
+    /// "195 giorni insieme", above the clock (no name there: a long one would not fit the line).
     private var inlineText: String {
-        guard entry.days >= 0 else { return "US" }
-        let partner = UsWidgetModels.partnerName(entry.snapshot)
-        return partner.isEmpty ? together : days + UsWidgetText.t(" con ", " with ") + partner
+        entry.days >= 0 ? together : "US"
     }
 
     /// "195 giorni", "1 day".
@@ -114,8 +120,22 @@ struct UsPhotoWidgetView: View {
                 if family == .systemLarge {
                     Text(verbatim: Self.today(entry.date)).font(UsFonts.figtree(12, bold: true)).foregroundColor(UsPalette.sub(scheme))
                 }
-                if entry.days >= 0 {
-                    HStack(alignment: .lastTextBaseline, spacing: family == .systemSmall ? 6 : 8) {
+                if entry.days >= 0 && family == .systemSmall {
+                    // The 2x2: the unit under the number, so you two fit beside it.
+                    VStack(alignment: .leading, spacing: -3) {
+                        Text(verbatim: String(entry.days))
+                            .font(UsFonts.fraunces(38))
+                            .foregroundColor(UsPalette.ink(scheme))
+                            .widgetAccentable()
+                            .lineLimit(1).minimumScaleFactor(0.6)
+                        Text(verbatim: UsWidgetModels.daysUnit(entry.days).replacingOccurrences(of: "\n", with: " "))
+                            .font(UsFonts.fraunces(13, italic: true))
+                            .foregroundColor(UsPalette.ink(scheme))
+                            .lineLimit(1).minimumScaleFactor(0.7)
+                            .frame(maxWidth: 82, alignment: .leading)
+                    }
+                } else if entry.days >= 0 {
+                    HStack(alignment: .lastTextBaseline, spacing: 8) {
                         Text(verbatim: String(entry.days))
                             .font(UsFonts.fraunces(numberSize))
                             .foregroundColor(UsPalette.ink(scheme))
@@ -132,13 +152,13 @@ struct UsPhotoWidgetView: View {
                     Text(verbatim: UsWidgetText.t("La foto di Oggi apparirà qui", "The Today photo will show up here")).font(UsFonts.figtree(13)).foregroundColor(UsPalette.sub(scheme))
                 }
             }
-            if family != .systemSmall {
+            if family != .systemSmall || entry.days >= 0 {
                 UsDuo(me: me, them: them,
                       myFace: UsWidgetModels.face(entry.snapshot, me: true, now: entry.date).face,
                       theirFace: UsWidgetModels.face(entry.snapshot, me: false, now: entry.date).face,
-                      size: family == .systemLarge ? 54 : 40)
+                      size: family == .systemLarge ? 54 : family == .systemMedium ? 40 : 28)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
-                    .offset(x: 6, y: 8)
+                    .offset(x: family == .systemSmall ? 8 : 6, y: 8)
             }
         }
         .accessibilityElement(children: .ignore)

@@ -2,93 +2,73 @@ import SwiftUI
 import UIKit
 import WidgetKit
 
-/// A character of US in a widget (widget del redesign, 26/11/2026): the steps
-/// of UsCharacterShapes painted with a SwiftUI Canvas, the person's colour
-/// bright at night and dusty on paper. In the tinted Home and on the lock
-/// screen iOS paints in one tint, so the character turns into its outline:
-/// a white body with dark eyes, mouth and lines (mono).
+/// A person of US in a widget: their avatar, with the face of the moment.
 ///
-/// Gli avatar (11/12/2026): when US has painted the person's avatar for this
-/// phone (avatar_me_<face>, avatar_partner_<face> in the App Group), that
-/// picture takes the place of the shape, in the same frame; it already wears
-/// their hat and glasses. Without it, the shape as before.
+/// «Ormai solamente avatar» (founder, 14/12/2026): the widgets never draw the
+/// old shapes. US paints each person's avatar for this phone (avatar_me_<face>,
+/// avatar_partner_<face> in the App Group, gli avatar of 11/12/2026) and that
+/// picture is what is shown, with their hat and glasses on. Until it arrives,
+/// and in the widget gallery of iOS, the app's starting avatar with the same
+/// face (the extension's Avatars folder, the same files as Android's
+/// us_widget_avatar_*). On the lock screen and in the tinted Home the avatar
+/// turns grey: iOS paints those in one tint.
 struct UsCharacterView: View {
     let person: UsWidgetModels.Person
     var face: String = "felice"
     var reaction: String = ""
     /// The width of the app's 108 units; the frame is a little larger for what sticks out.
     var size: CGFloat = 60
+    /// The lock screen: one tint, the avatar in grey.
     var mono: Bool = false
 
-    @Environment(\.colorScheme) private var scheme
-    @Environment(\.widgetRenderingMode) private var renderingMode
-
-    /// The app's viewBox with room for hats, hands and confetti: x -10..114, y -14..106.
+    /// The app's viewBox with room for hats and hands: x -10..114, y -14..106.
     static let box = CGRect(x: -10, y: -14, width: 124, height: 120)
 
     @ViewBuilder
     var body: some View {
         let scale = size / 108
-        if let avatar = UsAvatar.image(me: person.me, face: UsCharacterShapes.avatarFace(face, reaction: reaction)) {
-            UsAvatar.view(avatar)
-                .frame(width: Self.box.width * scale, height: Self.box.height * scale)
-                .accessibilityHidden(true)
-        } else {
-            drawn(scale: scale)
-        }
-    }
-
-    private func drawn(scale: CGFloat) -> some View {
-        let oneTint = mono || renderingMode != .fullColor
-        let ops = UsCharacterShapes.draw(person.shape, color: scheme == .dark ? person.night : person.day, face: face,
-                                         reaction: reaction, head: person.head, faceItem: person.face,
-                                         zz: scheme == .dark ? 0xFFF7_EFE9 : 0xFF23_1B1D, mono: oneTint)
-        return Canvas { context, _ in
-            context.scaleBy(x: scale, y: scale)
-            context.translateBy(x: -Self.box.minX, y: -Self.box.minY)
-            for op in ops { Self.paint(op, in: context) }
+        Group {
+            if let avatar = UsAvatar.image(person, face: UsCharacterShapes.avatarFace(face, reaction: reaction)) {
+                UsAvatar.view(avatar, mono: mono)
+            } else {
+                // Never reached with the bundled pictures in place: a quiet dot in their colour, never a shape.
+                Circle().fill(Color(argb: person.night)).padding(size * 0.2)
+            }
         }
         .frame(width: Self.box.width * scale, height: Self.box.height * scale)
         .accessibilityHidden(true)
     }
-
-    static func paint(_ op: UsCharacterShapes.Op, in base: GraphicsContext) {
-        var context = base
-        if op.rotate != 0 {
-            context.translateBy(x: op.rx, y: op.ry)
-            context.rotate(by: .degrees(op.rotate))
-            context.translateBy(x: -op.rx, y: -op.ry)
-        }
-        if let clip = op.clip { context.clip(to: UsPaths.path(clip)) }
-        if op.alpha < 1 { context.opacity = op.alpha }
-        if let text = op.text {
-            let shown = Text(verbatim: text).font(.system(size: op.textSize, weight: .heavy, design: .rounded)).foregroundColor(Color(argb: op.fill))
-            context.draw(shown, at: CGPoint(x: op.tx, y: op.ty), anchor: op.centered ? .bottom : .bottomLeading)
-            return
-        }
-        let path = UsPaths.path(op.d)
-        if op.fill != 0 { context.fill(path, with: .color(Color(argb: op.fill))) }
-        if op.stroke != 0 && op.width > 0 {
-            let style = StrokeStyle(lineWidth: op.width, lineCap: op.round ? .round : .butt, lineJoin: op.round ? .round : .miter,
-                                    dash: (op.dash ?? []).map { CGFloat($0) })
-            context.stroke(path, with: .color(Color(argb: op.stroke)), style: style)
-        }
-    }
 }
 
-/// Gli avatar (11/12/2026): the person's picture for this face, else their
-/// calm one ("normale"), from the App Group like the other pictures US paints.
+/// The picture of a person for a face: their own avatar as US painted it for
+/// this phone, else their calm one ("normale"), else the app's starting avatar.
 enum UsAvatar {
-    static func image(me: Bool, face: String) -> UIImage? {
-        guard let store = UsWidgetStore.shared() else { return nil }
-        let data = store.readPortrait(UsWidgetStore.avatarSlot(me: me, face: face))
-            ?? store.readPortrait(UsWidgetStore.avatarSlot(me: me, face: "normale"))
-        return UsArt.downsampled(data, maxPixels: 256)
+    /// The app's starting avatars, <lui|lei>_<face>.webp. The gallery points it at the sources.
+    static var startingFolder: URL? = Bundle.main.resourceURL?.appendingPathComponent("Avatars", isDirectory: true)
+
+    static func image(_ person: UsWidgetModels.Person, face: String) -> UIImage? {
+        if let store = UsWidgetStore.shared() {
+            let data = store.readPortrait(UsWidgetStore.avatarSlot(me: person.me, face: face))
+                ?? store.readPortrait(UsWidgetStore.avatarSlot(me: person.me, face: "normale"))
+            if let own = UsArt.downsampled(data, maxPixels: 320) { return own }
+        }
+        return starting(person, face: face)
     }
 
-    /// Fitted in the shape's frame; in the tinted Home it turns grey rather than one flat tint.
+    /// personaggi.js AVATAR_START: Lei for the square and the drop, Lui for the others (UsWidgetCharacter.starting on Android).
+    static func starting(_ person: UsWidgetModels.Person, face: String) -> UIImage? {
+        guard let folder = startingFolder else { return nil }
+        let who = person.shape == "quadrato" || person.shape == "goccia" ? "lei" : "lui"
+        for name in [face, "normale"] {
+            let data = try? Data(contentsOf: folder.appendingPathComponent("\(who)_\(name).webp"))
+            if let image = UsArt.downsampled(data, maxPixels: 320) { return image }
+        }
+        return nil
+    }
+
+    /// Fitted in the frame; grey in the tinted Home and on the lock screen rather than one flat tint.
     @ViewBuilder
-    static func view(_ avatar: UIImage) -> some View {
+    static func view(_ avatar: UIImage, mono: Bool = false) -> some View {
         let image = Image(uiImage: avatar).resizable()
         Group {
             if #available(iOS 18.0, *) {
@@ -98,6 +78,7 @@ enum UsAvatar {
             }
         }
         .aspectRatio(contentMode: .fit)
+        .saturation(mono ? 0 : 1)
     }
 }
 

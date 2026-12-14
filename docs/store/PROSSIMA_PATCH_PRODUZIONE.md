@@ -2,6 +2,39 @@
 
 ## Dopo la 1.6.0 (in raccolta)
 
+### Ripassata dei widget, Android e iPhone (14/12)
+
+**Fonte:** founder, 14/12/2026 («le anteprime dei personaggini dobbiamo toglierle, ormai solamente avatar», «mi dice tocca ancora, ma non cambia niente»). Tavola approvata: https://claude.ai/artifact/L2zSBMXUVhYHJ6FEbdPQTh (Ti penso «B, il suo avatar», ritocco degli altri otto, regola dei nomi, blocca schermo di iPhone). **Stato:** ramo `claude/widget-preview-functionality-c89010`, commit locali, niente push. Serve un APK nuovo e una build TestFlight. Nessun SQL, nessuna Edge Function, nessun dato nuovo.
+
+**Ti penso (Android e iPhone):**
+- Corretto il conto dei tocchi su Android: prima ogni tocco era una trasmissione tenuta aperta fino all'invio, Android le consegna una alla volta e i tocchi non si sommavano mai (partiva una fila di «×1», o niente). Ora ogni tocco è contato subito e parte un solo Ti penso con tutti i tocchi 2 secondi dopo l'ultimo.
+- Disegno nuovo: il widget è l'avatar della persona a cui pensi, con la faccia del momento e come sta sotto il nome («Pensa a» / «Bea» / «Felice · da 1 ora»). Il cuore dai due colori sta nell'angolo e conta: «×7» dentro mentre tocchi («Tocca ancora», «parte quando ti fermi»), poi la spunta e «Inviato ×7». Quando ti pensa lei: il suo avatar innamorato, «5 min fa», il nome, «ti ha pensato 5 volte». Il 4x2 aggiunge «oggi 12 tra voi».
+- Se l'invio non parte lo dice («Non è partito, riprova», «tocca per riprovare»).
+
+**Gli altri otto widget (ritocco, stessa struttura):**
+- Avatar veri ovunque, mai più i vecchi personaggi. Finché l'app non ha disegnato l'avatar della persona, quello di partenza di US con la stessa faccia.
+- Un filo dei due colori sulla carta al posto del nero piatto (il colore di ciascuno dal suo lato).
+- Si vede sempre chi dei due: avatar di chi ha scritto sul post-it, di chi ha disegnato sulla lavagna, di chi ha lasciato la busta; voi due anche sul 2x2 di Foto e noi e di Ricordi.
+- Distanza e batteria: la batteria è un'etichetta nell'angolo, il nome ha tutta la riga; nel 4x2 un cuoricino sul filo tra voi.
+- Il tasto dei widget è a tinta unita (il tuo colore di notte): la sfumatura rosa-lilla resta solo sul cuore del Ti penso.
+
+**Regola dei nomi (Alessandra, Giampiero, Massimiliano):** il nome non viene mai accorciato a un soprannome. Sta su una riga sua e il resto della frase va sopra o sotto («Bea» / «ti ha lasciato una foto»; «Bea ha risposto.» / «Tocca a te»); se è lungo si rimpicciolisce un poco e solo il nome può finire con «…».
+
+**Anteprime nell'elenco dei widget:**
+- Android: le diciotto immagini (chiaro e scuro) sono ridisegnate dai widget veri con gli avatar di partenza. Da Android 15 l'elenco mostra i widget della coppia coi suoi avatar (ridisegnati al più ogni sei ore, tolti all'uscita dall'account).
+- iPhone: la coppia di esempio usa gli avatar di partenza, non più palla e quadrato.
+- Impostazioni › Widget: la miniatura del Ti penso col disegno nuovo.
+
+**iPhone, blocca schermo e Controllo:** sulla Home gli stessi widget di Android. Sul blocca schermo, a un colore solo: tondi (cuore, «×7» mentre tocchi, il suo avatar quando ti pensa, Come sta, busta, «195 giorni»), rettangolari (Distanza e batteria e Come stai col suo avatar in grigio, La domanda di oggi su tre righe, Lasciato per te col nome su una riga sua), in linea sopra l'ora («Bea ti pensa · 5 min fa», «Bea ti ha lasciato una foto», «195 giorni insieme»). Il Controllo «Ti penso» di iOS 18 resta.
+
+**Nell'app:** gli avatar passati ai widget sono più nitidi (288 px invece di 192).
+
+**Controlli:** galleria Android disegnata sul PC dai widget veri (90 immagini: stati del cuore, giorno e notte, nomi lunghi, anteprime); test del plugin e `npm test` verdi. Lo Swift non si compila qui: lo compila la CI di iOS al push, che disegna anche la galleria iPhone.
+
+**Da provare sui telefoni:**
+- Android: toccare il cuore 5–10 volte di fila e vedere che all'altro arriva un solo Ti penso «×N»; i nove widget in chiaro e scuro; l'elenco dei widget (anteprime senza personaggi vecchi).
+- iPhone (Bea): gli stessi widget sulla Home; il blocca schermo; il Ti penso toccato più volte di fila. Dubbio aperto: su iPhone ogni tocco è un'azione che aspetta 2 secondi; se iOS le esegue una alla volta arriverebbe una fila di «×1» come succedeva su Android. Va visto dal vero.
+
 ### Controllo finale della 1.7.0 (14/12)
 
 **Stato:** ramo `claude/costellazione`, commit locali. Controllo con cinque revisori (testi IT, testi EN, bug dell'app, server, nativo) prima dell'APK finale.

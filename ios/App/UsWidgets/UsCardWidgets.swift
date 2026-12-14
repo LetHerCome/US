@@ -6,6 +6,12 @@ import WidgetKit
 // «tutte okay»): the seven widgets iPhone did not have yet, the same as
 // Android (Us*WidgetProvider.java), and their lock-screen faces. Each reads
 // the snapshot the app writes (UsWidgetStore) and never the network.
+//
+// Ritocco (founder, 14/12/2026; tavola L2zSBMXUVhYHJ6FEbdPQTh): the same
+// structure, with the couple's avatars everywhere (never the old shapes), a
+// thread of the two colours over the card instead of a flat one, who of the
+// two always in sight, and the names rule: a name keeps a line of its own, is
+// never cut to a nickname, and the rest of the sentence goes above or below it.
 
 // MARK: - Entry and provider
 
@@ -65,6 +71,21 @@ enum UsCards {
         default: return usNextChange([], now: now)
         }
     }
+
+    /// Il filo dei due colori of each widget (UsWidgetCharacter.glow on Android): whose light, and from where.
+    static func glow(_ kind: String, _ family: WidgetFamily, _ snapshot: [String: Any]?) -> UsGlow? {
+        guard family == .systemSmall || family == .systemMedium else { return nil }
+        let me = UsWidgetModels.person(snapshot, me: true)
+        let them = UsWidgetModels.person(snapshot, me: false)
+        let wide = family == .systemMedium
+        switch kind {
+        case "think", "message": return UsGlow(mine: nil, theirs: them, place: .corners)
+        case "daily", "memories", "postit": return UsGlow(mine: me, theirs: them, place: .corners)
+        case "noi": return wide ? UsGlow(mine: me, theirs: them, place: .bottom) : UsGlow(mine: nil, theirs: them, place: .corners)
+        case "status": return UsGlow(mine: wide ? me : nil, theirs: them, place: .top)
+        default: return nil
+        }
+    }
 }
 
 /// The widget's family from the environment; the gallery passes its own.
@@ -79,6 +100,7 @@ struct UsFamily<Content: View>: View {
 struct UsCard: ViewModifier {
     let family: WidgetFamily
     var board = false
+    var glow: UsGlow?
     @Environment(\.colorScheme) private var scheme
 
     func body(content: Content) -> some View {
@@ -86,14 +108,20 @@ struct UsCard: ViewModifier {
             switch family {
             case .accessoryCircular: AccessoryWidgetBackground()
             case .accessoryRectangular, .accessoryInline: Color.clear
-            default: board ? UsPalette.board(scheme) : UsPalette.surface(scheme)
+            default:
+                ZStack {
+                    board ? UsPalette.board(scheme) : UsPalette.surface(scheme)
+                    if let glow = glow { glow }
+                }
             }
         }
     }
 }
 
 extension View {
-    func usCard(_ family: WidgetFamily, board: Bool = false) -> some View { modifier(UsCard(family: family, board: board)) }
+    func usCard(_ family: WidgetFamily, board: Bool = false, glow: UsGlow? = nil) -> some View {
+        modifier(UsCard(family: family, board: board, glow: glow))
+    }
 }
 
 // MARK: - La domanda di oggi
@@ -106,8 +134,8 @@ struct UsDailyView: View {
     var body: some View {
         let daily = UsWidgetModels.daily(entry.snapshot, now: entry.date)
         let partner = UsWidgetModels.partnerName(entry.snapshot)
-        let who = partner.isEmpty ? UsWidgetText.t("L’altra persona", "Your person") : partner
-        let status = UsWidgetModels.dailyStatus(daily.state, who: who)
+        let who = partner.isEmpty ? UsWidgetText.t("la sua risposta", "their answer") : partner
+        let status = UsWidgetModels.dailyStatus(daily.state, who: who, named: !partner.isEmpty)
         let me = UsWidgetModels.person(entry.snapshot, me: true)
         let them = UsWidgetModels.person(entry.snapshot, me: false)
         let title = UsWidgetText.t("La domanda di oggi", "Question of the day")
@@ -119,12 +147,11 @@ struct UsDailyView: View {
         Group {
             switch family {
             case .accessoryRectangular:
-                HStack(spacing: 6) {
-                    UsCharacterView(person: them, face: face, reaction: wave, size: 34, mono: true)
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text(verbatim: UsWidgetText.t("La domanda", "The question")).font(.headline).lineLimit(1)
-                        Text(verbatim: daily.state == "your_turn" ? UsWidgetText.t("Tocca a te", "Your turn") : status.plain + status.bold).font(.caption).lineLimit(2)
-                    }
+                // «La domanda di oggi», «Bea ha risposto.», «Tocca a te»: one line each.
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(verbatim: title).font(.headline).lineLimit(1).minimumScaleFactor(0.8)
+                    if !status.plain.isEmpty { Text(verbatim: status.plain).font(.caption).lineLimit(1).minimumScaleFactor(0.75) }
+                    Text(verbatim: status.bold).font(.caption.weight(.bold)).lineLimit(status.plain.isEmpty ? 2 : 1).minimumScaleFactor(0.75)
                 }
             case .systemMedium:
                 VStack(alignment: .leading, spacing: 8) {
@@ -133,8 +160,13 @@ struct UsDailyView: View {
                     Spacer(minLength: 0)
                     HStack(spacing: 8) {
                         UsCharacterView(person: them, face: face, reaction: wave, size: 32)
-                        (Text(verbatim: status.plain) + Text(verbatim: status.bold).bold())
-                            .font(UsFonts.figtree(12)).foregroundColor(UsPalette.sub(scheme)).lineLimit(2)
+                        VStack(alignment: .leading, spacing: 0) {
+                            if !status.plain.isEmpty {
+                                Text(verbatim: status.plain).font(UsFonts.figtree(12)).foregroundColor(UsPalette.sub(scheme)).lineLimit(1).minimumScaleFactor(0.75)
+                            }
+                            Text(verbatim: status.bold).font(UsFonts.figtree(12, bold: true)).foregroundColor(UsPalette.sub(scheme))
+                                .lineLimit(status.plain.isEmpty ? 2 : 1).minimumScaleFactor(0.75)
+                        }
                         Spacer(minLength: 4)
                         UsPill(text: UsWidgetModels.dailyButton(daily.state), me: me, them: them)
                     }
@@ -150,10 +182,10 @@ struct UsDailyView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .usLegacyContentPadding()
-        .usCard(family)
+        .usCard(family, glow: UsCards.glow("daily", family, entry.snapshot))
         .widgetURL(UsWidgetShared.openURL("daily"))
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(title). \(question). \(status.plain)\(status.bold)" as String)
+        .accessibilityLabel("\(title). \(question). \([status.plain, status.bold].filter { !$0.isEmpty }.joined(separator: " "))" as String)
     }
 }
 
@@ -192,12 +224,14 @@ struct UsStatusView: View {
             case .accessoryCircular:
                 UsCharacterView(person: them, face: theirFace, size: 46, mono: true)
             case .accessoryRectangular:
+                // Their avatar in grey, their name on its own line, how they are under it.
                 HStack(spacing: 6) {
-                    UsDuo(me: me, them: them, myFace: myFace, theirFace: theirFace, size: 30, mono: true)
+                    UsCharacterView(person: them, face: theirFace, size: 40, mono: true)
                     VStack(alignment: .leading, spacing: 1) {
-                        Text(verbatim: name).font(.headline).lineLimit(1)
-                        Text(verbatim: theirLine).font(.caption).lineLimit(2)
+                        Text(verbatim: name).font(.headline).lineLimit(1).minimumScaleFactor(0.75)
+                        Text(verbatim: theirLine).font(.caption).lineLimit(2).minimumScaleFactor(0.8)
                     }
+                    Spacer(minLength: 0)
                 }
             case .systemMedium:
                 HStack(spacing: 0) {
@@ -211,7 +245,7 @@ struct UsStatusView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .usLegacyContentPadding()
-        .usCard(family)
+        .usCard(family, glow: UsCards.glow("status", family, entry.snapshot))
         .widgetURL(UsWidgetShared.openURL("status"))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(spoken(you: you, mine: mine, name: name, theirLine: theirLine))
@@ -226,7 +260,7 @@ struct UsStatusView: View {
         VStack(spacing: 2) {
             Spacer(minLength: 0)
             UsCharacterView(person: p, face: face, size: size)
-            Text(verbatim: name).font(UsFonts.figtree(14, bold: true)).foregroundColor(UsPalette.ink(scheme)).lineLimit(1)
+            Text(verbatim: name).font(UsFonts.figtree(name.count > 12 ? 12 : 14, bold: true)).foregroundColor(UsPalette.ink(scheme)).lineLimit(1).minimumScaleFactor(0.75)
             Text(verbatim: line).font(UsFonts.figtree(12)).foregroundColor(UsPalette.sub(scheme)).lineLimit(1).minimumScaleFactor(0.8)
         }
         .frame(maxWidth: .infinity)
@@ -272,58 +306,67 @@ struct UsNoiView: View {
                 }
                 .gaugeStyle(.accessoryCircular)
             case .accessoryRectangular:
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(verbatim: couple.distanceKnown ? UsWidgetText.t("\(number) \(unit) tra voi", "\(number) \(unit) apart") : UsWidgetText.t("Distanza non nota", "Distance unknown")).font(.headline).lineLimit(1)
-                    if couple.batteryShown {
-                        HStack(spacing: 6) {
-                            ProgressView(value: Double(couple.batteryLevel), total: 100)
-                            Text(verbatim: "\(name) \(couple.batteryLevel)%").font(.caption).lineLimit(1)
-                        }
+                // Their avatar in grey, the distance, then their name with the battery.
+                HStack(spacing: 6) {
+                    UsCharacterView(person: them, face: theirFace, size: 40, mono: true)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(verbatim: couple.distanceKnown ? "\(number) \(unit)" : UsWidgetText.t("Distanza non nota", "Distance unknown"))
+                            .font(.headline).lineLimit(1).minimumScaleFactor(0.75)
+                        Text(verbatim: couple.batteryShown ? "\(name) · \(couple.batteryLevel)%" : name).font(.caption).lineLimit(1).minimumScaleFactor(0.7)
                     }
+                    Spacer(minLength: 0)
                 }
             case .systemMedium:
                 VStack(alignment: .leading, spacing: 0) {
-                    UsLabel(text: between, me: me)
+                    HStack(spacing: 4) {
+                        UsLabel(text: between, me: me)
+                        Spacer(minLength: 2)
+                        battery(couple)
+                    }
                     Spacer(minLength: 0)
                     HStack(alignment: .bottom, spacing: 8) {
-                        VStack(spacing: 2) {
-                            UsCharacterView(person: me, face: UsWidgetModels.face(entry.snapshot, me: true, now: entry.date).face, size: 52)
-                            Text(verbatim: UsWidgetText.t("Tu", "You")).font(UsFonts.figtree(12)).foregroundColor(UsPalette.sub(scheme))
+                        who(me, face: UsWidgetModels.face(entry.snapshot, me: true, now: entry.date).face, name: UsWidgetText.t("Tu", "You"))
+                        VStack(spacing: 5) {
+                            distance(number, unit, known: couple.distanceKnown, size: 34)
+                            // The thread between you, with a small heart on it.
+                            HStack(spacing: 5) {
+                                Line().stroke(UsPalette.filo(scheme), style: StrokeStyle(lineWidth: 2, dash: [6, 5])).frame(height: 2)
+                                UsPathShape(data: UsPaths.heart).fill(UsPalette.filo(scheme)).frame(width: 13, height: 13)
+                                Line().stroke(UsPalette.filo(scheme), style: StrokeStyle(lineWidth: 2, dash: [6, 5])).frame(height: 2)
+                            }
+                            Text(verbatim: couple.distanceAgo).font(UsFonts.figtree(11)).foregroundColor(UsPalette.sub(scheme)).lineLimit(1).minimumScaleFactor(0.8)
                         }
-                        VStack(spacing: 6) {
-                            distance(number, unit, known: couple.distanceKnown, size: 38)
-                            Line().stroke(UsPalette.filo(scheme), style: StrokeStyle(lineWidth: 2, dash: [6, 5])).frame(height: 2)
-                            Text(verbatim: couple.distanceAgo).font(UsFonts.figtree(12)).foregroundColor(UsPalette.sub(scheme)).lineLimit(1)
-                        }
-                        .padding(.bottom, 22)
-                        VStack(spacing: 2) {
-                            UsCharacterView(person: them, face: theirFace, size: 50)
-                            Text(verbatim: couple.batteryShown ? "\(name) · \(couple.batteryLevel)%" : name)
-                                .font(UsFonts.figtree(12)).foregroundColor(UsPalette.sub(scheme)).lineLimit(1)
-                        }
+                        .padding(.bottom, 20)
+                        who(them, face: theirFace, name: name)
                     }
                 }
             default:
                 VStack(alignment: .leading, spacing: 0) {
-                    UsLabel(text: between, me: me)
+                    HStack(spacing: 4) {
+                        UsLabel(text: between, me: me)
+                        Spacer(minLength: 2)
+                        battery(couple)
+                    }
                     Spacer(minLength: 0)
-                    distance(number, unit, known: couple.distanceKnown, size: 44)
+                    distance(number, unit, known: couple.distanceKnown, size: 40)
                     Spacer(minLength: 0)
                     HStack(spacing: 6) {
-                        UsCharacterView(person: them, face: theirFace, size: 28)
-                        Text(verbatim: name).font(UsFonts.figtree(12)).foregroundColor(UsPalette.sub(scheme)).lineLimit(1)
-                        Spacer(minLength: 2)
-                        if couple.batteryShown {
-                            Text(verbatim: "\(couple.batteryLevel)%").font(UsFonts.figtree(13, bold: true))
-                                .foregroundColor(couple.batteryLevel <= UsWidgetModels.batteryLow && !couple.batteryCharging ? UsPalette.ceralacca : UsPalette.ink(scheme))
+                        UsCharacterView(person: them, face: theirFace, size: 36)
+                        VStack(alignment: .leading, spacing: 0) {
+                            Text(verbatim: name).font(UsFonts.figtree(name.count > 10 ? 12 : 13, bold: true)).foregroundColor(UsPalette.ink(scheme))
+                                .lineLimit(1).minimumScaleFactor(0.75)
+                            if !couple.distanceAgo.isEmpty {
+                                Text(verbatim: couple.distanceAgo).font(UsFonts.figtree(11)).foregroundColor(UsPalette.sub(scheme)).lineLimit(1).minimumScaleFactor(0.75)
+                            }
                         }
+                        Spacer(minLength: 0)
                     }
                 }
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: family == .accessoryCircular ? .center : .topLeading)
         .usLegacyContentPadding()
-        .usCard(family)
+        .usCard(family, glow: UsCards.glow("noi", family, entry.snapshot))
         .widgetURL(UsWidgetShared.openURL("noi"))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(spoken(couple, number: number, unit: unit, name: name))
@@ -334,6 +377,29 @@ struct UsNoiView: View {
         let apart = UsWidgetText.t("Distanza tra voi \(number) \(unit)", "Distance between you \(number) \(unit)")
         guard couple.batteryShown else { return apart }
         return apart + UsWidgetText.t(". Batteria di \(name) \(couple.batteryLevel)%", ". \(name)’s battery \(couple.batteryLevel)%")
+    }
+
+    /// One of you two on the wide card: the avatar and, under it, the name on its own line.
+    private func who(_ person: UsWidgetModels.Person, face: String, name: String) -> some View {
+        VStack(spacing: 0) {
+            UsCharacterView(person: person, face: face, size: 60)
+            Text(verbatim: name).font(UsFonts.figtree(name.count > 10 ? 11 : 12, bold: true)).foregroundColor(UsPalette.ink(scheme))
+                .lineLimit(1).minimumScaleFactor(0.75)
+        }
+        .frame(width: 78)
+    }
+
+    /// Their battery, a chip in the corner so their name has the whole row; ceralacca when it runs low.
+    @ViewBuilder
+    private func battery(_ couple: UsWidgetModels.Couple) -> some View {
+        if couple.batteryShown {
+            Text(verbatim: "\(couple.batteryLevel)%").font(UsFonts.figtree(12, bold: true))
+                .foregroundColor(couple.batteryLevel <= UsWidgetModels.batteryLow && !couple.batteryCharging ? UsPalette.ceralacca : UsPalette.ink(scheme))
+                .lineLimit(1)
+                .padding(.horizontal, 8)
+                .frame(height: 22)
+                .background(Capsule().fill(UsPalette.chip(scheme)))
+        }
     }
 
     @ViewBuilder
@@ -383,60 +449,93 @@ struct UsMessageView: View {
         let partner = UsWidgetModels.partnerName(entry.snapshot)
         let me = UsWidgetModels.person(entry.snapshot, me: true)
         let them = UsWidgetModels.person(entry.snapshot, me: false)
-        let from = UsWidgetText.t("da \(partner)", "from \(partner)")
-        let who = partner.isEmpty || message.empty ? message.when : message.when.isEmpty ? from : "\(from) · \(message.when)"
-        let said = message.empty ? message.text : (partner.isEmpty ? UsWidgetText.t("L’altra persona", "Your person") : partner) + " " + message.text.lowercased()
+        let theirFace = UsWidgetModels.face(entry.snapshot, me: false, now: entry.date).face
+        // The names rule (14/12/2026): «Bea» on its own line, «ti ha lasciato una foto» under it.
+        let named = !partner.isEmpty && !message.empty
+        let sentence = named ? message.text.loweredFirst : message.text
+        let said = message.empty ? message.text : (partner.isEmpty ? UsWidgetText.t("L’altra persona", "Your person") : partner) + " " + message.text.loweredFirst
         let title = UsWidgetText.t("Lasciato per te", "Left for you")
         Group {
             switch family {
             case .accessoryInline:
-                Text(verbatim: message.empty ? UsWidgetText.t("Nessun Lasciato per te", "No Left for you yet") : said)
-            case .accessoryCircular:
-                ZStack {
-                    RoundedRectangle(cornerRadius: 4).stroke(lineWidth: 3).frame(width: 34, height: 24)
-                    Path { p in p.move(to: CGPoint(x: 2, y: 2)); p.addLine(to: CGPoint(x: 17, y: 13)); p.addLine(to: CGPoint(x: 32, y: 2)) }
-                        .stroke(style: StrokeStyle(lineWidth: 3, lineJoin: .round)).frame(width: 34, height: 24)
+                Label {
+                    Text(verbatim: message.empty ? UsWidgetText.t("Nessun Lasciato per te", "No Left for you yet") : said)
+                } icon: {
+                    Image(systemName: "envelope.fill")
                 }
-                .opacity(message.empty ? 0.4 : 1)
+            case .accessoryCircular:
+                letter.opacity(message.empty ? 0.4 : 1)
             case .accessoryRectangular:
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(verbatim: partner.isEmpty ? title : UsWidgetText.t("Da \(partner)", "From \(partner)")).font(.headline).lineLimit(1)
-                    Text(verbatim: message.empty ? UsWidgetText.t("Ancora niente", "Nothing yet") : UsWidgetModels.leftNoun(UsWidgetContract.string(UsWidgetContract.object(entry.snapshot?["left"])["kind"])).capitalizedFirst + (message.when.isEmpty ? "" : " · \(message.when)"))
-                        .font(.caption).lineLimit(2)
+                HStack(spacing: 8) {
+                    letter.opacity(message.empty ? 0.4 : 1)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(verbatim: named ? partner : title).font(.headline).lineLimit(1).minimumScaleFactor(0.75)
+                        Text(verbatim: message.empty ? UsWidgetText.t("Ancora niente", "Nothing yet") : sentence).font(.caption).lineLimit(1).minimumScaleFactor(0.75)
+                        if !message.empty && !message.when.isEmpty { Text(verbatim: message.when).font(.caption2).lineLimit(1) }
+                    }
+                    Spacer(minLength: 0)
                 }
             case .systemMedium:
                 HStack(spacing: 10) {
-                    VStack(alignment: .leading, spacing: 6) {
+                    VStack(alignment: .leading, spacing: 3) {
                         UsLabel(text: title, me: me)
-                        Text(verbatim: message.text).font(UsFonts.fraunces(20)).foregroundColor(UsPalette.ink(scheme)).lineLimit(3).minimumScaleFactor(0.8)
-                        if !message.hint.isEmpty { Text(verbatim: message.hint).font(UsFonts.figtree(12)).foregroundColor(UsPalette.sub(scheme)) }
-                        if !who.isEmpty { Text(verbatim: who).font(UsFonts.figtree(12)).foregroundColor(UsPalette.sub(scheme)).lineLimit(1) }
+                        words(named: named, partner: partner, sentence: sentence, when: message.when, name: 21, text: 14)
+                        if !message.hint.isEmpty { Text(verbatim: message.hint).font(UsFonts.figtree(11)).foregroundColor(UsPalette.sub(scheme)).lineLimit(1) }
                     }
                     Spacer(minLength: 0)
-                    UsEnvelope(edge: UsPalette.of(them, scheme)).frame(width: 132, height: 88).rotationEffect(.degrees(-4))
+                    ZStack(alignment: .bottomLeading) {
+                        UsEnvelope(edge: UsPalette.of(them, scheme)).frame(width: 124, height: 82).rotationEffect(.degrees(-4)).padding(.leading, 20)
+                        // Who left it, by the envelope.
+                        if !message.empty { UsCharacterView(person: them, face: theirFace, size: 48).offset(x: -6, y: 12) }
+                    }
                 }
             default:
                 ZStack(alignment: .topLeading) {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(verbatim: message.text).font(UsFonts.fraunces(18)).foregroundColor(UsPalette.ink(scheme)).lineLimit(3).minimumScaleFactor(0.8)
-                        if !who.isEmpty { Text(verbatim: who).font(UsFonts.figtree(12)).foregroundColor(UsPalette.sub(scheme)).lineLimit(1) }
+                    words(named: named, partner: partner, sentence: sentence, when: message.when, name: 19, text: 13)
+                    ZStack(alignment: .bottomLeading) {
+                        UsEnvelope(edge: UsPalette.of(them, scheme)).frame(width: 104, height: 68).rotationEffect(.degrees(-5)).padding(.leading, message.empty ? 0 : 26)
+                        if !message.empty { UsCharacterView(person: them, face: theirFace, size: 42).offset(x: -4, y: 4) }
                     }
-                    UsEnvelope(edge: UsPalette.of(them, scheme)).frame(width: 118, height: 78).rotationEffect(.degrees(-5))
-                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom).offset(y: 22)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom).offset(y: 24)
                 }
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: family == .accessoryCircular ? .center : .topLeading)
         .usLegacyContentPadding()
-        .usCard(family)
+        .usCard(family, glow: UsCards.glow("message", family, entry.snapshot))
         .widgetURL(UsWidgetShared.openURL(message.destination))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(message.empty ? message.text : said + (message.when.isEmpty ? "" : ", \(message.when)") + UsWidgetText.t(". Apri US", ". Open US"))
+    }
+
+    /// Their name in Fraunces on a line of its own, the sentence under it, then when.
+    private func words(named: Bool, partner: String, sentence: String, when: String, name: CGFloat, text: CGFloat) -> some View {
+        VStack(alignment: .leading, spacing: 1) {
+            if named {
+                Text(verbatim: partner).font(UsFonts.fraunces(partner.count > 12 ? name - 3 : name)).foregroundColor(UsPalette.ink(scheme))
+                    .lineLimit(1).minimumScaleFactor(0.75)
+                Text(verbatim: sentence).font(UsFonts.figtree(text)).foregroundColor(UsPalette.ink(scheme)).lineLimit(2).minimumScaleFactor(0.8)
+            } else {
+                Text(verbatim: sentence).font(UsFonts.fraunces(name - 2)).foregroundColor(UsPalette.ink(scheme)).lineLimit(3).minimumScaleFactor(0.8)
+            }
+            if !when.isEmpty { Text(verbatim: when).font(UsFonts.figtree(11)).foregroundColor(UsPalette.sub(scheme)).lineLimit(1) }
+        }
+    }
+
+    /// The envelope of the lock screen: its outline in the one tint.
+    private var letter: some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: 4).stroke(lineWidth: 3).frame(width: 34, height: 24)
+            Path { p in p.move(to: CGPoint(x: 2, y: 2)); p.addLine(to: CGPoint(x: 17, y: 13)); p.addLine(to: CGPoint(x: 32, y: 2)) }
+                .stroke(style: StrokeStyle(lineWidth: 3, lineJoin: .round)).frame(width: 34, height: 24)
+        }
     }
 }
 
 extension String {
     var capitalizedFirst: String { String(prefix(1)).uppercased() + String(dropFirst()) }
+    /// «Ti ha lasciato una foto» after a name: «ti ha lasciato una foto».
+    var loweredFirst: String { String(prefix(1)).lowercased() + String(dropFirst()) }
 }
 
 struct UsMessageWidget: Widget {
@@ -461,6 +560,7 @@ struct UsMemoriesView: View {
     var body: some View {
         let model = UsWidgetModels.memories(entry.snapshot, now: entry.date)
         let me = UsWidgetModels.person(entry.snapshot, me: true)
+        let them = UsWidgetModels.person(entry.snapshot, me: false)
         let picture = entry.images[family == .systemSmall ? "memories" : "memories_wide"]
         let empty = entry.snapshot == nil ? UsWidgetText.t("Apri US per collegarlo", "Open US to connect it")
             : UsWidgetText.t("I vostri ricordi appariranno qui", "Your memories will appear here")
@@ -480,7 +580,16 @@ struct UsMemoriesView: View {
                     }
                     .padding(.vertical, -8)
                 } else {
-                    Image(uiImage: picture).resizable().aspectRatio(contentMode: .fit).padding(-8)
+                    // The polaroids, and you two in the corner: whose memories these are.
+                    ZStack(alignment: .bottomTrailing) {
+                        Image(uiImage: picture).resizable().aspectRatio(contentMode: .fit)
+                            .padding(EdgeInsets(top: -8, leading: -8, bottom: 6, trailing: 8))
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        UsDuo(me: me, them: them,
+                              myFace: UsWidgetModels.face(entry.snapshot, me: true, now: entry.date).face,
+                              theirFace: UsWidgetModels.face(entry.snapshot, me: false, now: entry.date).face, size: 28)
+                            .offset(x: 8, y: 8)
+                    }
                 }
             } else {
                 Text(verbatim: empty).font(UsFonts.fraunces(16, italic: true)).foregroundColor(UsPalette.sub(scheme))
@@ -489,7 +598,7 @@ struct UsMemoriesView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .usLegacyContentPadding()
-        .usCard(family)
+        .usCard(family, glow: UsCards.glow("memories", family, entry.snapshot))
         .widgetURL(UsWidgetShared.openURL("memories"))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(model.shown ? "\(model.pill.isEmpty ? memories : model.pill): \(model.title). " + UsWidgetText.t("Apri Ricordi", "Open Memories") : empty)
@@ -534,11 +643,26 @@ struct UsLavagnaView: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             HStack(spacing: 6) {
-                if family == .systemMedium, model.by == "me" || model.by == "partner" {
-                    UsCharacterView(person: model.by == "me" ? me : them,
-                                    face: UsWidgetModels.face(entry.snapshot, me: model.by == "me", now: entry.date).face, size: 28)
+                // Who drew last: their avatar, their name (on the wide one) and when, in a chip.
+                if model.shown && !model.line.isEmpty {
+                    HStack(spacing: 4) {
+                        if model.by == "me" || model.by == "partner" {
+                            UsCharacterView(person: model.by == "me" ? me : them,
+                                            face: UsWidgetModels.face(entry.snapshot, me: model.by == "me", now: entry.date).face, size: 22)
+                        }
+                        if family == .systemMedium && !model.who.isEmpty {
+                            Text(verbatim: model.who).font(UsFonts.figtree(12, bold: true)).foregroundColor(UsPalette.ink(scheme))
+                                .lineLimit(1).minimumScaleFactor(0.75)
+                        }
+                        if !model.when.isEmpty {
+                            Text(verbatim: model.when).font(UsFonts.figtree(11)).foregroundColor(UsPalette.sub(scheme)).lineLimit(1).fixedSize()
+                        }
+                    }
+                    .padding(.leading, 5)
+                    .padding(.trailing, 10)
+                    .frame(height: 30)
+                    .background(Capsule().fill(UsPalette.chip(scheme)))
                 }
-                Text(verbatim: model.line).font(UsFonts.figtree(12)).foregroundColor(UsPalette.sub(scheme)).lineLimit(1)
                 Spacer(minLength: 4)
                 if family == .systemMedium {
                     UsPill(text: UsWidgetText.t("Disegna", "Draw"), me: me, them: them, icon: UsPaths.pencil)
@@ -597,7 +721,7 @@ struct UsPostitView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .usLegacyContentPadding()
-        .usCard(family)
+        .usCard(family, glow: UsCards.glow("postit", family, entry.snapshot))
         .widgetURL(UsWidgetShared.openURL("postit"))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(spoken(model))
@@ -612,13 +736,19 @@ struct UsPostitView: View {
         let by: UsWidgetModels.Person? = note.by == "me" ? UsWidgetModels.person(entry.snapshot, me: true)
             : note.by == "partner" ? UsWidgetModels.person(entry.snapshot, me: false) : nil
         return ZStack(alignment: .top) {
+            // Signed by the avatar of whoever wrote it, so the words keep three lines.
             Text(verbatim: note.text).font(UsFonts.fraunces(16, italic: true)).foregroundColor(UsPalette.paperInk)
-                .lineLimit(4).minimumScaleFactor(0.8)
+                .lineLimit(by == nil ? 4 : 3).minimumScaleFactor(0.8)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                .padding(EdgeInsets(top: 18, leading: 12, bottom: 10, trailing: 10))
+                .padding(EdgeInsets(top: 18, leading: 12, bottom: by == nil ? 10 : 26, trailing: 10))
                 .background(UnevenRoundedPostit().fill(UsPalette.postit(note.color)))
                 .shadow(color: .black.opacity(0.25), radius: 5, y: 3)
-            if let by = by { UsTape(color: UsPalette.of(by, scheme)).offset(y: -8).rotationEffect(.degrees(turn * 1.5)) }
+            if let by = by {
+                UsTape(color: UsPalette.of(by, scheme)).offset(y: -8).rotationEffect(.degrees(turn * 1.5))
+                UsCharacterView(person: by, face: UsWidgetModels.face(entry.snapshot, me: by.me, now: entry.date).face, size: 28)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+                    .offset(x: 6, y: 2)
+            }
         }
         .rotationEffect(.degrees(turn))
     }
@@ -658,18 +788,19 @@ struct UsPostitWidget: Widget {
 // MARK: - A sample couple for the widget gallery of iOS (placeholder and previews)
 
 enum UsSample {
-    /// Generic: no real name (the widgets say «La tua persona»), a ball and a square.
+    /// Generic: no real name (the widgets say «La tua persona»), the app's two
+    /// starting avatars (Lui for the ball, Lei for the square), never the old shapes.
     static var snapshot: [String: Any] {
         let now = Date()
         func at(_ minutes: Double) -> String { UsWidgetContract.format(now.addingTimeInterval(minutes * 60)) }
         let today = UsWidgetModels.romeToday(now)
         return [
             "schemaVersion": 2,
-            "think": ["partnerName": ""],
+            "think": ["partnerName": "", "todayCount": 12, "todayDate": today] as [String: Any],
             "couple": [
                 "startedOn": "2026-05-15", "distanceText": "12 km", "distanceAt": at(-10), "batteryLevel": 78, "batteryAt": at(-10),
-                "characters": ["me": ["shape": "palla", "face": "occhiali", "color": "#ff7c96", "day": "#e7a1ab"],
-                               "partner": ["shape": "quadrato", "head": "fiocco", "color": "#a98bff", "day": "#ab9ddb"]]
+                "characters": ["me": ["shape": "palla", "color": "#ff7c96", "day": "#e7a1ab"],
+                               "partner": ["shape": "quadrato", "color": "#a98bff", "day": "#ab9ddb"]]
             ] as [String: Any],
             "daily": ["date": today, "state": "your_turn",
                       "question": UsWidgetText.t("Quale piccolo momento vorresti rivivere insieme?", "Which little moment would you like to relive together?")],

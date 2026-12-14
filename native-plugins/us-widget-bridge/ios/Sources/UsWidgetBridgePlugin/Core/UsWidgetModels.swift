@@ -125,6 +125,8 @@ enum UsWidgetModels {
         var taps = 1
         /// The taps of their last Ti penso (1..99): «Bea ti ha pensato 5 volte».
         var receivedTaps = 1
+        /// The last send did not leave (or the server asked for a pause): a tap tries again.
+        var retry = false
         var nextChange: Date?
     }
 
@@ -177,11 +179,13 @@ enum UsWidgetModels {
         let lost = (status == "sending" && since >= sendingStale) || status == "counting"
         if let at = actionAt, (status == "failed" || lost) && since < failedVisible {
             out.line = UsWidgetText.t("Non è partito, riprova", "Didn’t send, try again")
+            out.retry = true
             out.nextChange = at.addingTimeInterval(failedVisible)
             return out
         }
         if let at = actionAt, status == "rate_limited" && since < failedVisible {
             out.line = UsWidgetText.t("Un attimo di pausa", "Just a moment")
+            out.retry = true
             out.nextChange = at.addingTimeInterval(failedVisible)
             return out
         }
@@ -197,6 +201,86 @@ enum UsWidgetModels {
         }
         out.line = partner.isEmpty ? UsWidgetText.t("Manda un pensiero", "Send a Thinking of you") : UsWidgetText.t("Pensa a ", "Think of ") + partner
         return out
+    }
+
+    /// Ti penso B (founder, 14/12/2026; tavola L2zSBMXUVhYHJ6FEbdPQTh): what the
+    /// widget says around their avatar. The name is always on a line of its
+    /// own, the rest of the sentence above or below it, so a long name
+    /// (Giampiero, Massimiliano) never pushes the words out and is never cut
+    /// to a nickname. The twin of UsWidgetModels.thinkFace on Android.
+    struct ThinkFace: Equatable {
+        /// The small line above the name: «Pensa a», «5 min fa».
+        var over = ""
+        /// The bold line: their name, or what is happening («Tocca ancora», «Inviato ×10»).
+        var name = ""
+        /// The small line below: how they are, «ti ha pensato 5 volte», «adesso».
+        var under = ""
+        /// idle | count | sent | got | retry | open.
+        var heart = "idle"
+        /// The taps on the heart while it counts.
+        var count = 0
+    }
+
+    /// theirStatus: their Come stai as the widgets write it («Felice · da 1 ora»), "" when nothing is said.
+    static func thinkFace(_ model: Think, partner: String, theirStatus: String) -> ThinkFace {
+        var out = ThinkFace()
+        if !model.canSend {
+            let open = UsWidgetText.t("Apri US", "Open US")
+            out.heart = "open"
+            out.name = open
+            out.under = model.line.hasPrefix(open + " ") ? String(model.line.dropFirst(open.count + 1)) : ""
+            return out
+        }
+        if model.counting {
+            out.heart = "count"
+            out.count = model.taps
+            out.name = UsWidgetText.t("Tocca ancora", "Tap again")
+            out.under = UsWidgetText.t("parte quando ti fermi", "it leaves when you stop")
+            return out
+        }
+        if model.done {
+            out.heart = "sent"
+            out.name = model.line
+            out.under = model.when
+            return out
+        }
+        if model.retry {
+            out.heart = "retry"
+            out.name = model.line
+            out.under = UsWidgetText.t("tocca per riprovare", "tap to try again")
+            return out
+        }
+        if model.unanswered {
+            out.heart = "got"
+            out.over = model.when
+            out.name = partner.isEmpty ? UsWidgetText.t("La tua persona", "Your person") : partner
+            out.under = model.receivedTaps > 1
+                ? UsWidgetText.t("ti ha pensato \(model.receivedTaps) volte", "thought of you \(model.receivedTaps) times")
+                : UsWidgetText.t("ti ha pensato", "thought of you")
+            return out
+        }
+        if partner.isEmpty {
+            out.name = model.line
+        } else {
+            out.over = UsWidgetText.t("Pensa a", "Think of")
+            out.name = partner
+        }
+        out.under = theirStatus
+        return out
+    }
+
+    /// How many times the two of you thought of each other today (Rome day), as
+    /// the app last wrote it. -1 when nothing knows, 0 once the day has turned.
+    static func thinkCount(_ snapshot: [String: Any]?, now: Date) -> Int {
+        let t = UsWidgetContract.object(snapshot?["think"])
+        let date = UsWidgetContract.string(t["todayDate"])
+        guard !date.isEmpty else { return -1 }
+        return date == romeToday(now) ? max(0, UsWidgetContract.int(t["todayCount"], 0)) : 0
+    }
+
+    /// «oggi 12 tra voi»: the thoughts of the two of you today, on the wide Ti penso.
+    static func thinkToday(_ count: Int) -> String {
+        UsWidgetText.t("oggi \(count) tra voi", "\(count) today between you")
     }
 
     /// The partner's thought is the latest one and still unanswered (a thought,
@@ -342,12 +426,16 @@ extension UsWidgetModels {
         }
     }
 
-    /// "Bea ha risposto · tocca a te": the plain part and the part that asks something.
-    static func dailyStatus(_ state: String, who: String) -> (plain: String, bold: String) {
+    /// «Bea ha risposto.» and, on the line below, «Tocca a te»: the plain part
+    /// and the part that asks something. Two lines since 14/12/2026 (the names
+    /// rule): a long name never cuts what follows it. Without a name, «Ha risposto.».
+    static func dailyStatus(_ state: String, who: String, named: Bool = true) -> (plain: String, bold: String) {
         switch state {
         case "todo": return ("", UsWidgetText.t("Rispondi quando vuoi", "Answer whenever you like"))
-        case "your_turn": return (UsWidgetText.t("\(who) ha risposto · ", "\(who) answered · "), UsWidgetText.t("tocca a te", "your turn"))
-        case "waiting": return (UsWidgetText.t("Hai risposto · ", "You answered · "), UsWidgetText.t("aspettiamo \(who)", "waiting for \(who)"))
+        case "your_turn":
+            return (named ? UsWidgetText.t("\(who) ha risposto.", "\(who) answered.") : UsWidgetText.t("Ha risposto.", "They answered."),
+                    UsWidgetText.t("Tocca a te", "Your turn"))
+        case "waiting": return (UsWidgetText.t("Hai risposto.", "You answered."), UsWidgetText.t("Aspettiamo \(who)", "Waiting for \(who)"))
         case "ready": return ("", UsWidgetText.t("Le vostre risposte sono pronte", "Your answers are ready"))
         default: return ("", UsWidgetText.t("Apri US per la domanda nuova", "Open US for the new question"))
         }
@@ -561,6 +649,9 @@ extension UsWidgetModels {
         var by = ""
         /// "Bea · 5 min fa".
         var line = ""
+        /// The two halves of the line: «Bea», «5 min fa» (the chip shows the avatar, the name and the time apart).
+        var who = ""
+        var when = ""
         var nextChange: Date?
     }
 
@@ -576,6 +667,8 @@ extension UsWidgetModels {
         let at = UsWidgetContract.instant(UsWidgetContract.string(input["at"]))
         let when = bubbleAgo(at, now: now)
         out.line = who.isEmpty ? when : when.isEmpty ? who : who + " · " + when
+        out.who = who
+        out.when = when
         if !when.isEmpty, let at = at { out.nextChange = bubbleNextChange(at, now: now) }
         return out
     }

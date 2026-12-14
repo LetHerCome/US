@@ -35,6 +35,7 @@
 		B1D6E7000000000000000027 /* Fraunces.ttf in Resources */ = {isa = PBXBuildFile; fileRef = B1D6E7000000000000000026 /* Fraunces.ttf */; };
 		B1D6E7000000000000000029 /* Fraunces-Italic.ttf in Resources */ = {isa = PBXBuildFile; fileRef = B1D6E7000000000000000028 /* Fraunces-Italic.ttf */; };
 		B1D6E700000000000000002B /* Figtree.ttf in Resources */ = {isa = PBXBuildFile; fileRef = B1D6E700000000000000002A /* Figtree.ttf */; };
+		B1D6E7000000000000000041 /* Avatars in Resources */ = {isa = PBXBuildFile; fileRef = B1D6E7000000000000000040 /* Avatars */; };
 		B1D6E7000000000000000002 /* UsWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = B1D6E7000000000000000001 /* UsWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		B1D6E700000000000000003B /* UsCharacterView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1D6E700000000000000003A /* UsCharacterView.swift */; };
 		B1D6E700000000000000003D /* UsCardWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1D6E700000000000000003C /* UsCardWidgets.swift */; };
@@ -77,6 +78,7 @@
 		B1D6E7000000000000000026 /* Fraunces.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = Fraunces.ttf; sourceTree = "<group>"; };
 		B1D6E7000000000000000028 /* Fraunces-Italic.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Fraunces-Italic.ttf"; sourceTree = "<group>"; };
 		B1D6E700000000000000002A /* Figtree.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = Figtree.ttf; sourceTree = "<group>"; };
+		B1D6E7000000000000000040 /* Avatars */ = {isa = PBXFileReference; lastKnownFileType = folder; path = Avatars; sourceTree = "<group>"; };
 		B1D6E700000000000000003A /* UsCharacterView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UsCharacterView.swift; sourceTree = "<group>"; };
 		B1D6E700000000000000003C /* UsCardWidgets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UsCardWidgets.swift; sourceTree = "<group>"; };
 		B1D6E700000000000000003E /* UsCharacterShapes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UsCharacterShapes.swift; sourceTree = "<group>"; };
@@ -191,6 +193,7 @@
 				B1D6E7000000000000000026 /* Fraunces.ttf */,
 				B1D6E7000000000000000028 /* Fraunces-Italic.ttf */,
 				B1D6E700000000000000002A /* Figtree.ttf */,
+				B1D6E7000000000000000040 /* Avatars */,
 			);
 			path = Resources;
 			sourceTree = "<group>";
@@ -317,6 +320,7 @@
 				B1D6E7000000000000000027 /* Fraunces.ttf in Resources */,
 				B1D6E7000000000000000029 /* Fraunces-Italic.ttf in Resources */,
 				B1D6E700000000000000002B /* Figtree.ttf in Resources */,
+				B1D6E7000000000000000041 /* Avatars in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
