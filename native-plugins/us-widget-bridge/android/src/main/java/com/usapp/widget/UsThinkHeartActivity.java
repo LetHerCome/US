@@ -6,7 +6,6 @@ import android.animation.ObjectAnimator;
 import android.animation.PropertyValuesHolder;
 import android.animation.ValueAnimator;
 import android.app.Activity;
-import android.content.Intent;
 import android.graphics.Color;
 import android.graphics.Rect;
 import android.graphics.drawable.ColorDrawable;
@@ -54,7 +53,9 @@ public final class UsThinkHeartActivity extends Activity {
     private View root;
 
     private void tap() {
-        sendBroadcast(new Intent(this, UsThinkWidgetActionReceiver.class).setAction(UsThinkWidgetActionReceiver.ACTION_SEND_THINK));
+        // A plain call, not a broadcast (14/12/2026): Android hands a process one
+        // broadcast at a time, and the taps queued up instead of adding up.
+        UsThinkWidgetActionReceiver.tap(this);
     }
 
     @Override
@@ -169,6 +170,9 @@ public final class UsThinkHeartActivity extends Activity {
     }
 
     private void close() {
+        // The heart was up and is gone: the taps counted so far leave now. With
+        // animations off it never came up, and the taps add up on the burst's timer.
+        if (root != null) UsThinkWidgetActionReceiver.sendNow(this);
         finish();
         overridePendingTransition(0, 0);
     }

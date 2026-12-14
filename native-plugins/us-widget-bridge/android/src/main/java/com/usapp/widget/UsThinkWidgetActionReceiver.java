@@ -20,14 +20,21 @@ import org.json.JSONObject;
  * UsWidgetModels.BURST_MS after the last tap, with all of them and one action
  * id for the whole burst; the 99th tap sends at once.
  *
- * Why this timer: each tap is a broadcast held open with goAsync(), and the
- * newest one stays open until the send has finished. While a broadcast is
- * open the process runs at receiver priority (not cached, not frozen), so a
- * 1.5 s in-process timer is reliable without any library. WorkManager is not
- * a dependency of US and JobScheduler may defer a 1.5 s job for minutes;
+ * Why this timer: a tap comes from UsThinkHeartActivity, in this process and
+ * on screen, so a 2 s in-process timer is reliable without any library; the
+ * heart also sends the burst itself when it closes (sendNow). WorkManager is
+ * not a dependency of US and JobScheduler may defer a 2 s job for minutes;
  * exact alarms need a permission Android 14 denies by default. If the
  * process dies anyway, the burst stays in the action file and the widget's
  * tick (UsWidgetSystemReceiver) sends it later with the same id.
+ *
+ * 14/12/2026 (founder: «mi dice tocca ancora, ma non cambia niente»): until
+ * today each tap was a broadcast kept open with goAsync() until its burst had
+ * been sent. Android hands a process one broadcast at a time, so the second
+ * tap waited for the first one's send: the taps never added up and left as a
+ * row of «×1», one every three seconds (23 of them on staging that day). Now
+ * a tap is a plain call and no broadcast is kept open for it; only the tick,
+ * which is alone, keeps its own open while it sends.
  *
  * No tap is refused (founder, 03/12/2026: «non mi fa cliccare più volte,
  * quindi è un po' inutile»). Before, a tap while a burst was sending or in
@@ -45,12 +52,17 @@ public final class UsThinkWidgetActionReceiver extends BroadcastReceiver {
     private static final ExecutorService EXECUTOR = Executors.newSingleThreadExecutor();
     private static final ScheduledExecutorService TIMER = Executors.newSingleThreadScheduledExecutor();
     private static final Object LOCK = new Object();
-    /** The newest tap's broadcast, open until its burst has been sent. */
+    /** The tick's broadcast, open until the burst it found has been sent. */
     private static PendingResult held = null;
 
     @Override
     public void onReceive(Context context, Intent intent) {
         if (intent == null || !ACTION_SEND_THINK.equals(intent.getAction())) return;
+        tap(context);
+    }
+
+    /** One more tap on the heart: counted and painted at once, sent with its burst. */
+    static void tap(Context context) {
         Context app = context.getApplicationContext();
         UsWidgetModels.Tap tap;
         synchronized (LOCK) {
@@ -64,11 +76,20 @@ public final class UsThinkWidgetActionReceiver extends BroadcastReceiver {
             tap = UsWidgetModels.tap(state.action,
                 UsWidgetModels.unanswered(UsWidgetContract.optObject(state.snapshot, "think"), state.action), state.now);
             if (!state.store.writeAction("counting", tap.actionId, tap.reply, tap.taps)) return;
-            hold(goAsync());
         }
         // Paint «×N» at once, without re-encoding the photos.
         UsWidgets.refreshThink(app);
         schedule(app, tap.actionId, tap.full);
+    }
+
+    /**
+     * The heart has closed (UsThinkHeartActivity): the taps are over, the
+     * burst leaves now instead of at its timer, while US is still on screen.
+     * Off the main thread; the timer stays as the net (the server's spacing).
+     */
+    static void sendNow(Context context) {
+        Context app = context.getApplicationContext();
+        TIMER.execute(() -> flush(app, null, true));
     }
 
     /** The burst's timer: after its last tap and the server's spacing; the tick if the process dies first. */
