@@ -120,7 +120,7 @@ t = UsWidgetModels.think(thinkSnapshot, action: nil, hasCredential: true, now: n
 check(t.canSend && t.unanswered && t.line == tr("Bea ti ha pensato", "Bea thought of you") && t.when == tr("10 min fa", "10 min ago"), "partner thought, unanswered")
 let sending: [String: Any] = ["status": "sending", "at": "2026-11-14T09:59:59Z", "reply": true]
 t = UsWidgetModels.think(thinkSnapshot, action: sending, hasCredential: true, now: now)
-check(t.done && !t.busy && t.line == tr("Ricambiato", "Thought back") && !t.unanswered, "sending: full heart at once, a tap is the next burst")
+check(t.done && !t.busy && t.line == tr("Ricambiato", "Sent one back") && !t.unanswered, "sending: full heart at once, a tap is the next burst")
 let sent: [String: Any] = ["status": "sent", "at": "2026-11-14T09:59:30Z", "sentAt": "2026-11-14T09:59:30Z"]
 t = UsWidgetModels.think(thinkSnapshot, action: sent, hasCredential: true, now: now)
 check(t.done && !t.busy && t.line == tr("Inviato", "Sent") && t.when == tr("adesso", "now"), "sent: full heart for a minute")

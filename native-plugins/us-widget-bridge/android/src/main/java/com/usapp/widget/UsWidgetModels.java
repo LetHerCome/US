@@ -397,7 +397,7 @@ final class UsWidgetModels {
         if (sending || (status.equals("sent") && sinceAction < SENT_VISIBLE_MS)) {
             // Shown the moment the heart is tapped, before the server answers.
             out.done = true;
-            out.line = (action.optBoolean("reply", false) ? t("Ricambiato", "Thought back") : t("Inviato", "Sent")) + times(out.taps);
+            out.line = (action.optBoolean("reply", false) ? t("Ricambiato", "Sent one back") : t("Inviato", "Sent")) + times(out.taps);
             out.when = t("adesso", "now");
             out.cta = "Ancora";
             // 03/12/2026: a tap now is never ignored, it starts the next burst.
@@ -430,7 +430,7 @@ final class UsWidgetModels {
             if (!out.when.isEmpty()) out.nextChange = bubbleNextChange(received, now);
             return out;
         }
-        out.line = partner.isEmpty() ? t("Manda un pensiero", "Send a thought") : t("Pensa a ", "Think of ") + partner;
+        out.line = partner.isEmpty() ? t("Manda un pensiero", "Send a Thinking of you") : t("Pensa a ", "Think of ") + partner;
         out.cta = "Ti penso";
         return out;
     }

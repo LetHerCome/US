@@ -167,7 +167,7 @@ enum UsWidgetModels {
             out.done = true
             out.unanswered = false
             let reply = UsWidgetContract.bool(action?["reply"])
-            out.line = (reply ? UsWidgetText.t("Ricambiato", "Thought back") : UsWidgetText.t("Inviato", "Sent")) + times(out.taps)
+            out.line = (reply ? UsWidgetText.t("Ricambiato", "Sent one back") : UsWidgetText.t("Inviato", "Sent")) + times(out.taps)
             out.when = UsWidgetText.t("adesso", "now")
             // 03/12/2026: a tap now is never ignored, it starts the next burst.
             out.busy = false
@@ -195,7 +195,7 @@ enum UsWidgetModels {
             if let received = received, !out.when.isEmpty { out.nextChange = bubbleNextChange(received, now: now) }
             return out
         }
-        out.line = partner.isEmpty ? UsWidgetText.t("Manda un pensiero", "Send a thought") : UsWidgetText.t("Pensa a ", "Think of ") + partner
+        out.line = partner.isEmpty ? UsWidgetText.t("Manda un pensiero", "Send a Thinking of you") : UsWidgetText.t("Pensa a ", "Think of ") + partner
         return out
     }
 

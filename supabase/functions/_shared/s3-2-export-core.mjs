@@ -40,7 +40,7 @@ const definitions = [
  ['shared_messages','sender_id','id,couple_id,sender_id,recipient_id,kind,title,body,unlock_at,opened_at,created_at',true],
  ['left_for_you','sender_id','id,couple_id,sender_id,recipient_id,kind,body,media_path,created_at',true],
  ['stories','author_id','id,couple_id,author_id,media_path,caption,duration_seconds,created_at,expires_at',true],
- ['notification_preferences','user_id','user_id,think,today,bond,relationship,left_for_you,games,lavagna,ricorda,updated_at',false],
+ ['notification_preferences','user_id','user_id,think,today,bond,relationship,left_for_you,games,lavagna,ricorda,consigli,updated_at',false],
  // Batteria del partner (31/10/2026): the last level this person reported.
  ['couple_batteries','user_id','user_id,couple_id,level,charging,updated_at',true],
  // Come stai (02/11/2026): the state this person chose and how its words are said.

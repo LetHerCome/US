@@ -6039,7 +6039,10 @@ setInterval(()=>refreshVisibleState(),60000);
 // I richiami di US (14/12/2026): every time US comes to the front the server notes the hour
 // (only that, kept 60 days, at most one every 20 minutes), so US vi ricorda speaks at the
 // hour each of you usually opens it, and never on a day you already did.
-function usNoteAppOpen(){if(window.usProfile&&navigator.onLine!==false)Promise.resolve(sb.rpc('note_app_open_v1')).catch(()=>{});}
+// The server keeps one open every 20 minutes: the phone does not ask more often either
+// (a short trip out of US reads and writes nothing).
+let usNoteAppOpenAt=0,usNoteAppOpenFor='';
+function usNoteAppOpen(){const id=window.usProfile?.id;if(!id||navigator.onLine===false)return;const now=Date.now();if(usNoteAppOpenFor===id&&now-usNoteAppOpenAt<20*60000)return;usNoteAppOpenAt=now;usNoteAppOpenFor=id;Promise.resolve(sb.rpc('note_app_open_v1')).catch(()=>{});}
 window.addEventListener('us-auth-resolved',()=>usNoteAppOpen());
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)usNoteAppOpen();});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&window.usProfile&&!usShortAway())refreshVisibleState({foreground:true});});

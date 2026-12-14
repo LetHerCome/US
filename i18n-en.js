@@ -76,6 +76,7 @@
     'I vostri due colori girano piano dentro le lettere del simbolo US.': 'Your two colours turn slowly inside the letters of the US symbol.',
     'Countdown Sotto le stelle': 'Under the stars countdown',
     'Uno stile per il countdown di Oggi: il numero d’oro tra le stelle, voi due seduti sulla collina sotto la luna.': 'A style for the Today countdown: the golden number among the stars, the two of you sitting on the hill under the moon.',
+    'Il conto di Oggi direttamente sulla foto, con sopra la vostra costellazione: una stella per ogni anno insieme.': 'The Today countdown straight on the photo, with your constellation above it: one star for every year together.',
     'Tema delle stagioni': 'Seasons theme',
     'Oggi cambia con l’anno: lo stesso ramo di ciliegio, in fiore, con le ciliegie, con le foglie rosse e sotto la neve, e la luce della stagione.': 'Today changes with the year: the same cherry branch, in bloom, with cherries, with red leaves and under the snow, and the light of the season.',
     'Le vostre foto, polaroid con la data e il nastro di chi le ha aggiunte, salgono piano ai lati di Oggi. In Foto a fuoco una si apre al tocco.': 'Your photos, polaroids with the date and the tape of whoever added them, rise slowly along the sides of Today. With the photo in focus, one opens at a touch.',

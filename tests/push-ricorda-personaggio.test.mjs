@@ -99,7 +99,7 @@ test('the five lines: short, warm, gender-neutral, Italian and English, one tag,
     assert.doesNotMatch(a.body, /\b(pronto|pronta|visti|viste|stati|state|andati|contento|contenta)\b/i, type);
   }
   assert.equal(core.buildNotification('ricorda_bacheca', { reason: 'settimana' }).title, 'US. · Bacheca');
-  assert.match(core.buildNotification('ricorda_birthday', {}).body, /compleanno di la tua persona/, 'no name: the calm default');
+  assert.match(core.buildNotification('ricorda_birthday', {}).body, /compleanno della tua persona/, 'no name: the calm default');
 });
 
 test('Android: each line has its kind, the phone writes it with the name it already has', () => {
@@ -112,7 +112,7 @@ test('Android: each line has its kind, the phone writes it with the name it alre
     assert.doesNotMatch(JSON.stringify(message), /PRIVATE_/);
   }
   const notices = read('native-plugins/us-push-support/android/src/main/java/com/usapp/pushsupport/UsPushNotices.java');
-  assert.match(notices, /case "birthday_week":[\s\S]*?"Tra una settimana è il compleanno di " \+ whom/);
+  assert.match(notices, /case "birthday_week":[\s\S]*?"Tra una settimana è il compleanno " \+ diWhom/);
   assert.match(notices, /case "bacheca":[\s\S]*?"ricordi"\);/, 'the bacheca opens Ricordi');
 });
 

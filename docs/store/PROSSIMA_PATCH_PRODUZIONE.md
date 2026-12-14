@@ -2,6 +2,23 @@
 
 ## Dopo la 1.6.0 (in raccolta)
 
+### Controllo finale della 1.7.0 (14/12)
+
+**Stato:** ramo `claude/costellazione`, commit locali. Controllo con cinque revisori (testi IT, testi EN, bug dell'app, server, nativo) prima dell'APK finale.
+
+**App:**
+- Il tasto Indietro di Android chiude Trovami, l'editor dell'avatar, lo stemma delle feste e l'Anno di Noi invece di uscire da US.
+- «Scorri tra le schede» non parte sotto Trovami, l'editor, l'intro e Play Us; la direzione del gesto si decide dopo 10 px (prima bastava 1 px e lo scorrimento in giù spostava la pagina, soprattutto su iPhone).
+- Trovami: chi chiude non riceve più il banner dal dito dell'altro; tornando in US lo dice di nuovo; banner e pagina toccabili anche sopra un modale.
+- La capsula lasciata a metà non sigilla il messaggio dopo.
+- Testi: «della tua persona»/«alla tua persona» quando manca il nome (app, notifiche server e Android), «al lavoro», «Impegno», «creami», «SUL VISO E AL COLLO», Sotto le stelle oltre 30 giorni, Trovami tra le cose gratis; traduzioni inglesi mancanti e ritocchi.
+
+**Server:** migrazione `20261214150000_controllo_1_7_0.sql` (da applicare su US-STAGING e poi in produzione dopo le altre 23): testo del premio del livello 24 rifatto; l'export dei dati (`s32_export_user_data`) porta anche il calendario del telefono, lo stato US Plus e l'aspetto dell'avatar. L'export dell'utente (`export-my-data`) porta anche l'interruttore «Consigli di US»: ripubblicare `export-my-data`.
+
+**Ordine in produzione:** prima tutte le migrazioni (24), poi le Edge (send-web-push, left-for-you-push-worker, us-ricorda-push-worker, invite-reminder-job, widget-think-send, widget-board-publish, widget-board-read, delete-account, leave-couple, account-deletion-worker, export-my-data; consigliate le altre che usano il trasporto push). `plus-webhook` resta fuori finché Plus è spento. Prima del push leggere in produzione l'md5 delle funzioni che cinque migrazioni controllano (natale_stagioni, guardaroba_natale, pacchetto_del_mese, feste_stemmi, gioca_categorie_plus).
+
+**Store:** dichiarare in Play il calendario (eventi del calendario, condivisi col partner, facoltativo) e scriverlo chiaro nelle etichette Apple; note «Novità» 1.7.0 IT/EN ancora da scrivere.
+
 ### Sotto le stelle diventa la vostra costellazione (1.7.0, 14/12)
 
 **Stato:** ramo `claude/costellazione`, commit locale. Solo app: niente SQL, niente Edge. Tavola «Sotto le stelle, premium» (artifact da4d423c), scelta la B il 14/12.
