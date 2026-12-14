@@ -1,7 +1,7 @@
 // L'apertura che accoglie (founder 27/11/2026, prototipo «L'apertura di US»; it
 // replaces Apertura A): at a cold start of the installed app your two characters
 // lean out from behind the logo, a heart is born, US says hello by name; it waits
-// for the app (UsAppReady: 1.4 s at least, 3.2 s at most), then the two fly into
+// for the app (UsAppReady: 2.3 s at least since 14/12/2026, 3.2 s at most), then the two fly into
 // the island and the app opens from behind. Back after more than an hour: «Eccoti».
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -18,12 +18,19 @@ const launchScript = () => {
 };
 
 test('the opening: markup, the safe saved characters, the timings and the way out', () => {
-  assert.match(html, /<div class="us-launch-intro" id="usLaunchIntro" aria-hidden="true"><span class="bg"><\/span><span class="duo"><span class="me"><\/span><span class="them"><\/span><svg class="heart"[^>]*>.*?<\/svg><\/span><span class="logo"><\/span><span class="hello" translate="no"><b><\/b><span><\/span><\/span><\/div>/);
+  assert.match(html, /<div class="us-launch-intro" id="usLaunchIntro" aria-hidden="true"><span class="paint"><span class="bg"><\/span><span class="wash"><\/span><\/span><span class="duo"><span class="me"><\/span><span class="them"><\/span><svg class="heart"[^>]*>.*?<\/svg><\/span><span class="logo"><\/span><span class="hello" translate="no"><b><\/b><span><\/span><\/span><\/div>/);
   const js = launchScript();
   // Installed app only; with Riduci movimento it still plays (no longer removed).
   assert.match(js, /if \(!intro \|\| \(!native && !standalone\)\) \{ intro\?\.remove\(\); return; \}/);
   assert.doesNotMatch(js, /reduced\) \{ intro\?\.remove/);
-  assert.match(js, /const MIN_MS = 1400, MAX_MS = 3200, CALM_MIN_MS = 900, FLY_MS = 600;/);
+  assert.match(js, /const MIN_MS = 2300, MAX_MS = 3200, CALM_MIN_MS = 900, FLY_MS = 600;/);
+  // Il logo nuovo (14/12/2026): the colour grows out of the letters as a soft circle (a mask on a
+  // registered radius) and closes back the same way; without it, a fade. Stars drift out slowly.
+  assert.match(js, /w\.CSS\.registerProperty\(\{ name, syntax: '<length>', inherits: false, initialValue: '0px' \}\)/);
+  assert.match(js, /if \(soft\) \{ intro\.classList\.add\('is-soft'\); later\(\(\) => intro\.classList\.add\('is-wash'\), 550\); \}/);
+  assert.match(js, /if \(soft\) intro\.classList\.add\('is-close'\);/);
+  assert.match(html, /\.us-launch-intro \.logo\{[^}]*url\("\/assets\/derived\/brand\/us-launch-letters-v3\.png"\)/);
+  assert.match(read('service-worker.js'), /versioned\("\/assets\/derived\/brand\/us-launch-letters-v3\.png"\)/);
   assert.match(js, /Promise\.race\(\[Promise\.all\(\[ready, wait\(min\)\]\), wait\(MAX_MS\)\]\)/);
   assert.match(js, /const ready = Promise\.resolve\(w\.UsAppReady\?\.whenReady\);/);
   // The safety net always takes the overlay away, and a throw ends it at once.
@@ -155,18 +162,18 @@ test('in the installed app: the hello by name, the two lean out, then they fly i
   }
 });
 
-test('the opening waits for the app: at least 1.4 s, at most 3.2 s, and always goes away', async (t) => {
+test('the opening waits for the app: at least 2.3 s, at most 3.2 s, and always goes away', async (t) => {
   const h = await start();
   if (!h) return t.skip('Playwright unavailable');
   try {
-    // Ready early: still 1.4 s of opening.
+    // Ready early: still 2.3 s of opening (the colour, the two and the hello are seen whole).
     {
       const { page, ctx, errors } = await launch(h, { readyAt: 100 });
       await gone(page);
       const l = await log(page);
       const exit = exitOf(l).at - l.playAt;
-      // Never before 1.4 s; a page busy loading can only make the timer late, never past the cap.
-      assert.ok(exit >= 1390 && exit < 3300, `the minimum (${Math.round(exit)} ms)`);
+      // Never before 2.3 s; a page busy loading can only make the timer late, never past the cap.
+      assert.ok(exit >= 2290 && exit < 3300, `the minimum (${Math.round(exit)} ms)`);
       assert.deepEqual(errors, []);
       await ctx.close();
     }

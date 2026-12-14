@@ -32,6 +32,7 @@ test('icona del 14/12: due strati APPROVED e ogni file derivato verificato per h
     'android/app/src/main/res/drawable-nodpi/us_splash_symbol.png',
     'apple-touch-icon.png',
     'assets/derived/brand/us-app-icon-v3-256.png',
+    'assets/derived/brand/us-launch-letters-v3.png',
     'assets/derived/rewards/us-app-icon-us-v2.webp',
     'favicon-32.png',
     'favicon.svg',
@@ -61,7 +62,7 @@ test('icona del 14/12: launcher Android, iPhone e schermata d’avvio', () => {
 test('icona del 14/12: sito, collezione delle icone e animazione d’apertura', () => {
   assert.match(read('scripts/build-sito.mjs'), /\['assets\/derived\/brand\/us-app-icon-v3-256\.png', 'us\.png'\]/);
   assert.match(read('progression.js'), /us-app-icon-\$\{esc\(id\)\}-\$\{id==='us'\?'v2':'v1'\}\.webp/);
-  // The opening animation of the app shows icon-512.
-  assert.match(read('index.html'), /\.us-launch-intro \.logo\{[^}]*url\("\/icon-512\.png"\)/);
+  // The opening animation and the splash show the white letters alone (founder, 14/12: «non deve entrare proprio l'icona»).
+  assert.match(read('index.html'), /\.us-launch-intro \.logo\{[^}]*url\("\/assets\/derived\/brand\/us-launch-letters-v3\.png"\)/);
   assert.match(read('favicon.svg'), /data:image\/png;base64,/);
 });

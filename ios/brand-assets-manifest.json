@@ -46,10 +46,10 @@
     },
     {
       "path": "ios/App/App/Assets.xcassets/Splash.imageset/us-launch-symbol@3x.png",
-      "sha256": "da9ce44c22756bd61cf6b8bd85fdf6e858ad52a5493cdd5355a4d21ac9427432",
+      "sha256": "6d8046a33798408d2b8763e8003b3f0eabdef9290385a9734b771ba4a964c160",
       "operation": "BYTE_COPY_ANDROID_SPLASH_SYMBOL",
       "sources": {
-        "android/app/src/main/res/drawable-nodpi/us_splash_symbol.png": "da9ce44c22756bd61cf6b8bd85fdf6e858ad52a5493cdd5355a4d21ac9427432"
+        "android/app/src/main/res/drawable-nodpi/us_splash_symbol.png": "6d8046a33798408d2b8763e8003b3f0eabdef9290385a9734b771ba4a964c160"
       }
     }
   ]

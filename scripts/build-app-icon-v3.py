@@ -10,7 +10,8 @@ it writes
 - Android: the adaptive layers of the launcher (us_launcher_bg_us / fg_us, 432 px
   like the reward icons; the letters at 92% so that round launchers do not cut
   the star), the old-style launcher bitmaps (rounded and round) and the splash
-  icon (the icon in the middle of the splash circle);
+  icon (since the evening of 14/12 only the white letters, no tile: the opening
+  starts from them and the colour grows out of them);
 - web: icon-512, icon-192, apple-touch-icon, favicon-32 and favicon.svg;
 - the site logo and the «US» tile of the app icon collection.
 The reward icons (Notte, Oro, Neon) and the lunetta are not touched. The iPhone
@@ -77,6 +78,11 @@ def visible(size, fit=1):
     return canvas.crop((INSET, INSET, SIZE - INSET, SIZE - INSET)).resize((size, size), Image.LANCZOS)
 
 
+def letters(size):
+    # The white U and S with the star alone, framed like the visible icon (no gradient tile).
+    return FG.crop((INSET, INSET, SIZE - INSET, SIZE - INSET)).resize((size, size), Image.LANCZOS)
+
+
 def shaped(size, shape, fit=1):
     big = size * 4
     mask = Image.new('L', (big, big), 0)
@@ -119,13 +125,16 @@ def main():
     for density, size in {'mdpi': 48, 'hdpi': 72, 'xhdpi': 96, 'xxhdpi': 144, 'xxxhdpi': 192}.items():
         save(shaped(size, 'rounded'), f'{RES}/mipmap-{density}/ic_launcher.png', 'VISIBLE_ROUNDED')
         save(shaped(size, 'circle', ANDROID_FIT), f'{RES}/mipmap-{density}/ic_launcher_round.png', 'VISIBLE_FIT_92_CIRCLE')
-    # Splash (Android 8+ and, copied, the iPhone launch screen): the icon in the middle.
+    # Splash (Android 8+ and, copied, the iPhone launch screen): the white letters alone in the
+    # middle (founder, 14/12/2026: «non deve entrare proprio l'icona»), where the opening of the
+    # app (index.html) starts: same letters, same place, then the colour grows out of them.
     splash = Image.new('RGBA', (SPLASH_BOX, SPLASH_BOX), (0, 0, 0, 0))
     offset = (SPLASH_BOX - SPLASH_ICON) // 2
-    splash.alpha_composite(shaped(SPLASH_ICON, 'rounded'), (offset, offset))
-    save(splash, f'{RES}/drawable-nodpi/us_splash_symbol.png', 'VISIBLE_ROUNDED_384_IN_768_TRANSPARENT')
+    splash.alpha_composite(letters(SPLASH_ICON), (offset, offset))
+    save(splash, f'{RES}/drawable-nodpi/us_splash_symbol.png', 'LETTERS_384_IN_768_TRANSPARENT')
+    save(letters(336), 'assets/derived/brand/us-launch-letters-v3.png', 'LETTERS_336_TRANSPARENT')
 
-    # Web and the app's opening animation (index.html uses icon-512).
+    # Web (the opening animation of the app uses us-launch-letters-v3, above).
     save(shaped(512, 'rounded'), 'icon-512.png', 'VISIBLE_ROUNDED')
     save(shaped(192, 'rounded'), 'icon-192.png', 'VISIBLE_ROUNDED')
     save(visible(180).convert('RGB'), 'apple-touch-icon.png', 'VISIBLE_OPAQUE')  # iOS rounds it itself

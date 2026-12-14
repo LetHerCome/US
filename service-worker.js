@@ -242,6 +242,7 @@ const APP_SHELL = [
   versioned("/manifest.webmanifest"),
   versioned("/icon-192.png"),
   versioned("/icon-512.png"),
+  versioned("/assets/derived/brand/us-launch-letters-v3.png"),
   versioned("/apple-touch-icon.png")
 ];
 

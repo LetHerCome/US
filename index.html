@@ -361,28 +361,41 @@ html.us-returning-device .auth-overlay{
    characters lean out from behind the logo, turn to each other, a heart is born and
    US says hello by name. It waits for the app (UsAppReady: 1.4 s at least, 3.2 s at
    most), then the two fly into the island at the top and the app opens from behind.
-   The script below moves it: only transform and opacity, never a filter. */
+   The script below moves it: only transform and opacity, never a filter.
+   Il logo nuovo (founder 14/12/2026, prototipo «L'apertura di US col logo nuovo»):
+   the splash shows the white letters alone; here they bounce, then the colour of
+   the logo grows out of them as a circle with a soft edge, a few stars drift out
+   slowly, your two and the hello come as before, and at the end the colour closes
+   back into the middle, soft too, while the two fly into the island. The soft
+   circle is a mask whose radius is a registered custom property (CSS.registerProperty);
+   where that is missing the colour simply fades in and out. */
 .us-launch-intro{position:fixed;inset:0;z-index:2147483000;display:none;pointer-events:none;contain:strict}
 html.us-launch-play .us-launch-intro{display:block}
 .us-launch-intro .bg{position:absolute;inset:0;background:var(--us-launch-bg,#26142E)}
-.us-launch-intro .bg::after{content:"";position:absolute;inset:0;background:radial-gradient(55% 32% at 50% 50%,rgba(225,125,213,.26),rgba(225,125,213,0));opacity:0;transition:opacity .6s}
-.us-launch-intro.is-halo .bg::after{opacity:1}
-.us-launch-intro .logo{position:absolute;left:50%;top:50%;width:112px;height:112px;margin:-56px 0 0 -56px;background:url("/icon-512.png") center/contain no-repeat}
+.us-launch-intro .paint{position:absolute;inset:0}
+.us-launch-intro .wash{position:absolute;inset:0;background:linear-gradient(45deg,#fe8c83 0%,#f55c85 22%,#de4896 48%,#9841ca 80%,#7f43e4 100%);opacity:0}
+.us-launch-intro.is-soft .wash{opacity:1;-webkit-mask-image:radial-gradient(circle at 50% 50%,#000 calc(var(--us-wash-r) - 130px),transparent var(--us-wash-r));mask-image:radial-gradient(circle at 50% 50%,#000 calc(var(--us-wash-r) - 130px),transparent var(--us-wash-r))}
+.us-launch-intro.is-soft.is-wash .wash{animation:us-launch-wash .8s cubic-bezier(.45,0,.2,1) both}
+.us-launch-intro.is-soft.is-close .paint{-webkit-mask-image:radial-gradient(circle at 50% 50%,#000 calc(var(--us-close-r) - 130px),transparent var(--us-close-r));mask-image:radial-gradient(circle at 50% 50%,#000 calc(var(--us-close-r) - 130px),transparent var(--us-close-r));animation:us-launch-close .7s cubic-bezier(.65,0,.35,1) both}
+@keyframes us-launch-wash{from{--us-wash-r:0px}to{--us-wash-r:calc(75vmax + 140px)}}
+@keyframes us-launch-close{from{--us-close-r:calc(75vmax + 140px)}to{--us-close-r:0px}}
+.us-launch-intro .spark{position:absolute;left:50%;top:50%;opacity:0;fill:#fff6fb}
+.us-launch-intro .logo{position:absolute;left:50%;top:50%;width:112px;height:112px;margin:-56px 0 0 -56px;background:url("/assets/derived/brand/us-launch-letters-v3.png") center/contain no-repeat}
 .us-launch-intro .duo{position:absolute;left:50%;top:50%;width:0;height:0;transform-origin:0 0;will-change:transform}
 /* 12/12/2026 (founder: «nella splash non si vedeva bene»): the two of you under the logo, big and whole, the heart between. */
 .us-launch-intro .duo>span{position:absolute;bottom:-158px;width:96px;margin-left:-48px;opacity:0;transform-origin:50% 100%;will-change:transform,opacity}
 .us-launch-intro .duo>span svg{display:block;width:96px;height:auto;overflow:visible}
-.us-launch-intro .heart{position:absolute;left:-11px;top:92px;width:22px;height:22px;fill:#ff7c96;opacity:0}
+.us-launch-intro .heart{position:absolute;left:-11px;top:92px;width:22px;height:22px;fill:#ffffff;opacity:0}
 .us-launch-intro .hello{position:absolute;left:16px;right:16px;top:calc(50% + 92px);display:flex;flex-direction:column;gap:6px;text-align:center}
-.us-launch-intro .hello b{font:italic 400 26px/1.15 var(--us-font-display,Georgia,serif);color:#f6dcf0;opacity:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.us-launch-intro .hello span{min-height:1.3em;font:600 14px/1.3 var(--us-font-ui,system-ui,sans-serif);color:rgba(240,179,232,.8);opacity:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.us-launch-intro .hello b{font:italic 400 26px/1.15 var(--us-font-display,Georgia,serif);color:#ffffff;opacity:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.us-launch-intro .hello span{min-height:1.3em;font:600 14px/1.3 var(--us-font-ui,system-ui,sans-serif);color:rgba(255,255,255,.88);opacity:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .us-launch-intro .hello span:empty{visibility:hidden}
 .us-launch-intro.has-duo .hello{top:calc(50% + 204px)}
 </style>
 </head>
 <body>
 <!-- L'apertura che accoglie (27/11/2026): cold start of the installed app only. -->
-<div class="us-launch-intro" id="usLaunchIntro" aria-hidden="true"><span class="bg"></span><span class="duo"><span class="me"></span><span class="them"></span><svg class="heart" viewBox="0 0 256 256" focusable="false"><path d="M240,102c0,70-103.79,126.66-108.21,129a8,8,0,0,1-7.58,0C119.79,228.66,16,172,16,102A62.07,62.07,0,0,1,78,40c20.65,0,38.73,8.88,50,23.89C139.27,48.88,157.35,40,178,40A62.07,62.07,0,0,1,240,102Z"/></svg></span><span class="logo"></span><span class="hello" translate="no"><b></b><span></span></span></div>
+<div class="us-launch-intro" id="usLaunchIntro" aria-hidden="true"><span class="paint"><span class="bg"></span><span class="wash"></span></span><span class="duo"><span class="me"></span><span class="them"></span><svg class="heart" viewBox="0 0 256 256" focusable="false"><path d="M240,102c0,70-103.79,126.66-108.21,129a8,8,0,0,1-7.58,0C119.79,228.66,16,172,16,102A62.07,62.07,0,0,1,78,40c20.65,0,38.73,8.88,50,23.89C139.27,48.88,157.35,40,178,40A62.07,62.07,0,0,1,240,102Z"/></svg></span><span class="logo"></span><span class="hello" translate="no"><b></b><span></span></span></div>
 <script>
 (() => {
   // Only the installed app (native shell or home-screen PWA), never a browser tab.
@@ -393,8 +406,8 @@ html.us-launch-play .us-launch-intro{display:block}
   if (!intro || (!native && !standalone)) { intro?.remove(); return; }
   // Back from the background after the phone closed US (UsForeground.resumed): no animation.
   if (w.UsForeground?.resumed) { intro.remove(); return; }
-  // Tempi del prototipo approvato (playNew): at least 1.4 s, at most 3.2 s; 0.9 s with Riduci movimento.
-  const MIN_MS = 1400, MAX_MS = 3200, CALM_MIN_MS = 900, FLY_MS = 600;
+  // Tempi del prototipo approvato (14/12/2026, the colour first): at least 2.3 s, at most 3.2 s; 0.9 s with Riduci movimento.
+  const MIN_MS = 2300, MAX_MS = 3200, CALM_MIN_MS = 900, FLY_MS = 600;
   const SPRING = 'cubic-bezier(.22,1.45,.36,1)', OUT = 'cubic-bezier(.16,1,.3,1)';
   const timers = [];
   let over = false, landing = null;
@@ -448,7 +461,14 @@ html.us-launch-play .us-launch-intro{display:block}
     try { saved = JSON.parse(localStorage.getItem('us:launch-duo:v1') || 'null'); } catch (_) { saved = null; }
     // A pair kept before 12/12/2026 had all its ids renamed to one (grey faces): the logo alone, once.
     const safe = (svg) => typeof svg === 'string' && svg.length < 240000 && svg.startsWith('<svg class="us-char') && !/<script|<foreignObject|<image|\son[a-z]+\s*=|javascript:|href\s*=/i.test(svg) && !/ id="uavl[12]"/.test(svg);
-    const bg = intro.querySelector('.bg'), logo = intro.querySelector('.logo'), duo = intro.querySelector('.duo');
+    const paint = intro.querySelector('.paint'), wash = intro.querySelector('.wash'), logo = intro.querySelector('.logo'), duo = intro.querySelector('.duo');
+    let soft = false;
+    try {
+      for (const name of ['--us-wash-r', '--us-close-r']) {
+        try { w.CSS.registerProperty({ name, syntax: '<length>', inherits: false, initialValue: '0px' }); } catch (e) { if (e?.name !== 'InvalidModificationError') throw e; }
+      }
+      soft = Boolean(w.CSS?.supports?.('mask-image', 'radial-gradient(#000, transparent)') || w.CSS?.supports?.('-webkit-mask-image', 'radial-gradient(#000, transparent)'));
+    } catch (_) { soft = false; }
     const me = duo.querySelector('.me'), them = duo.querySelector('.them'), heart = duo.querySelector('.heart');
     const two = Boolean(saved && safe(saved.me) && safe(saved.them));
     if (two) { me.innerHTML = saved.me; them.innerHTML = saved.them; } else duo.remove();
@@ -480,18 +500,33 @@ html.us-launch-play .us-launch-intro{display:block}
       return until(CALM_MIN_MS).then(() => settle(A(intro, [{ opacity: 1 }, { opacity: 0 }], { duration: 300, easing: 'ease-out' }), 300)).then(done, done);
     }
 
-    // 1. The logo breathes where the splash left it, the glow opens.
-    A(logo, [{ transform: 'scale(1)' }, { transform: 'scale(1.07)', offset: 0.45 }, { transform: 'scale(1.03)' }], { duration: 760, easing: OUT });
-    (w.requestAnimationFrame || setTimeout)(() => intro.classList.add('is-halo'));
+    // 1. The white letters where the splash left them: a bounce.
+    A(logo, [{ transform: 'scale(1)' }, { transform: 'scale(.9)', offset: 0.25 }, { transform: 'scale(1.12)', offset: 0.65 }, { transform: 'scale(1)' }], { duration: 600, easing: 'ease-out' });
+    // 2. The colour of the logo grows out of them: a circle with a soft edge (or a fade).
+    if (soft) { intro.classList.add('is-soft'); later(() => intro.classList.add('is-wash'), 550); }
+    else A(wash, [{ opacity: 0 }, { opacity: 1 }], { duration: 700, delay: 550, easing: 'ease-in-out' });
+    // 3. A few stars drift out of the middle, slowly.
+    for (let i = 0; i < 10; i++) {
+      const a = (i / 10) * Math.PI * 2 + (i % 2 ? 0.25 : -0.1), r = 95 + (i % 3) * 40, size = 8 + (i % 3) * 4;
+      const star = d.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      star.setAttribute('viewBox', '0 0 24 24');
+      star.setAttribute('class', 'spark');
+      star.style.cssText = `width:${size}px;height:${size}px;margin:-${size / 2}px 0 0 -${size / 2}px`;
+      const p = d.createElementNS('http://www.w3.org/2000/svg', 'path');
+      p.setAttribute('d', 'M12 0C12.9 7.4 16.6 11.1 24 12C16.6 12.9 12.9 16.6 12 24C11.1 16.6 7.4 12.9 0 12C7.4 11.1 11.1 7.4 12 0Z');
+      star.appendChild(p);
+      paint.appendChild(star);
+      A(star, [{ opacity: 0, transform: 'translate(0, 0) scale(.6)' }, { opacity: 0.95, offset: 0.35 }, { opacity: 0, transform: `translate(${Math.round(Math.cos(a) * r)}px, ${Math.round(Math.sin(a) * r)}px) scale(1)` }], { duration: 1500, delay: 700 + (i % 5) * 120, easing: 'ease-out' });
+    }
     if (two) {
-      // 2. The two of you come down from behind the logo, with a spring.
-      A(me, [{ opacity: 0, transform: 'translate(0, -104px) scale(.45) rotate(0)' }, { opacity: 1, transform: 'translate(-58px, 0) scale(1) rotate(-7deg)' }], { duration: 640, delay: 220, easing: SPRING });
-      A(them, [{ opacity: 0, transform: 'translate(0, -104px) scale(.45) rotate(0)' }, { opacity: 1, transform: 'translate(58px, 0) scale(1) rotate(7deg)' }], { duration: 640, delay: 290, easing: SPRING });
-      // 3. They turn to each other and a heart is born between them; the eyes blink.
-      A(me, [{ transform: 'translate(-58px, 0) scale(1) rotate(-7deg)' }, { transform: 'translate(-52px, -2px) scale(1) rotate(4deg)' }], { duration: 420, delay: 880, easing: OUT, fill: 'forwards' });
-      A(them, [{ transform: 'translate(58px, 0) scale(1) rotate(7deg)' }, { transform: 'translate(52px, -2px) scale(1) rotate(-4deg)' }], { duration: 420, delay: 920, easing: OUT, fill: 'forwards' });
-      A(heart, [{ opacity: 0, transform: 'translateY(16px) scale(.2)' }, { opacity: 1, transform: 'translateY(-4px) scale(1.25)', offset: 0.6 }, { opacity: 1, transform: 'translateY(0) scale(1)' }], { duration: 520, delay: 1000, easing: OUT });
-      for (const [el, delay] of [[me, 1250], [them, 1310]]) {
+      // 4. The two of you come down from behind the logo, with a spring, once the colour is there.
+      A(me, [{ opacity: 0, transform: 'translate(0, -104px) scale(.45) rotate(0)' }, { opacity: 1, transform: 'translate(-58px, 0) scale(1) rotate(-7deg)' }], { duration: 640, delay: 1150, easing: SPRING });
+      A(them, [{ opacity: 0, transform: 'translate(0, -104px) scale(.45) rotate(0)' }, { opacity: 1, transform: 'translate(58px, 0) scale(1) rotate(7deg)' }], { duration: 640, delay: 1220, easing: SPRING });
+      // 5. They turn to each other and a heart is born between them; the eyes blink.
+      A(me, [{ transform: 'translate(-58px, 0) scale(1) rotate(-7deg)' }, { transform: 'translate(-52px, -2px) scale(1) rotate(4deg)' }], { duration: 420, delay: 1810, easing: OUT, fill: 'forwards' });
+      A(them, [{ transform: 'translate(58px, 0) scale(1) rotate(7deg)' }, { transform: 'translate(52px, -2px) scale(1) rotate(-4deg)' }], { duration: 420, delay: 1850, easing: OUT, fill: 'forwards' });
+      A(heart, [{ opacity: 0, transform: 'translateY(16px) scale(.2)' }, { opacity: 1, transform: 'translateY(-4px) scale(1.25)', offset: 0.6 }, { opacity: 1, transform: 'translateY(0) scale(1)' }], { duration: 520, delay: 1650, easing: OUT });
+      for (const [el, delay] of [[me, 2050], [them, 2110]]) {
         const eyes = el.querySelector('.us-char-eyes');
         if (!eyes) continue;
         eyes.style.transformBox = 'fill-box';
@@ -499,12 +534,12 @@ html.us-launch-play .us-launch-intro{display:block}
         A(eyes, [{ transform: 'scaleY(1)' }, { transform: 'scaleY(.1)', offset: 0.5 }, { transform: 'scaleY(1)' }], { duration: 180, delay, fill: 'none' });
       }
       // On the phone, a light tap when the heart is born (UsFeedback: the haptics setting decides).
-      later(() => { if (native) w.UsFeedback?.landing?.(); }, 1000);
+      later(() => { if (native) w.UsFeedback?.landing?.(); }, 1650);
     }
-    // 4. The hello.
-    A(line, [{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 520, delay: 560, easing: OUT });
-    A(sub, [{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 520, delay: 720, easing: OUT });
-    // 5. If the app takes longer: they breathe in turn, the heart beats, a kind word.
+    // 6. The hello.
+    A(line, [{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 520, delay: 1750, easing: OUT });
+    A(sub, [{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 520, delay: 1900, easing: OUT });
+    // 7. If the app takes longer: they breathe in turn, the heart beats, a kind word.
     let idle = [];
     later(() => {
       if (!two) return;
@@ -514,13 +549,13 @@ html.us-launch-play .us-launch-intro{display:block}
         A(heart, [{ scale: '1' }, { scale: '1.14' }, { scale: '1' }], { duration: 820, iterations: Infinity, easing: 'ease-in-out', fill: 'none' })
       ];
     }, MIN_MS);
-    later(() => kind(true), 2100);
+    later(() => kind(true), 2700);
 
     return until(MIN_MS).then(() => {
       timers.forEach(clearTimeout);
       timers.length = 0;
       idle.forEach((a) => a?.cancel());
-      // 6. They fly into the island (personaggi.js opens it under the opening, its own two out of sight).
+      // 8. They fly into the island (personaggi.js opens it under the opening, its own two out of sight).
       if (two) { try { landing = w.UsAngolo?.accogli?.({ ms: 3000 }) || null; } catch (_) { landing = null; } }
       const path = landing && flight(landing);
       if (!path) {
@@ -535,7 +570,9 @@ html.us-launch-play .us-launch-intro{display:block}
       A(me, path.me, { duration: FLY_MS, easing: 'linear' });
       A(them, path.them, { duration: FLY_MS, easing: 'linear' });
       const fly = A(duo, path.duo, { duration: FLY_MS, easing: 'linear' });
-      A(bg, [{ opacity: 1 }, { opacity: 1, offset: 0.15 }, { opacity: 0 }], { duration: 500, easing: 'ease-out' });
+      // The colour closes back into the middle, soft, while they fly (or fades where the mask cannot).
+      if (soft) intro.classList.add('is-close');
+      else A(paint, [{ opacity: 1 }, { opacity: 1, offset: 0.15 }, { opacity: 0 }], { duration: 500, easing: 'ease-out' });
       // The app opens from behind.
       const app = d.querySelector('body > .app');
       if (app?.animate) {
@@ -543,7 +580,7 @@ html.us-launch-play .us-launch-intro{display:block}
         const opening = app.animate([{ transform: 'scale(.96) translateY(12px)' }, { transform: 'none' }], { duration: 640, easing: OUT });
         opening.onfinish = opening.oncancel = () => app.style.removeProperty('transform-origin');
       }
-      // 7. Landing: the island takes them, with a little squash.
+      // 9. Landing: the island takes them, with a little squash.
       return settle(fly, FLY_MS).then(() => landing?.land?.(true));
     }).then(done, done);
 

@@ -18,8 +18,8 @@
     },
     {
       "path": "android/app/src/main/res/drawable-nodpi/us_splash_symbol.png",
-      "sha256": "da9ce44c22756bd61cf6b8bd85fdf6e858ad52a5493cdd5355a4d21ac9427432",
-      "operation": "VISIBLE_ROUNDED_384_IN_768_TRANSPARENT"
+      "sha256": "6d8046a33798408d2b8763e8003b3f0eabdef9290385a9734b771ba4a964c160",
+      "operation": "LETTERS_384_IN_768_TRANSPARENT"
     },
     {
       "path": "android/app/src/main/res/mipmap-hdpi/ic_launcher.png",
@@ -80,6 +80,11 @@
       "path": "assets/derived/brand/us-app-icon-v3-256.png",
       "sha256": "2c1b35ae60670ca1ab116f5a91b03542aeeceaae3cd047cbd1cd650f63d22de7",
       "operation": "VISIBLE_ROUNDED"
+    },
+    {
+      "path": "assets/derived/brand/us-launch-letters-v3.png",
+      "sha256": "f8ecb64eb70aa863cb614af86752f3d53ae6cd1e28b6cc45f07fa96aedc3c8f0",
+      "operation": "LETTERS_336_TRANSPARENT"
     },
     {
       "path": "assets/derived/rewards/us-app-icon-us-v2.webp",

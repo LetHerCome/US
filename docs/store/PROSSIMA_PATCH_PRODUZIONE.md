@@ -9,6 +9,17 @@
 - Da dove viene: due strati approvati, `us-launcher-background-v3.png` e `us-launcher-symbol-v3.png` (in `assets/source/brand/app-icon/`), e lo script `scripts/build-app-icon-v3.py` che scrive tutti i file e il loro manifest. L'iPhone usa gli stessi strati (`scripts/build-ios-brand-assets.py`). Su Android le lettere sono al 92% perché i launcher tondi non taglino la stellina.
 - Per la produzione: niente migrazioni né Edge. Basta l'APK/AAB e la build iOS. Sul sito il logo cambia al prossimo deploy del sito.
 
+### L'apertura col colore del logo (1.7.0, 14/12 sera)
+
+**Fonte:** founder, 14/12/2026 («una diffusione di colore oltre il tutto», «non deve entrare proprio l'icona», «un cerchio che cresce nel centro … un po' più dissolvenza», «Lascio le stelline, ma piano»). Prototipo approvato: «L'apertura di US col logo nuovo» (v4). Ramo `claude/widget-preview-functionality-c89010`. Nessun SQL, nessuna Edge Function.
+
+- **Schermata d'avvio (Android e iPhone):** solo le lettere bianche U S con la stellina sul fondo scuro, senza il quadrato colorato. L'animazione parte da lì, stesse lettere nello stesso punto.
+- **L'animazione** (solo all'avvio a freddo dell'app installata, come prima): le lettere fanno un piccolo rimbalzo; il colore del logo (rosa-corallo in basso a sinistra, viola in alto a destra) cresce dal centro come un cerchio dal bordo sfumato fino a riempire lo schermo; dieci stelline escono piano dal centro e svaniscono; scendono i due avatar col cuore bianco e il saluto col nome; quando l'app è pronta gli avatar volano nell'isola e il colore si richiude verso il centro, sfumato anche lui, scoprendo Oggi.
+- **Tempi:** almeno 2,3 s (prima 1,4 s) perché colore, avatar e saluto si vedano interi; al massimo 3,2 s come prima. «Un attimo, vi preparo la giornata» arriva a 2,7 s. Con «Riduci movimento»: come prima, solo il saluto e una dissolvenza.
+- **Dove non c'è la maschera** (WebView vecchie senza `CSS.registerProperty`): il colore entra ed esce in dissolvenza.
+- **File:** `index.html` (`#usLaunchIntro`), `scripts/build-app-icon-v3.py` (splash a sole lettere e `assets/derived/brand/us-launch-letters-v3.png`, 57 KB, tenuta nella cache dell'app in `service-worker.js`), immagini della splash Android e iPhone.
+- **Prove:** `tests/apertura-accoglie.test.js` 6/6 nel browser vero, test delle icone e della splash; foto dei momenti dell'animazione.
+
 ### Controllo dell'Indietro e della creazione dell'account (14/12 sera)
 
 **Fonte:** founder, 14/12/2026 («controlla bene tutti quanti gli swipe e … i torni indietro», «vedere anche tutta la creazione … con tutti gli avatar nuovi», «Crescete insieme … 2 foto dietro alla coppia che non hanno senso»). Ramo `claude/widget-preview-functionality-c89010`. Nessun SQL, nessuna Edge Function.
