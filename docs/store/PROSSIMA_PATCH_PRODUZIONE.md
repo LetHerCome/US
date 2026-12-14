@@ -2,9 +2,30 @@
 
 ## Dopo la 1.6.0 (in raccolta)
 
+### Controllo dell'Indietro e della creazione dell'account (14/12 sera)
+
+**Fonte:** founder, 14/12/2026 («controlla bene tutti quanti gli swipe e … i torni indietro», «vedere anche tutta la creazione … con tutti gli avatar nuovi», «Crescete insieme … 2 foto dietro alla coppia che non hanno senso»). Ramo `claude/widget-preview-functionality-c89010`. Nessun SQL, nessuna Edge Function.
+
+**Come si è controllato:** un giro automatico nel browser col finto Supabase tocca ogni pulsante delle cinque pagine (e dentro ogni foglio che si apre) e preme Indietro, la stessa chiamata del tasto Indietro di Android e dello swipe dal bordo di iPhone (`UsNavigation.handleNativeBack`); poi la creazione dell'account in due telefoni, passo per passo, con le foto.
+
+**Indietro (Android) e swipe dal bordo (iPhone):**
+- La Conferma (es. «Attivare la posizione?», «Eliminare?»): Indietro è «Annulla». Prima chiudeva il foglio sotto lasciando la Conferma a galla, o cambiava pagina / usciva da US.
+- Play Us: Indietro lo chiude come la sua X (la partita resta da riprendere con «Rientra»). Prima portava alla pagina prima o fuori da US con Play Us ancora sopra.
+- L'intro: Indietro la chiude come Esc, invece di uscire da US; l'editor dell'avatar aperto dall'intro si chiude per primo.
+- La lavagna: Indietro chiude prima la scelta del colore, poi la lavagna (prima chiudeva tutto).
+- La creazione dell'account: Indietro è il pulsante «Indietro» del passo (registrazione, verifica email, password dimenticata, condizioni di Google, Voi, Crea, Entra col codice); dal primo passo esce da US come prima.
+
+**Creazione dell'account:**
+- Un account appena creato o appena entrato col codice, che non aveva ancora composto l'avatar, vedeva «Il tuo personaggio è diventato un avatar» (il foglio per chi aveva già i personaggi), aperto sopra «Chi sei in US?» della preparazione, che restava bloccata. Ora quel foglio non esiste per gli account nuovi e non si apre mai sopra la creazione o la preparazione.
+- L'intro, passo dei gesti: tolto il fumetto dell'altra persona («Così ritrovi tutto.») che copriva «Scorri tra le schede».
+- Giro iniziale, «Crescete insieme»: al posto delle due foto (mare al tramonto e fiori) due premi veri di Oggi da sbloccare, col lucchetto: il tema Stagioni (il ramo di ciliegio in fiore, livello 18) e l'effetto Foglie (livello 16). Prima prova con «Chiaro di luna» e «Aurora» scartata dal founder: non ci sono più in US.
+- Tutto il resto visto con le foto: giro, accesso, registrazione, Tu (nome lungo), Voi, Crea, Entra, Chi sei in US con l'editor dell'avatar (Lui/Lei), codice, preparazione dei due telefoni, intro: solo avatar, nessun personaggio vecchio.
+
+**Widget iPhone:** nel Ti penso 4x2 «oggi 12 tra voi» va su una riga sua (unito a «Innamorata · da 1 ora» veniva tagliato coi puntini).
+
 ### Ripassata dei widget, Android e iPhone (14/12)
 
-**Fonte:** founder, 14/12/2026 («le anteprime dei personaggini dobbiamo toglierle, ormai solamente avatar», «mi dice tocca ancora, ma non cambia niente»). Tavola approvata: https://claude.ai/artifact/L2zSBMXUVhYHJ6FEbdPQTh (Ti penso «B, il suo avatar», ritocco degli altri otto, regola dei nomi, blocca schermo di iPhone). **Stato:** ramo `claude/widget-preview-functionality-c89010`, commit locali, niente push. Serve un APK nuovo e una build TestFlight. Nessun SQL, nessuna Edge Function, nessun dato nuovo.
+**Fonte:** founder, 14/12/2026 («le anteprime dei personaggini dobbiamo toglierle, ormai solamente avatar», «mi dice tocca ancora, ma non cambia niente»). Tavola approvata: https://claude.ai/artifact/L2zSBMXUVhYHJ6FEbdPQTh (Ti penso «B, il suo avatar», ritocco degli altri otto, regola dei nomi, blocca schermo di iPhone). **Stato:** ramo `claude/widget-preview-functionality-c89010`, spinto su `claude/mappa-ricordi`; APK di staging 1797269278 (run 49347912624); lo Swift compila nella CI di iOS (run 49347904561: 198 controlli, galleria iPhone di 94 immagini). Manca la build TestFlight. Nessun SQL, nessuna Edge Function, nessun dato nuovo.
 
 **Ti penso (Android e iPhone):**
 - Corretto il conto dei tocchi su Android: prima ogni tocco era una trasmissione tenuta aperta fino all'invio, Android le consegna una alla volta e i tocchi non si sommavano mai (partiva una fila di «×1», o niente). Ora ogni tocco è contato subito e parte un solo Ti penso con tutti i tocchi 2 secondi dopo l'ultimo.

@@ -3670,7 +3670,6 @@
     'Scorri di lato per passare a Noi, Ricordi e Gioca. Nelle foto di Ricordi pizzica per vederle tutte, mese per mese.': 'Swipe sideways to move to Us, Memories and Play. In the Memories photos, pinch to see them all, month by month.',
     'Scorri di lato per passare a Noi, Ricordi e Gioca.': 'Swipe sideways to move to Us, Memories and Play.',
     'Nelle foto di Ricordi pizzica per vederle tutte, mese per mese.': 'In the Memories photos, pinch to see them all, month by month.',
-    'Così ritrovi tutto.': 'That way you’ll find everything.',
     'Scorri tra le schede': 'Swipe between tabs',
     'Pizzica le foto': 'Pinch the photos',
     'Dimmi come stai con un tocco: la mia faccia cambia, anche sul telefono della tua persona. E il logo in alto apre il vostro angolo.': 'Tell me how you are with one tap: my face changes, on your person’s phone too. And the logo at the top opens your corner.',

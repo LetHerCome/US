@@ -896,25 +896,37 @@
     }
     return list;
   }
-  // The two photos of the third card: painted here (sea at sunset, flowers),
+  // The two pictures of the third card: painted here (two rewards to unlock),
   // as in the design; no network, no real photos before the account.
   function tourRng(seed){return()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
   function paintTourPhoto(kind){
     const w=540,h=720,c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');if(!g)return '';
     const r=tourRng(kind.length*97+7);
     const lg=(y0,y1,stops)=>{const l=g.createLinearGradient(0,y0,0,y1);stops.forEach(([o,col])=>l.addColorStop(o,col));return l;};
-    if(kind==='mare'){
-      g.fillStyle=lg(0,430,[[0,'#2a1838'],[.45,'#7c3a5c'],[.8,'#ee8a6c'],[1,'#ffc98f']]);g.fillRect(0,0,w,430);
-      const sun=g.createRadialGradient(330,420,10,330,420,190);sun.addColorStop(0,'rgba(255,224,170,.95)');sun.addColorStop(.25,'rgba(255,190,140,.5)');sun.addColorStop(1,'rgba(255,150,120,0)');g.fillStyle=sun;g.fillRect(0,200,w,240);
-      g.fillStyle='#ffe2b0';g.beginPath();g.arc(330,430,46,Math.PI,0);g.fill();
-      g.fillStyle=lg(430,h,[[0,'#5a2e4a'],[.3,'#2e1a33'],[1,'#120c18']]);g.fillRect(0,430,w,h-430);
-      for(let i=0;i<34;i++){const y=436+i*i*.32,ww=(120-i*3)*(.6+r()*.6);g.fillStyle=`rgba(255,${200-i*2},150,${.5-i*.013})`;g.fillRect(330-ww/2+(r()-.5)*20,y,ww,2);}
-      g.fillStyle='#0c0810';g.fillRect(0,640,w,80);g.beginPath();g.moveTo(0,640);g.quadraticCurveTo(270,612,540,640);g.fill();
-      [[118,0],[140,4]].forEach(([x,o])=>{g.beginPath();g.arc(x,566+o,11,0,7);g.fill();g.beginPath();if(g.roundRect)g.roundRect(x-12,578+o,24,50,10);else g.rect(x-12,578+o,24,50);g.fill();});
+    // Two rewards of Oggi that you unlock together, not two random photos
+    // (founder, 14/12/2026): the Stagioni theme (the cherry branch in bloom)
+    // and the Foglie effect (maple leaves falling). A lock on each.
+    if(kind==='stagioni'){
+      g.fillStyle=lg(0,h,[[0,'#bcd7f0'],[.55,'#f3d9e2'],[1,'#f7e7d6']]);g.fillRect(0,0,w,h);
+      g.fillStyle='rgba(255,255,255,.35)';g.beginPath();g.ellipse(170,560,260,90,-.1,0,7);g.fill();
+      g.strokeStyle='#5b3a2e';g.lineCap='round';
+      const twig=(pts,width)=>{g.lineWidth=width;g.beginPath();g.moveTo(pts[0],pts[1]);g.bezierCurveTo(pts[2],pts[3],pts[4],pts[5],pts[6],pts[7]);g.stroke();};
+      twig([-20,120,140,150,300,250,560,300],22);twig([170,175,220,110,260,70,330,40],12);twig([330,262,370,360,350,430,390,520],11);twig([90,140,80,230,120,300,90,380],9);
+      const bloom=(x,y,R,col)=>{for(let p=0;p<5;p++){const a=p/5*6.283+r()*.4;g.fillStyle=col;g.beginPath();g.ellipse(x+Math.cos(a)*R*.5,y+Math.sin(a)*R*.5,R*.48,R*.32,a,0,7);g.fill();}g.fillStyle='#c2456a';g.beginPath();g.arc(x,y,R*.16,0,7);g.fill();};
+      [[60,128],[118,150],[180,170],[240,205],[300,238],[360,262],[430,282],[500,296],[205,128],[250,92],[300,58],[340,320],[362,392],[382,470],[92,226],[104,300],[86,360],[150,118],[460,250],[275,280]].forEach(([x,y],i)=>bloom(x+(r()-.5)*16,y+(r()-.5)*16,24+r()*16,['#ffd0dc','#ffb6c8','#fff0f4'][i%3]));
+      for(let i=0;i<12;i++){g.fillStyle='rgba(255,182,200,.85)';g.beginPath();g.ellipse(r()*w,380+r()*320,9,5,r()*6,0,7);g.fill();}
     }else{
-      g.fillStyle='#24182c';g.fillRect(0,0,w,h);
-      for(let i=0;i<46;i++){const x=r()*w,y=r()*h,R=20+r()*46;g.fillStyle=['#ff7c96','#ffb3a1','#f3b76e','#d98be0','#fff1e6'][i%5];for(let p=0;p<5;p++){const a=p/5*6.283+r();g.beginPath();g.ellipse(x+Math.cos(a)*R*.45,y+Math.sin(a)*R*.45,R*.42,R*.26,a,0,7);g.fill();}g.fillStyle='#5a3a1c';g.beginPath();g.arc(x,y,R*.16,0,7);g.fill();}
+      g.fillStyle=lg(0,h,[[0,'#3a2440'],[.5,'#8a4a3a'],[1,'#e0a060']]);g.fillRect(0,0,w,h);
+      const sun=g.createRadialGradient(270,560,20,270,560,320);sun.addColorStop(0,'rgba(255,214,150,.7)');sun.addColorStop(1,'rgba(255,190,120,0)');g.fillStyle=sun;g.fillRect(0,0,w,h);
+      const MAPLE=[[0,-1],[.18,-.55],[.5,-.72],[.4,-.3],[.86,-.26],[.6,0],[.76,.26],[.3,.2],[.16,.56],[0,.4],[-.16,.56],[-.3,.2],[-.76,.26],[-.6,0],[-.86,-.26],[-.4,-.3],[-.5,-.72],[-.18,-.55]];
+      const leaf=(x,y,S,a,col)=>{g.save();g.translate(x,y);g.rotate(a);g.fillStyle=col;g.beginPath();MAPLE.forEach(([px,py],i)=>{if(i)g.lineTo(px*S,py*S);else g.moveTo(px*S,py*S);});g.closePath();g.fill();g.strokeStyle='rgba(90,30,10,.55)';g.lineWidth=S*.05;g.beginPath();g.moveTo(0,S*.4);g.lineTo(0,S*.95);g.moveTo(0,S*.4);g.lineTo(0,-S*.7);g.stroke();g.restore();};
+      [[120,110,70],[380,170,92],[220,300,62],[440,380,74],[90,430,84],[300,520,66],[170,620,58],[470,600,60],[330,70,48],[40,250,50]].forEach(([x,y,S],i)=>leaf(x,y,S,r()*1.6-.8,['#e2552f','#f08a2e','#c93a2a','#f2b33a','#b84a22'][i%5]));
     }
+    // The lock, top right, as on the rewards still to unlock.
+    g.fillStyle='rgba(255,255,255,.92)';g.beginPath();g.arc(w-82,82,56,0,7);g.fill();
+    g.strokeStyle='#2a2040';g.lineWidth=11;g.lineCap='round';g.beginPath();g.arc(w-82,72,17,Math.PI,0);g.lineTo(w-65,84);g.moveTo(w-99,72);g.lineTo(w-99,84);g.stroke();
+    g.fillStyle='#2a2040';if(g.roundRect){g.beginPath();g.roundRect(w-110,80,56,40,9);g.fill();}else g.fillRect(w-110,80,56,40);
+    g.fillStyle='rgba(255,255,255,.92)';g.beginPath();g.arc(w-82,98,5.5,0,7);g.fill();
     // Film grain, as on every photo of the design.
     const t=document.createElement('canvas');t.width=t.height=96;const x=t.getContext('2d'),d=x.createImageData(96,96);
     for(let i=0;i<d.data.length;i+=4){const v=r()*255;d.data[i]=d.data[i+1]=d.data[i+2]=v;d.data[i+3]=26;}
@@ -922,7 +934,7 @@
     return c.toDataURL('image/jpeg',.86);
   }
   function paintTourPhotos(root){
-    for(const [selector,kind] of [['.t3-pl','mare'],['.t3-pr','fiori']]){
+    for(const [selector,kind] of [['.t3-pl','stagioni'],['.t3-pr','foglie']]){
       const img=root.querySelector(selector);
       if(!img||img.getAttribute('src'))continue;
       try{const url=paintTourPhoto(kind);if(url)img.src=url;}catch(_e){}
@@ -1624,7 +1636,11 @@
     const run=async(action,kind)=>{
       const result=await action();
       const joined=result?.profile?.couple_id&&(result.kind==='PAIRED'||result.kind==='MEMBER_WAITING_PARTNER');
-      if(kind&&joined)storeSet(localStorage,FIRST_RUN_KEYS.setupPending(result.profile.id),kind==='create'?'created':'joined');
+      if(kind&&joined){
+        storeSet(localStorage,FIRST_RUN_KEYS.setupPending(result.profile.id),kind==='create'?'created':'joined');
+        // A new account: «Il tuo personaggio è diventato un avatar» is for who had a character before (avatar-editor.js).
+        storeSet(localStorage,`us:avatar-esistenti:v1:${result.profile.id}`,'1');
+      }
       if(kind==='create'&&result?.kind!=='MEMBER_WAITING_PARTNER')justCreated=false;
       if(result?.kind==='PAIRED'){if(kind==='join')takeInvite({session:sessionStorage,used:true});resume();}
     };

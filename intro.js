@@ -77,8 +77,8 @@ function steps({ force = false } = {}) {
       other: 'Guarda ogni tanto, eh.', otherExpr: 'occhiolino' },
     ...(gestures ? [{ id: 'gesti', target: () => firstVisible('#home main, #home'), gestures: true, expr: 'occhiolino',
       say: tabSwipeOn() && pinchOn() ? 'Scorri di lato per passare a Noi, Ricordi e Gioca. Nelle foto di Ricordi pizzica per vederle tutte, mese per mese.'
-        : tabSwipeOn() ? 'Scorri di lato per passare a Noi, Ricordi e Gioca.' : 'Nelle foto di Ricordi pizzica per vederle tutte, mese per mese.',
-      other: 'Così ritrovi tutto.', otherExpr: 'ride' }] : []),
+        : tabSwipeOn() ? 'Scorri di lato per passare a Noi, Ricordi e Gioca.' : 'Nelle foto di Ricordi pizzica per vederle tutte, mese per mese.' }] : []),
+    // No line of the other one here (controllo del 14/12/2026): their bubble sat on «Scorri tra le schede».
     { id: 'comestai', target: () => firstVisible('#usOggiStatus'), pill: true,
       say: (theirs === 'la tua persona' ? 'Dimmi come stai con un tocco: la mia faccia cambia, anche sul telefono della tua persona. E il logo in alto apre il vostro angolo.' : `Dimmi come stai con un tocco: la mia faccia cambia, anche sul telefono di ${theirs}. E il logo in alto apre il vostro angolo.`),
       other: () => (theirMood() ? 'Guarda la mia faccia: oggi sto così.' : 'Io te lo dico dopo.') },

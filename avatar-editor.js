@@ -347,6 +347,10 @@
     const p = P();
     if (root || !p || !A() || !w.usProfile?.id || !w.usProfile?.couple_id) return;
     if (w.UsIntro?.isOpen?.() || d.documentElement.classList.contains('us-intro-open')) return;
+    // Never over the sign-in, the first run or the phone setup (controllo del 14/12/2026:
+    // a new account that had just joined saw it over «Chi sei in US?» and could not go on).
+    const setup = d.getElementById('usDeviceSetup');
+    if ((setup && !setup.hidden) || (d.getElementById('authOverlay') && !d.getElementById('authOverlay').classList.contains('hidden'))) return;
     let seen = false;
     try { seen = w.localStorage?.getItem(SEEN_KEY(w.usProfile.id)) === '1'; } catch (_) { seen = false; }
     const mine = (w.UsCoupleContext?.snapshot?.()?.profiles || []).find((row) => row?.id === w.usProfile.id);

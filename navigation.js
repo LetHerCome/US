@@ -120,6 +120,14 @@ const layers=[
     close:()=>window.UsLavagna?.close?.()
   },
   {
+    // Its colours (controllo del 14/12/2026): Back closes them first, then the
+    // board, as Escape does.
+    name:'lavagna-colors',
+    find:()=>document.getElementById('usLavagnaColors'),
+    open:el=>Boolean(el&&!el.hidden&&document.getElementById('usLavagna')?.classList.contains('open')),
+    close:()=>document.querySelector('#usLavagnaColors [data-lav-wheel-close]')?.click()
+  },
+  {
     // Note condivise: back goes from a note to the list, then out.
     name:'notes',
     find:()=>document.getElementById('usNotesSheet'),
@@ -361,6 +369,24 @@ const layers=[
     close:()=>window.USProgression?.closeLevelMoment?.()
   },
   {
+    // L'intro (1.7.0, controllo del 14/12/2026): Back does what Escape does
+    // (it ends the intro) instead of leaving US with the intro still to do.
+    // Below the avatar editor, which the intro opens over itself.
+    name:'intro',
+    find:()=>document.getElementById('usIntro'),
+    open:el=>Boolean(el&&window.UsIntro?.isOpen?.()),
+    close:()=>window.UsIntro?.stop?.()
+  },
+  {
+    // Play Us (1.7.0, controllo del 14/12/2026): full screen over Gioca. Back
+    // does what its X does (a game in progress waits behind «Rientra»), never
+    // the page under it or leaving US with Play Us still on top.
+    name:'play-us',
+    find:()=>document.getElementById('usPlayUs'),
+    open:el=>Boolean(el&&!el.hidden),
+    close:()=>window.UsPlayUs?.close?.()
+  },
+  {
     // Trovami (1.7.0), over the page: Back closes it, never US.
     name:'trovami',
     find:()=>document.getElementById('usToccatevi'),
@@ -387,6 +413,14 @@ const layers=[
     find:()=>document.getElementById('usPlusSheet'),
     open:el=>el?.classList.contains('open'),
     close:()=>window.UsPlus?.closeSheet?.()
+  },
+  {
+    // La Conferma of ui-foundation (controllo del 14/12/2026), above every
+    // surface it can be asked from: Back is «Annulla», never the sheet under it.
+    name:'confirm',
+    find:()=>document.querySelector('.us-confirm.open'),
+    open:el=>Boolean(el?.isConnected),
+    close:()=>document.querySelector('.us-confirm.open [data-us-confirm="cancel"]')?.click()
   }
 ];
 
@@ -475,6 +509,23 @@ function closeSurface(el){
   return handleNativeBack();
 }
 
+// La creazione dell'account (controllo del 14/12/2026): on the sign-in and
+// first-run screens Back is the «Indietro» of the step on screen (sign-up,
+// e-mail check, password, Google terms, Voi, Crea, Entra), as the button
+// does; from the first step it leaves US, never a page hidden under them.
+const AUTH_BACK=['usGoogleTermsCancel','usVerifyBack','usSignupBack','usForgotBack','mc3BackCreate','mc3BackJoin','mc3BackMe'];
+function authOnScreen(){
+  const overlay=document.getElementById('authOverlay');
+  return Boolean(overlay&&!overlay.classList.contains('hidden'));
+}
+function authStepBack(){
+  for(const id of AUTH_BACK){
+    const button=document.getElementById(id);
+    if(button&&!button.hidden&&!button.disabled&&button.getClientRects?.().length){button.click();return true;}
+  }
+  return false;
+}
+
 function handleNativeBack(){
   const state=currentState();
   const layer=topOpenLayer();
@@ -486,6 +537,8 @@ function handleNativeBack(){
     }
     return closeTopLayer();
   }
+
+  if(authOnScreen())return authStepBack();
 
   if(state?.kind==='page'&&state.page&&state.page!=='home'){
     if(entryIndex(state)>0){
