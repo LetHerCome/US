@@ -1,5 +1,5 @@
 // Prova nell'emulatore del 06/11/2026: barra di stato leggibile, «Voi due» e
-// «Blackboard» in inglese. (Il gattino è andato in pensione il 23/11/2026, D5.)
+// la lavagna in inglese («Board» dal controllo 1.7.0 del 14/12/2026). (Il gattino è andato in pensione il 23/11/2026, D5.)
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -15,10 +15,10 @@ test('a band under the status bar appears only once the page has scrolled', () =
   assert.match(ui, /addEventListener\?\.\('scroll', syncScrolled, \{ passive: true \}\)/);
 });
 
-test('English: the shared Settings section and the blackboard keep their own names', () => {
+test('English: the shared Settings section and the board keep their names', () => {
   const en = read('i18n-en.js');
   assert.match(en, /'Voi due': 'You two'/);
-  assert.match(en, /Lavagna: 'Blackboard'/);
+  assert.match(en, /Lavagna: 'Board'/);
   assert.match(en, /Bacheca: 'Board'/);
   assert.match(read('index.html'), /<h3 id="usSettingsVoiTitle">Voi due<\/h3>/);
 });

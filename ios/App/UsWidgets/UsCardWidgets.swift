@@ -522,7 +522,7 @@ struct UsLavagnaView: View {
         let drawing = entry.images[scheme == .dark ? "lavagna_night" : "lavagna"]
         let empty = entry.snapshot == nil ? UsWidgetText.t("Apri US per collegarlo", "Open US to connect it")
             : UsWidgetText.t("Disegnate qualcosa sulla lavagna", "Draw something on the board")
-        let board = UsWidgetText.t("Lavagna", "Blackboard")
+        let board = UsWidgetText.t("Lavagna", "Board")
         VStack(alignment: .leading, spacing: 6) {
             if family == .systemMedium { UsLabel(text: board, me: me) }
             Group {
@@ -557,7 +557,7 @@ struct UsLavagnaView: View {
         .widgetURL(UsWidgetShared.openURL("lavagna"))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(model.shown
-            ? UsWidgetText.t("Lavagna, ultimo tratto: \(model.line). Apri la lavagna", "Blackboard, last stroke: \(model.line). Open the board")
+            ? UsWidgetText.t("Lavagna, ultimo tratto: \(model.line). Apri la lavagna", "Board, last stroke: \(model.line). Open the board")
             : "\(board): \(empty)" as String)
     }
 }
@@ -567,7 +567,7 @@ struct UsLavagnaWidget: Widget {
         StaticConfiguration(kind: UsWidgetShared.widgetKind("lavagna"), provider: UsCardProvider(kind: "lavagna")) { entry in
             UsFamily { UsLavagnaView(entry: entry, family: $0) }
         }
-        .configurationDisplayName(UsWidgetText.t("Lavagna", "Blackboard"))
+        .configurationDisplayName(UsWidgetText.t("Lavagna", "Board"))
         .description(UsWidgetText.t("L’ultimo disegno sulla vostra lavagna. Toccalo per disegnare.",
                                     "The last drawing on your board. Tap it to draw."))
         .supportedFamilies([.systemSmall, .systemMedium])

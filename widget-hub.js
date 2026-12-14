@@ -123,7 +123,7 @@
   function postitPreview(snapshot) {
     const p = snapshot.postit || {};
     const ready = p.state === 'ready' && p.text;
-    return `<div class="us-wp-postit" data-color="${esc(ready ? p.color || 'yellow' : 'yellow')}"><b translate="no">${esc(ready ? p.text : 'Scrivi il primo post-it')}</b>${ready && p.more ? `<small>+${esc(p.more)}</small>` : ''}</div>`;
+    return `<div class="us-wp-postit" data-color="${esc(ready ? p.color || 'yellow' : 'yellow')}"><b${ready ? ' translate="no"' : ''}>${esc(ready ? p.text : 'Scrivi il primo post-it')}</b>${ready && p.more ? `<small>+${esc(p.more)}</small>` : ''}</div>`;
   }
 
   // Come stai, «Voi due»: your characters with the faces of your Come stai.

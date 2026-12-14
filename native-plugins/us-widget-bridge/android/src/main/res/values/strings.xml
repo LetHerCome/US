@@ -51,7 +51,7 @@
     <string name="us_widget_memories_empty">Your memories will appear here</string>
     <string name="us_widget_preview_memories">A memory</string>
     <string name="us_widget_preview_memories_date">12 Oct</string>
-    <string name="us_widget_lavagna_name">Blackboard</string>
+    <string name="us_widget_lavagna_name">Board</string>
     <string name="us_widget_lavagna_description">The last drawing on your board. Tap it to draw</string>
     <string name="us_widget_lavagna_draw">Draw</string>
     <string name="us_widget_lavagna_empty">Draw something on the board</string>
@@ -64,7 +64,7 @@
     <!-- Widget picker previews: the same for every user, never a real name or photo. -->
     <string name="us_widget_preview_think">Thought of you</string>
     <string name="us_widget_preview_think_when">2 min ago</string>
-    <string name="us_widget_preview_think_cta">Think back</string>
+    <string name="us_widget_preview_think_cta">Send one back</string>
     <string name="us_widget_preview_noi" translatable="false">12 km</string>
     <string name="us_widget_preview_battery" formatted="false">78%</string>
     <string name="us_widget_preview_days" translatable="false">365</string>
@@ -109,9 +109,9 @@
     <string name="us_widget_think_got">Thinking of you</string>
     <string name="us_widget_think_got_name">%1$s is thinking of you</string>
     <string name="us_widget_think_title">A thought,\none tap</string>
-    <string name="us_widget_think_tap_back">Tap to think back</string>
-    <string name="us_widget_think_tap_back_lower">tap to think back</string>
+    <string name="us_widget_think_tap_back">Tap to send one back</string>
+    <string name="us_widget_think_tap_back_lower">tap to send one back</string>
     <string name="us_widget_think_tap_hint">Tap and %1$s feels it right away</string>
-    <string name="us_widget_think_send_one">Send a thought</string>
+    <string name="us_widget_think_send_one">Send a Thinking of you</string>
     <string name="us_widget_think_of">Think of %1$s</string>
 </resources>

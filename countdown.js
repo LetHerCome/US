@@ -94,9 +94,11 @@ function install(w){
     const P=w.UsPersonaggi;if(!P?.character)return '';
     return people().map((role,i)=>{try{return `<span class="us-cd-one">${P.character(role,{size,expr:expr[i]||expr[0],mood:'',reaction:'',thing:''})}</span>`;}catch(_){return '';}}).join('');
   }
-  // Insieme da carries your two names ("Francesco e Bea"), when both are known.
+  // The names sit under translate="no", so «e» and «Posto» follow the language here.
+  const english=()=>String(w.UsI18n?.tag||'it').startsWith('en');
+  // Insieme da carries your two names ("Anna e Luca"), when both are known.
   function couple(){
-    try{const id=w.usIdentity?.();return id&&id.ownName&&id.ownName!=='Tu'&&id.partnerName&&id.partnerName!=='La tua persona'?`${id.ownName} e ${id.partnerName}`:'';}catch(_){return '';}
+    try{const id=w.usIdentity?.();return id&&id.ownName&&id.ownName!=='Tu'&&id.partnerName&&id.partnerName!=='La tua persona'?`${id.ownName} ${english()?'and':'e'} ${id.partnerName}`:'';}catch(_){return '';}
   }
   function number(view,m){
     if(m==='oggi')return '<span class="us-cd-number is-word">Ci siamo</span>';
@@ -141,7 +143,7 @@ function install(w){
       const head=m==='together'?'Andata · senza ritorno':'Andata · per due';
       const at=m==='together'?'':'Partenza';
       const count={together:'In viaggio da',days:'Tra',clock:'Mancano',oggi:'Parte'}[m];
-      body=`<span class="us-cd-ticket"><span class="us-cd-main"><span class="us-cd-kicker">${head}</span>${t}<span class="us-cd-field"><small>${at}</small>${dt}</span><span class="us-cd-field"><small>${count}</small><span class="us-cd-row">${num}${u}</span></span>${sub}</span><span class="us-cd-stub" aria-hidden="true"><span class="us-cd-pair">${pair(m==='oggi'?['festa']:['felice'],34)}</span><span class="us-cd-seat">Posto<br>2 · noi</span><span class="us-cd-code"></span></span></span>${m==='oggi'?'<span class="us-cd-stamp" aria-hidden="true">Oggi</span>':''}`;
+      body=`<span class="us-cd-ticket"><span class="us-cd-main"><span class="us-cd-kicker">${head}</span>${t}<span class="us-cd-field"><small>${at}</small>${dt}</span><span class="us-cd-field"><small>${count}</small><span class="us-cd-row">${num}${u}</span></span>${sub}</span><span class="us-cd-stub" aria-hidden="true"><span class="us-cd-pair">${pair(m==='oggi'?['festa']:['felice'],34)}</span><span class="us-cd-seat">${english()?'Seat':'Posto'}<br>2 · noi</span><span class="us-cd-code"></span></span></span>${m==='oggi'?'<span class="us-cd-stamp" aria-hidden="true">Oggi</span>':''}`;
     }else if(style==='chrome'){
       // 14/12/2026 (tavola «Sotto le stelle, premium», B approved): no card, straight on the photo.
       // Insieme da: one star for every year together; the days: one star for every day left (30 at most).

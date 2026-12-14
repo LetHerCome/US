@@ -159,16 +159,16 @@ function richiamoNonApriCopy(a, en) {
 function richiamoRicordiCopy(a, en) {
   const days = Math.max(10, Number(a.days) || 10), when = memoryDay(a.date, en);
   const list = [];
-  if (when) list.push(pick(en, `L’ultima foto insieme è ${when}. Ne mettiamo una di questi giorni?`, `Your last photo together is ${when}. Shall we add one these days?`));
-  if (a.place) list.push(pick(en, `Il vostro album si è fermato a ${a.place}, ${days} giorni fa. Cosa avete fatto dopo?`, `Your album stopped in ${a.place}, ${days} days ago. What did you do after?`));
+  if (when) list.push(pick(en, `L’ultima foto insieme è ${when}. Ne mettiamo una di questi giorni?`, `Your last photo together is ${when}. Shall we add one soon?`));
+  if (a.place) list.push(pick(en, `Il vostro album si è fermato a ${a.place}, ${days} giorni fa. Cosa avete fatto dopo?`, `Your album stopped in ${a.place}, ${days} days ago. What have you done since?`));
   list.push(pick(en, `${dayWords(days, en, true)} senza un ricordo. Anche una foto di stasera va bene.`, `${dayWords(days, en, true)} without a memory. A photo from tonight will do.`));
   return nth(list, a.variant);
 }
 const RICHIAMO_MAI = Object.freeze({
-  trovami: (p, en) => pick(en, `Tieni premuto il cuore in basso: il telefono ${diName(p)} vibra finché le vostre dita non si trovano.`, `Hold the heart at the bottom: ${p}’s phone buzzes until your fingers find each other.`),
-  capsula: (p, en) => pick(en, `Puoi chiudere una capsula per ${p}: la apre il giorno che scegli tu, alle 9.`, `You can seal a capsule for ${p}: it opens on the day you choose, at 9.`),
+  trovami: (p, en) => pick(en, `Tieni premuto il cuore in basso: il telefono ${diName(p)} vibra finché le vostre dita non si trovano.`, `Hold the heart at the bottom: ${p}’s phone vibrates until your fingers find each other.`),
+  capsula: (p, en) => pick(en, `Puoi chiudere una capsula per ${p}: la apre il giorno che scegli tu, alle 9.`, `You can seal a capsule for ${p}: it opens on the day you choose, at 9 am.`),
   play_us: (p, en) => pick(en, `Play Us: una sfida al giorno da fare insieme, nello stesso momento. Stasera con ${p}?`, `Play Us: one challenge a day to play together, at the same time. Tonight with ${p}?`),
-  lasciato: (p, en) => pick(en, `Lascia ${aName(p)} qualcosa da trovare: un biglietto, una foto o un vocale. Lo apre appena entra in US.`, `Leave ${p} something to find: a note, a photo or a voice message. They open it as soon as they come into US.`),
+  lasciato: (p, en) => pick(en, `Lascia ${aName(p)} qualcosa da trovare: un biglietto, una foto o un vocale. Lo apre appena entra in US.`, `Leave ${p} something to find: a note, a photo or a voice message. They open it as soon as they open US.`),
 });
 // What a richiamo is about, the one word Android turns into its own kind (native-push-transport.mjs).
 export const RICHIAMI = Object.freeze(['risposta', 'foto', 'postit', 'domanda', 'ricordi', 'trovami', 'capsula', 'play_us', 'lasciato']);

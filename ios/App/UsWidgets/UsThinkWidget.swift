@@ -181,7 +181,7 @@ struct UsThinkWidgetView: View {
 
     private var smallLabel: String {
         if model.done { return model.line + (model.when.isEmpty ? "" : " · " + model.when) }
-        if model.canSend { return partner.isEmpty ? UsWidgetText.t("Manda un pensiero", "Send a thought") : UsWidgetText.t("Pensa a ", "Think of ") + partner }
+        if model.canSend { return partner.isEmpty ? UsWidgetText.t("Manda un pensiero", "Send a Thinking of you") : UsWidgetText.t("Pensa a ", "Think of ") + partner }
         return model.line
     }
 
@@ -194,8 +194,8 @@ struct UsThinkWidgetView: View {
     private var mediumLabel: String {
         if model.done { return model.when }
         if got {
-            return model.when.isEmpty ? UsWidgetText.t("Tocca per ricambiare", "Tap to think back")
-                : model.when + UsWidgetText.t(" · tocca per ricambiare", " · tap to think back")
+            return model.when.isEmpty ? UsWidgetText.t("Tocca per ricambiare", "Tap to send one back")
+                : model.when + UsWidgetText.t(" · tocca per ricambiare", " · tap to send one back")
         }
         guard model.canSend else { return UsWidgetText.t("Apri US per collegarlo", "Open US to connect it") }
         return partner.isEmpty ? UsWidgetText.t("Tocca e la tua persona lo sente subito", "Tap and your person feels it right away")

@@ -98,7 +98,7 @@ public final class UsPushNotices {
                     who + " ti ha pensato tante volte ♡", who + " thought of you so many times ♡", "oggi");
             case "think_reply":
                 return notice(en, "US. · Ti penso", "US. · Thinking of you",
-                    who + " ha risposto al tuo Ti penso ♡", who + " answered your thought ♡", "oggi");
+                    who + " ha risposto al tuo Ti penso ♡", who + " answered your Thinking of you ♡", "oggi");
             case "daily_turn":
                 return notice(en, "US. · La domanda di oggi", "US. · Question of the day",
                     who + " ha risposto. Ora tocca a te.", who + " answered. Your turn now.", "oggi");
@@ -213,11 +213,11 @@ public final class UsPushNotices {
             case "richiamo_trovami":
                 return notice(en, "US.", "US.",
                     "Tieni premuto il cuore in basso: il telefono " + diWhom + " vibra finché le vostre dita non si trovano.",
-                    "Hold the heart at the bottom: " + whom + "’s phone buzzes until your fingers find each other.", "oggi");
+                    "Hold the heart at the bottom: " + whom + "’s phone vibrates until your fingers find each other.", "oggi");
             case "richiamo_capsula":
                 return notice(en, "US.", "US.",
                     "Puoi chiudere una capsula per " + whom + ": la apre il giorno che scegli tu, alle 9.",
-                    "You can seal a capsule for " + whom + ": it opens on the day you choose, at 9.", "oggi");
+                    "You can seal a capsule for " + whom + ": it opens on the day you choose, at 9 am.", "oggi");
             case "richiamo_play_us":
                 return notice(en, "US.", "US.",
                     "Play Us: una sfida al giorno da fare insieme, nello stesso momento. Stasera con " + whom + "?",
@@ -225,7 +225,7 @@ public final class UsPushNotices {
             case "richiamo_lasciato":
                 return notice(en, "US.", "US.",
                     "Lascia " + aWhom + " qualcosa da trovare: un biglietto, una foto o un vocale. Lo apre appena entra in US.",
-                    "Leave " + whom + " something to find: a note, a photo or a voice message. They open it as soon as they come into US.", "oggi");
+                    "Leave " + whom + " something to find: a note, a photo or a voice message. They open it as soon as they open US.", "oggi");
             // Come stai che conta (27/11/2026): the gesture to my Come stai, like a Ti penso.
             case "status_reply":
                 return status(en, who + " ha risposto al tuo Come stai ♡", who + " answered how you are ♡");

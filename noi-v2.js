@@ -473,7 +473,7 @@ function yearMarkup(){
       cells.push(`<i class="us-noi-v2-mini-day${memory?' is-memory':''}${busy?' is-busy':''}${day===now?' is-today':''}${day<now?' is-past':''}">${d}</i>`);
     }
     const title=name[0].toUpperCase()+name.slice(1);
-    const parts=[withMemory===1?'1 giorno con un Ricordo':withMemory?`${withMemory} giorni con un Ricordo`:'',withPlans===1?'1 giorno con impegni':withPlans?`${withPlans} giorni con impegni`:''].filter(Boolean).join(', ');
+    const parts=[withMemory===1?'1 giorno con un Ricordo':withMemory?`${withMemory} giorni con un Ricordo`:'',withPlans===1?'1 giorno con impegni':withPlans?`${withPlans} giorni con impegni`:''].filter(Boolean).map(part=>globalThis.usT?.(part)??part).join(', ');
     return `<button type="button" class="us-noi-v2-mini${year===nowYear&&m===nowMonth?' is-current':''}" data-noi-month="${m}" aria-label="${esc(title)} ${year}${parts?`: ${esc(parts)}`:''}"><b>${esc(title)}</b><span class="us-noi-v2-mini-grid" aria-hidden="true">${cells.join('')}</span></button>`;
   }).join('');
   const notice=yearView?.error&&!data?`<p class="us-noi-v2-notice" role="alert">${icon('arrows-clockwise')}<span>Calendario non raggiungibile.</span><button type="button" data-noi-retry>Riprova</button></p>`:'';
