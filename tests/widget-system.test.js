@@ -532,7 +532,9 @@ test('Ti penso: done at once for a minute, only the heart', () => {
   assert.match(store, /thinkHistoryFile\.delete\(\)/);
   assert.match(receiver, /UsWidgetActionClient\.SENT\.equals\(result\)/);
   assert.match(provider, /return UsWidgets\.sized\(options, small, medium\);/);
-  for (const layout of ['us_widget_think', 'us_widget_think_medium']) assert.doesNotMatch(read(`${PLUGIN}/res/layout/${layout}.xml`), /us_think_count/, `${layout}: only the heart`);
+  // Ti penso B (14/12/2026): the taps are counted inside the heart («×7»), and the wide one says «oggi 12 tra voi».
+  assert.match(read(`${PLUGIN}/res/layout/us_widget_think.xml`), /android:id="@\+id\/us_think_count"/);
+  assert.match(provider, /UsWidgetModels\.thinkCount\(state\.snapshot, written == null \? 0 : state\.store\.countThinkSentSince\(written, state\.now\), state\.now\)/);
   // The app counts both people's Ti penso of this Rome day.
   assert.match(read('app.js'), /const todayCount=\(rows\|\|\[\]\)\.filter\(row=>romeDay\(row\.created_at\)===todayDate\)\.length;/);
   assert.match(read('platform.js'), /todayDate: safeCivilDate\(think\.todayDate\)/);

@@ -4,7 +4,6 @@ import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
-import android.graphics.DashPathEffect;
 import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.Path;
@@ -14,7 +13,6 @@ import android.graphics.Typeface;
 import android.graphics.drawable.Icon;
 import android.os.Build;
 import android.widget.RemoteViews;
-import java.util.List;
 import org.json.JSONObject;
 
 /**
@@ -27,7 +25,9 @@ import org.json.JSONObject;
  * Gli avatar (11/12/2026): when US has painted the person's avatar for this
  * phone (avatar_me_<face>, avatar_partner_<face>), that picture takes the
  * place of the shape, in the same box, the same by day and by night; it
- * already wears their hat and glasses. Without it, the shape as before.
+ * already wears their hat and glasses. Since 14/12/2026 («ormai solamente
+ * avatar») the shapes are never drawn: without the person's own picture, the
+ * app's starting avatar with the same face (starting).
  */
 final class UsWidgetCharacter {
     /** The app's viewBox with room for hats, hands and confetti: x -10..114, y -14..106. */
@@ -87,12 +87,6 @@ final class UsWidgetCharacter {
         return key;
     }
 
-    /** The shape's face: nothing said, happy (the avatar keeps its calm face instead). */
-    static String shapeFace(String key) {
-        if (key == null) return "felice";
-        return key.isEmpty() ? "felice" : key;
-    }
-
     private static int color(String hex, int fallback) {
         if (hex == null || !hex.matches("^#[0-9a-fA-F]{6}$")) return fallback;
         return 0xFF000000 | Integer.parseInt(hex.substring(1), 16);
@@ -105,14 +99,8 @@ final class UsWidgetCharacter {
     static void put(RemoteViews views, Context context, int id, Person p, String face, String reaction, float widthDp) {
         float density = UsWidgets.density(context);
         Bitmap avatar = avatar(context, p, face, reaction, widthDp * density);
-        if (avatar != null) {
-            // One picture for both themes: the avatar has its own colours.
-            views.setImageViewBitmap(id, avatar);
-            return;
-        }
-        Bitmap night = paint(context, p, p.night, face, reaction, widthDp * density, 0xFFF7EFE9);
-        Bitmap day = paint(context, p, p.day, face, reaction, widthDp * density, 0xFF231B1D);
-        themed(views, context, id, day, night);
+        // One picture for both themes: the avatar has its own colours.
+        if (avatar != null) views.setImageViewBitmap(id, avatar);
     }
 
     /** A picture per theme on an ImageView (Android 12+: the launcher switches them). */
@@ -125,27 +113,10 @@ final class UsWidgetCharacter {
         }
     }
 
-    static Bitmap paint(Context context, Person p, int color, String face, String reaction, float unitsWidthPx, int zz) {
-        try {
-            List<UsCharacterShapes.Op> ops = UsCharacterShapes.draw(p.shape, color, shapeFace(face), reaction, p.head, p.face, zz);
-            float scale = Math.max(0.2f, unitsWidthPx / 108f);
-            int w = Math.max(1, Math.round(BOX_W * scale)), h = Math.max(1, Math.round(BOX_H * scale));
-            Bitmap out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
-            Canvas canvas = new Canvas(out);
-            canvas.scale(scale, scale);
-            canvas.translate(-BOX_X, -BOX_Y);
-            Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-            for (UsCharacterShapes.Op op : ops) draw(context, canvas, paint, op);
-            return out;
-        } catch (Throwable ignored) {
-            return null;
-        }
-    }
-
     /**
      * Gli avatar (11/12/2026): the person's picture for this face (or their
      * calm one), fitted and centred in the box the shape would fill, so the
-     * layouts stay as they are. null: no picture, the shape is drawn.
+     * layouts stay as they are. Without one, the app's starting avatar.
      */
     static Bitmap avatar(Context context, Person p, String face, String reaction, float unitsWidthPx) {
         try {
@@ -176,47 +147,24 @@ final class UsWidgetCharacter {
      * Lui for the others), bundled as us_widget_avatar_<lui|lei>_<face>.
      */
     static Bitmap starting(Context context, Person p, String face) {
-        String who = "quadrato".equals(p.shape) || "goccia".equals(p.shape) ? "lei" : "lui";
-        android.content.res.Resources res = context.getResources();
-        int id = res.getIdentifier("us_widget_avatar_" + who + "_" + face, "drawable", context.getPackageName());
-        if (id == 0) id = res.getIdentifier("us_widget_avatar_" + who + "_normale", "drawable", context.getPackageName());
-        return id == 0 ? null : BitmapFactory.decodeResource(res, id);
+        boolean lei = "quadrato".equals(p.shape) || "goccia".equals(p.shape);
+        return BitmapFactory.decodeResource(context.getResources(), starting(lei, face));
     }
 
-    private static void draw(Context context, Canvas canvas, Paint paint, UsCharacterShapes.Op op) {
-        int save = canvas.save();
-        if (op.rotate != 0f) canvas.rotate(op.rotate, op.rx, op.ry);
-        if (op.clip != null) canvas.clipPath(path(op.clip));
-        paint.reset();
-        paint.setAntiAlias(true);
-        if (op.text != null) {
-            paint.setStyle(Paint.Style.FILL);
-            paint.setColor(op.fill);
-            paint.setTextSize(op.textSize);
-            paint.setTypeface(Typeface.create(figtree(context), Typeface.BOLD));
-            paint.setTextAlign(op.centered ? Paint.Align.CENTER : Paint.Align.LEFT);
-            canvas.drawText(op.text, op.tx, op.ty, paint);
-            canvas.restoreToCount(save);
-            return;
+    /** Named one by one: a resource looked up by its name would be shrunk away from the release build. */
+    static int starting(boolean lei, String face) {
+        switch (face == null ? "" : face) {
+            case "felice": return lei ? R.drawable.us_widget_avatar_lei_felice : R.drawable.us_widget_avatar_lui_felice;
+            case "dorme": return lei ? R.drawable.us_widget_avatar_lei_dorme : R.drawable.us_widget_avatar_lui_dorme;
+            case "innamorato": return lei ? R.drawable.us_widget_avatar_lei_innamorato : R.drawable.us_widget_avatar_lui_innamorato;
+            case "giu": return lei ? R.drawable.us_widget_avatar_lei_giu : R.drawable.us_widget_avatar_lui_giu;
+            case "malato": return lei ? R.drawable.us_widget_avatar_lei_malato : R.drawable.us_widget_avatar_lui_malato;
+            case "stanco": return lei ? R.drawable.us_widget_avatar_lei_stanco : R.drawable.us_widget_avatar_lui_stanco;
+            case "teso": return lei ? R.drawable.us_widget_avatar_lei_teso : R.drawable.us_widget_avatar_lui_teso;
+            case "festa": return lei ? R.drawable.us_widget_avatar_lei_festa : R.drawable.us_widget_avatar_lui_festa;
+            case "occhiolino": return lei ? R.drawable.us_widget_avatar_lei_occhiolino : R.drawable.us_widget_avatar_lui_occhiolino;
+            default: return lei ? R.drawable.us_widget_avatar_lei_normale : R.drawable.us_widget_avatar_lui_normale;
         }
-        Path path = path(op.d);
-        if (op.fill != 0) {
-            paint.setStyle(Paint.Style.FILL);
-            paint.setColor(op.fill);
-            if (op.alpha < 1f) paint.setAlpha(Math.round(((op.fill >>> 24) & 255) * op.alpha));
-            canvas.drawPath(path, paint);
-        }
-        if (op.stroke != 0 && op.width > 0f) {
-            paint.setStyle(Paint.Style.STROKE);
-            paint.setColor(op.stroke);
-            if (op.alpha < 1f) paint.setAlpha(Math.round(((op.stroke >>> 24) & 255) * op.alpha));
-            paint.setStrokeWidth(op.width);
-            paint.setStrokeJoin(op.round ? Paint.Join.ROUND : Paint.Join.MITER);
-            paint.setStrokeCap(op.round ? Paint.Cap.ROUND : Paint.Cap.BUTT);
-            paint.setPathEffect(op.dash == null ? null : new DashPathEffect(op.dash, 0f));
-            canvas.drawPath(path, paint);
-        }
-        canvas.restoreToCount(save);
     }
 
     static Path path(String d) {

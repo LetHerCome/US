@@ -969,4 +969,16 @@ public class UsWidgetModelsTest {
         assertEquals("per riattivare l’invio", open.under);
     }
 
+    // The picker's own previews (Android 15+): the couple's widgets, redrawn rarely.
+    @Test
+    public void thePickerPreviewIsRedrawnRarelyAndAtOnceWhenTheAccountChanges() {
+        long hour = 3_600_000L, now = 1_800_000_000_000L;
+        assertTrue("never drawn", UsWidgetModels.previewDue(0, "", OWNER, now));
+        assertFalse("drawn an hour ago", UsWidgetModels.previewDue(now - hour, OWNER, OWNER, now));
+        assertTrue("six hours: the avatars and the faces may have changed", UsWidgetModels.previewDue(now - 6 * hour, OWNER, OWNER, now));
+        assertTrue("signed out: the pictures go at once", UsWidgetModels.previewDue(now - hour, OWNER, "", now));
+        assertFalse("signed out and already gone", UsWidgetModels.previewDue(now - 100 * hour, "", "", now));
+        assertTrue("another account", UsWidgetModels.previewDue(now - hour, OWNER, "b".repeat(64), now));
+        assertTrue("a clock set back does not stop it for ever", UsWidgetModels.previewDue(now + 50 * hour, OWNER, OWNER, now));
+    }
 }

@@ -65,7 +65,7 @@ public final class UsNoiWidgetProvider extends AppWidgetProvider {
             views.setTextViewText(R.id.us_noi_caption, couple.distanceAgo);
             views.setViewVisibility(R.id.us_noi_caption, couple.distanceAgo.isEmpty() ? View.GONE : View.VISIBLE);
         }
-        if (!UsWidgets.gallery && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        if (!UsWidgets.single(options) && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             Map<SizeF, RemoteViews> sizes = new ArrayMap<>();
             sizes.put(new SizeF(110f, 40f), row);
             sizes.put(new SizeF(110f, 110f), small);

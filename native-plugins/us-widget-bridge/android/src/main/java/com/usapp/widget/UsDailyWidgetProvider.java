@@ -42,7 +42,7 @@ public final class UsDailyWidgetProvider extends AppWidgetProvider {
         UsWidgetArt.serif(small, context, R.id.us_daily_question, question, 17f, 140, 4, false, Layout.Alignment.ALIGN_NORMAL);
         RemoteViews medium = base(context, R.layout.us_widget_daily_medium, button, me, them);
         UsWidgetArt.serif(medium, context, R.id.us_daily_question, question, 19f, 310, 3, false, Layout.Alignment.ALIGN_NORMAL);
-        medium.setTextViewText(R.id.us_daily_status, status(context, daily.state, who));
+        medium.setTextViewText(R.id.us_daily_status, status(context, daily.state, who, !partner.isEmpty()));
         // Their character: waving once they answered and you have not (personaggi.js reactionOf).
         UsWidgetCharacter.put(medium, context, R.id.us_daily_partner, them, UsWidgetCharacter.face(state, false), daily.state.equals("your_turn") ? "saluta" : "", 34);
         UsWidgetCharacter.glow(small, context, R.id.us_widget_glow, me, them, UsWidgetCharacter.CORNERS);
@@ -50,7 +50,7 @@ public final class UsDailyWidgetProvider extends AppWidgetProvider {
         int label = me.night;
         UsWidgets.themedColor(small, context, R.id.us_daily_label, "setTextColor", 0xFFB8452F, label);
         UsWidgets.themedColor(medium, context, R.id.us_daily_label, "setTextColor", 0xFFB8452F, label);
-        String spoken = context.getString(R.string.us_widget_daily_name) + ". " + question + ". " + status(context, daily.state, who).toString().replace('\n', ' ');
+        String spoken = context.getString(R.string.us_widget_daily_name) + ". " + question + ". " + status(context, daily.state, who, !partner.isEmpty()).toString().replace('\n', ' ');
         small.setContentDescription(R.id.us_daily_root, spoken);
         medium.setContentDescription(R.id.us_daily_root, spoken);
         // The question turns at midnight in Rome.
@@ -81,12 +81,12 @@ public final class UsDailyWidgetProvider extends AppWidgetProvider {
      * «Bea ha risposto. / Tocca a te» on two lines (ritocco, 14/12/2026: the
      * name's line is never cut by what follows), the part that asks something in bold.
      */
-    static CharSequence status(Context context, String state, String who) {
+    static CharSequence status(Context context, String state, String who, boolean named) {
         String plain;
         String bold;
         switch (state) {
             case "todo": plain = ""; bold = context.getString(R.string.us_widget_daily_todo); break;
-            case "your_turn": plain = context.getString(R.string.us_widget_daily_answered, who) + ".\n"; bold = capital(context.getString(R.string.us_widget_daily_turn)); break;
+            case "your_turn": plain = (named ? context.getString(R.string.us_widget_daily_answered, who) : context.getString(R.string.us_widget_daily_answered_nameless)) + ".\n"; bold = capital(context.getString(R.string.us_widget_daily_turn)); break;
             case "waiting": plain = context.getString(R.string.us_widget_daily_you_answered) + ".\n"; bold = capital(context.getString(R.string.us_widget_daily_waiting_for, who)); break;
             case "ready": plain = ""; bold = context.getString(R.string.us_widget_daily_ready); break;
             default: return context.getString(R.string.us_widget_daily_new);

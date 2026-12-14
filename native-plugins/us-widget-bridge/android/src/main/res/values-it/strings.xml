@@ -76,6 +76,7 @@
     <string name="us_widget_daily_button_open">Apri</string>
     <string name="us_widget_daily_read">Leggi</string>
     <string name="us_widget_daily_answered">%1$s ha risposto</string>
+    <string name="us_widget_daily_answered_nameless">Ha risposto</string>
     <string name="us_widget_daily_turn">tocca a te</string>
     <string name="us_widget_daily_you_answered">Hai risposto</string>
     <string name="us_widget_daily_waiting_for">aspettiamo %1$s</string>

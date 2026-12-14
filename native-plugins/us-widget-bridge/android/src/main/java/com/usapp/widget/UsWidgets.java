@@ -105,7 +105,10 @@ final class UsWidgets {
                 }
             }
         }
-        schedule(app, any ? state.nextChange : null);
+        Instant next = state.nextChange;
+        // The picker's own previews (Android 15+), rarely; its needs never move the widgets' next tick.
+        UsWidgetPreviews.update(app, state);
+        schedule(app, any ? next : null);
     }
 
     /** Quick local response for the Ti penso tap: do not decode/refresh the
@@ -175,9 +178,17 @@ final class UsWidgets {
     /** Pastello: from this width (dp) the 4x2 layout instead of the 2x2. */
     static final float MEDIUM_MIN_WIDTH_DP = 250f;
 
+    /** Asks for the one layout of the given size (the picker's preview is a single picture). */
+    static final String OPTION_SINGLE = "us.single";
+
+    /** One layout for the reported size instead of Android 12's set by size: the gallery, the picker's preview. */
+    static boolean single(Bundle options) {
+        return gallery || (options != null && options.getBoolean(OPTION_SINGLE, false));
+    }
+
     /** The 2x2 and the 4x2 layout: Android 12+ picks by size itself, before it the reported width decides. */
     static RemoteViews sized(Bundle options, RemoteViews small, RemoteViews medium) {
-        if (!gallery && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        if (!single(options) && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             Map<SizeF, RemoteViews> sizes = new ArrayMap<>();
             sizes.put(new SizeF(110f, 110f), small);
             sizes.put(new SizeF(MEDIUM_MIN_WIDTH_DP, 110f), medium);

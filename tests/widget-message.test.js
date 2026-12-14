@@ -51,7 +51,10 @@ test('provider: the envelope opens itself; 2x2 and 4x2; who and when under the l
   assert.match(provider, /state\.needsUpdateAt\(message\.nextChange\)/);
   assert.match(provider, /UsWidgets\.open\(context, message\.destination, 4601\)/);
   assert.doesNotMatch(provider, /readNoiPortrait|us_message_photo|us_message_seal/);
-  assert.match(provider, /views\.setTextViewText\(R\.id\.us_message_when, who\);/);
+  // The names rule (14/12/2026): their name on a line of its own, the sentence under it, then only the time.
+  assert.ok(provider.includes('UsWidgetArt.serif(small, context, R.id.us_message_name, named ? partner : ""'));
+  assert.match(provider, /views\.setTextViewText\(R\.id\.us_message_when, message\.when\);/);
+  assert.ok(provider.includes('UsWidgetCharacter.put(views, context, R.id.us_message_from, them, UsWidgetCharacter.face(state, false), "", 48);'), 'who left it, by the envelope');
   assert.match(provider, /return UsWidgets\.sized\(options, small, medium\);/);
   assert.doesNotMatch(provider, /HttpURLConnection|supabase|fetch\(/i);
   const models = read(`${JAVA}/UsWidgetModels.java`);

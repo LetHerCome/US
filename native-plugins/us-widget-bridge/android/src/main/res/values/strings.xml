@@ -80,6 +80,7 @@
     <string name="us_widget_daily_button_open">Open</string>
     <string name="us_widget_daily_read">Read</string>
     <string name="us_widget_daily_answered">%1$s answered</string>
+    <string name="us_widget_daily_answered_nameless">They answered</string>
     <string name="us_widget_daily_turn">your turn</string>
     <string name="us_widget_daily_you_answered">You answered</string>
     <string name="us_widget_daily_waiting_for">waiting for %1$s</string>

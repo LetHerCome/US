@@ -456,7 +456,9 @@
   // widgets draw these when present; the shapes stay as the fallback.
   const AVATAR_FACES = Object.freeze(['normale', 'felice', 'dorme', 'innamorato', 'giu', 'malato', 'stanco', 'teso', 'festa', 'occhiolino']);
   let avatarImagesSignature = '', avatarImagesSync = null;
-  function avatarPng(svg, width = 192) {
+  // 288 px wide since 14/12/2026 (it was 192): on the Ti penso widget the avatar is the whole
+  // picture, 96dp on a dense screen, and the smaller one came out soft.
+  function avatarPng(svg, width = 288) {
     return new Promise((resolve) => {
       const P = window.UsPersonaggi;
       const wide = P?.wideBox ? P.wideBox(svg) : svg;

@@ -61,7 +61,8 @@
     const answered = Math.max(Date.parse(think.lastSentAt || '') || 0, Date.parse(think.lastAnsweredAt || '') || 0);
     const ricambia = received && received > answered;
     const message = ricambia ? `${partner} ti sta pensando` : `Pensa a ${partner}`;
-    return `<div class="us-wp-think" aria-label="${esc(message)}"><i>${BLENDED}</i></div>`;
+    // Ti penso B (founder, 14/12/2026): their avatar, in love when their thought waits, and the heart in the corner.
+    return `<div class="us-wp-think" aria-label="${esc(message)}"><span class="us-wp-who">${who(themRole(), { size: 40, ...(ricambia ? { expr: 'innamorato' } : {}) })}</span><i>${BLENDED}</i></div>`;
   }
 
   function daysLine(snapshot) {

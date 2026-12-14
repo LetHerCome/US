@@ -41,12 +41,19 @@ test('the faces follow the app: asleep from 22 to 6 (not when not well), else th
   const pictures = read(`${JAVA}/UsWidgetCharacter.java`);
   // Come stai che conta (27/11/2026, D8): the Come stai key, drawn as its face and thing by UsCharacterShapes.draw.
   assert.match(pictures, /if \(hour >= 22 \|\| hour < 6\) return "malato"\.equals\(key\) \? key : "dorme";/);
-  assert.match(pictures, /return key\.isEmpty\(\) \? "felice" : key;/);
+  // «Ormai solamente avatar» (founder, 14/12/2026): the widgets never draw the old shapes. Without the
+  // person's own picture, the app's starting avatar with the same face, named one by one (shrinking).
+  assert.doesNotMatch(pictures, /UsCharacterShapes\.draw\(|static Bitmap paint\(/);
+  assert.match(pictures, /Bitmap picture = bytes == null \? starting\(context, p, shown\) : BitmapFactory\.decodeByteArray\(bytes, 0, bytes\.length\);/);
+  for (const who of ['lui', 'lei']) for (const face of ['normale', 'felice', 'dorme', 'innamorato', 'giu', 'malato', 'stanco', 'teso', 'festa', 'occhiolino']) {
+    assert.ok(pictures.includes(`R.drawable.us_widget_avatar_${who}_${face}`), `${who} ${face}`);
+    assert.ok(fs.existsSync(path.join(ROOT, PLUGIN, `res/drawable-nodpi/us_widget_avatar_${who}_${face}.webp`)), `${who} ${face}: the picture`);
+  }
   const shapes = read(`${JAVA}/UsCharacterShapes.java`);
   assert.match(shapes, /String thing = f\.equals\("dorme"\) \? "" : thingOf\(face\);/);
   assert.match(read('personaggi.js'), /return h >= 22 \|\| h < 6 \? 'sera' : '';/);
   // Every widget with characters draws them from the snapshot, never from a photo.
-  for (const kind of ['Think', 'Status', 'Noi', 'Photo', 'Daily', 'Lavagna']) {
+  for (const kind of ['Think', 'Status', 'Noi', 'Photo', 'Daily', 'Lavagna', 'Message', 'Memories', 'Postit']) {
     assert.match(read(`${JAVA}/Us${kind}WidgetProvider.java`), /UsWidgetCharacter\.put\(/, kind);
   }
 });

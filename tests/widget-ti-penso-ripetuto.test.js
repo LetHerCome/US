@@ -22,11 +22,15 @@ test('Android: each tap is counted at once and one timer sends the burst after t
   assert.match(models, /static final long BURST_MS = 2_000L;/);
   assert.match(models, /static final long SERVER_SPACING_MS = 2_600L;/);
   assert.match(models, /static final int MAX_TAPS = 99;/);
-  // The tap is counted under the lock, with its broadcast held open (goAsync) until the send.
+  // The tap is counted under the lock. 14/12/2026 («tocca ancora, ma non cambia niente»): its
+  // broadcast is NOT held open until the send. Android hands a process one broadcast at a time,
+  // so a held one kept the next tap waiting and the taps left as a row of «×1».
   const tap = receiver.slice(receiver.indexOf('public void onReceive('), receiver.indexOf('static boolean flushIfOwed('));
   assert.match(tap, /UsWidgetModels\.tap\(state\.action,/);
   assert.match(tap, /writeAction\("counting", tap\.actionId, tap\.reply, tap\.taps\)/);
-  assert.match(tap, /hold\(goAsync\(\)\)/);
+  assert.doesNotMatch(tap, /goAsync\(\)/);
+  assert.match(tap, /static int tap\(Context context\)[\s\S]*return tap\.taps;/, 'the heart is told how many so far');
+  assert.match(read(`${JAVA}/UsThinkHeartActivity.java`), /int taps = UsThinkWidgetActionReceiver\.tap\(this\);/, 'a plain call, never a broadcast');
   assert.ok(tap.indexOf('writeAction("counting"') < tap.indexOf('schedule(app, tap.actionId, tap.full);'), '«×N» is painted after the tap is stored');
   // No tap is refused while a send travels or right after it.
   assert.doesNotMatch(tap, /model\.busy|IN_FLIGHT\.get\(\)|cooldown/);
@@ -75,7 +79,7 @@ test('Android: taps on the heart over the widget count too; the client sends tap
   assert.match(client, /\.put\("actionId", actionId\)\.put\("taps", Math\.max\(1, Math\.min\(UsWidgetModels\.MAX_TAPS, taps\)\)\)/);
   // RemoteViews only: the count is text on views the layouts already have.
   const provider = read(`${JAVA}/UsThinkWidgetProvider.java`);
-  assert.match(provider, /boolean many = got && model\.receivedTaps > 1;/);
+  assert.match(read(`${JAVA}/UsWidgetModels.java`), /model\.receivedTaps > 1\s*\? t\("ti ha pensato " \+ model\.receivedTaps \+ " volte"/);
   assert.doesNotMatch(provider, /new (?:TextView|LinearLayout|FrameLayout)\(/);
 });
 

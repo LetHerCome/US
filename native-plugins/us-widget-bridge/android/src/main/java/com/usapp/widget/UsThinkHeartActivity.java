@@ -62,11 +62,13 @@ public final class UsThinkHeartActivity extends Activity {
         // A plain call, not a broadcast (14/12/2026): Android hands a process one
         // broadcast at a time, and the taps queued up instead of adding up.
         int taps = UsThinkWidgetActionReceiver.tap(this);
-        if (taps > 0 && heart != null) {
-            heart.setImageBitmap(UsWidgetCharacter.thinkHeart(glyph, from, to, "×" + taps, false,
-                UsWidgetCharacter.bold(this)));
-        }
+        if (taps > 0 && heart != null) heart.setImageBitmap(counting(taps));
         return taps > 0;
+    }
+
+    /** The widget's own counting heart: the couple's two colours, the taps inside. */
+    private android.graphics.Bitmap counting(int taps) {
+        return UsWidgetCharacter.thinkHeart(glyph, from, to, "×" + taps, false, UsWidgetCharacter.bold(this));
     }
 
     @Override
@@ -109,8 +111,7 @@ public final class UsThinkHeartActivity extends Activity {
         root.addView(wave, at(size, centerX - size / 2, centerY - size / 2));
 
         heart = new ImageView(this);
-        heart.setImageBitmap(UsWidgetCharacter.thinkHeart(glyph, from, to, "×1", false,
-            UsWidgetCharacter.bold(this)));
+        heart.setImageBitmap(counting(1));
         root.addView(heart, at(glyph, centerX - glyph / 2, centerY - glyph / 2));
         setContentView(root);
         root.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);

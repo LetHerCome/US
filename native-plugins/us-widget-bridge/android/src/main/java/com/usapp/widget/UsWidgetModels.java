@@ -529,6 +529,21 @@ final class UsWidgetModels {
         return app + Math.max(0, widgetSendsAfter);
     }
 
+    /** The picker's previews are redrawn at most this often (Android limits the calls). */
+    static final long PREVIEW_EVERY_MS = 6 * 3_600_000L;
+
+    /**
+     * Whether the widget picker's previews (Android 15+, the couple's own
+     * widgets with their avatars) are to be redrawn: the account changed (at
+     * once, also to remove them at sign-out), or six hours went by.
+     */
+    static boolean previewDue(long lastMs, String lastOwner, String owner, long nowMs) {
+        String before = lastOwner == null ? "" : lastOwner, current = owner == null ? "" : owner;
+        if (!before.equals(current)) return true;
+        if (current.isEmpty()) return false;
+        return lastMs <= 0 || nowMs - lastMs >= PREVIEW_EVERY_MS || lastMs > nowMs;
+    }
+
     /** «oggi 12 tra voi»: the thoughts of the two of you today, on the wide Ti penso. */
     static String thinkToday(int count) {
         return t("oggi " + count + " tra voi", count + " today between you");
