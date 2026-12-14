@@ -5965,7 +5965,7 @@ window.saveAnswer=saveAnswer;
     if(event.touches.length!==1||settling||!enabled())return;
     const page=document.querySelector('.page.active');
     if(!page||!ORDER.includes(page.id))return;
-    if(window.UsNavigation?.hasOpenLayer?.()||window.UsDueColori?.isFlooding?.())return;
+    if(window.UsNavigation?.hasOpenLayer?.()||window.UsDueColori?.isFlooding?.()||window.UsIntro?.isOpen?.()||window.UsPlayUs?.isOpen?.()||document.documentElement.classList.contains('us-ave-open')||document.body.dataset.usToccatevi==='open')return;
     const touch=event.touches[0],target=event.target;
     const m=math();
     if(!m||m.nearEdge(touch.clientX,window.innerWidth)||m.excluded(target)||target?.closest?.(OWN_SWIPE)||scrollsSideways(target))return;
@@ -5976,7 +5976,7 @@ window.saveAnswer=saveAnswer;
     const touch=event.touches[0];
     const dx=touch.clientX-g.x,dy=touch.clientY-g.y;
     if(!g.axis){
-      g.axis=math().axis(dx,dy);
+      g.axis=math().axis(dx,dy,math().config?.axisSlop||0);
       if(!g.axis)return;
       if(g.axis==='y'){g=null;return;}
     }

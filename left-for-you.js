@@ -943,6 +943,8 @@
     discardRecording();
     resetMusicSearchUi();
     stopCapsuleTick();
+    // A capsule left half made does not seal the next message.
+    setCapsule(false);
     overlay.classList.remove('open'); overlay.setAttribute('aria-hidden', 'true');
   }
 

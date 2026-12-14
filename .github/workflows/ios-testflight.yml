@@ -33,7 +33,7 @@ on:
       version_name:
         description: 'Versione visibile su App Store e TestFlight (x.y.z), di solito uguale ad Android'
         type: string
-        default: '1.4.0'
+        default: '1.7.0'
       what_to_test:
         description: 'Cosa provare (TestFlight), facoltativo'
         type: string

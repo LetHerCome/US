@@ -64,6 +64,13 @@ const layers=[
     close:()=>window.USNoiV2?.closeWeek?.()
   },
   {
+    // L'Anno di Noi (pizzico, 1.7.0): Back returns to the month before it leaves Noi.
+    name:'noi-year',
+    find:()=>document.getElementById('bond'),
+    open:el=>Boolean(el?.classList.contains('active')&&window.USNoiV2?.isYear?.()),
+    close:()=>window.USNoiV2?.closeYear?.()
+  },
+  {
     // Il giorno (25/11/2026): the day tapped in Noi, over the calendar.
     name:'noi-day',
     find:()=>document.getElementById('usNoiDay'),
@@ -352,6 +359,27 @@ const layers=[
     find:()=>document.querySelector('.us-level-moment'),
     open:el=>Boolean(el?.isConnected),
     close:()=>window.USProgression?.closeLevelMoment?.()
+  },
+  {
+    // Trovami (1.7.0), over the page: Back closes it, never US.
+    name:'trovami',
+    find:()=>document.getElementById('usToccatevi'),
+    open:el=>Boolean(el&&!el.hidden),
+    close:()=>window.UsTrovami?.close?.()
+  },
+  {
+    // The avatar editor (1.7.0), above the angolo and the profile it opens from.
+    name:'avatar-editor',
+    find:()=>document.getElementById('usAvatarEditor'),
+    open:el=>Boolean(el?.isConnected),
+    close:()=>window.UsAvatarEditor?.close?.()
+  },
+  {
+    // Lo stemma delle feste: Back does what «Lo teniamo» does.
+    name:'feste-unlock',
+    find:()=>document.getElementById('usFesteUnlock'),
+    open:el=>el?.getAttribute('aria-hidden')==='false',
+    close:()=>window.UsFeste?.close?.()
   },
   {
     // US Plus (02/12/2026): the sheet or the Settings screen, over everything.

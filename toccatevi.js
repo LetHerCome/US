@@ -48,6 +48,8 @@
   let met = false, holdTimer = 0, swallow = false, holdFrom = null, banner = null, bannerTimer = 0, bannerBeat = 0;
   // The call: who rang, whether the other app said «here», whether the push left, whether they came.
   let ring = null, ackTimer = 0, quietTimer = 0, rings = [], theirOpen = false, wait = '', mineCall = false;
+  // I closed Trovami: their finger still moving is not a new call (only open or call is).
+  let iLeft = false;
 
   const isOpen = () => Boolean(root && !root.hidden);
 
@@ -62,6 +64,8 @@
   function build() {
     root = d.createElement('section');
     root.id = 'usToccatevi';
+    // Over a modal it must still take the finger: not frozen with the page under it.
+    root.setAttribute('data-us-ambient', '');
     root.className = 'us-toccatevi';
     root.hidden = true;
     root.setAttribute('role', 'dialog');
@@ -231,6 +235,7 @@
     if (!banner) {
       banner = d.createElement('div');
       banner.className = 'us-toccatevi-call';
+      banner.setAttribute('data-us-ambient', '');
       banner.setAttribute('role', 'alertdialog');
       banner.setAttribute('aria-label', 'Trovami');
       banner.innerHTML = `<span class="us-toccatevi-call-char" aria-hidden="true">${character(otherRole(), 40, { reaction: 'cuore' })}</span>`
@@ -252,6 +257,7 @@
     if (k === 'call') {
       // «here»: this app is open and saw it, so the other one does not need the push.
       if (!d.hidden) send('here', { id: payload.id || '' });
+      iLeft = false;
       if (isOpen()) { theirOpen = true; paint(); } else showBanner();
       return;
     }
@@ -259,7 +265,11 @@
       if (ring && (!payload.id || payload.id === ring.id)) { ring.acked = true; clearTimeout(ackTimer); paintStatus(); }
       return;
     }
-    if (!isOpen()) { if (k === 'open' || k === 'move') showBanner(); return; }
+    if (!isOpen()) {
+      if (k === 'open') iLeft = false;
+      if (k === 'open' || (k === 'move' && !iLeft)) showBanner();
+      return;
+    }
     if (k === 'open') { theirOpen = true; clearTimeout(quietTimer); if (ring) ring.quiet = false; paint(); return; }
     if (k === 'move') {
       theirOpen = true;
@@ -286,6 +296,7 @@
     hideTip();
     if (!root) build();
     const was = isOpen();
+    iLeft = false;
     if (!was) {
       root.hidden = false;
       d.body.dataset.usToccatevi = 'open';
@@ -306,7 +317,7 @@
     clearTimeout(pulseTimer); clearTimeout(ackTimer); clearTimeout(quietTimer);
     clearInterval(keepTimer);
     theirs = null; ring = null; theirOpen = false; wait = '';
-    met = false;
+    met = false; iLeft = true;
     root.hidden = true;
     delete d.body.dataset.usToccatevi;
   }
@@ -456,7 +467,12 @@
 
   d.addEventListener('keydown', (event) => { if (event.key === 'Escape' && isOpen()) close(); });
   // Gone from US: the finger is gone too.
-  d.addEventListener('visibilitychange', () => { if (d.hidden && isOpen()) { up(); send('bye'); } if (d.hidden) hideTip(); });
+  d.addEventListener('visibilitychange', () => {
+    if (d.hidden && isOpen()) { up(); send('bye'); }
+    // Back in US with Trovami still open: say so again, or the other one thinks it closed.
+    else if (!d.hidden && isOpen()) send('open');
+    if (d.hidden) hideTip();
+  });
   w.addEventListener('us-identity-change', () => { close(); hideBanner(); hideTip(); });
 
   const api = Object.freeze({
