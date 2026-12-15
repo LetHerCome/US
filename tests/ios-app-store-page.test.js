@@ -93,6 +93,24 @@ test('app store page: writes texts, replaces screenshots, creates the missing la
   assert.ok(!asc.calls.some((c) => /appStoreVersionSubmissions|reviewSubmissions/.test(c.url)));
 });
 
+test('app store page: a version language that Apple made with the app info one is updated, not created again', async () => {
+  const { loadScreens, updatePage } = await load();
+  const screens = await loadScreens('/x', reader());
+  const asc = fakeAsc();
+  let created = false;
+  const call = async (method, url, body) => {
+    if (method === 'POST' && url === '/v1/appInfoLocalizations') created = true;
+    if (created && method === 'GET' && url.includes('/appStoreVersionLocalizations?')) {
+      asc.calls.push({ method, url });
+      return { data: [{ id: 'vl-it', attributes: { locale: 'it' } }, { id: 'vl-en', attributes: { locale: 'en-US' } }] };
+    }
+    return asc.call(method, url, body);
+  };
+  await updatePage({ call, put: asc.put, texts, screens, dryRun: false, log: () => {} });
+  assert.ok(!asc.calls.some((c) => c.method === 'POST' && c.url === '/v1/appStoreVersionLocalizations'));
+  assert.ok(asc.calls.some((c) => c.method === 'PATCH' && c.url === '/v1/appStoreVersionLocalizations/vl-en'));
+});
+
 test('app store page: creates the 1.7.0 version only when none is being prepared', async () => {
   const { loadScreens, updatePage } = await load();
   const screens = await loadScreens('/x', reader());
