@@ -248,7 +248,9 @@ test('no island to fly to: the plain fade; Riduci movimento: logo and hello, the
       const fade = l.calls.find((c) => c.who === 'usLaunchIntro');
       assert.equal(fade?.duration, 300);
       const exit = fade.at - l.playAt;
-      assert.ok(exit >= 890 && exit < 1200, `at least 0.9 s (${Math.round(exit)} ms)`);
+      // The floor is the rule (the hello is read); the ceiling only says it does not hang: on a
+      // slow CI machine the timers come late (1279 ms on 15/12/2026, also on 11/12).
+      assert.ok(exit >= 890 && exit < 1600, `at least 0.9 s (${Math.round(exit)} ms)`);
       assert.deepEqual(errors, []);
       await ctx.close();
     }
