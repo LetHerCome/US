@@ -3646,7 +3646,7 @@ async function hydrateToday(){
   if(!keepPrevious)renderTodayQuestionUnavailable('loading');
   let q=null,qError=null;
   try{
-    await usContentLocaleReady();
+    if(typeof usContentLocaleReady==='function')await usContentLocaleReady();
     const result=await sb.rpc('get_or_create_daily_question');
     qError=result.error||null;
     q=validDailyQuestion(result.data);
