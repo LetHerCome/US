@@ -11,6 +11,8 @@ Niente ancora: ogni cambio provato su staging si scrive qui, con le migrazioni e
    - **Sposta per sistemare:** quando si sceglie la foto, la si trascina per decidere la parte che si vede. Il punto di fuoco (x, y) si salva col ricordo e diventa `object-position`.
    - **In automatico:** se il punto non è stato scelto, lo si mette sui volti trovati sul telefono, oppure in alto invece che al centro.
    - **Nitidezza:** per la fascia si carica la foto grande, non la miniatura.
+   - **Causa della foto sgranata, verificata in produzione il 15/12 (solo lettura):** il ricordo «gita in 🏔️» è stato caricato il 20/08 da una delle prime versioni. Ha una miniatura di **4 KB**, mentre l'originale è di 428 KB e una miniatura di oggi pesa circa 35 KB. La fascia usa la miniatura (`ricordiPreviewPath`), e il recupero delle miniature (`usMissingRicordiThumbnailCount`) rifà solo quelle che mancano, non quelle troppo piccole. Correzione: rifare le miniature sotto una certa misura, oppure usare l'originale nella fascia di Oggi.
+   - La funzione per scegliere il ritaglio non c'è ancora: per ora ogni foto si taglia al centro.
 
 ## Patch 1.7.0: gli avatar, Trovami, la Capsula del tempo e il logo nuovo (15/12/2026)
 
