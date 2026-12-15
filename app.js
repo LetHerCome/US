@@ -946,6 +946,7 @@ async function clearPrivateDeviceState(profileId=window.usProfile?.id||''){
     US_SIGNED_URL_STORAGE_KEY,
     US_HOME_BOOT_CACHE_KEY,
     'us:home-photo:boot:v1',
+    'us:home-photo-bands:v1',
     // L'apertura che accoglie: the two characters of the opening, and your names for its hello.
     'us:launch-duo:v1',
     'us:launch-duo-png:v1',
@@ -2076,6 +2077,121 @@ async function getHomeRotationPath(){
   return couple?.home_photo_path||null;
 }
 
+// La striscia con il fondo sfocato (1.7.1, founder 15/12/2026: «Striscia con fondo sfocato»).
+// A photo with black bands of its own (a saved story, a screenshot) left only a small strip
+// in the middle of Oggi: the faces under the names, the rest black, all of it enlarged.
+// US looks for the bands once per photo, on a 96 px copy made on the phone (nothing is sent),
+// then shows the real photo whole as a strip under the names, and the same photo blurred
+// behind it instead of the black. A photo without bands stays as it always was.
+const US_HOME_BANDS_KEY='us:home-photo-bands:v1';
+const usHomeBandsTried=new Set();
+function usReadHomeBands(){try{return JSON.parse(localStorage.getItem(US_HOME_BANDS_KEY)||'{}')||{};}catch(_e){return {};}}
+function usSaveHomeBands(path,box){
+  if(!path)return;
+  const all=usReadHomeBands();delete all[path];all[path]=box;
+  const keys=Object.keys(all);while(keys.length>80)delete all[keys.shift()];
+  try{localStorage.setItem(US_HOME_BANDS_KEY,JSON.stringify(all));}catch(_e){}
+}
+// px: RGBA of a w×h copy. The bands are whole rows (top, bottom) or columns (sides) that are
+// almost black and flat. Returns the real photo as fractions of the image, or null.
+function usFindPhotoBands(px,w,h){
+  const lum=i=>.2126*px[i]+.7152*px[i+1]+.0722*px[i+2];
+  const flat=(count,at)=>{let lo=255,hi=0;for(let k=0;k<count;k++){const l=lum(at(k)*4);if(l<lo)lo=l;if(l>hi)hi=l;}return hi<36&&hi-lo<20;};
+  const row=y=>flat(w,x=>y*w+x);
+  let top=0;while(top<h&&row(top))top++;
+  let bottom=h;while(bottom>top&&row(bottom-1))bottom--;
+  const col=x=>flat(bottom-top,k=>(top+k)*w+x);
+  let left=0;while(left<w&&col(left))left++;
+  let right=w;while(right>left&&col(right-1))right--;
+  const cw=right-left,ch=bottom-top;
+  // Almost all dark is a photo taken at night, not bands; small edges are not worth it.
+  if(cw<w*.3||ch<h*.15)return null;
+  if((h-ch)<h*.12&&(w-cw)<w*.12)return null;
+  const r4=v=>Math.round(v*1e4)/1e4;
+  return {x:r4(left/w),y:r4(top/h),w:r4(cw/w),h:r4(ch/h)};
+}
+function usMeasureHomeBands(url){
+  return new Promise(resolve=>{
+    const img=new Image();
+    img.crossOrigin='anonymous';img.decoding='async';
+    img.onload=()=>{
+      try{
+        const iw=img.naturalWidth,ih=img.naturalHeight;
+        if(!iw||!ih)return resolve(undefined);
+        const k=96/Math.max(iw,ih),w=Math.max(8,Math.round(iw*k)),h=Math.max(8,Math.round(ih*k));
+        const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;
+        const ctx=canvas.getContext('2d',{willReadFrequently:true});
+        ctx.drawImage(img,0,0,w,h);
+        const box=usFindPhotoBands(ctx.getImageData(0,0,w,h).data,w,h);
+        resolve(box?{...box,r:Math.round(iw/ih*1e4)/1e4}:null);
+      }catch(_e){resolve(undefined);}
+    };
+    img.onerror=()=>resolve(undefined);
+    img.src=url;
+  });
+}
+function usHomeStripParts(layer){
+  let fill=layer.querySelector(':scope>.home-photo-fill'),strip=layer.querySelector(':scope>.home-photo-strip');
+  if(!fill){fill=document.createElement('span');fill.className='home-photo-fill';fill.setAttribute('aria-hidden','true');layer.appendChild(fill);}
+  if(!strip){strip=document.createElement('span');strip.className='home-photo-strip';strip.setAttribute('aria-hidden','true');layer.appendChild(strip);}
+  return {fill,strip};
+}
+function usLayoutHomeStrip(layer){
+  const hero=document.getElementById('homeHero'),box=layer?.__usBands;
+  if(!layer)return;
+  if(!box||!hero){layer.classList.remove('has-strip');return;}
+  const W=hero.clientWidth,H=hero.clientHeight;
+  if(!W||!H)return;
+  const {fill,strip}=usHomeStripParts(layer);
+  const img=`url("${layer.__usBandsUrl}")`;
+  // Units of the whole image: 1000 high, r×1000 wide; the real photo inside it.
+  const IW=box.r*1000,IH=1000,cw=box.w*IW,ch=box.h*IH;
+  const cover=Math.max(W/cw,H/ch);
+  Object.assign(fill.style,{backgroundImage:img,backgroundSize:`${IW*cover}px ${IH*cover}px`,backgroundPosition:`${(W-cw*cover)/2-box.x*IW*cover}px ${(H-ch*cover)/2-box.y*IH*cover}px`});
+  const heroTop=hero.getBoundingClientRect().top;
+  const focus=hero.classList.contains('us-oggi-focus');
+  // Between the names (the countdown) and the first thing of the dock (caption, row, Domanda).
+  const cd=document.getElementById('usCountdownDisplay'),dock=document.getElementById('usOggiDock');
+  const shown=el=>el&&!el.hidden&&el.offsetHeight>0;
+  const below=shown(dock)?[...dock.children].find(shown):null;
+  let a=focus?0:(shown(cd)?cd.offsetTop+cd.offsetHeight+12:Math.round(H*.28));
+  let b=focus?H:(below?below.getBoundingClientRect().top-heroTop-12:H-24);
+  if(b-a<H*.2){a=Math.round(H*.28);b=H-24;}
+  const s=Math.min(W/cw,(focus?H:Math.max(b-a,H*.45))/ch);
+  const sw=cw*s,sh=ch*s;
+  const top=Math.max(0,Math.min(H-sh,a+Math.max(0,(b-a-sh)/2)));
+  Object.assign(strip.style,{backgroundImage:img,width:`${sw}px`,height:`${sh}px`,left:`${(W-sw)/2}px`,top:`${top}px`,backgroundSize:`${IW*s}px ${IH*s}px`,backgroundPosition:`${-box.x*IW*s}px ${-box.y*IH*s}px`});
+  layer.classList.add('has-strip');
+}
+let usHomeStripWatch=false;
+function usWatchHomeStrip(){
+  if(usHomeStripWatch)return;usHomeStripWatch=true;
+  const relayout=()=>document.querySelectorAll('#homeHero .home-photo-layer.has-strip').forEach(usLayoutHomeStrip);
+  try{
+    const ro=new ResizeObserver(relayout);
+    ['homeHero','usCountdownDisplay','usOggiDock','usOggiCaption','usOggiRow','usDailyRitual'].forEach(id=>{const el=document.getElementById(id);if(el)ro.observe(el);});
+    const hero=document.getElementById('homeHero');
+    if(hero)new MutationObserver(relayout).observe(hero,{attributes:true,attributeFilter:['class']});
+  }catch(_e){window.addEventListener('resize',relayout);}
+}
+function usApplyHomeStrip(layer,url,path){
+  if(!layer)return;
+  layer.__usBandsUrl=url||'';
+  const known=path?usReadHomeBands()[path]:undefined;
+  layer.__usBands=url&&known?known:null;
+  if(layer.__usBands)usWatchHomeStrip();
+  usLayoutHomeStrip(layer);
+  if(!url||!path||known!==undefined||usHomeBandsTried.has(path))return;
+  usHomeBandsTried.add(path);
+  usMeasureHomeBands(url).then(box=>{
+    if(box===undefined)return;
+    usSaveHomeBands(path,box);
+    if(!box||layer.__usBandsUrl!==url)return;
+    usWatchHomeStrip();
+    layer.__usBands=box;usLayoutHomeStrip(layer);
+  });
+}
+
 function crossfadeHomePhoto(url,{path='',hourKey='',allowRetry=true}={}){
   const requestId=++homePhotoRequestId;
   const viewer=window.usProfile,epoch=usAuthEpoch;
@@ -2093,6 +2209,7 @@ function crossfadeHomePhoto(url,{path='',hourKey='',allowRetry=true}={}){
     if(empty)empty.hidden=Boolean(url);
     if(!url&&typeof layoutOggiEmptyState==='function')requestAnimationFrame(layoutOggiEmptyState);
     next.style.backgroundImage=url?`url("${url}")`:'';
+    if(typeof usApplyHomeStrip==='function')usApplyHomeStrip(next,url,path);
     const paint=()=>{
       if(!currentViewer())return;
       next.classList.add('active');
