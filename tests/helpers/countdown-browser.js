@@ -23,15 +23,18 @@ const qaFixture=({style,mode,unlocked,missing,started,active})=>{
   }};
   localStorage.clear();sessionStorage.clear();
  };
-async function pageFor(h,{width=390,height=844,reduced=false,style='editorial',mode='days',unlocked=true,missing=false,started='2022-06-23',active='custom',ricordaHour,at}={}){
+async function pageFor(h,{width=390,height=844,reduced=false,style='editorial',mode='days',unlocked=true,missing=false,started='2022-06-23',active='custom',ricordaHour=3,at}={}){
  const ctx=await h.browser.newContext({locale:'it-IT',viewport:{width,height},isMobile:width<800,hasTouch:true,timezoneId:'Europe/Rome',serviceWorkers:'block',reducedMotion:reduced?'reduce':'no-preference'});
  const page=await ctx.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
  // A fixed clock (the timers keep running): a test that depends on the hour of the day (13/12/2026: at night the faces sleep).
  if(at)await page.clock.setFixedTime(new Date(at));
  await page.route('**/*',route=>{const u=route.request().url();if(u.startsWith(h.base))return route.continue();if(/supabase-js/.test(u))return route.fulfill({contentType:'text/javascript',body:FAKE_SUPABASE});return route.abort();});
  await page.addInitScript(qaFixture,{style,mode,unlocked,missing,started,active});
- // US vi ricorda speaks by itself 9-21 (Rome): a test that measures Oggi can fix its clock outside that window.
- if(ricordaHour!==undefined)await page.addInitScript(hour=>{window.__usRicordaNow={day:new Date().toLocaleString('en-CA',{timeZone:'Europe/Rome'}).slice(0,10),hour};},ricordaHour);
+ // US vi ricorda speaks by itself 9-21 (Rome) and opens the lunetta over the page: by default its clock
+ // is fixed at 3 at night, so a suite run in the day is not disturbed (15/12/2026: Noi, the opening and
+ // the faces failed only in the morning). A test of US vi ricorda sets window.__usRicordaNow itself;
+ // ricordaHour: null leaves the real clock.
+ if(ricordaHour!=null)await page.addInitScript(hour=>{window.__usRicordaNow={day:new Date().toLocaleString('en-CA',{timeZone:'Europe/Rome'}).slice(0,10),hour};},ricordaHour);
  await page.goto(h.base+'/?us-dev=1',{waitUntil:'load'});
  await page.waitForFunction(()=>window.usProfile&&window.USCountdown?.open);
  await page.waitForTimeout(1700);
