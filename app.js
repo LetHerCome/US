@@ -668,19 +668,39 @@ async function sendWebPushEvent(type,referenceId=null,extra={}){
 }
 window.sendWebPushEvent=sendWebPushEvent;
 // US 1.0: questions, games and pushes come in this person's language. The
-// server keeps it on the profile (set_my_locale); this phone sends it once per
-// person and language. A database without the function yet just stays Italian.
-async function usSyncContentLocale(profile){
+// server keeps it on the profile (set_my_locale). A database without the
+// function yet just stays Italian.
+// 1.7.1 (founder, 15/12/2026: questions, quizzes and Play Us in Italian on an
+// English phone): it was sent 1.6 s after launch, after the first question, and
+// once per phone, so another phone in Italian could take it back. Now it is sent
+// at every launch (and after a change of language), and the first content
+// waits for it when this phone has not sent this language before.
+let usContentLocaleSync=null;
+function usSyncContentLocale(profile){
   const locale=window.UsI18n?.locale;
-  if(!profile?.id||!['it','en'].includes(locale))return;
+  if(!profile?.id||!['it','en'].includes(locale))return null;
+  if(usContentLocaleSync&&usContentLocaleSync.profileId===profile.id&&usContentLocaleSync.locale===locale)return usContentLocaleSync;
   const key=`us:lang:v1:synced:${profile.id}`;
-  try{if(localStorage.getItem(key)===locale)return;}catch(_e){}
-  try{
-    const {error}=await sb.rpc('set_my_locale',{p_locale:locale});
-    if(error)return;
-    if(window.usProfile?.id===profile.id){try{localStorage.setItem(key,locale);}catch(_e){}}
-  }catch(_e){}
+  let known=false;try{known=localStorage.getItem(key)===locale;}catch(_e){}
+  const sync=(async()=>{
+    try{
+      const {error}=await sb.rpc('set_my_locale',{p_locale:locale});
+      if(error)return;
+      if(window.usProfile?.id===profile.id){try{localStorage.setItem(key,locale);}catch(_e){}}
+    }catch(_e){}
+  })();
+  sync.profileId=profile.id;sync.locale=locale;sync.known=known;
+  usContentLocaleSync=sync;
+  return sync;
 }
+// Before a question, a game or Play Us: the server has this phone's language.
+// Never more than 1.5 s, and no wait when this phone already sent it once.
+function usContentLocaleReady(){
+  const sync=window.usProfile?usSyncContentLocale(window.usProfile):null;
+  if(!sync||sync.known)return Promise.resolve();
+  return Promise.race([sync,new Promise(resolve=>setTimeout(resolve,1500))]);
+}
+window.usContentLocaleReady=usContentLocaleReady;
 // English readers also ask for the computed English column (question or
 // mission title); a database without it answers the plain Italian read.
 async function usReadLocalized(query,columns,localized){
@@ -1013,7 +1033,7 @@ const usOnboarding=window.UsOnboarding.mount({
   // Waiting for the partner (09/11/2026): today's question on the invite
   // screen, through the same RPC and the same answer row as Oggi (saveAnswer).
   daily:{
-    question:()=>usWithDeadline(sb.rpc('get_or_create_daily_question'),5000),
+    question:async()=>{await usContentLocaleReady();return usWithDeadline(sb.rpc('get_or_create_daily_question'),5000);},
     readAnswer:(questionId,userId)=>usWithDeadline(sb.from('daily_answers').select('answer').eq('question_id',questionId).eq('user_id',userId).maybeSingle(),5000),
     saveAnswer:row=>sb.from('daily_answers').upsert({...row,updated_at:new Date().toISOString()},{onConflict:'question_id,user_id'})
   },
@@ -1290,7 +1310,7 @@ async function initCloud(){
     // Native has no service-worker image cache. Prewarm only the first few
     // Ricordi after Home is usable so opening the archive feels immediate.
     usRunWhenIdle(()=>usPrewarmNativeMomentMedia(),2200);
-    usRunWhenIdle(()=>usSyncContentLocale(profile),1600);
+    usSyncContentLocale(profile);
 
     // Push navigation itself is user intent, so keep it immediate.
     flushPendingPushTarget();
@@ -3460,6 +3480,7 @@ async function hydrateToday(){
   if(!keepPrevious)renderTodayQuestionUnavailable('loading');
   let q=null,qError=null;
   try{
+    await usContentLocaleReady();
     const result=await sb.rpc('get_or_create_daily_question');
     qError=result.error||null;
     q=validDailyQuestion(result.data);

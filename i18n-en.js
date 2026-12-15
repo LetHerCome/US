@@ -29,6 +29,9 @@
     '{name} ti ha lasciato una capsula: si apre {date}': '{name} left you a capsule: it opens {date}',
     'La tua capsula per {name}': 'Your capsule for {name}',
     'Una capsula di {name}': 'A capsule from {name}',
+    // 1.7.1 (15/12/2026): two texts the English phone still showed in Italian.
+    'Una capsula della tua persona': 'A capsule from your person',
+    'scade il {date} alle {time}': 'expires on {date} at {time}',
     'Si apre {date} alle 9 · {left}': 'Opens {date} at 9 am · {left}',
     '{n}g': '{n}d',
     'Tranquillo': 'Calm',

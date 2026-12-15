@@ -344,7 +344,9 @@
     try{
       const parts=new Intl.DateTimeFormat((globalThis.UsI18n?.tag||'it-IT'),{timeZone:'Europe/Rome',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(date);
       const part=type=>parts.find(p=>p.type===type)?.value||'';
-      return `scade il ${part('day')} ${part('month')} alle ${part('hour')}:${part('minute')}`;
+      // 1.7.1: through usT, so an English phone reads «expires on …» (the month is already in its language).
+      const vars={date:`${part('day')} ${part('month')}`,time:`${part('hour')}:${part('minute')}`};
+      return typeof globalThis.usT==='function'?globalThis.usT('scade il {date} alle {time}',vars):`scade il ${vars.date} alle ${vars.time}`;
     }catch(_e){return '';}
   }
   // The invite page (invito.html) on this site; from the Android app and from
@@ -1534,7 +1536,7 @@
       if(!message&&!note.text&&(view==='choice'||view==='color'))status.dataset.usEnter='skip';else delete status.dataset.usEnter;
       const labels={none:'Nessun invito attivo',pending:'Invito in attesa',expired:'Invito scaduto',revoked:'Invito revocato',used:'Invito utilizzato'};
       const invite=state.membership?.invite;
-      node('mc3InviteStatus').textContent=waiting?(labels[invite.status]||'')+(invite.status==='pending'&&invite.expires_at&&inviteExpiry(invite.expires_at)?' · '+inviteExpiry(invite.expires_at):''):'';
+      node('mc3InviteStatus').textContent=waiting?(typeof globalThis.usT==='function'?globalThis.usT(labels[invite.status]||''):(labels[invite.status]||''))+(invite.status==='pending'&&invite.expires_at&&inviteExpiry(invite.expires_at)?' · '+inviteExpiry(invite.expires_at):''):'';
       node('mc3InviteStatus').dataset.status=waiting?invite.status:'';
       node('mc3Code').value=waiting?state.code:'';
       // While a new code is made the old one stays on screen (not copyable: everything waits).
