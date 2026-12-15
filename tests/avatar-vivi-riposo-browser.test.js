@@ -16,7 +16,10 @@ test('avatar vivi: fermi all\'avvio e a lunetta chiusa, vivi a lunetta aperta', 
   if (!h) return t.skip('Chromium non disponibile');
   try {
     // At midday: from 22 to 6 the two have their sleepy face and keep their eyes shut (personaggi.js).
-    const { page, errors } = await pageFor(h, { at: '2026-12-14T12:00:00+01:00' });
+    // US vi ricorda kept quiet (15/12/2026): at midday it speaks from the isola just after the start
+    // and keeps it open ~9 s; on a slow machine (CI) the two rightly came alive in it before this
+    // test closed it. The test measures the lunetta closed, so nothing else opens it.
+    const { page, errors } = await pageFor(h, { at: '2026-12-14T12:00:00+01:00', ricordaHour: 23 });
     // every frame a live head draws is a copy of the WebGL canvas into its own
     await page.evaluate(() => {
       window.__draws = 0;
