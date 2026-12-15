@@ -38,7 +38,7 @@ Nessun SDK di analisi, pubblicità o crash reporting: dal 09/11/2026 gli errori 
 | File audio › Registrazioni vocali | note vocali | Sì | No | No |
 | Messaggi › Altri messaggi in-app | messaggi "Lasciato per te", pensieri | Sì | No | No |
 | Contenuti generati dall'utente | risposte alle domande, umori, calendario, liste, giochi, quest; segnalazioni inviate dall'app: motivo e testo, lette solo dal team, cancellate 12 mesi dopo l'invio **[DIPENDE #196]** | Sì | No | No |
-| Attività nelle app › Interazioni | progressi, giochi giocati, streak | Sì | No | Sì |
+| Attività nelle app › Interazioni | progressi, giochi giocati, streak, giorno e ora in cui si apre l’app (60 giorni, per l’ora dei Consigli di US) | Sì | No | Sì |
 | Attività nelle app › Cronologia ricerche in-app | testo cercato nel pannello musica | Sì | **Vedi nota Spotify** | No |
 | ID dispositivo o altri ID | token FCM, ID installazione, sottoscrizione Web Push | Sì | No | No (solo se si attivano le notifiche) |
 | Informazioni e prestazioni dell'app › Log degli arresti anomali; Diagnostica | errori JavaScript dell'app: messaggio ripulito (senza indirizzi, email, numeri lunghi o testi tra virgolette), file e riga, build, piattaforma; legati all'account, cancellati dopo 30 giorni (`private.client_errors`, migrazione `client_errors_v1`, 09/11/2026). Scopo: funzionalità dell'app | Sì | No | Sì |

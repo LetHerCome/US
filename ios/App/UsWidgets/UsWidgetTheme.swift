@@ -28,16 +28,21 @@ enum UsPalette {
     static func label(_ scheme: ColorScheme, _ me: UsWidgetModels.Person) -> Color {
         scheme == .dark ? Color(argb: me.night) : ceralacca
     }
+    /// The small chip behind a line of text on a card (the battery, who drew last).
+    static func chip(_ scheme: ColorScheme) -> Color { scheme == .dark ? Color(argb: 0xFF24_1C26) : Color(argb: 0xFFF1_E9DC) }
     /// The person's colour on this card: bright at night, dusty on paper.
     static func of(_ person: UsWidgetModels.Person, _ scheme: ColorScheme) -> Color {
         Color(argb: scheme == .dark ? person.night : person.day)
     }
-    /// The main button and the Ti penso's heart: the two of you at night, ceralacca on paper.
+    /// The Ti penso's heart (alwaysTwo): from your colour to theirs, the only place
+    /// where the two blend. The main button is plain since 14/12/2026 (ritocco):
+    /// your colour at night, ceralacca on paper.
     static func blend(_ me: UsWidgetModels.Person, _ them: UsWidgetModels.Person, _ scheme: ColorScheme, alwaysTwo: Bool = false) -> LinearGradient {
-        if scheme == .dark || alwaysTwo {
+        if alwaysTwo {
             return LinearGradient(colors: [of(me, scheme), of(them, scheme)], startPoint: .topLeading, endPoint: .bottomTrailing)
         }
-        return LinearGradient(colors: [ceralacca, ceralacca], startPoint: .leading, endPoint: .trailing)
+        let plain = scheme == .dark ? of(me, scheme) : ceralacca
+        return LinearGradient(colors: [plain, plain], startPoint: .leading, endPoint: .trailing)
     }
     static func onPill(_ scheme: ColorScheme) -> Color { scheme == .dark ? paperInk : polaroid }
     /// The veil at the bottom of the photo, as on Oggi: paper by day, night in the dark, never full.
@@ -151,20 +156,83 @@ enum UsPaths {
     }
 }
 
-/// The Ti penso's heart, from your colour to theirs (the only place where the two blend).
-struct UsBlendedHeart: View {
+/// The Ti penso's heart, from your colour to theirs (the only place where the
+/// two blend), with what it has to say (Ti penso B, 14/12/2026): plain while
+/// it waits, «×7» inside while the taps add up, a tick when the thought left,
+/// faint when a tap would only open US or try again.
+struct UsThinkHeart: View {
     let me: UsWidgetModels.Person
     let them: UsWidgetModels.Person
+    /// idle | count | sent | got | retry | open (UsWidgetModels.ThinkFace.heart).
+    var state = "idle"
+    var count = 0
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
-        UsPathShape(data: UsPaths.heart)
-            .fill(UsPalette.blend(me, them, scheme, alwaysTwo: true))
-            .widgetAccentable()
+        GeometryReader { box in
+            let side = min(box.size.width, box.size.height)
+            ZStack {
+                UsPathShape(data: UsPaths.heart)
+                    .fill(UsPalette.blend(me, them, scheme, alwaysTwo: true))
+                    .widgetAccentable()
+                if state == "count" {
+                    Text(verbatim: "×\(count)")
+                        .font(UsFonts.figtree(side * (count > 9 ? 0.3 : 0.36), bold: true))
+                        .foregroundColor(.white)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
+                        .frame(width: side * 0.62)
+                        .offset(y: -side * 0.03)
+                } else if state == "sent" {
+                    Path { p in
+                        p.move(to: CGPoint(x: side * 0.34, y: side * 0.49))
+                        p.addLine(to: CGPoint(x: side * 0.46, y: side * 0.61))
+                        p.addLine(to: CGPoint(x: side * 0.67, y: side * 0.38))
+                    }
+                    .stroke(Color.white, style: StrokeStyle(lineWidth: max(2, side * 0.09), lineCap: .round, lineJoin: .round))
+                }
+            }
+            .frame(width: side, height: side)
+            .frame(width: box.size.width, height: box.size.height)
+        }
+        .opacity(state == "retry" || state == "open" ? 0.47 : 1)
     }
 }
 
-/// «Rispondi», «Disegna»: the two of you blended at night, ceralacca on paper.
+/// Il filo dei due colori (ritocco, 14/12/2026): instead of a flat card, a
+/// faint light of each colour from where its person is (UsWidgetCharacter.glow
+/// on Android: the same places, reach and strength). Drawn over the card.
+struct UsGlow: View {
+    enum Place { case corners, bottom, top }
+    var mine: UsWidgetModels.Person?
+    var theirs: UsWidgetModels.Person?
+    var place: Place = .corners
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        let both = mine != nil && theirs != nil
+        ZStack {
+            if let mine = mine { light(mine, at: point(first: true, both: both)) }
+            if let theirs = theirs { light(theirs, at: point(first: false, both: both)) }
+        }
+    }
+
+    private func point(first: Bool, both: Bool) -> UnitPoint {
+        switch place {
+        case .bottom: return first ? .bottomLeading : .bottomTrailing
+        case .top: return both ? UnitPoint(x: first ? 0.22 : 0.78, y: 0) : .top
+        case .corners: return first ? UnitPoint(x: 0, y: 0.1) : UnitPoint(x: 1, y: 0.9)
+        }
+    }
+
+    private func light(_ person: UsWidgetModels.Person, at center: UnitPoint) -> some View {
+        let color = UsPalette.of(person, scheme)
+        return EllipticalGradient(colors: [color.opacity(scheme == .dark ? 0.19 : 0.26), color.opacity(0)], center: center,
+                                  startRadiusFraction: 0, endRadiusFraction: place == .top ? 0.62 : 0.95)
+    }
+}
+
+/// «Rispondi», «Disegna»: your colour at night, ceralacca on paper.
 struct UsPill: View {
     let text: String
     let me: UsWidgetModels.Person

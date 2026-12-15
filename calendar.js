@@ -754,11 +754,18 @@ async function readNoiRange(start, end) {
       return (data||[]).filter(p=>p.couple_id===viewer.couple_id);
     }catch(error){console.warn('[US Noi] profile names',error);return [];}
   };
-  const [appointments,eventResult,coupleResult,profileRows]=await Promise.all([
+  // Calendario del telefono (07/12/2026): the commitments both of you brought
+  // from the phone (phone-calendar.js), read only; a failed read shows none.
+  const phoneRead=async()=>{
+    try{return await window.UsPhoneCalendar?.readCouple?.(start,end)||[];}
+    catch(error){console.warn('[US Noi] phone calendar',error);return [];}
+  };
+  const [appointments,eventResult,coupleResult,profileRows,phone]=await Promise.all([
     fetchEntriesForRange(viewer.couple_id,start,end),
     sb.from('shared_events').select('id,title,event_date,event_time,recurs_yearly').eq('couple_id',viewer.couple_id),
     sb.from('couples').select('started_on').eq('id',viewer.couple_id).maybeSingle(),
-    profileRead()
+    profileRead(),
+    phoneRead()
   ]);
   if(window.usProfile!==viewer||window.usProfile?.couple_id!==viewer.couple_id)return null;
   if(eventResult.error)throw eventResult.error;
@@ -767,8 +774,28 @@ async function readNoiRange(start, end) {
     appointments:appointments.map(entry=>({...entry,dates:entryDatesTouched(entry)})),
     events:eventResult.data||[],
     profiles:profileRows,
+    phone:Array.isArray(phone)?phone:[],
     startedOn:coupleResult.data?.started_on||null
   };
+}
+
+// Il pizzico (1.7.0): the Anno of Noi. The commitments and Eventi of the
+// twelve months (the same read as the month) and the days that have a Ricordo,
+// as dates only: no photos, no signed links.
+async function readNoiYear(year) {
+  const viewer=window.usProfile;
+  if(!viewer||!Number.isInteger(year))return null;
+  const start=isoDate(year,0,1),end=isoDate(year+1,0,1);
+  const momentDays=async()=>{
+    try{
+      const {data,error}=await sb.from('moments').select('moment_date').eq('couple_id',viewer.couple_id).gte('moment_date',start).lt('moment_date',end);
+      if(error){console.warn('[US Noi] year ricordi',error);return [];}
+      return [...new Set((data||[]).map(row=>String(row.moment_date||'').slice(0,10)).filter(day=>/^\d{4}-\d{2}-\d{2}$/.test(day)))];
+    }catch(error){console.warn('[US Noi] year ricordi',error);return [];}
+  };
+  const [base,days]=await Promise.all([readNoiRange(start,end),momentDays()]);
+  if(window.usProfile!==viewer)return null;
+  return base?{...base,momentDays:days}:null;
 }
 
 // "La nostra settimana": which of these days still have a free evening for
@@ -1508,7 +1535,7 @@ async function openCalendarEntry(entryId, { inPlace = false } = {}) {
 // Date e numeri (26/11/2026): the event editor of Noi types its hour the same way.
 window.UsQuickTime = Object.freeze({ normalize: normalizeQuickTime, mask: maskTimeField });
 window.UsCalendarLinks = Object.freeze({ openForIdea: openCalendarForIdea, createForIdeaDate: createCalendarEntryForIdeaDate, cancelIdeaPick: clearIdeaPick, openEntry: openCalendarEntry, createForDate: createCalendarEntryForDate, createPrefilled: createCalendarEntryPrefilled, getEntriesByIds: getCalendarEntriesByIds, whenLabel: calendarWhenLabel });
-window.USNoiCalendarRead = Object.freeze({readMonth:readNoiMonth,readRange:readNoiRange,freeEvenings:noiFreeEvenings});
+window.USNoiCalendarRead = Object.freeze({readMonth:readNoiMonth,readRange:readNoiRange,readYear:readNoiYear,freeEvenings:noiFreeEvenings});
 window.openCalendarSurface = openCalendarSurface;
 window.closeCalendarDetailSheet = closeCalendarDetailSheet;
 window.closeCalendarFormSheet = closeCalendarFormSheet;

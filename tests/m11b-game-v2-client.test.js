@@ -95,7 +95,7 @@ test('M11B client: hub shows Per voi, the six modes and the weekly turn, with no
   for (const name of ['Scopritevi', 'Confrontatevi', 'Ridete', 'Quanto mi conosci\\?', 'Rivivete']) assert.match(html, new RegExp(name));
   assert.doesNotMatch(html, /E se…\?|data-gv2-family="e_se"/, 'G7 1.0: E se…? is no longer offered');
   assert.match(html, /<b>Tocca a te<\/b>/);
-  assert.match(html, /Crea la domanda/);
+  assert.match(html, /data-gv2-action="weekly-create">Scrivila</);
   assert.doesNotMatch(html, NO_SCORE);
   // Il vostro mese (27/11/2026): after the home, the shortcut asks whether a pack is waiting.
   assert.deepEqual(h.calls.map(([n]) => n).filter((n) => n !== 'get_carte_v1' && n !== 'get_plus_preview_v1'), ['get_game_v2_home']);
@@ -346,7 +346,11 @@ test('M11B client: static contract — one Gioca surface, Phosphor icons, no leg
   const artTo = games.indexOf('\n', games.indexOf('const gameArt = '));
   assert.ok(artFrom > 0 && artTo > artFrom, 'the mockup art lives in one place');
   const art = games.slice(artFrom, artTo);
-  assert.deepEqual([...art.matchAll(/^  ([a-z_]+): '/gm)].map((m) => m[1]).sort(), ['confrontatevi', 'per_voi', 'quanto_mi_conosci', 'ridete', 'rivivete', 'scopritevi', 'swipe']);
+  assert.deepEqual([...art.matchAll(/^  ([a-z_]+): '/gm)].map((m) => m[1]).sort(),
+  // Natale (02/12/2026): la scheda delle feste has its own drawing in the two colours.
+  // Selezione A (08/12/2026): each theme of US Plus has its drawing too.
+  ['confrontatevi', 'natale', 'pacchetto', 'per_voi', 'quanto_mi_conosci', 'ridete', 'rivivete', 'scopritevi', 'swipe',
+    'tema_amici', 'tema_annonuovo', 'tema_casa', 'tema_cibo', 'tema_desideri', 'tema_futuro', 'tema_infanzia', 'tema_musica', 'tema_piccante', 'tema_tenerezza', 'tema_viaggi']);
   assert.doesNotMatch(games.slice(0, artFrom) + games.slice(artTo) + read('games.css'), /<svg|<path/, 'no other hand-drawn icons');
 });
 

@@ -34,9 +34,15 @@ test('layouts: the card, the distance in Fraunces, their character and battery, 
   for (const id of ['us_noi_me', 'us_noi_partner', 'us_noi_partner_name', 'us_noi_caption']) assert.match(medium, new RegExp(`@\\+id/${id}"`), id);
   assert.match(medium, /@\+id\/us_noi_distance"[\s\S]*@drawable\/us_w_filo"[\s\S]*@\+id\/us_noi_caption"/, 'the distance over the thread, how old under it');
   assert.match(res('drawable/us_w_filo.xml'), /android:shape="line"[\s\S]*android:dashWidth/);
-  assert.match(res('layout/us_widget_noi_small.xml'), /@string\/us_widget_noi_label"[\s\S]*@\+id\/us_noi_partner"[\s\S]*@\+id\/us_noi_partner_name"[\s\S]*@\+id\/us_noi_battery_row"/);
-  assert.match(res('values/strings.xml'), /<string name="us_widget_noi_name">Distanza e batteria<\/string>/);
-  assert.match(res('values/strings.xml'), /<string name="us_widget_noi_label">Tra voi<\/string>/);
+  // Ritocco (14/12/2026): the battery is a chip in the corner, so their name has the whole row; a small heart on the thread.
+  for (const layout of [medium, res('layout/us_widget_noi_small.xml')]) {
+    assert.match(layout, /@string\/us_widget_noi_label"[\s\S]*@\+id\/us_noi_battery_row"[\s\S]*@drawable\/us_w_chip"[\s\S]*@\+id\/us_noi_caption"[\s\S]*@\+id\/us_noi_partner"[\s\S]*@\+id\/us_noi_partner_name"/);
+    assert.match(layout, /@\+id\/us_widget_glow"/);
+  }
+  assert.match(medium, /@drawable\/us_w_filo"[\s\S]*@\+id\/us_noi_heart"[\s\S]*@drawable\/us_w_filo"/);
+  assert.match(res('values-it/strings.xml'), /<string name="us_widget_noi_name">Distanza e batteria<\/string>/);
+  assert.match(res('values-it/strings.xml'), /<string name="us_widget_noi_label">Tra voi<\/string>/);
+  assert.match(res('values/strings.xml'), /<string name="us_widget_noi_name">Distance and battery<\/string>/);
 });
 
 test('no map: the asset, its manifest entry, its attribution and the old layout are gone', () => {
@@ -67,8 +73,9 @@ test('provider: 2x1, 2x2 and 4x2 by size; older phones by the reported size', ()
   assert.match(provider, /state\.needsUpdateAt\(couple\.batteryNextChange\);/);
   // The characters, not the photos (widget del redesign, 26/11/2026).
   assert.doesNotMatch(provider, /readNoiPortrait/);
-  assert.ok(provider.includes('UsWidgetCharacter.put(small, context, R.id.us_noi_partner, them, theirFace, "", 30);'));
-  assert.ok(provider.includes('UsWidgetCharacter.put(medium, context, R.id.us_noi_me, me, UsWidgetCharacter.face(state, true), "", 52);'));
+  assert.ok(provider.includes('UsWidgetCharacter.put(small, context, R.id.us_noi_partner, them, theirFace, "", 36);'));
+  assert.ok(provider.includes('UsWidgetCharacter.put(medium, context, R.id.us_noi_me, me, UsWidgetCharacter.face(state, true), "", 64);'));
+  assert.ok(provider.includes('UsWidgetCharacter.glow(medium, context, R.id.us_widget_glow, me, them, UsWidgetCharacter.BOTTOM);'));
   assert.ok(provider.includes('UsWidgetArt.serif(views, context, R.id.us_noi_distance, distance(context, couple)'));
   assert.match(provider, /UsWidgets\.open\(context, "noi", 4401\)/);
   // "12 km" with a smaller unit, as on the board.

@@ -599,6 +599,7 @@ h1,h2,h3{font-family:var(--us-font-editorial)}
 .us-icon[data-us-icon="music-note"]{--us-icon-src:url("/assets/icons/phosphor/music-note-regular.svg");--us-icon-fill:url("/assets/icons/phosphor/music-note-fill.svg");--us-icon-tint-alpha:.5}
 .us-icon[data-us-icon="pencil"]{--us-icon-src:url("/assets/icons/phosphor/pencil-simple-regular.svg");--us-icon-fill:url("/assets/icons/phosphor/pencil-simple-fill.svg");--us-icon-tint-alpha:.5}
 .us-icon[data-us-icon="calendar-dots"]{--us-icon-src:url("/assets/icons/phosphor/calendar-dots-regular.svg");--us-icon-fill:url("/assets/icons/phosphor/calendar-dots-fill.svg");--us-icon-tint-alpha:.5}
+.us-icon[data-us-icon="device-mobile"]{--us-icon-src:url("/assets/icons/phosphor/device-mobile-regular.svg")}
 .us-icon[data-us-icon="flag-banner"]{--us-icon-src:url("/assets/icons/phosphor/flag-banner-regular.svg");--us-icon-fill:url("/assets/icons/phosphor/flag-banner-fill.svg");--us-icon-tint-alpha:.5}
 .us-icon[data-us-icon="list-bullets"]{--us-icon-src:url("/assets/icons/phosphor/list-bullets-regular.svg")}
 .us-icon[data-us-icon="chalkboard-simple"]{--us-icon-src:url("/assets/icons/phosphor/chalkboard-simple-regular.svg");--us-icon-fill:url("/assets/icons/phosphor/chalkboard-simple-fill.svg");--us-icon-tint-alpha:.5}

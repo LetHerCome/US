@@ -3,6 +3,8 @@ import { createClient } from "npm:@supabase/supabase-js@2.112.4";
 import { missingTapsSignature, parseWidgetThinkRequest, sha256Hex, widgetThinkRpcArgs } from "../_shared/widget-think-contract.mjs";
 import { dispatchThinkWebPush } from "../_shared/think-web-push.ts";
 import { supabaseSecretKey } from "../_shared/supabase-secret.ts";
+import { dispatchThinkSignal } from "../_shared/widget-signal-core.mjs";
+import { nativeTransport } from "../_shared/native-push-env.ts";
 
 const headers = { "Content-Type": "application/json", "Cache-Control": "no-store" };
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers });
@@ -40,6 +42,14 @@ Deno.serve(async (request) => {
       });
     } catch (pushError) {
       console.error("widget think push failed", pushError instanceof Error ? pushError.message : "unknown");
+    }
+    // Widget in tempo reale (03/12/2026): the partner's widgets follow at once.
+    if (!result.duplicate) {
+      try {
+        await dispatchThinkSignal(admin, { messageId: result.message_id, native: nativeTransport() });
+      } catch (signalError) {
+        console.error("widget think signal failed", signalError instanceof Error ? signalError.message : "unknown");
+      }
     }
     return json({ sent: true, duplicate: Boolean(result.duplicate), push });
   } catch (error) {

@@ -35,9 +35,26 @@
   // Il guardaroba (founder, 20–21/11/2026): one thing on the head, one on the
   // face or at the neck. Drawn here so what is already worn shows; choosing
   // it comes back with «Il vostro angolo» (Fase 4).
-  const LOOK_HEAD = Object.freeze(['cappello', 'fiocco', 'cuffie', 'corona', 'coroncina', 'festa', 'cento']);
-  const LOOK_FACE = Object.freeze(['occhiali', 'sole', 'sciarpina', 'gala', 'macchinetta']);
-  const LOOK_NAMES = Object.freeze({ cappello: 'Cappello', fiocco: 'Fiocco', cuffie: 'Cuffie', corona: 'Corona', coroncina: 'Coroncina', festa: 'Cappello da festa', cento: 'Fascia dei 100', occhiali: 'Occhiali', sole: 'Occhiali da sole', sciarpina: 'Sciarpina', gala: 'Gala', macchinetta: 'Macchinetta' });
+  const LOOK_HEAD = Object.freeze(['cappello', 'fiocco', 'cuffie', 'corona', 'coroncina', 'festa', 'cento', 'natale', 'capodanno']);
+  const LOOK_FACE = Object.freeze(['occhiali', 'sole', 'sciarpina', 'gala', 'macchinetta', 'sciarpa_natale']);
+  const LOOK_NAMES = Object.freeze({ cappello: 'Cappello', fiocco: 'Fiocco', cuffie: 'Cuffie', corona: 'Corona', coroncina: 'Coroncina', festa: 'Antenne a cuore', cento: 'Corona d’alloro', natale: 'Cappello di Natale', capodanno: 'Cappello di Capodanno', occhiali: 'Occhiali', sole: 'Occhiali da sole', sciarpina: 'Sciarpina', gala: 'Gala', macchinetta: 'Macchinetta', sciarpa_natale: 'Sciarpa di Natale' });
+  // Natale (founder, 02/12/2026; tavola «Natale in US» approvata): the hat and
+  // the scarf of Natale are for everyone, free, from 20 December to 6 January
+  // (Europe/Rome, every year; the server's season «natale_guardaroba», migration
+  // 20261202153806_guardaroba_natale). Out of it they are not in the wardrobe
+  // and nobody wears them: the app stops drawing them the same day, a nightly
+  // job takes them off the profiles.
+  const LOOK_SEASON = Object.freeze({ natale: ['12-20', '01-06'], sciarpa_natale: ['12-20', '01-06'], capodanno: ['12-27', '01-06'] });
+  const romeMonthDay = (at) => {
+    const t = at ? new Date(at) : new Date();
+    try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Rome', month: '2-digit', day: '2-digit' }).format(t).replace('/', '-'); } catch (_) { return `${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`; }
+  };
+  function lookInSeason(item, at) {
+    const s = LOOK_SEASON[item];
+    if (!s) return true;
+    const md = romeMonthDay(at);
+    return s[0] <= s[1] ? md >= s[0] && md <= s[1] : md >= s[0] || md <= s[1];
+  }
   // The Sintonia level of each accessory: the wardrobe sits on the one ladder,
   // a reward per level (il grande bilanciamento, 28/11/2026), the same the
   // server checks (migration 20261128104932_bilanciamento_v1), and the real moments.
@@ -61,7 +78,7 @@
     d.body.appendChild(holder);
   }
   // Premi, fase 4 (25/11/2026): a four-point sparkle for the precious accessories.
-  const spark = (sx, sy, r, cls) => `<path class="${cls}" d="M${sx} ${sy - r} L${sx + r * 0.28} ${sy - r * 0.28} L${sx + r} ${sy} L${sx + r * 0.28} ${sy + r * 0.28} L${sx} ${sy + r} L${sx - r * 0.28} ${sy + r * 0.28} L${sx - r} ${sy} L${sx - r * 0.28} ${sy - r * 0.28} Z" fill="#fff"/>`;
+  const spark = (sx, sy, r, cls, fill = '#fff') => `<path class="${cls}" d="M${sx} ${sy - r} L${sx + r * 0.28} ${sy - r * 0.28} L${sx + r} ${sy} L${sx + r * 0.28} ${sy + r * 0.28} L${sx} ${sy + r} L${sx - r * 0.28} ${sy + r * 0.28} L${sx - r} ${sy} L${sx - r * 0.28} ${sy - r * 0.28} Z" fill="${fill}"/>`;
   const lp = (p, fill, sw = 2.6) => `<path d="${p}" fill="${fill}" stroke="${INK}" stroke-width="${sw}" stroke-linejoin="round" stroke-linecap="round"/>`;
   function lookSvg(item, shape) {
     const s = SHAPES[shape], an = ANCHOR[shape];
@@ -75,9 +92,43 @@
       case 'coroncina': { const k = w0 + 6, pts = [-1, -0.5, 0, 0.5, 1].map((t) => [x + t * k, y + 2 - (1 - t * t) * 8]), cols = ['#FF9FB5', '#FFE07A', '#FFFFFF', '#FFE07A', '#FF9FB5']; const flower = (fx, fy2, c, rr) => [0, 1, 2, 3, 4].map((i) => { const an = (i * 72 - 90) * Math.PI / 180; return `<path d="${ell(fx + Math.cos(an) * rr * 0.62, fy2 + Math.sin(an) * rr * 0.62, rr * 0.5, rr * 0.5)}" fill="${c}" stroke="${INK}" stroke-width="1.4"/>`; }).join('') + `<path d="${ell(fx, fy2, rr * 0.34, rr * 0.34)}" fill="#F2B33D" stroke="${INK}" stroke-width="1.2"/>`; return `<g class="us-acc-sway" style="transform-origin:${x}px ${y + 14}px"><path d="M${pts[0][0]} ${pts[0][1]} Q${x} ${y - 11} ${pts[4][0]} ${pts[4][1]}" fill="none" stroke="#5E9E6E" stroke-width="3.2" stroke-linecap="round"/>` + [[-0.75, 1], [0.25, -1], [0.8, 1]].map(([t, sg]) => `<path d="M${x + t * k} ${y - 3 - (1 - t * t) * 6} q${4 * sg} -6 ${9 * sg} -3 q${-4 * sg} 5 ${-9 * sg} 3 Z" fill="#7DBE86" stroke="${INK}" stroke-width="1.2"/>`).join('') + pts.map(([px, py], i) => flower(px, py, cols[i], i === 2 ? 7.5 : 6.5)).join('') + '</g>'; }
       case 'festa': { const k = Math.max(w0 * 0.75, 9); return `<g transform="rotate(-12 ${x} ${y})">` + lp(`M${x - k} ${y + 3} L${x} ${y - 25} L${x + k} ${y + 3} Z`, '#A98BFF') + `<path d="M${x - k * 0.62} ${y - 6} L${x + k * 0.35} ${y - 2} M${x - k * 0.3} ${y - 15} L${x + k * 0.15} ${y - 13}" stroke="#FFE07A" stroke-width="2.6" stroke-linecap="round"/>` + lp(ell(x, y - 26, 4, 4), '#FF5A7A') + '</g>'; }
       case 'cento': { const k = Math.max(w0, 13) + 3, arc = `M${x - k} ${y + 3} Q${x} ${y - 7} ${x + k} ${y + 3}`; return `<path d="${arc}" fill="none" stroke="${INK}" stroke-width="6.5" stroke-linecap="round"/><path d="${arc}" fill="none" stroke="#F3D27A" stroke-width="3" stroke-linecap="round"/>` + lp(ell(x, y - 7, 10, 8), '#FFFDF9', 2.2) + `<text x="${x}" y="${y - 4.3}" text-anchor="middle" font-family="Figtree,sans-serif" font-weight="800" font-size="8.5" fill="${INK}">100</text>`; }
+      // Natale, version A of the tavola: the red tip falls to the side, white band and pompom.
+      case 'natale': { const k = Math.max(w0, 12); return lp(`M${x - k - 2} ${y + 1} C${x - k} ${y - 20} ${x + 2} ${y - 30} ${x + k + 10} ${y - 20} Q${x + k + 13} ${y - 17} ${x + k + 11} ${y - 13} Q${x + k + 4} ${y - 15} ${x + k * 0.55} ${y - 12} Q${x + k + 3} ${y - 6} ${x + k + 2} ${y + 1} Z`, '#E8484A') + `<path d="M${x - k * 0.2} ${y - 18} Q${x + k * 0.5} ${y - 19} ${x + k + 6} ${y - 17}" fill="none" stroke="#C23A3E" stroke-width="2" stroke-linecap="round"/>` + lp(`M${x - k - 5} ${y - 3} Q${x} ${y - 8} ${x + k + 5} ${y - 3} Q${x + k + 9} ${y + 2} ${x + k + 5} ${y + 7} Q${x} ${y + 3} ${x - k - 5} ${y + 7} Q${x - k - 9} ${y + 2} ${x - k - 5} ${y - 3} Z`, '#FFFDF9') + lp(ell(x + k + 12, y - 15, 5.5, 5.5), '#FFFDF9'); }
+      // Capodanno (tavola «Le feste», versione A «Mezzanotte», 02/12/2026): a blue-night
+      // cone with gold stars, a gold fringe and a tinsel pompom; the sparkles only where it is big.
+      case 'capodanno': {
+        const k = Math.max(w0 * 0.85, 11), t = y - 30;
+        const fringe = [-3, -2, -1, 0, 1, 2, 3].map((i) => { const u = i / 3; return `M${x + u * (k + 1)} ${y + 7.5 + (1 - u * u) * 2.4} l${u * 0.6} 3`; }).join(' ');
+        const cols = ['#FFE07A', '#FFFFFF', '#FFE07A', '#FF9FB5', '#FFE07A', '#FFFFFF', '#FFE07A'];
+        const strands = cols.map((c, i) => { const an = (-90 + (i - 3) * 30) * Math.PI / 180, len = i % 2 ? 6 : 7.5; return [`M${x} ${t - 1} L${x + Math.cos(an) * len} ${t - 1 + Math.sin(an) * len}`, c]; });
+        return `<g transform="rotate(-12 ${x} ${y})">`
+          + lp(`M${x - k} ${y + 3} Q${x - k * 0.45} ${y - 12} ${x} ${t} Q${x + k * 0.45} ${y - 12} ${x + k} ${y + 3} Z`, '#3A3392')
+          + `<path d="M${x - k * 0.55} ${y - 1} Q${x - k * 0.3} ${y - 13} ${x - 1.5} ${t + 5}" fill="none" stroke="rgba(255,255,255,.28)" stroke-width="2.2" stroke-linecap="round"/>`
+          + [[-0.38, -5, 3.6], [0.34, -11, 3.1], [-0.08, -18, 2.8]].map(([u, dy, rr]) => spark(x + u * k, y + dy, rr, 'us-acc-star', '#FFE07A')).join('')
+          + `<path d="${ell(x + k * 0.1, y - 3, 1.1, 1.1)} ${ell(x - k * 0.25, y - 12, 1, 1)} ${ell(x + k * 0.22, y - 19, 0.9, 0.9)}" fill="#FFE07A"/>`
+          + lp(`M${x - k - 2} ${y} Q${x} ${y + 5} ${x + k + 2} ${y} L${x + k + 2.5} ${y + 5} Q${x} ${y + 10} ${x - k - 2.5} ${y + 5} Z`, '#F3D27A', 2.2)
+          + `<path d="${fringe}" fill="none" stroke="${INK}" stroke-width="1.6" stroke-linecap="round"/>`
+          + strands.map(([dd]) => `<path d="${dd}" fill="none" stroke="${INK}" stroke-width="4" stroke-linecap="round"/>`).join('')
+          + strands.map(([dd, c]) => `<path d="${dd}" fill="none" stroke="${c}" stroke-width="2" stroke-linecap="round"/>`).join('')
+          + lp(ell(x, t - 1, 3.2, 3.2), '#FFE07A', 1.6)
+          + spark(x + 5, t - 7, 4.5, 'us-acc-gem') + spark(x - 6, t - 4, 3.5, 'us-acc-gem g2')
+          + '</g>';
+      }
       case 'occhiali': return lp(`${ell(a, fy, 10, 9)} ${ell(b, fy, 10, 9)}`, 'rgba(190,225,255,.3)', 2.8) + `<path d="M${a + 10} ${fy - 1} Q50 ${fy - 5} ${b - 10} ${fy - 1}" fill="none" stroke="${INK}" stroke-width="2.8" stroke-linecap="round"/><path d="M${a - 5} ${fy - 3} l4 -3 M${b - 5} ${fy - 3} l4 -3" stroke="rgba(255,255,255,.85)" stroke-width="1.8" stroke-linecap="round"/>`;
       case 'sole': return lp(`M${a - 10} ${fy - 6} H${a + 9} Q${a + 9} ${fy + 8} ${a - 1} ${fy + 8} Q${a - 10} ${fy + 8} ${a - 10} ${fy - 6} Z M${b - 9} ${fy - 6} H${b + 10} Q${b + 10} ${fy + 8} ${b + 1} ${fy + 8} Q${b - 9} ${fy + 8} ${b - 9} ${fy - 6} Z M${a + 9} ${fy - 3} H${b - 9}`, '#231E2C') + `<path d="M${a - 6} ${fy - 2} l4 -2.5 M${b - 5} ${fy - 2} l4 -2.5" stroke="rgba(255,255,255,.7)" stroke-width="1.6" stroke-linecap="round"/>`;
       case 'sciarpina': { scarfClips(); const id = `usc-${shape}`; return `<g clip-path="url(#${id})"><path d="M0 ${neck - 7} Q50 ${neck + 3} 110 ${neck - 7} V${neck + 5} Q50 ${neck + 15} 0 ${neck + 5} Z" fill="#E8604C" stroke="${INK}" stroke-width="2.4"/><path d="M6 ${neck} Q50 ${neck + 9} 104 ${neck}" fill="none" stroke="#FFE07A" stroke-width="2.2" stroke-dasharray="5 5"/></g>` + lp(`M60 ${neck + 4} q6 2 8 9 l-3 14 q-4 2 -7 0 l1 -13 Z`, '#E8604C', 2.2) + lp(`M57 ${neck + 5} q-2 7 -8 18 q3 3 7 1 l5 -16 Z`, '#D9503D', 2.2) + lp(ell(59, neck + 4, 5, 4), '#F07A62', 2.2); }
+      // The knitted scarf of Natale (tavola, the second scarf): a thick ribbed band
+      // clipped to the body, a white stripe, a knot and two striped tails with fringe.
+      case 'sciarpa_natale': {
+        scarfClips();
+        const n = fy + 18, kx = 62, ky = n + 3, RED = '#E8484A', DARK = '#C23A3E', WHITE = '#FFFDF9';
+        const ribs = Array.from({ length: 13 }, (_, i) => { const rx = 4 + i * 8; return `M${rx} ${n - 6 + 9 * (1 - ((rx - 50) / 55) ** 2)} v11`; }).join(' ');
+        const fringe = (x1, y1, x2, y2) => `<path d="${[0, 1, 2, 3].map((i) => `M${x1 + (x2 - x1) * i / 3} ${y1 + (y2 - y1) * i / 3} l0.6 4`).join('')}" stroke="${INK}" stroke-width="1.8" stroke-linecap="round"/>`;
+        return `<g clip-path="url(#usc-${shape})">${lp(`M0 ${n - 7} Q50 ${n + 3} 110 ${n - 7} V${n + 5} Q50 ${n + 15} 0 ${n + 5} Z`, RED, 2.4)}<path d="${ribs}" stroke="${DARK}" stroke-width="1.6" stroke-linecap="round" opacity=".8"/><path d="M0 ${n - 1} Q50 ${n + 9} 110 ${n - 1}" fill="none" stroke="${WHITE}" stroke-width="3"/></g>`
+          + lp(`M${kx + 3} ${ky + 1} Q${kx + 8} ${ky + 7} ${kx + 11} ${ky + 14} L${kx + 19} ${ky + 11} Q${kx + 14} ${ky + 5} ${kx + 9} ${ky - 1} Z`, RED, 2.4) + `<path d="M${kx + 8} ${ky + 6} l6 -3.5 M${kx + 10} ${ky + 10} l6 -3.5" stroke="${WHITE}" stroke-width="2.2" stroke-linecap="round"/>` + fringe(kx + 11, ky + 14, kx + 19, ky + 11)
+          + lp(`M${kx - 3} ${ky + 2} Q${kx - 6} ${ky + 7} ${kx - 4} ${ky + 14} L${kx + 5} ${ky + 15} Q${kx + 4} ${ky + 7} ${kx + 5} ${ky + 3} Z`, RED, 2.4) + `<path d="M${kx - 5} ${ky + 7} h9 M${kx - 5} ${ky + 11} h9" stroke="${WHITE}" stroke-width="2.2" stroke-linecap="round"/>` + fringe(kx - 4, ky + 15, kx + 5, ky + 15)
+          + lp(ell(kx, ky + 1, 6, 5), DARK, 2.4);
+      }
       case 'gala': { const g = neck + 2; return lp(`M38 ${g - 6} L50 ${g + 4} L44 ${g + 10} Z`, '#FFFDF9', 2) + lp(`M62 ${g - 6} L50 ${g + 4} L56 ${g + 10} Z`, '#FFFDF9', 2) + lp(`M50 ${g + 2} L33 ${g - 8} Q30 ${g + 2} 33 ${g + 12} Z M50 ${g + 2} L67 ${g - 8} Q70 ${g + 2} 67 ${g + 12} Z`, '#2B2433', 2.4) + lp(ell(50, g + 2, 4.6, 4.2), '#4A3F57', 2.2) + `<path d="M36 ${g - 3} l5 3" stroke="rgba(255,255,255,.55)" stroke-width="1.6" stroke-linecap="round"/>` + spark(66, g - 8, 5, 'us-acc-glint'); }
       case 'macchinetta': { const m = neck - 2; return `<path d="M42 ${m - 4} L${l + 10} ${fy + 12} M58 ${m - 4} L${r - 10} ${fy + 12}" stroke="${INK}" stroke-width="2.2" stroke-linecap="round" opacity=".85"/>` + lp(`M39 ${m - 6} H61 Q63 ${m - 6} 63 ${m - 4} V${m + 8} Q63 ${m + 10} 61 ${m + 10} H39 Q37 ${m + 10} 37 ${m + 8} V${m - 4} Q37 ${m - 6} 39 ${m - 6} Z`, '#FFFDF9', 2.2) + lp(ell(50, m + 2, 4.6, 4.6), '#3A3446', 1.8) + lp(ell(58, m - 2.5, 1.6, 1.6), '#FF5A7A', 1); }
       default: return '';
@@ -122,7 +173,8 @@
   }
   function lookOf(role) {
     const p = profileOf(role);
-    return { head: LOOK_HEAD.includes(p?.character_head) ? p.character_head : null, face: LOOK_FACE.includes(p?.character_face) ? p.character_face : null };
+    const worn = (list, item) => (list.includes(item) && lookInSeason(item) ? item : null);
+    return { head: worn(LOOK_HEAD, p?.character_head), face: worn(LOOK_FACE, p?.character_face) };
   }
   // The person's colour: the token their role paints (person-colors.js puts a
   // chosen colour on it), and its name from the palette.
@@ -192,10 +244,141 @@
     return lp(`${heart(a)} ${heart(b)}`, '#FF4F6F', 1.8);
   }
 
-  // who: a role ('francesco' | 'beatrice') or { shape, color } for a character
-  // that is not a member yet (the intro, Fase 7). o.react: the reaction of the
-  // moment (reactionOf); o.reaction: a given one.
+  // ---------------------------------------------------------------- gli avatar
+  // Gli avatar al posto dei personaggi (founder, grill del 10/12/2026, tavola
+  // «Avatar di US»; «sostituisci ovunque», 11/12/2026). The same character()
+  // every screen already calls now draws the person's avatar (avatar.js): a
+  // chibi head with their face, skin, hair and earrings (profiles.character_avatar),
+  // the outfit of the wardrobe (character_head/face) and the face of the moment
+  // (Come stai, the reactions). The shapes stay only as the fallback without avatar.js.
+  const AV = (() => {
+    if (w?.UsAvatar) return w.UsAvatar;
+    try { return typeof require === 'function' ? require('./avatar.js') : null; } catch (_) { return null; }
+  })();
+  // The starting avatar of each role, until the person builds their own (the editor opens once).
+  const AVATAR_START = Object.freeze({
+    francesco: Object.freeze({ face: 'lui_tranquillo', hair: 'corti_lui', hairColor: 'castano', skin: 'latte' }),
+    beatrice: Object.freeze({ face: 'lei_dolce', hair: 'mossi', hairColor: 'castano', skin: 'latte' })
+  });
+  const AVATAR_KEYS = ['face', 'hair', 'hairColor', 'skin', 'earrings'];
+  function avatarValid(a) {
+    if (!AV || !a || typeof a !== 'object') return false;
+    const faces = [...AV.FACES.lei, ...AV.FACES.lui].map((f) => f.id), hairs = [...AV.HAIRS.lei, ...AV.HAIRS.lui].map((h) => h.id);
+    return faces.includes(a.face) && hairs.includes(a.hair) && Boolean(AV.HAIR_COLORS[a.hairColor]) && Boolean(AV.SKINS[a.skin])
+      && (a.earrings == null || Boolean(AV.EARRINGS[a.earrings]));
+  }
+  const avatarClean = (a) => Object.fromEntries(AVATAR_KEYS.filter((k) => a[k] != null).map((k) => [k, a[k]]));
+  function avatarOf(role) {
+    const own = profileOf(role)?.character_avatar;
+    return avatarValid(own) ? avatarClean(own) : { ...(AVATAR_START[role] || AVATAR_START.francesco) };
+  }
+  // Did this person build their avatar? (the editor opens once for whoever has not)
+  const hasAvatar = (role) => avatarValid(profileOf(role)?.character_avatar);
+  // Someone who is not a member yet ({ shape } of the intro and the tour): Lui for the
+  // first one, Lei for the second, as the shapes were (palla / quadrato).
+  const avatarForShape = (shape) => ({ ...(shape === 'quadrato' || shape === 'goccia' ? AVATAR_START.beatrice : AVATAR_START.francesco) });
+  // The person's colour as a hex (the outfit's accent is mixed from it).
+  function colorHex(color, role) {
+    const fallback = role === 'beatrice' ? '#A98BFF' : '#FF7C96';
+    const v = String(color || '');
+    if (/^#[0-9a-f]{6}$/i.test(v)) return v;
+    const m = /^var\((--[\w-]+)/.exec(v);
+    if (m && d?.documentElement && typeof w.getComputedStyle === 'function') {
+      // Asked once per burst of drawings: every question makes the browser work out the styles
+      // of the whole page again when the page has just been written (a third of the app's own
+      // start, measured 13/12/2026). The answers are forgotten as soon as the burst ends.
+      const k = m[1] + '|' + role;
+      if (hexSeen.has(k)) return hexSeen.get(k);
+      if (!hexSeen.size) Promise.resolve().then(() => hexSeen.clear());
+      const got = String(w.getComputedStyle(d.documentElement).getPropertyValue(m[1]) || '').trim();
+      let hex = fallback;
+      const rgb = /^rgba?\((\d+)[ ,]+(\d+)[ ,]+(\d+)/.exec(got);
+      if (/^#[0-9a-f]{6}$/i.test(got)) hex = got;
+      else if (rgb) hex = '#' + rgb.slice(1, 4).map((n) => (+n).toString(16).padStart(2, '0')).join('');
+      hexSeen.set(k, hex);
+      return hex;
+    }
+    return fallback;
+  }
+  const hexSeen = new Map();
+  // The face of the moment: Come stai, then the reactions over it.
+  // Come stai coi personaggi (founder, 12/12/2026, «tutte le consigliate» on the tavola): nervi tesi
+  // is the angry face (the tense one read as worried), the gym the determined one, a trip and the
+  // table the happy one.
+  const MOOD_EXPR = Object.freeze({ dorme: 'dorme', occhiolino: 'occhiolino', felice: 'felice', festa: 'festa', innamorato: 'innamorato', giu: 'giu', malato: 'malato', stanco: 'stanco', nervoso: 'arrabbiato', palestra: 'concentrato', viaggio: 'felice', tavola: 'felice' });
+  // The avatars have their own things, drawn like them (avatar.js, THINGS); the shapes and the
+  // widgets keep the old ones under the same names.
+  const AV_THING = Object.freeze({ valigetta: 'portatile', libro: 'libro', fascia: 'palestra', valigia: 'valigia', forchetta: 'forchettata', termometro: 'termometro' });
+  const REACTION_EXPR = Object.freeze({ festa: 'festa', cuore: 'innamorato', saluta: 'felice', coccola: 'felice', sera: 'dorme' });
+  // The avatar's box: the head, framed like the shapes were (108 × 100); hats and long hair overflow it.
+  const AV_BOX = [10, 22, 180, 168];
+  // The old drawings (confetti, the things) live in the shapes' box: the same place on the head.
+  const AV_OLD = `translate(${AV_BOX[0]} ${AV_BOX[1]}) scale(${(AV_BOX[2] / 108).toFixed(4)} ${(AV_BOX[3] / 100).toFixed(4)}) translate(4 -6)`;
+  // Drawn as an image (a canvas: the monthly pack, Play Us) an SVG cannot overflow its box:
+  // the wider box, same proportions, keeps the hats and most of the long hair.
+  const AV_WIDE = [-14, -6, 228, 211];
+  const wideBox = (svg) => String(svg || '').replace(`viewBox="${AV_BOX.join(' ')}"`, `viewBox="${AV_WIDE.join(' ')}"`);
+  // How far each hairstyle hangs below the box (units of 180, measured on the tavola):
+  // the names under a duo keep that room (avatar-editor.css, --av-below).
+  const AV_BELOW = { lisci: 54, mossi: 54, caschetto: 7, chignon: 18, coda: 60, codini: 61, frangia: 61, lunghi_lui: 22 };
+  const avCache = new Map();
+  let avSeq = 0;
+  // The look a live head is built from (avatar-vivo.js): the avatar, its outfit and its accent.
+  const liveCfg = (a, accent, head, face) => ({ ...a, color: accent, ...(head ? { headItem: head } : {}), ...(face ? { faceItem: face } : {}) });
+  function liveConfig(role) {
+    if (!AV || !role) return null;
+    const worn = lookOf(role);
+    return liveCfg(avatarOf(role), colorHex(colorVar(role), role), worn.head, worn.face);
+  }
+  function avatarSvg(a, { size = 56, expr = 'normale', look = [0, 0], color, role = '', head = null, face = null, reaction = '', thing = '', label = '', className = '', live = false } = {}) {
+    const accent = colorHex(color, role);
+    // Avatar vivi (12/12/2026): only the lunetta (the isola, their home) and the editor's big
+    // head come alive (avatar-vivo.js, live: true); everywhere else the face stays still
+    // (founder, 12/12 sera: «nelle icone mettiamo la loro faccia ferma»).
+    const avThing = (thing && AV_THING[thing]) || '';
+    const liveAttrs = !live ? '' : ` data-av="${esc(JSON.stringify(liveCfg(a, accent, head, face)))}"${role ? ` data-role="${role}"` : ''}${expr !== 'normale' ? ` data-expr="${esc(expr)}"` : ''}${avThing ? ` data-thing="${avThing}"` : ''}`;
+    const key = JSON.stringify([a, expr, look, accent, head, face]);
+    let inner = avCache.get(key);
+    if (inner === undefined) {
+      const full = AV.svg({ ...a, color: accent, headItem: head || undefined, faceItem: face || undefined }, { expr, look, size: 100, uid: 'UAVQ' });
+      inner = full.replace(/^<svg[^>]*>/, '').replace(/<\/svg>\s*$/, '');
+      if (avCache.size > 80) avCache.clear();
+      avCache.set(key, inner);
+    }
+    const uid = `uav${++avSeq}`;
+    const back = reaction === 'festa' ? `<g transform="${AV_OLD}">${reactionBack('festa', 'palla', accent)}</g>` : '';
+    const wave = reaction === 'saluta' ? `<g class="us-char-wave"><path d="M176 138 C170 126 172 112 180 108 C184 106 187 109 186 114 L185 120 C188 112 194 110 197 114 C199 117 197 122 194 127 C199 124 203 127 202 132 C201 137 194 146 186 150 C180 152 178 146 176 138 Z" fill="${(AV.SKINS[a.skin] || AV.SKINS.latte)}"/><path d="M180 140 C182 134 186 130 190 128" fill="none" stroke="rgba(120,60,60,.25)" stroke-width="2.4" stroke-linecap="round"/></g>` : '';
+    const coccola = reaction === 'coccola' ? '<path class="us-char-coccola" d="M168 40 C156 32 160 20 168 27 C176 20 180 32 168 40 Z" fill="#FF7C96"/>' : '';
+    const parts = avThing && AV.thing ? AV.thing({ ...a, color: accent }, avThing) : null;
+    const prop = parts ? `<g class="us-char-thing" data-thing="${thing}">${parts.on}${parts.by}</g>` : '';
+    const aria = label ? ` role="img" aria-label="${esc(label)}"` : ' aria-hidden="true"';
+    return `<svg class="us-char us-avatar${size >= 90 ? ' is-big' : ''}${AV_BELOW[a && a.hair] ? ' is-long' : ''}${className ? ` ${esc(className)}` : ''}" xmlns="http://www.w3.org/2000/svg"${reaction ? ` data-reaction="${reaction}"` : ''} viewBox="${AV_BOX.join(' ')}" overflow="visible" style="--av-size:${size}px;--av-below:${Math.round(size * (AV_BELOW[a && a.hair] || 0) / 180)}px" width="${size}" height="${Math.round(size * AV_BOX[3] / AV_BOX[2])}"${aria} focusable="false"${liveAttrs}>`
+      + back + inner.replace(/UAVQ/g, uid) + wave + coccola + prop + '</svg>';
+  }
+
+  // who: a role ('francesco' | 'beatrice') or { shape, color } / { avatar, color } for
+  // someone who is not a member yet (the intro, the tour). o.react: the reaction of
+  // the moment (reactionOf); o.reaction: a given one. o.avatar: an avatar to show
+  // instead of the person's (the editor's previews). o.look: where the head turns.
   function character(who, o = {}) {
+    if (!AV) return shapeCharacter(who, o);
+    const role = typeof who === 'string' ? who : '';
+    const a = o.avatar && avatarValid(o.avatar) ? avatarClean(o.avatar)
+      : who?.avatar && avatarValid(who.avatar) ? avatarClean(who.avatar)
+        : role ? avatarOf(role) : avatarForShape(o.shape || who?.shape);
+    const mood = o.mood !== undefined ? o.mood : (role ? moodOf(role).status : '');
+    const asked = o.reaction !== undefined ? o.reaction : (o.react && role ? reactionOf(role) : '');
+    const reaction = asked === 'sera' && mood === 'malato' ? '' : asked;
+    const expr = o.expr || REACTION_EXPR[reaction] || MOOD_EXPR[mood] || 'normale';
+    const thing = o.thing !== undefined ? o.thing : (expr === 'dorme' ? '' : THING[mood] || '');
+    const worn = role ? lookOf(role) : { head: null, face: null };
+    return avatarSvg(a, {
+      size: o.size || 56, expr, look: o.look || [0, 0], color: o.color || who?.color || colorVar(role), role,
+      head: o.head !== undefined ? o.head : worn.head, face: o.face !== undefined ? o.face : worn.face,
+      reaction, thing, label: o.label || '', className: o.className || '', live: Boolean(o.live)
+    });
+  }
+  function shapeCharacter(who, o = {}) {
     const role = typeof who === 'string' ? who : '';
     const shape = SHAPES[o.shape] ? o.shape : SHAPES[who?.shape] ? who.shape : shapeOf(role);
     const color = o.color || who?.color || colorVar(role);
@@ -234,6 +417,10 @@
   }
   // The place of someone who has not arrived yet: the same shape, dashed.
   function slot(shape, size, q = true) {
+    if (AV) {
+      const h = Math.round(size * AV_BOX[3] / AV_BOX[2]);
+      return `<svg class="us-char us-char-slot" viewBox="${AV_BOX.join(' ')}" width="${size}" height="${h}" aria-hidden="true" focusable="false"><path d="M100 40 C148 40 176 74 176 118 C176 160 144 186 100 186 C56 186 24 160 24 118 C24 74 52 40 100 40 Z" fill="rgba(247,239,233,.04)" stroke="rgba(247,239,233,.4)" stroke-width="5" stroke-dasharray="12 10"/>${q ? '<text x="100" y="140" text-anchor="middle" font-family="Figtree,sans-serif" font-weight="800" font-size="56" fill="rgba(247,239,233,.4)">?</text>' : ''}</svg>`;
+    }
     const s = SHAPES[shape] || SHAPES.quadrato;
     return `<svg class="us-char us-char-slot" viewBox="-4 6 108 100" width="${size}" height="${Math.round(size * 100 / 108)}" aria-hidden="true" focusable="false"><path d="${s.body}" fill="rgba(247,239,233,.04)" stroke="rgba(247,239,233,.4)" stroke-width="3" stroke-dasharray="7 6" stroke-linejoin="round"/>${q ? `<text x="50" y="${s.ey + 12}" text-anchor="middle" font-family="Figtree,sans-serif" font-weight="800" font-size="30" fill="rgba(247,239,233,.4)">?</text>` : ''}</svg>`;
   }
@@ -256,7 +443,7 @@
     const name = d.getElementById('usProfileName');
     if (name) name.textContent = identity.ownName || 'Tu';
     const shape = d.getElementById('usProfileShape');
-    if (shape) shape.textContent = SHAPE_NAMES[shapeOf(role)];
+    if (shape) { shape.textContent = SHAPE_NAMES[shapeOf(role)]; shape.hidden = Boolean(AV); }
     const color = d.getElementById('usProfileColor');
     if (color) color.textContent = colorName(role);
     const mood = d.getElementById('usProfileMood');
@@ -336,6 +523,7 @@
     const out = new Set();
     const level = coupleLevel();
     for (const [item, need] of Object.entries(LOOK_LEVELS)) if (level >= need) out.add(item);
+    for (const item of Object.keys(LOOK_SEASON)) if (lookInSeason(item)) out.add(item);
     return out;
   }
   function refreshLookUnlocks() {
@@ -366,6 +554,34 @@
       paintAll();
     }
   }
+  // The avatar editor saves here (avatar-editor.js): the avatar, then the outfit if it
+  // changed. Only my own profile; the server checks both (set_my_avatar, set_my_character_look).
+  async function saveAvatar(avatar, look) {
+    const db = client();
+    if (!db?.rpc || saving) return false;
+    saving = true;
+    try {
+      if (avatar) {
+        const r = await db.rpc('set_my_avatar', { p_avatar: avatarClean(avatar) });
+        if (r?.error) throw r.error;
+      }
+      const now = lookOf(myRole());
+      if (look && (look.head !== now.head || look.face !== now.face)) {
+        const r = await db.rpc('set_my_character_look', { p_head: look.head || null, p_face: look.face || null });
+        if (r?.error) { w.toast?.(/locked/.test(String(r.error.message || '')) ? 'Questo non è ancora sbloccato' : 'Non riesco a salvare il guardaroba, riprova'); }
+        else if (Array.isArray(r?.data?.unlocked)) lookUnlocks = r.data.unlocked;
+      }
+      await Promise.resolve(w.UsCoupleContext?.hydrate?.()).catch(() => {});
+      w.UsFeedback?.selection?.();
+      return true;
+    } catch (_) {
+      w.toast?.('Non riesco a salvare il tuo avatar, riprova');
+      return false;
+    } finally {
+      saving = false;
+      paintAll();
+    }
+  }
   function wardrobeMarkup() {
     const role = myRole(), mine = lookOf(role), open = unlockedLook(), shapeNow = shapeOf(role);
     const lockOf = (item) => (LOOK_LEVELS[item] ? `Livello ${LOOK_LEVELS[item]}` : LOOK_MOMENTS[item] || '');
@@ -375,7 +591,7 @@
       const name = item === null ? 'Niente' : LOOK_NAMES[item];
       const lock = free ? '' : lockOf(item);
       const preview = character(role, { size: 44, reaction: '', thing: '', head: slot === 'head' ? item : mine.head, face: slot === 'face' ? item : mine.face });
-      return `<button type="button" class="us-look-chip${free ? '' : ' is-locked'}" data-us-look="${slot}:${item || ''}" aria-pressed="${on}"${free ? '' : ' aria-disabled="true"'} aria-label="${esc(free ? name : `${name}: si sblocca con ${lock}`)}">${preview}<span class="us-look-name">${esc(name)}</span>${lock ? `<small>${esc(lock)}</small>` : ''}</button>`;
+      return `<button type="button" class="us-look-chip${free ? '' : ' is-locked'}" data-us-look="${slot}:${item || ''}" aria-pressed="${on}"${free ? '' : ' aria-disabled="true"'} aria-label="${esc(free ? name : /^Livello \d+$/.test(lock) ? `${name}: si sblocca al livello ${lock.slice(8)}` : `${name}: si sblocca con ${lock}`)}">${preview}<span class="us-look-name">${esc(name)}</span>${lock ? `<small>${esc(lock)}</small>` : ''}</button>`;
     };
     const shapeChip = (shape) => `<button type="button" class="us-look-chip" data-us-shape="${shape}" aria-pressed="${shape === shapeNow}">${character(role, { size: 44, reaction: '', thing: '', shape })}<span class="us-look-name">${esc(SHAPE_NAMES[shape])}</span></button>`;
     const next = Object.entries(LOOK_LEVELS).filter(([item]) => !open.has(item)).sort((x, y) => x[1] - y[1])[0];
@@ -389,9 +605,9 @@
       nextRow = `<p class="us-look-next"><b>${esc(`Prossimo: ${LOOK_NAMES[next[0]]}`)}</b>${left > 0 ? `<span>${esc(left === 1 ? 'manca 1 punto' : `mancano ${left} punti`)}</span>` : ''}<span class="us-look-meter" role="progressbar" aria-label="${esc(`Verso ${LOOK_NAMES[next[0]]}`)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><i style="width:${pct}%"></i></span></p>`;
     }
     return `<h3 class="us-look-title">Il tuo guardaroba</h3>`
-      + `<div class="us-look-row"><b>La forma</b><div class="us-look-chips">${Object.keys(SHAPES).map(shapeChip).join('')}</div></div>`
-      + `<div class="us-look-row"><b>In testa</b><div class="us-look-chips">${[null, ...LOOK_HEAD].map((k) => chip('head', k)).join('')}</div></div>`
-      + `<div class="us-look-row"><b>Sul viso o al collo</b><div class="us-look-chips">${[null, ...LOOK_FACE].map((k) => chip('face', k)).join('')}</div></div>`
+      + (AV ? `<div class="us-look-row us-look-avatar"><b>Il tuo avatar</b><button type="button" class="us-look-edit" data-us-avatar-editor>${character(role, { size: 44, reaction: '', thing: '' })}<span>Cambia faccia, capelli e colori</span></button></div>` : `<div class="us-look-row"><b>La forma</b><div class="us-look-chips">${Object.keys(SHAPES).map(shapeChip).join('')}</div></div>`)
+      + `<div class="us-look-row"><b>In testa</b><div class="us-look-chips">${[null, ...LOOK_HEAD.filter((k) => lookInSeason(k))].map((k) => chip('head', k)).join('')}</div></div>`
+      + `<div class="us-look-row"><b>Sul viso o al collo</b><div class="us-look-chips">${[null, ...LOOK_FACE.filter((k) => lookInSeason(k))].map((k) => chip('face', k)).join('')}</div></div>`
       + nextRow;
   }
   function paintWardrobe() {
@@ -410,7 +626,7 @@
     if (focusKey) root.querySelector(focusKey)?.focus({ preventScroll: true });
   }
   function pickLook(button) {
-    if (button.getAttribute('aria-disabled') === 'true') { w.toast?.(`Si sblocca con ${button.querySelector('small')?.textContent || 'la Sintonia'}`); return; }
+    if (button.getAttribute('aria-disabled') === 'true') { const lock = button.querySelector('small')?.textContent || '', n = /^(?:Livello|Level) (\d+)$/.exec(lock)?.[1]; w.toast?.(n ? `Si sblocca al livello ${n}` : `Si sblocca con ${lock || 'la Sintonia'}`); return; }
     const [slot, item] = String(button.dataset.usLook).split(':');
     const now = lookOf(myRole());
     const next = slot === 'head' ? { head: item || null, face: now.face } : { head: now.head, face: item || null };
@@ -447,8 +663,19 @@
   // it closes after 6 s. It opens by itself once, the first time, and again
   // when you reach a new level (with a party). Not for a phone without the
   // couple yet: then it is only the symbol.
-  const ISOLA_MS = 6000, PEEK_MS = 4200, ISOLA_OPEN_W = 232, ISOLA_WINDOW_LEFT = 18;
+  // struttura.css: the two's window takes ISOLA_DUO_W in the row (72 px, 4 px of air each side
+  // left out), then the gap, then the words.
+  const ISOLA_MS = 6000, PEEK_MS = 4200, ISOLA_DUO_W = 64, ISOLA_GAP = 8, ISOLA_GROUP_W = 177;
   const isola = () => d?.getElementById('usIsola');
+  // The two and the words are one block centred in the island (01/12/2026): its width,
+  // on the bar as --us-isola-group-w, places the «×N» and the bubble's tail (struttura.css).
+  function measureIsola(button = isola()) {
+    const win = button?.querySelector?.('[data-us-isola-duo]'), words = button?.querySelector?.('.us-isola-words');
+    const width = ISOLA_DUO_W + ISOLA_GAP + (words?.offsetWidth || 0);
+    if (!win?.offsetWidth || !words?.offsetWidth) return ISOLA_GROUP_W;
+    button.closest?.('.top')?.style?.setProperty?.('--us-isola-group-w', `${width}px`);
+    return width;
+  }
   let isolaTimer = 0, receiving = null, hopAt = 0;
   const paired = () => Boolean(w.usProfile?.couple_id) && ['francesco', 'beatrice'].every((role) => profiles().some((p) => p?.role === role));
   const levelNow = () => Number(w.USProgression?.getState?.()?.level) || 0;
@@ -461,17 +688,18 @@
     const level = levelNow();
     const words = button.querySelector('[data-us-isola-level]');
     if (words) words.textContent = level ? `Livello ${level} · tocca qui` : 'Tocca qui';
+    measureIsola(button);
     labelIsola();
     const duo = button.querySelector('[data-us-isola-duo]');
     const mine = myRole(), duoRoles = [mine, mine === 'beatrice' ? 'francesco' : 'beatrice'];
     // Receiving the hearts, the other person keeps their heart eyes (and their hop) until the island closes.
     if (!duo || (receiving && duo.dataset.receiving)) return;
-    duo.innerHTML = duoRoles.map((role) => character(role, { size: 38, ...(receiving && role !== mine ? { reaction: 'cuore' } : reaction ? { reaction } : { react: true }) })).join('');
+    duo.innerHTML = duoRoles.map((role) => character(role, { size: AV ? 28 : 38, live: true, ...(receiving && role !== mine ? { reaction: 'cuore' } : reaction ? { reaction } : { react: true }) })).join('');
     if (receiving) duo.dataset.receiving = '1'; else delete duo.dataset.receiving;
   }
   function labelIsola() {
     const button = isola(), level = levelNow();
-    button?.setAttribute('aria-label', button.getAttribute('aria-expanded') === 'true' ? (level ? `Il vostro angolo, livello ${level}: tocca per entrare` : 'Il vostro angolo: tocca per entrare') : 'US: tocca per Il vostro angolo');
+    button?.setAttribute('aria-label', button.getAttribute('aria-expanded') === 'true' ? (level ? `Il vostro angolo, livello ${level}: tocca per entrare` : 'Il vostro angolo: tocca per entrare') : 'US: tocca per il vostro angolo');
   }
   function setIsola(open, { ms = ISOLA_MS, reaction } = {}) {
     const button = isola();
@@ -482,6 +710,8 @@
     if (open && !paired()) open = false;
     // Painted closed first, then opened: the characters rise from below.
     if (open && !was) { paintIsola({ reaction }); void button.offsetWidth; }
+    // Measured again at each opening: the fonts or the English words may have come since.
+    if (open) measureIsola(button);
     button.setAttribute('aria-expanded', String(open));
     if (top?.dataset) { if (open) top.dataset.usIsola = 'open'; else delete top.dataset.usIsola; }
     if (open) { labelIsola(); isolaTimer = setTimeout(() => setIsola(false), ms); }
@@ -517,15 +747,14 @@
     const at = isolaInVista({ open: Boolean(receiving) });
     if (!at) return null;
     // The other person, measured when the island is open and drawn; otherwise their place
-    // in the open island (struttura.css: min(232 px, 100vw − 100) wide, the window 72 px
-    // wide 18 px in, two characters of 38 px overlapping by 12, centred in it and in the
-    // bar's height since 28/11/2026): 4 + 26 + 19 px in.
+    // in the block centred in the island (struttura.css since 01/12/2026: the window 72 px
+    // first, two characters of 38 px overlapping by 12, the block starting with the first
+    // one): 26 + 19 px in from the block's left.
     const them = at.button?.getAttribute?.('aria-expanded') === 'true' ? at.button.querySelectorAll?.('[data-us-isola-duo] .us-char')?.[1] : null;
     const r = them?.getBoundingClientRect?.();
     if (r && r.width && r.height) return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) };
-    const vw = d.documentElement?.clientWidth || w.innerWidth || 0;
-    const open = Math.min(ISOLA_OPEN_W, vw ? vw - 100 : ISOLA_OPEN_W);
-    return { x: Math.round(at.x - open / 2 + ISOLA_WINDOW_LEFT + 4 + 26 + 19), y: Math.round(at.y - 2) };
+    // Avatars (11/12/2026): two of 28 px, 8.4 px apart (avatar-editor.css): 36.4 + 14 px in.
+    return { x: Math.round(at.x - measureIsola(at.button) / 2 + (AV ? 50 : 26 + 19)), y: Math.round(at.y - 2) };
   }
   // Free for a moment of its own: there to see, no hearts arriving, no bubble, not in Impostazioni.
   function isolaLibera(options) {
@@ -571,7 +800,7 @@
   let eccotiWas = null;
   function endEccoti() {
     const b = isola()?.querySelector('.us-isola-words b');
-    if (eccotiWas !== null && b) b.textContent = eccotiWas;
+    if (eccotiWas !== null && b) { b.textContent = eccotiWas; measureIsola(); }
     eccotiWas = null;
   }
   const nameOf = (role) => String(profileOf(role)?.display_name || (role === myRole() ? w.usProfile?.display_name : '') || '').replace(/\s+/g, ' ').trim().slice(0, 40);
@@ -586,6 +815,7 @@
     if (b) {
       eccotiWas = b.textContent;
       b.textContent = typeof w.usT === 'function' ? w.usT('Eccoti, {name}', { name }) : `Eccoti, ${name}`;
+      measureIsola(button);
     }
     if (reducedMotion()) return true;
     button.animate?.(squeeze('1.08', 0.4), { duration: 460, easing: 'cubic-bezier(.22,1.45,.36,1)' });
@@ -659,7 +889,49 @@
     f.removeAttribute('data-open');
     f.hidden = true;
     fumettoTap = null; fumettoHold = null;
+    spazioFumetto(false);
   }
+  // Il fumetto non copre il countdown (giro dei problemi 02/12/2026, punto 8): on
+  // Oggi the bubble hangs under the island, right where the countdown sits. While
+  // it is open the countdown goes down below it, if it fits above the bottom
+  // column (caption, Come stai, Domanda di oggi); if it does not (small phones) it
+  // steps aside, faded, and comes back when the bubble closes. Measured on the
+  // bubble's layout box, not its rect: it is still growing out of the island.
+  function spazioFumetto(open) {
+    const cd = d?.getElementById('usCountdownDisplay');
+    if (!cd) return;
+    delete cd.dataset.usFumetto;
+    cd.style.removeProperty('--us-fumetto-push');
+    cd.style.removeProperty('--us-fumetto-zoom');
+    const f = fumetto();
+    if (!open || !f || cd.hidden || !d.getElementById('home')?.classList.contains('active')) return;
+    // The keyboard is up (a window this short): the countdown stays where it is, small.
+    if (w.innerHeight <= 480) return;
+    const box = cd.getBoundingClientRect();
+    const parent = f.offsetParent?.getBoundingClientRect?.();
+    if (!box.height || !parent) return;
+    const below = parent.top + f.offsetTop + f.offsetHeight + 10;
+    const push = Math.ceil(below - box.top);
+    if (push <= 0) return;
+    const dock = [...(d.getElementById('usOggiDock')?.children || [])]
+      .map((el) => el.getBoundingClientRect()).filter((r) => r.height > 0).map((r) => r.top);
+    const floor = (dock.length ? Math.min(...dock) : w.innerHeight) - 10;
+    if (box.bottom + push <= floor) {
+      cd.style.setProperty('--us-fumetto-push', `${push}px`);
+      cd.dataset.usFumetto = 'giu';
+      return;
+    }
+    // The countdowns redrawn (13/12/2026) are taller: under the bubble they shrink to fit,
+    // never below 60%; with less room they step aside as before.
+    const k = Math.floor(((floor - below) / box.height) * 100) / 100;
+    if (k >= 0.6) {
+      cd.style.setProperty('--us-fumetto-zoom', String(k));
+      cd.style.setProperty('--us-fumetto-push', `${push}px`);
+      cd.dataset.usFumetto = 'giu';
+    } else cd.dataset.usFumetto = 'via';
+  }
+  // The window changes (the keyboard, a rotation) while the bubble is open: measure again.
+  w?.addEventListener?.('resize', () => { if (d?.getElementById('usCountdownDisplay')?.dataset.usFumetto) spazioFumetto(true); });
   function parla({ text, speaker = 'me', cta = '', reaction, onTap, onHold, ms = 8000 } = {}) {
     const f = fumetto();
     if (!f || !text || !paired() || receiving) return false;
@@ -668,13 +940,14 @@
     if (isola()?.getAttribute('aria-expanded') !== 'true') return false;
     f.querySelector('[data-us-fumetto-text]').textContent = text;
     const hint = f.querySelector('[data-us-fumetto-cta]');
-    if (hint) { hint.textContent = cta ? `${cta} ›` : ''; hint.hidden = !cta; }
+    if (hint) { hint.textContent = cta ? `${w.usT ? w.usT(cta) : cta} ›` : ''; hint.hidden = !cta; }
     f.dataset.speaker = speaker === 'both' ? 'both' : 'me';
     fumettoTap = typeof onTap === 'function' ? onTap : null;
     fumettoHold = typeof onHold === 'function' ? onHold : null;
     f.hidden = false;
     void f.offsetWidth;
     f.setAttribute('data-open', '');
+    spazioFumetto(true);
     return true;
   }
   function tapIsola() {
@@ -730,8 +1003,13 @@
       if (!profileOf(me) || !profileOf(them)) return;
       const css = w.getComputedStyle?.(d.documentElement);
       const solid = (svg) => svg.replace(/var\((--us-[a-z-]+)\)/g, (all, name) => (css?.getPropertyValue(name) || '').trim() || all);
-      const duo = { me: solid(character(me, { size: 50, reaction: '', mood: '' })), them: solid(character(them, { size: 50, reaction: '', mood: '' })) };
-      w.localStorage.setItem('us:launch-duo:v1', JSON.stringify(duo));
+      // The avatars weigh more than the shapes did: written only when they change. Only the
+      // counter of the ids is renamed: what follows it tells the clip from the shadow and the
+      // eyelids (12/12/2026: renamed whole, every reference found the same thing and the faces
+      // came out grey in the opening).
+      const duo = JSON.stringify({ me: solid(character(me, { size: 50, reaction: '', mood: '' })).replace(/uav\d+/g, 'uavla'), them: solid(character(them, { size: 50, reaction: '', mood: '' })).replace(/uav\d+/g, 'uavlb') });
+      if (w.localStorage.getItem('us:launch-duo:v1') !== duo) { w.localStorage.setItem('us:launch-duo:v1', duo); w.localStorage.removeItem('us:launch-duo-png:v1'); }
+      keepLaunchPictures(duo);
       let since = '';
       try { since = String(w.UsCoupleContext?.snapshot?.()?.couple?.started_on || ''); } catch (_) { since = ''; }
       // The couple's row can arrive after the profiles: a date already kept stays until a new one is known.
@@ -739,6 +1017,40 @@
       const hello = { name: nameOf(me), partner: nameOf(them), since: /^\d{4}-\d{2}-\d{2}$/.test(since) ? since : '' };
       w.localStorage.setItem('us:launch-hello:v1', JSON.stringify(hello));
     } catch (_) {}
+  }
+  // The two of the opening as PNGs (founder, 14/12/2026: «non è ancora fluidissima proprio
+  // nell'inizio»): at the start the phone has to paint an avatar drawing while the app loads; a
+  // PNG it decodes aside. Made here when the app is quiet, 288 px wide (96 px at 3x), once for
+  // each pair (us:launch-duo-png:v1 goes when the pair changes, and at sign-out).
+  let picturesFor = '';
+  function keepLaunchPictures(duo) {
+    if (!d || typeof w.Image !== 'function' || picturesFor === duo) return;
+    try { if (w.localStorage.getItem('us:launch-duo-png:v1')) { picturesFor = duo; return; } } catch (_) { return; }
+    picturesFor = duo;
+    let pair;
+    try { pair = JSON.parse(duo); } catch (_) { return; }
+    const one = (svg) => new Promise((resolve) => {
+      const img = new w.Image();
+      img.onload = () => {
+        try {
+          const c = d.createElement('canvas');
+          c.width = 288;
+          c.height = Math.max(1, Math.round(288 * (img.naturalHeight || 1) / (img.naturalWidth || 1)));
+          c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+          resolve(c.toDataURL('image/png'));
+        } catch (_) { resolve(''); }
+      };
+      img.onerror = () => resolve('');
+      img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(/\sxmlns=/.test(svg.slice(0, 400)) ? svg : svg.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" '))}`;
+    });
+    // Once the opening is gone and the phone is idle: never while the two fly (15/12/2026).
+    const idle = w.requestIdleCallback ? (fn) => w.requestIdleCallback(fn, { timeout: 8000 }) : (fn) => setTimeout(fn, 4000);
+    const after = Promise.resolve(w.UsAppReady?.whenShown).catch(() => {});
+    const quiet = (fn) => after.then(() => setTimeout(() => idle(fn), 1500));
+    quiet(() => Promise.all([one(pair.me), one(pair.them)]).then(([me, them]) => {
+      if (!/^data:image\/png;base64,/.test(me) || !/^data:image\/png;base64,/.test(them)) return;
+      try { if (w.localStorage.getItem('us:launch-duo:v1') === duo) w.localStorage.setItem('us:launch-duo-png:v1', JSON.stringify({ me, them })); } catch (_) {}
+    }));
   }
   const paintAll = () => { paintMe(); paintDuo(); paintWardrobe(); paintIsola(); keepLaunchDuo(); };
   if (d && w.addEventListener) {
@@ -752,11 +1064,21 @@
       paintMe(); paintIsola();
       if (!angolo()?.classList.contains('open')) paintDuo();
     });
-    w.addEventListener('us:progression-updated', () => { paintWardrobe(); paintIsola(); maybePeek(); });
+    // a new level unlocks things in the wardrobe: ask the server again, or what it unlocked
+    // stays locked until the angolo opens again
+    let seenLevel = coupleLevel();
+    w.addEventListener('us:progression-updated', () => {
+      paintWardrobe(); paintIsola(); maybePeek();
+      const level = coupleLevel();
+      if (level !== seenLevel) { seenLevel = level; refreshLookUnlocks().then(paintWardrobe); }
+    });
     d.addEventListener('click', (event) => {
       const target = event.target;
       if (!target?.closest) return;
       if (target.closest('button[data-us-isola]')) { tapIsola(); return; }
+      // The lunetta open, a tap anywhere else: back to the little lunetta with the logo
+      // (founder, 14/12/2026: «qualsiasi altra parte dove tocco si chiude»). Its bubble keeps its own tap.
+      if (isola()?.getAttribute('aria-expanded') === 'true' && !target.closest('[data-us-fumetto]')) setIsola(false);
       if (target.closest('[data-us-fumetto]')) {
         if (held) { held = false; return; }
         const go = fumettoTap;
@@ -819,5 +1141,5 @@
     w.UsAngolo = Object.freeze({ open: openAngolo, close: closeAngolo, tab: showTab, isola: setIsola, parla, cuoriVerso, riceviCuori, cuoriArrivo, accogli, eccoti });
   }
 
-  return Object.freeze({ SHAPES: Object.keys(SHAPES), SHAPE_NAMES, THING, thingSvg, LOOK_HEAD, LOOK_FACE, LOOK_NAMES, LOOK_LEVELS, LOOK_MOMENTS, character, slot, shapeOf, lookOf, colorName, myRole, reactionOf, unlockedLook, paintMe, paintDuo, paintWardrobe });
+  return Object.freeze({ SHAPES: Object.keys(SHAPES), SHAPE_NAMES, THING, thingSvg, LOOK_HEAD, LOOK_FACE, LOOK_NAMES, LOOK_LEVELS, LOOK_MOMENTS, LOOK_SEASON, lookInSeason, character, slot, shapeOf, lookOf, avatarOf, liveConfig, hasAvatar, avatarValid, AVATAR_START, avatarSvg, saveAvatar, refreshLookUnlocks, wideBox, colorName, myRole, reactionOf, unlockedLook, paintMe, paintDuo, paintWardrobe });
 });

@@ -4,7 +4,7 @@ import webpush from "npm:web-push@3.6.7";
 import { vapidSubject } from "../_shared/web-push-vapid.mjs";
 import { supabaseSecretKey } from "../_shared/supabase-secret.ts";
 import { nativeTransport } from "../_shared/native-push-env.ts";
-import { dispatchLeftForYouPush, leftForYouDedupeKey } from "../_shared/left-for-you-push-core.mjs";
+import { capsuleOpenDedupeKey, dispatchLeftForYouPush, leftForYouDedupeKey } from "../_shared/left-for-you-push-core.mjs";
 
 // M9A — Rete di sicurezza per le notifiche di "Lasciato per te".
 // Chiamato SOLO dal cron pg_cron (header x-us-cron-key, chiave DEDICATA nel
@@ -22,6 +22,9 @@ const GRACE_SECONDS = 45;
 // Oltre questa finestra una notifica "ti ha lasciato qualcosa" non ha più senso.
 const WINDOW_MINUTES = 15;
 const BATCH_LIMIT = 100;
+// Capsula del tempo (13/12/2026): on its day (9:00 Rome) «Oggi puoi aprire la
+// capsula». A missed minute is caught by the next one; after a day it is late.
+const CAPSULE_LATE_HOURS = 24;
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -56,16 +59,28 @@ Deno.serve(async (request) => {
       .order("created_at", { ascending: true })
       .limit(BATCH_LIMIT);
     if (pendingError) throw pendingError;
+    const { data: due, error: dueError } = await admin.from("left_for_you")
+      .select("id")
+      .is("seen_at", null)
+      .not("opens_at", "is", null)
+      .lte("opens_at", new Date(now).toISOString())
+      .gte("opens_at", new Date(now - CAPSULE_LATE_HOURS * 3_600_000).toISOString())
+      .order("opens_at", { ascending: true })
+      .limit(BATCH_LIMIT);
+    if (dueError) throw dueError;
     const ids = (pending || []).map((row: { id: string }) => row.id);
-    if (!ids.length) return json({ ok: true, pending: 0, delivered: 0 });
+    const dueIds = (due || []).map((row: { id: string }) => row.id);
+    if (!ids.length && !dueIds.length) return json({ ok: true, pending: 0, delivered: 0 });
 
+    const keys = [...ids.map(leftForYouDedupeKey), ...dueIds.map(capsuleOpenDedupeKey)];
     const { data: logged, error: loggedError } = await admin.from("push_event_log")
       .select("dedupe_key")
-      .in("dedupe_key", ids.map(leftForYouDedupeKey));
+      .in("dedupe_key", keys);
     if (loggedError) throw loggedError;
     const alreadyNotified = new Set((logged || []).map((row: { dedupe_key: string }) => row.dedupe_key));
     const missing = ids.filter((id: string) => !alreadyNotified.has(leftForYouDedupeKey(id)));
-    if (!missing.length) return json({ ok: true, pending: 0, delivered: 0 });
+    const opening = dueIds.filter((id: string) => !alreadyNotified.has(capsuleOpenDedupeKey(id)));
+    if (!missing.length && !opening.length) return json({ ok: true, pending: 0, delivered: 0 });
 
     let vapidReady = false;
     const ensureVapid = async () => {
@@ -78,10 +93,12 @@ Deno.serve(async (request) => {
 
     let delivered = 0;
     const outcomes: Record<string, number> = {};
-    for (const itemId of missing) {
+    const work = [...missing.map((itemId: string) => ({ itemId, opening: false })), ...opening.map((itemId: string) => ({ itemId, opening: true }))];
+    for (const { itemId, opening: isOpening } of work) {
       const result = await dispatchLeftForYouPush(admin, {
         itemId,
         skipIfSeen: true,
+        opening: isOpening,
         ensureVapid,
         sendNotification: (subscription: unknown, payload: string, options: unknown) => webpush.sendNotification(subscription as any, payload, options as any),
         native,
@@ -90,7 +107,7 @@ Deno.serve(async (request) => {
       const outcome = result.delivered ? "delivered" : (result.deduplicated ? "deduplicated" : (result.reason || "failed"));
       outcomes[outcome] = (outcomes[outcome] || 0) + 1;
     }
-    return json({ ok: true, pending: missing.length, delivered, outcomes });
+    return json({ ok: true, pending: work.length, delivered, outcomes });
   } catch (error) {
     console.error("left-for-you-push-worker fatal", error instanceof Error ? error.message : "unknown");
     return json({ error: "Left for You push sweep failed" }, 500);

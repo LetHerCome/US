@@ -10,10 +10,12 @@ const STYLES=Object.freeze([
   {id:'signal',name:'Partenze',note:'Come un tabellone in stazione.'},
   {id:'glass',name:'Vetro',note:'Una lente sulla vostra foto.'},
   // Temi e countdown (tavola approved 26/11/2026): the three reward ids keep
-  // their rewards and get new art. aurora = Post-it, orbit = Biglietto, chrome = Filo rosso.
+  // their rewards and get new art. aurora = Post-it, orbit = Biglietto.
+  // 13/12/2026 (tavola «I countdown di US rifatti», approved): all six redrawn; Filo rosso
+  // leaves and chrome, the level 24 prize, becomes Sotto le stelle.
   {id:'aurora',name:'Post-it',note:'Un post-it nei vostri colori, attaccato con lo scotch.',reward:'frame_aurora',level:5},
   {id:'orbit',name:'Biglietto',note:'Un biglietto del treno, andata per due.',reward:'ring_orbit',level:15},
-  {id:'chrome',name:'Filo rosso',note:'Voi due ai capi di un filo che si accorcia.',reward:'frame_chrome',level:24}
+  {id:'chrome',name:'Sotto le stelle',note:'La vostra costellazione sulla foto: una stella per ogni anno insieme.',reward:'frame_chrome',level:24}
 ]);
 const civil=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Rome',year:'numeric',month:'2-digit',day:'2-digit'});
 function dayNumber(value){
@@ -78,20 +80,82 @@ function install(w){
     if(!e)return null;
     return passed(e)?together():{...e,view:display(e)};
   }
-  // Insieme da reads "430 giorni insieme" in the Oggi type (the tail only shows where the style asks for it).
+  // 13/12/2026, tavola «I countdown di US rifatti»: one drawing per style and four moments,
+  // Insieme da (together), the days (days), the last day with the hour (clock), the day (oggi).
+  // The digits, the unit and the sub keep their classes: tick() changes only those.
+  function momentOf(view,together){return together?'together':view.label==='Ci siamo'?'oggi':view.value.includes(':')?'clock':'days';}
+  const KICKER={together:'Insieme da',days:'Tra',clock:'Mancano',oggi:'Oggi'};
+  function people(){
+    const P=w.UsPersonaggi,me=P?.myRole?.()||'francesco';
+    return [me,me==='beatrice'?'francesco':'beatrice'];
+  }
+  // You and the other person, small, with the face of the moment.
+  function pair(expr,size){
+    const P=w.UsPersonaggi;if(!P?.character)return '';
+    return people().map((role,i)=>{try{return `<span class="us-cd-one">${P.character(role,{size,expr:expr[i]||expr[0],mood:'',reaction:'',thing:''})}</span>`;}catch(_){return '';}}).join('');
+  }
+  // The names sit under translate="no", so «e» and «Posto» follow the language here.
+  const english=()=>String(w.UsI18n?.tag||'it').startsWith('en');
+  // Insieme da carries your two names ("Anna e Luca"), when both are known.
+  function couple(){
+    try{const id=w.usIdentity?.();return id&&id.ownName&&id.ownName!=='Tu'&&id.partnerName&&id.partnerName!=='La tua persona'?`${id.ownName} ${english()?'and':'e'} ${id.partnerName}`:'';}catch(_){return '';}
+  }
+  function number(view,m){
+    if(m==='oggi')return '<span class="us-cd-number is-word">Ci siamo</span>';
+    return `<span class="us-cd-number" aria-hidden="true">${[...view.value].map(c=>`<span class="us-cd-digit${/\d/.test(c)?'':' is-sep'}">${esc(c)}</span>`).join('')}</span>`;
+  }
+  // Sotto le stelle (14/12/2026): the couple's constellation. The shape comes from their own
+  // dates, so it stays the same every time; the gold thread draws itself once on opening.
+  function constellation(m,view,seedText){
+    let seed=7;for(const c of String(seedText||'us'))seed=(seed*31+c.charCodeAt(0))%2147483647||7;
+    const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+    const days=Number(view.value)||0,years=Math.floor(days/365.25);
+    const n=m==='together'?Math.min(30,years+1):m==='days'?Math.min(30,Math.max(1,days))+1:m==='clock'?2:7;
+    const pts=[];
+    for(let i=0;i<n;i++){const t=n>1?i/(n-1):.5;pts.push([28+t*256,62-Math.sin(t*Math.PI*1.1+.3)*38+(rnd()-.5)*(n>12?14:26)]);}
+    const d=pts.map((p,i)=>`${i?'L':'M'}${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(' ');
+    const dots=pts.map((p,i)=>`<circle class="${i===0||i===n-1||m==='oggi'?'us-cd-star is-you':'us-cd-star'}" cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="${i===0||i===n-1?3.4:n>16?1.5:2.1}"/>`).join('');
+    const from=/^\d{4}/.test(state?.started_on||'')?state.started_on.slice(0,4):'';
+    const labels=m==='together'&&from&&n>1?`<text x="${pts[0][0].toFixed(1)}" y="${(pts[0][1]+18).toFixed(1)}">${from}</text><text x="${pts[n-1][0].toFixed(1)}" y="${(pts[n-1][1]+18).toFixed(1)}">${new Date().getFullYear()}</text>`:'';
+    return `<svg class="us-cd-stars" viewBox="0 0 312 112" aria-hidden="true">${n>1?`<path class="us-cd-thread" d="${d}" pathLength="100"/>`:''}${dots}${labels}</svg>`;
+  }
   // own: the title is the one you wrote (not "Insieme da" or the editor's placeholder), kept as written.
-  function markup(view,title,style,together=false,own=!together&&Boolean(title)){
+  function markup(view,title,style,together=false,own=!together&&Boolean(title),date=''){
     if(!view)return '';
-    return `<span class="us-countdown-art" data-countdown-style="${esc(style)}" data-countdown-clock="${view.value.includes(':')}"${together?' data-countdown-kind="together"':''}><span class="us-countdown-deco" aria-hidden="true"><i></i></span><span class="us-countdown-title"${own?' translate="no"':''}>${esc(title)}</span><span class="us-countdown-number" aria-hidden="true">${[...view.value].map(c=>`<span class="us-countdown-digit${/\d/.test(c)?'':' is-sep'}">${esc(c)}</span>`).join('')}</span><span class="us-countdown-unit">${esc(view.unit)}</span>${together?'<span class="us-countdown-tail" aria-hidden="true">insieme</span>':''}<span class="us-countdown-sub">${esc(view.label)}</span>${style==='chrome'?filo(view):''}</span>`;
+    const m=momentOf(view,together),num=number(view,m),unit=m==='oggi'?'':view.unit;
+    const two=together?couple():'',name=together?two||'Noi due':title;
+    const t=`<span class="us-cd-title"${own||two?' translate="no"':''}>${esc(name)}</span>`;
+    const dt=date?`<span class="us-cd-date">${esc(date)}</span>`:'';
+    const sub=`<span class="us-cd-sub">${esc(m==='days'?view.label:'')}</span>`;
+    const u=`<span class="us-cd-unit">${esc(unit)}</span>`;
+    const k=`<span class="us-cd-kicker">${KICKER[m]}</span>`;
+    let body='';
+    if(style==='signal'){
+      const board={together:'In viaggio',days:'Partenze',clock:'In partenza',oggi:'Partenze'}[m];
+      const state={together:'Insieme',days:'In orario',clock:'Imbarco',oggi:'Si parte'}[m];
+      body=`<span class="us-cd-board"><span class="us-cd-head"><span>${board}</span><span>Bin. 2 · per due</span></span>${t}<span class="us-cd-row">${num}${u}</span><span class="us-cd-status"><span>${state}</span>${dt}</span>${sub}</span>`;
+    }else if(style==='glass'){
+      body=`<span class="us-cd-blobs" aria-hidden="true"><i></i><i></i></span><span class="us-cd-plate">${k}${num}${u}${t}${dt}${sub}</span>`;
+    }else if(style==='aurora'){
+      const line=m==='together'?'noi due, insieme ♡':m==='oggi'?'si parte! ♡':'';
+      body=`<span class="us-cd-paper">${num}${u}${line?`<span class="us-cd-line">${line}</span>`:t}${dt}${sub}</span><span class="us-cd-pair" aria-hidden="true">${pair(m==='oggi'?['festa']:['felice'],48)}</span>`;
+    }else if(style==='orbit'){
+      const head=m==='together'?'Andata · senza ritorno':'Andata · per due';
+      const at=m==='together'?'':'Partenza';
+      const count={together:'In viaggio da',days:'Tra',clock:'Mancano',oggi:'Parte'}[m];
+      body=`<span class="us-cd-ticket"><span class="us-cd-main"><span class="us-cd-kicker">${head}</span>${t}<span class="us-cd-field"><small>${at}</small>${dt}</span><span class="us-cd-field"><small>${count}</small><span class="us-cd-row">${num}${u}</span></span>${sub}</span><span class="us-cd-stub" aria-hidden="true"><span class="us-cd-pair">${pair(m==='oggi'?['festa']:['felice'],34)}</span><span class="us-cd-seat">${english()?'Seat':'Posto'}<br>2 · noi</span><span class="us-cd-code"></span></span></span>${m==='oggi'?'<span class="us-cd-stamp" aria-hidden="true">Oggi</span>':''}`;
+    }else if(style==='chrome'){
+      // 14/12/2026 (tavola «Sotto le stelle, premium», B approved): no card, straight on the photo.
+      // Insieme da: one star for every year together; the days: one star for every day left (30 at most).
+      const line={together:'una stella per ogni anno insieme',days:(Number(view.value)||0)<=30?'una stella per ogni giorno che manca':'il cielo che vi aspetta',clock:'',oggi:'il cielo è tutto nostro'}[m];
+      body=`${constellation(m,view,`${title}|${date}|${state?.started_on||''}`)}${num}${u}${line?`<span class="us-cd-line">${line}</span>`:''}${t}${dt}${sub}`;
+    }else{
+      body=`${k}${num}${u}<span class="us-cd-rule" aria-hidden="true"></span>${t}${dt}${sub}`;
+    }
+    return `<span class="us-cd us-countdown-art" data-countdown-style="${esc(style)}" data-cd-moment="${m}" data-countdown-clock="${m==='clock'}"${together?' data-countdown-kind="together"':''}>${body}</span>`;
   }
-  // Filo rosso: you on the left, the other person on the right, a red thread
-  // between you that shortens as the day comes (30 days or more: as long as it gets).
-  function filoK(view){const n=/^\d+$/.test(view?.value||'')?Number(view.value):0;return Math.max(0,Math.min(1,n/30)).toFixed(3);}
-  function filo(view){
-    const P=w.UsPersonaggi,me=P?.myRole?.()||'francesco',other=me==='beatrice'?'francesco':'beatrice';
-    const one=role=>{try{return P?.character?.(role,{size:30})||'';}catch(_){return '';}};
-    return `<span class="us-cd-filo" aria-hidden="true" style="--k:${filoK(view)}"><span class="us-cd-filo-one">${one(me)}</span><span class="us-cd-filo-thread"></span><span class="us-cd-filo-one">${one(other)}</span></span>`;
-  }
+  // The line under the name: the day you count to, or since when you are together.
+  function dateOf(e){return e?.together?since(state?.started_on):when(e);}
   function tick(){
     if(key()!==owner){clear();if(key())hydrate();return;}
     const e=selected(),view=e?.view;
@@ -102,16 +166,16 @@ function install(w){
     const entry=$('usCountdownEntry');if(entry)entry.hidden=shown||!state;
     if(!shown)return;
     surface.setAttribute('aria-label',`${e.title}, ${view.value} ${view.unit}${view.label?` ${view.label}`:''}. Modifica countdown`);
-    const signature=`${e.together?'together':state.active_id}:${e.style}:${view.value.length}:${e.title}`;
-    if(surface.dataset.signature!==signature){surface.innerHTML=markup(view,e.title,e.style,Boolean(e.together));surface.dataset.signature=signature;}
-    else{
-      const digits=surface.querySelectorAll('.us-countdown-digit');
-      [...view.value].forEach((c,i)=>{if(digits[i].textContent!==c){digits[i].textContent=c;w.UsUiFoundation?.playOnce?.(digits[i],'is-changing',380);}});
-      surface.querySelector('.us-countdown-unit').textContent=view.unit;
-      surface.querySelector('.us-countdown-sub').textContent=view.label;
-      surface.querySelector('.us-cd-filo')?.style.setProperty('--k',filoK(view));
+    const moment=momentOf(view,Boolean(e.together)),date=dateOf(e);
+    // Sotto le stelle draws one star per year or per day: a new count redraws it.
+    const signature=`${e.together?'together':state.active_id}:${e.style}:${moment}:${view.value.length}:${e.title}:${date}${e.style==='chrome'&&moment!=='clock'?`:${view.value}`:''}`;
+    if(surface.dataset.signature!==signature){surface.innerHTML=markup(view,e.title,e.style,Boolean(e.together),!e.together&&Boolean(e.title),date);surface.dataset.signature=signature;}
+    else if(moment!=='oggi'){
+      const digits=surface.querySelectorAll('.us-cd-digit');
+      [...view.value].forEach((c,i)=>{if(digits[i]&&digits[i].textContent!==c){digits[i].textContent=c;w.UsUiFoundation?.playOnce?.(digits[i],'is-changing',380);}});
+      const unit=surface.querySelector('.us-cd-unit');if(unit)unit.textContent=view.unit;
+      const sub=surface.querySelector('.us-cd-sub');if(sub)sub.textContent=moment==='days'?view.label:'';
     }
-    const art=surface.querySelector('.us-countdown-art');if(art)art.dataset.countdownClock=String(view.value.includes(':'));
   }
   // The day each row counts to, as the list reads it: "Sabato 31 ottobre, 7:40".
   const tag=()=>w.UsI18n?.tag||'it-IT';
@@ -157,7 +221,8 @@ function install(w){
     // The preview sits on your Oggi photo, as the countdown will (mockup .cd-prev).
     const layer=d.querySelector('#homeHero .home-photo-layer.active'),photo=layer?w.getComputedStyle(layer).backgroundImage:'';
     if(photo&&photo!=='none')$('usCountdownPreview').style.setProperty('--us-cd-photo',photo);else $('usCountdownPreview').style.removeProperty('--us-cd-photo');
-    $('usCountdownPreview').innerHTML=markup(view||{value:'12',unit:'giorni',label:''},title,draft.style,draft.id==='together',draft.id!=='together'&&Boolean(actualTitle));
+    const date=draft.id==='together'?since(state?.started_on):when({...draft,target});
+    $('usCountdownPreview').innerHTML=markup(view||{value:'12',unit:'giorni',label:''},title,draft.style,draft.id==='together',draft.id!=='together'&&Boolean(actualTitle),date);
     // Save waits only for a save in flight (mockup): what is missing is said on
     // submit. A Save greyed out until name AND date were both valid looked like
     // a stuck spinner (fix4 marks a disabled "Salva…" button busy) and said nothing.
@@ -337,10 +402,8 @@ function install(w){
     const s=STYLES.find(s=>s.id===pick.dataset.countdownStylePick);if(!s)return;
     if(!available(s.id,progression())){w.toast?.(`Si sblocca al livello ${s.level} di Sintonia`,{quiet:true,icon:'lock-simple'});return;}
     draft.style=s.id;touched=true;styleTiles();
-    // Only the style changes: the sample keeps its markup (no rebuild, no style read) and pops (mockup).
-    let art=$('usCountdownPreview').querySelector('.us-countdown-art');
-    // Filo rosso carries the two characters: going to or from it rebuilds the sample.
-    if(art&&s.id!=='chrome'&&art.dataset.countdownStyle!=='chrome')art.dataset.countdownStyle=s.id;else{preview();art=$('usCountdownPreview').querySelector('.us-countdown-art');}
+    // Since 13/12/2026 every style has its own drawing: the sample is rebuilt, then pops (mockup).
+    preview();const art=$('usCountdownPreview').querySelector('.us-countdown-art');
     if(art&&!reduced()&&typeof art.animate==='function')art.animate([{opacity:0,scale:.92},{opacity:1,scale:1}],{duration:320,easing:'cubic-bezier(.22,1.15,.36,1)'});
   });
   // Native date/time pickers (iOS wheels, Android dialogs) may report only

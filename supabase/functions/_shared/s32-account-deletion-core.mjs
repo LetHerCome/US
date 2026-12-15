@@ -32,6 +32,7 @@ export const BAN_DURATION = '876000h';
 export const DEFAULT_ALLOWED_ORIGINS = Object.freeze([
   'https://www.uscouple.app', // production site (30/10/2026)
   'https://uscouple.app',
+  'https://app.uscouple.app', // the web app since 02/12/2026 (www is the site)
   'https://us-a33.pages.dev', // production Cloudflare Pages
   'https://localhost',        // Capacitor Android (default androidScheme https)
   'capacitor://localhost',    // Capacitor iOS
@@ -330,7 +331,7 @@ export async function tellPartnerWidgets(notifyPartnerLeft, stays, client, log =
 // lazily, only after all cheap request checks have passed).
 // Returns {status, body} — the Edge wrapper adds headers.
 // notifyPartnerLeft (optional): async ({client, coupleId, partnerIds}) after the DB step.
-export async function handleDeleteAccount({ method, origin, authorization, readBody, env, nowSeconds, createClient, log = noop, notifyPartnerLeft = null }) {
+export async function handleDeleteAccount({ method, origin, authorization, readBody, env, nowSeconds, createClient, log = noop, notifyPartnerLeft = /** @type {any} */ (null) }) {
   if (!isDeletionEnabled(env)) return { status: 503, body: { error: 'deletion_disabled' } };
   if (!isOriginAllowed(origin, env?.US_ALLOWED_ORIGINS)) return { status: 403, body: { error: 'origin_denied' } };
   if (method === 'OPTIONS') return { status: 204, body: null };

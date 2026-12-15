@@ -5,3 +5,5 @@
 "NSPhotoLibraryUsageDescription" = "US apre la tua libreria per scegliere le foto da condividere con il tuo partner.";
 "NSPhotoLibraryAddUsageDescription" = "US salva nella tua libreria le foto dei Ricordi che scegli di scaricare.";
 "NSFaceIDUsageDescription" = "US usa Face ID per proteggere l’accesso all’app su questo telefono, se lo attivi tu.";
+"NSCalendarsFullAccessUsageDescription" = "US legge i tuoi impegni per mostrarli nel calendario di Noi. Non cambia niente.";
+"NSCalendarsUsageDescription" = "US legge i tuoi impegni per mostrarli nel calendario di Noi. Non cambia niente.";

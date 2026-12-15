@@ -277,8 +277,8 @@
   // LOOK_FACE): an unknown shape, piece or colour is left empty, and the
   // widget draws the role's.
   const CHARACTER_SHAPE = /^(palla|quadrato|triangolo|goccia|nuvola)$/;
-  const CHARACTER_HEAD = /^(cappello|fiocco|cuffie|corona|coroncina|festa|cento)$/;
-  const CHARACTER_FACE = /^(occhiali|sole|sciarpina|gala|macchinetta)$/;
+  const CHARACTER_HEAD = /^(cappello|fiocco|cuffie|corona|coroncina|festa|cento|natale|capodanno)$/;
+  const CHARACTER_FACE = /^(occhiali|sole|sciarpina|gala|macchinetta|sciarpa_natale)$/;
   function widgetCharacter(character = {}) {
     const pick = (value, pattern) => (typeof value === 'string' && pattern.test(value) ? value : '');
     const hex = (value) => (typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value) ? value.toLowerCase() : '');
@@ -386,7 +386,9 @@
     const plugin = widgetBridge();
     const safeHash = validOwnerHash(ownerHash);
     const data = typeof base64 === 'string' && /^[A-Za-z0-9+/=]+$/.test(base64) && base64.length <= 2_800_000 ? base64 : '';
-    if (!plugin || !safeHash || !data || !['pair', 'me', 'partner', 'memories', 'memories_wide', 'lavagna', 'lavagna_night'].includes(slot) || typeof plugin.writeNoiPortrait !== 'function') return false;
+    // Gli avatar (11/12/2026): "avatar_me_<face>" / "avatar_partner_<face>", one picture per face.
+    const avatarSlot = /^avatar_(me|partner)_(normale|felice|dorme|innamorato|giu|malato|stanco|teso|festa|occhiolino)$/.test(slot);
+    if (!plugin || !safeHash || !data || !(avatarSlot || ['pair', 'me', 'partner', 'memories', 'memories_wide', 'lavagna', 'lavagna_night'].includes(slot)) || typeof plugin.writeNoiPortrait !== 'function') return false;
     await plugin.writeNoiPortrait({ ownerHash: safeHash, data, slot });
     return true;
   }

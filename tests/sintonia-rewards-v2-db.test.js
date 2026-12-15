@@ -76,10 +76,11 @@ test('Noi gets the next headline, how many points it needs, and the pace of the 
   assert.equal(p.next_headline.id, 'pet_accessory_scarf');
   assert.equal(p.next_headline.level_required, 9);
   assert.equal(p.next_headline.xp_needed, xpFor(9) - xpFor(5));
-  const day = (n) => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10);
+  // The days counted back from today in Rome, as the server counts them (a UTC day was the
+  // day before between 23 and midnight UTC, and day 13 fell out of the window).
   for (const [n, xp] of [[1, 30], [5, 40], [13, 20], [20, 999]]) {
     await db.query(`insert into public.progression_events(id, couple_id, source_kind, source_key, xp_awarded, counts_rhythm, action_day, created_at)
-      values (gen_random_uuid(), $1, 'game', $2, $3, true, $4, now())`, [h.A, `k${n}`, xp, day(n)]);
+      values (gen_random_uuid(), $1, 'game', $2, $3, true, (now() at time zone 'Europe/Rome')::date - $4::int, now())`, [h.A, `k${n}`, xp, n]);
   }
   p = await progression();
   assert.equal(p.xp_last_14_days, 90, 'day 20 is outside the window');

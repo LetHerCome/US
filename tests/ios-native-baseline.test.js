@@ -33,10 +33,22 @@ test('M15 iOS: identità Capacitor stabile com.usapp.us, edge-to-edge, nessun se
   // opening animation starts (was #08040E, the Android splash before 18/10).
   assert.equal(config.ios.backgroundColor, '#26142E');
   assert.equal(config.ios.limitsNavigationsToAppBoundDomains, false);
-  // Keyboard: WebKit default (visualViewport shrinks) is what fix4.js measures.
-  // A native resize mode would shrink innerHeight too and break that contract.
-  assert.equal(config.plugins?.Keyboard, undefined);
-  assert.match(read('fix4.js'), /window\.visualViewport\?\.addEventListener\('resize'/);
+  // La tastiera (30/11/2026): @capacitor/keyboard shrinks the whole WebView on
+  // iPhone (resize "native", no more page panned under the sheets) and paints
+  // what is behind the keys like the page. fix4.js measures the keyboard
+  // against the tallest page at this width, so innerHeight shrinking is fine.
+  assert.deepEqual(config.plugins?.Keyboard, { resize: 'native', autoBackdropColor: 'dom' });
+  const pkg = JSON.parse(read('package.json'));
+  assert.equal(pkg.dependencies['@capacitor/keyboard'], '8.0.6', 'Capacitor 8, exact like the other plugins');
+  assert.match(read('ios/App/CapApp-SPM/Package.swift'), /\.package\(name: "CapacitorKeyboard", path: "\.\.\/\.\.\/\.\.\/node_modules\/@capacitor\/keyboard"\)/);
+  assert.match(read('ios/App/CapApp-SPM/Package.swift'), /\.product\(name: "CapacitorKeyboard", package: "CapacitorKeyboard"\)/);
+  assert.match(read('android/capacitor.settings.gradle'), /include ':capacitor-keyboard'/);
+  assert.match(read('android/app/capacitor.build.gradle'), /implementation project\(':capacitor-keyboard'\)/);
+  const fix4 = read('fix4.js');
+  assert.match(fix4, /window\.visualViewport\?\.addEventListener\('resize'/);
+  assert.match(fix4, /window\.addEventListener\('keyboardWillShow'/);
+  assert.match(fix4, /window\.addEventListener\('keyboardWillHide'/);
+  assert.doesNotMatch(fix4, /reference - height > 120/, 'never against innerHeight, which shrinks with the keyboard in the apps');
 });
 
 test('M15 iOS: progetto Xcode con bundle id, deployment target 16.0 e nessun team/firma committati', () => {
@@ -98,7 +110,7 @@ test('M15 iOS: Back nativo = swipe dal bordo sinistro sulla stessa history di An
   assert.match(config, /window\.UsNavigation/);
   assert.match(config, /handleNativeBack\(\)/);
   assert.doesNotMatch(config + controller, /exitApp|exit\(/);
-  assert.match(read('navigation.js'), /window\.UsNavigation=Object\.freeze\(\{handleNativeBack\}\)/);
+  assert.match(read('navigation.js'), /window\.UsNavigation=Object\.freeze\(\{handleNativeBack(,closeSurface)?(,hasOpenLayer:\(\)=>Boolean\(topOpenLayer\(\)\))?\}\)/);
   assert.match(read('ios/App/App/SceneDelegate.swift'), /rootViewController = UsBridgeViewController\(\)/);
   assert.match(read('ios/App/App/Base.lproj/Main.storyboard'), /customClass="UsBridgeViewController" customModule="App"/);
 });
@@ -128,12 +140,14 @@ test('M15 iOS: icone 1024 opache e launch screen derivate dagli asset APPROVED, 
     assert.equal(sha(derivative.path), derivative.sha256, `${derivative.path} modificato a mano`);
     for (const [source, hash] of Object.entries(derivative.sources)) assert.equal(sha(source), hash, `${source} cambiato`);
   }
-  // The phone icon of 04/11/2026 (the frameless logo, like Android 1.4).
-  const symbol = approved.find((asset) => asset.path === 'assets/source/brand/app-icon/us-launcher-symbol-v2.png');
-  assert.equal(symbol.status, 'APPROVED');
+  // The phone icon from 14/12/2026 (founder): the new logo, the approved layers v3,
+  // the same of the Android launcher.
   assert.equal(manifest.derivatives[0].path, 'ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png');
-  assert.equal(manifest.derivatives[0].sources[symbol.path], symbol.sha256);
-  assert.equal(manifest.derivatives[0].background, '#FFFFFF');
+  for (const layer of ['us-launcher-background-v3.png', 'us-launcher-symbol-v3.png']) {
+    const master = approved.find((asset) => asset.path === `assets/source/brand/app-icon/${layer}`);
+    assert.equal(master.status, 'APPROVED');
+    assert.equal(manifest.derivatives[0].sources[master.path], master.sha256, `${layer}: dagli strati approvati`);
+  }
 
   const icon = fs.readFileSync(path.join(IOS_APP, 'Assets.xcassets', 'AppIcon.appiconset', 'AppIcon-1024.png'));
   assert.equal(icon.readUInt32BE(16), 1024);

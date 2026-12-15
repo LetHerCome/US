@@ -32,6 +32,8 @@ test('index.html: www is the canonical address', () => {
   const html = read('index.html');
   assert.match(html, /<link rel="canonical" href="https:\/\/www\.uscouple\.app\/"\/>/);
   assert.equal(meta(html, 'og:url'), 'https://www.uscouple.app/');
+  // The web app on app.uscouple.app stays out of search: www is the site (02/12/2026).
+  assert.match(html, /<meta name="robots" content="noindex"\/>/);
 });
 
 test('invito.html: the preview never carries an address, so the code after # cannot end up in it', () => {

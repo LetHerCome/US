@@ -6,7 +6,6 @@ import android.animation.ObjectAnimator;
 import android.animation.PropertyValuesHolder;
 import android.animation.ValueAnimator;
 import android.app.Activity;
-import android.content.Intent;
 import android.graphics.Color;
 import android.graphics.Rect;
 import android.graphics.drawable.ColorDrawable;
@@ -26,13 +25,14 @@ import android.widget.FrameLayout;
 import android.widget.ImageView;
 
 /**
- * Ti penso from the widget (founder, 04/11/2026: only a heart): the tap sends
- * at once (UsThinkWidgetActionReceiver paints the full heart) and this
- * transparent moment over the Home screen fills the widget's empty heart with
- * a pop, the app's heart (UsUiFoundation.heart): squeezed to .72, past its
- * size to 1.3, settled, in 440 ms, with a rosa wave that opens out and turns
- * lilla. A widget cannot animate itself. With animations off it only sends. Not exported: only the
- * widget's own PendingIntent opens it.
+ * Ti penso from the widget: the tap counts at once (UsThinkWidgetActionReceiver)
+ * and this transparent moment over the Home screen gives the widget's heart
+ * its pop, the app's heart (UsUiFoundation.heart): squeezed to .72, past its
+ * size to 1.3, settled, in 440 ms, with a wave that opens out. A widget
+ * cannot animate itself. Since 14/12/2026 (Ti penso B) the heart is in the
+ * widget's corner and counts: this one is drawn exactly over it, in the
+ * couple's two colours, with the same «×7» inside. With animations off it
+ * only counts. Not exported: only the widget's own PendingIntent opens it.
  */
 public final class UsThinkHeartActivity extends Activity {
     private static final int ROSA = 0xFFFF7C96;
@@ -41,27 +41,44 @@ public final class UsThinkHeartActivity extends Activity {
     /**
      * Ti penso ×N (27/11/2026): while the heart is up it covers the widget,
      * so a tap on it is one more tap on the widget (the receiver counts it),
-     * with its own pop; it closes a moment after the last one.
+     * with its own pop; it closes a moment after the last one. 03/12/2026
+     * («non mi fa cliccare più volte»): 1.6 s, not 0.7. Once it had closed,
+     * the next tap reopened it from the launcher, slower than the burst, so
+     * the taps of a calm rhythm never added up.
      */
-    private static final long LINGER_MS = 700;
+    private static final long LINGER_MS = 1_600;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable closer = this::close;
     private ObjectAnimator pop;
     private ValueAnimator opening;
     private View root;
 
-    private void tap() {
-        sendBroadcast(new Intent(this, UsThinkWidgetActionReceiver.class).setAction(UsThinkWidgetActionReceiver.ACTION_SEND_THINK));
+    private ImageView heart;
+    private int glyph;
+    private int from = ROSA, to = LILLA;
+
+    /** One more tap; the heart shows how many so far. False when nothing can be sent. */
+    private boolean tap() {
+        // A plain call, not a broadcast (14/12/2026): Android hands a process one
+        // broadcast at a time, and the taps queued up instead of adding up.
+        int taps = UsThinkWidgetActionReceiver.tap(this);
+        if (taps > 0 && heart != null) heart.setImageBitmap(counting(taps));
+        return taps > 0;
+    }
+
+    /** The widget's own counting heart: the couple's two colours, the taps inside. */
+    private android.graphics.Bitmap counting(int taps) {
+        return UsWidgetCharacter.thinkHeart(glyph, from, to, "×" + taps, false, UsWidgetCharacter.bold(this));
     }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         // The tap first: it never waits for the animation.
-        tap();
+        boolean counted = tap();
         Rect bounds = getIntent().getSourceBounds();
         float motion = Settings.Global.getFloat(getContentResolver(), Settings.Global.ANIMATOR_DURATION_SCALE, 1f);
-        if (bounds == null || bounds.isEmpty() || motion == 0f) {
+        if (!counted || bounds == null || bounds.isEmpty() || motion == 0f) {
             close();
             return;
         }
@@ -70,21 +87,32 @@ public final class UsThinkHeartActivity extends Activity {
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS);
         FrameLayout root = new FrameLayout(this);
         this.root = root;
-        // The widget is the heart: drawn over its empty heart, at the middle of the widget.
-        int button = Math.min(bounds.width(), bounds.height());
-        int glyph = Math.round(button * 0.52f);
-        int size = Math.round(Math.max(20, glyph) * 1.6f);
+        // Exactly over the widget's counting heart: the corner of the 2x2
+        // (us_widget_think.xml: 56dp, 6dp from the top and the end), the end
+        // of the 4x2 (us_widget_think_medium.xml: 58dp, 16dp from the end).
+        float density = getResources().getDisplayMetrics().density;
+        boolean wide = bounds.width() >= UsWidgets.MEDIUM_MIN_WIDTH_DP * density;
+        glyph = Math.round((wide ? 58 : 56) * density);
+        int centerX = bounds.right - Math.round((wide ? 16 + 29 : 6 + 28) * density);
+        int centerY = wide ? bounds.centerY() : bounds.top + Math.round((6 + 28) * density);
+        int size = Math.round(glyph * 1.6f);
+        // The couple's two colours, as the widget paints its heart.
+        org.json.JSONObject snapshot = new UsWidgetStore(this).read();
+        boolean night = UsWidgets.night(this);
+        UsWidgetCharacter.Person me = UsWidgetCharacter.person(snapshot, true), them = UsWidgetCharacter.person(snapshot, false);
+        from = night ? me.night : me.day;
+        to = night ? them.night : them.day;
+        int ringFrom = from, ringTo = to;
         GradientDrawable ring = new GradientDrawable();
         ring.setShape(GradientDrawable.OVAL);
         ring.setColor(Color.TRANSPARENT);
         View wave = new View(this);
         wave.setBackground(ring);
-        root.addView(wave, at(size, bounds.centerX() - size / 2, bounds.centerY() - size / 2));
+        root.addView(wave, at(size, centerX - size / 2, centerY - size / 2));
 
-        ImageView heart = new ImageView(this);
-        heart.setImageResource(R.drawable.us_widget_pastel_heart);
-        heart.setColorFilter(ROSA);
-        root.addView(heart, at(glyph, bounds.centerX() - glyph / 2, bounds.centerY() - glyph / 2));
+        heart = new ImageView(this);
+        heart.setImageBitmap(counting(1));
+        root.addView(heart, at(glyph, centerX - glyph / 2, centerY - glyph / 2));
         setContentView(root);
         root.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
 
@@ -112,7 +140,7 @@ public final class UsThinkHeartActivity extends Activity {
         opening.setInterpolator(new PathInterpolator(0.16f, 1f, 0.3f, 1f));
         opening.addUpdateListener((animation) -> {
             float t = (float) animation.getAnimatedValue();
-            ring.setStroke(Math.max(0, Math.round(thick * (1 - t))), (int) colors.evaluate(t, ROSA, LILLA));
+            ring.setStroke(Math.max(0, Math.round(thick * (1 - t))), (int) colors.evaluate(t, ringFrom, ringTo));
             float scale = 0.8f + (1.55f - 0.8f) * t;
             wave.setScaleX(scale);
             wave.setScaleY(scale);
@@ -147,7 +175,7 @@ public final class UsThinkHeartActivity extends Activity {
     }
 
     private void again() {
-        tap();
+        if (!tap()) return;
         if (root != null) root.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
         play();
     }
@@ -166,6 +194,9 @@ public final class UsThinkHeartActivity extends Activity {
     }
 
     private void close() {
+        // The heart was up and is gone: the taps counted so far leave now. With
+        // animations off it never came up, and the taps add up on the burst's timer.
+        if (root != null) UsThinkWidgetActionReceiver.sendNow(this);
         finish();
         overridePendingTransition(0, 0);
     }

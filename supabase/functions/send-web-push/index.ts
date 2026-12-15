@@ -8,14 +8,15 @@ import { dispatchBachecaPostitPush, dispatchLavagnaPush, dispatchPostitPush } fr
 import { supabaseSecretKey } from "../_shared/supabase-secret.ts";
 import { buildNotification, deliverNotification, recipientLocale } from "../_shared/notification-core.mjs";
 import { nativeTransport } from "../_shared/native-push-env.ts";
-import { dispatchPartnerLook, dispatchPartnerStatus } from "../_shared/widget-signal-core.mjs";
+import { dispatchPartnerLook, dispatchPartnerStatus, dispatchThinkSignal } from "../_shared/widget-signal-core.mjs";
 import { statusResponseEvent } from "../_shared/come-stai-push-core.mjs";
+import { trovamiAllowed, trovamiDedupeKey } from "../_shared/trovami-push-core.mjs";
 
 const VAPID_PUBLIC_KEY = "BChjUsr-rF5fq-qgLrbsFn76z9GQaWJ7-a-_UX0gzU6hkSRC4r4GLwmQLtkuad_ntDBE6Fhr76jr_r7OBQdfuss";
 const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization,x-client-info,apikey,content-type", "Access-Control-Allow-Methods": "POST,OPTIONS", "Content-Type": "application/json" };
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: cors });
-type EventType = "test" | "think" | "think_reaction" | "daily_answer" | "daily_reaction" | "quest_confirmed" | "left_for_you" | "partner_joined" | "lavagna" | "postit" | "bacheca_postit" | "challenge_photo" | "partner_look" | "partner_status" | "status_response" | "play_invite";
-const EVENT_TYPES: EventType[] = ["test", "think", "think_reaction", "daily_answer", "daily_reaction", "quest_confirmed", "left_for_you", "partner_joined", "lavagna", "postit", "bacheca_postit", "challenge_photo", "partner_look", "partner_status", "status_response", "play_invite"];
+type EventType = "test" | "think" | "think_reaction" | "daily_answer" | "daily_reaction" | "quest_confirmed" | "left_for_you" | "partner_joined" | "lavagna" | "postit" | "bacheca_postit" | "challenge_photo" | "partner_look" | "partner_status" | "status_response" | "play_invite" | "touch";
+const EVENT_TYPES: EventType[] = ["test", "think", "think_reaction", "daily_answer", "daily_reaction", "quest_confirmed", "left_for_you", "partner_joined", "lavagna", "postit", "bacheca_postit", "challenge_photo", "partner_look", "partner_status", "status_response", "play_invite", "touch"];
 // US 1.0 (A2): a join older than this is not "just joined" (legacy couples, stale retries).
 const PARTNER_JOINED_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -61,13 +62,20 @@ Deno.serve(async (request) => {
       if (!message || message.kind !== "think" || message.sender_id !== sender.id || message.couple_id !== sender.couple_id || message.recipient_id !== partner.id) {
         return json({ error: "Invalid think event" }, 403);
       }
-      return json(await dispatchThinkWebPush(admin, {
+      const pushed = await dispatchThinkWebPush(admin, {
         senderId: sender.id,
         senderName: sender.display_name || "La tua persona",
         recipientId: partner.id,
         coupleId: sender.couple_id,
         messageId: message.id
-      }));
+      });
+      // Widget in tempo reale (03/12/2026): the partner's widgets follow at once, even when the push waits.
+      try {
+        await dispatchThinkSignal(admin, { messageId: message.id, native: nativeTransport() });
+      } catch (signalError) {
+        console.error("think widget signal failed", signalError instanceof Error ? signalError.message : "unknown");
+      }
+      return json(pushed);
     }
 
     if (type === "think_reaction") {
@@ -258,6 +266,20 @@ Deno.serve(async (request) => {
       compose = async (locale) => buildNotification("play_invite", { senderName: sender.display_name, sessionId, locale });
       dedupeKey = `play-invite:${sessionId}`;
       prefKey = "games";
+    }
+    if (type === "touch") {
+      // Trovami (13/12/2026, ex Toccatevi): the caller has a finger on the Trovami page
+      // and nobody answered on the couple's channel. Nothing to read back: only the
+      // couple. At most one ring a minute (the dedupe key of the minute) and five every
+      // ten minutes (the rings really sent, push_event_log). sentAt: the delay on Android.
+      if (!partner) return json({ delivered: 0, reason: "no-recipient" });
+      const now = Date.now();
+      const allowed = await trovamiAllowed(admin, sender.id, now);
+      if (!allowed.ok) return json({ delivered: 0, reason: allowed.reason });
+      recipientIds = [partner.id];
+      compose = async (locale) => buildNotification("touch", { senderName: sender.display_name, locale, sentAt: now });
+      dedupeKey = trovamiDedupeKey(sender.id, now);
+      prefKey = "think";
     }
     if (type === "partner_joined") {
       // US 1.0 (A2): the joiner's own client, right after accept_partner_invite,

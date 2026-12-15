@@ -10,7 +10,7 @@ html.us-onboarding-active .us-auth-context{display:none;}
 #usOnboarding .mc3-help{font-size:13px;line-height:1.5;color:var(--muted,#b4abbf);margin:10px 0;}
 #usOnboarding .mc3-back{background:transparent;border:0;margin-top:10px;}
 #mc3Code{width:100%;resize:none;box-sizing:border-box;font:600 16px/1.6 monospace;letter-spacing:.04em;}
-#mc3Title:focus-visible{outline:2px solid currentColor;outline-offset:4px;}
+#mc3Title:focus,#mc3Title:focus-visible{outline:none;}
 html.us-onboarding-active .auth-overlay{overflow-y:auto;align-items:flex-start;padding-top:max(20px,env(safe-area-inset-top));padding-bottom:max(20px,env(safe-area-inset-bottom));}
 html.us-onboarding-active .auth-card{margin:auto;width:min(100%,420px);min-width:0;max-height:none;overflow:visible;flex-shrink:0;}
 @media(max-height:600px){html.us-onboarding-active .auth-logo{width:48px;height:48px;margin-bottom:10px;}html.us-onboarding-active .auth-card{padding:20px;}}

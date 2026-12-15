@@ -2,3 +2,7 @@
 /dist/capacitor/
 /_handoff/
 /dist/cloudflare-pages/
+/dist/sito/
+
+# Misure d'avvio (scripts/misura-avvio.mjs --video): video e risultati locali
+/misure-avvio/

@@ -16,5 +16,10 @@ export function nativeTransport() {
   return createNativeTransport({
     config: nativePushConfig((key: string) => NATIVE_PUSH_ENV[key]?.()),
     fetch: globalThis.fetch,
+    // Apple or Google refused the credentials or the payload: say so in the
+    // function logs (only provider, outcome, HTTP status and the provider's reason).
+    onRefusal: ({ provider, outcome, status, reason }) => {
+      console.error(`[native-push] ${provider} ${outcome} ${status} ${reason || "-"}`);
+    },
   });
 }

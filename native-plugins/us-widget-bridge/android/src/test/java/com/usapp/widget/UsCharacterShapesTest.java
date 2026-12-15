@@ -12,8 +12,8 @@ import org.junit.Test;
 /** Widget del redesign (26/11/2026): the characters the widgets draw are the app's (personaggi.js). */
 public class UsCharacterShapesTest {
     private static final String[] SHAPES = { "palla", "quadrato", "triangolo", "goccia", "nuvola" };
-    private static final String[] HEADS = { "", "cappello", "fiocco", "cuffie", "corona", "coroncina", "festa", "cento" };
-    private static final String[] FACES = { "", "occhiali", "sole", "sciarpina", "gala", "macchinetta" };
+    private static final String[] HEADS = { "", "cappello", "fiocco", "cuffie", "corona", "coroncina", "festa", "cento", "natale", "capodanno" };
+    private static final String[] FACES = { "", "occhiali", "sole", "sciarpina", "gala", "macchinetta", "sciarpa_natale" };
     private static final String[] MOODS = { "felice", "innamorato", "dorme", "giu", "stanco", "teso", "lavoro", "studio", "palestra", "viaggio", "tavola", "malato", "festa", "nervoso" };
     private static final String[] REACTIONS = { "", "cuore", "festa", "saluta", "sera" };
 
@@ -70,6 +70,47 @@ public class UsCharacterShapesTest {
         assertTrue(UsCharacterShapes.draw("palla", 0xFFFF7C96, "felice", "cuore", "", "", 0).stream().anyMatch(op -> op.fill == 0xFFFF4F6F));
         // The outline is the dark of the colour, never black (Stile unico).
         assertEquals(UsCharacterShapes.mix(0xFFFF7C96, 0.42, 0xFF1A1020), UsCharacterShapes.edge(0xFFFF7C96));
+    }
+
+    @Test
+    public void theAvatarsFaceFollowsTheReactionThenComeStai() {
+        // Gli avatar (11/12/2026): the reaction first.
+        assertEquals("innamorato", UsCharacterShapes.avatarFace("lavoro", "cuore"));
+        assertEquals("festa", UsCharacterShapes.avatarFace("", "festa"));
+        assertEquals("felice", UsCharacterShapes.avatarFace("giu", "saluta"));
+        assertEquals("felice", UsCharacterShapes.avatarFace("", "coccola"));
+        assertEquals("dorme", UsCharacterShapes.avatarFace("felice", "sera"));
+        assertEquals("malato", UsCharacterShapes.avatarFace("malato", "sera"));
+        // Then Come stai; what they are doing and nothing said: the calm face.
+        String[][] pairs = { { "dorme", "dorme" }, { "malato", "malato" }, { "giu", "giu" }, { "stanco", "stanco" },
+            { "nervoso", "teso" }, { "teso", "teso" }, { "innamorato", "innamorato" }, { "festa", "festa" },
+            { "occhiolino", "occhiolino" }, { "felice", "felice" }, { "", "normale" }, { "lavoro", "normale" },
+            { "studio", "normale" }, { "palestra", "normale" }, { "viaggio", "normale" }, { "tavola", "normale" } };
+        for (String[] pair : pairs) assertEquals(pair[0], pair[1], UsCharacterShapes.avatarFace(pair[0], ""));
+        assertEquals("normale", UsCharacterShapes.avatarFace(null, null));
+        for (String face : new String[] { "", "lavoro", "felice", "nervoso", "../x" }) {
+            for (String reaction : REACTIONS) {
+                assertTrue(java.util.Arrays.asList(UsCharacterShapes.AVATAR_FACES).contains(UsCharacterShapes.avatarFace(face, reaction)));
+            }
+        }
+        // Nothing said still smiles in the shape (the widget's face is "" then).
+        assertEquals("felice", UsCharacterShapes.faceOf(""));
+    }
+
+    @Test
+    public void onlyTheTwentyAvatarSlotsAreKept() {
+        assertEquals(20, UsWidgetStore.AVATAR_SLOTS.length);
+        for (String face : UsCharacterShapes.AVATAR_FACES) {
+            assertTrue(UsWidgetStore.validPortraitSlot("avatar_me_" + face));
+            assertTrue(UsWidgetStore.validPortraitSlot("avatar_partner_" + face));
+            assertEquals("avatar_partner_" + face, UsWidgetStore.avatarSlot(false, face));
+        }
+        for (String slot : new String[] { "avatar_me_", "avatar_me_lavoro", "avatar_them_felice", "avatar_me_felice.png",
+            "avatar_me_../felice", "AVATAR_ME_FELICE", "avatar_me_felice ", null }) {
+            assertFalse(String.valueOf(slot), UsWidgetStore.validPortraitSlot(slot));
+        }
+        assertTrue(UsWidgetStore.validPortraitSlot("lavagna_night"));
+        assertTrue(UsWidgetStore.MAX_AVATAR_BYTES < UsWidgetStore.MAX_PHOTO_BYTES);
     }
 
     @Test

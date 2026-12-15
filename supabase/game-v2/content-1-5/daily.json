@@ -1,0 +1,15 @@
+{
+  "family": "daily",
+  "note": "Domande di oggi fissate a un giorno dell'anno (mese-giorno): tornano ogni anno. theme e sequence servono solo al catalogo; il modello resta inattivo, così la rotazione normale non lo sceglie mai.",
+  "pins": [
+    {"day":"12-20","id":"vicinanza-901","theme":"vicinanza","question":"Cosa ti fa sentire di più l’aria delle feste?","question_en":"What makes it feel most like the holidays to you?"},
+    {"day":"12-21","id":"desideri-901","theme":"desideri","question":"Quale regalo piccolo, da parte mia, ti farebbe felice?","question_en":"What small present from me would make you happy?"},
+    {"day":"12-22","id":"desideri-902","theme":"desideri","question":"C’è una tradizione di Natale che vorresti iniziare con me?","question_en":"Is there a Christmas tradition you’d like to start with me?"},
+    {"day":"12-23","id":"gioco-901","theme":"gioco","question":"Quale canzone di Natale ti mette subito di buon umore?","question_en":"Which Christmas song puts you in a good mood straight away?"},
+    {"day":"12-24","id":"vicinanza-902","theme":"vicinanza","question":"Cosa ti piace di più della vigilia di Natale?","question_en":"What do you love most about Christmas Eve?"},
+    {"day":"12-25","id":"noi_adesso-901","theme":"noi_adesso","question":"Qual è la cosa più bella di questo Natale, finora?","question_en":"What’s the best thing about this Christmas so far?"},
+    {"day":"12-26","id":"gioco-902","theme":"gioco","question":"Quale avanzo delle feste mangeresti per una settimana intera?","question_en":"Which holiday leftover would you eat for a whole week?"},
+    {"day":"12-31","id":"ricordi-901","theme":"ricordi","question":"Dell’anno che finisce, quale ricordo con me vuoi portarti dietro?","question_en":"From the year that’s ending, which memory with me do you want to keep?"},
+    {"day":"01-01","id":"desideri-903","theme":"desideri","question":"Cosa ti piacerebbe fare con me nell’anno nuovo?","question_en":"What would you love to do with me in the new year?"}
+  ]
+}

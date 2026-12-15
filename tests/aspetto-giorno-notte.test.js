@@ -86,10 +86,12 @@ test('Giorno is the Quaderno: carta, foglio, inchiostro, ceralacca; the couple d
     assert.ok(day.includes(token), token);
   }
   assert.doesNotMatch(css.replace(/\/\*[\s\S]*?\*\//g, ''), /(^|\})\s*:root\{/, 'nothing outside Giorno, except the shared Aspetto control');
-  // The photo of Oggi stays a photo; the first steps keep their night.
+  // The photo of Oggi stays a photo.
   assert.match(css, /#home #homeHero,:root\[data-us-luce="giorno"\] \.app>\.top\.us-premium-top\{--us-latte:#f7efe9/);
-  // The photo viewers and the camera stay dark, as a phone's gallery.
-  assert.match(css, /:root\[data-us-luce="giorno"\] :is\(\.auth-overlay,\.us-setup,\.us-tour,#usOnboarding,\.us-app-lock,#mc3Waiting,#usAlbumOverlay,#momentViewer,#leftForYouCameraOverlay,#usStoryViewer,\.us-story-viewer\)\{/);
+  // The photo viewers and the camera stay dark, as a phone's gallery; since 02/12/2026
+  // the first steps (sign-in, tour, Tu/Voi, waiting room, setup, lock) follow Giorno.
+  assert.match(css, /:root\[data-us-luce="giorno"\] :is\(#usAlbumOverlay,#momentViewer,#leftForYouCameraOverlay,#usStoryViewer,\.us-story-viewer\)\{/);
+  assert.doesNotMatch(css.replace(/\/\*[\s\S]*?\*\//g, ''), /:is\([^)]*(\.auth-overlay|\.us-setup|\.us-tour|#usOnboarding|\.us-app-lock|#mc3Waiting)[^)]*\)\{\s*color-scheme:dark/, 'the first steps no longer forced to night');
   // Actions painted in my colour become ceralacca in Giorno.
   assert.match(css, /:root\[data-us-luce="giorno"\] \.primary\{background:var\(--us-ceralacca\)!important;color:var\(--us-foglio\)!important\}/);
 });

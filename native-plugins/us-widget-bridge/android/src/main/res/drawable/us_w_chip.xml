@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A small chip on the card (the battery, who drew last): a shade off the card, by theme. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="@color/us_w_chip" />
+    <corners android:radius="99dp" />
+</shape>

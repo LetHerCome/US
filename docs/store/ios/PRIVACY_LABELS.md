@@ -22,7 +22,7 @@
 | Posizione | Posizione approssimativa | la posizione per la distanza, arrotondata prima dell'invio | sì | no |
 | Identificatori | ID utente | l'ID dell'account | sì | no |
 | Identificatori | ID dispositivo | token delle notifiche (APNs) e ID di installazione casuale | sì | no |
-| Dati di utilizzo | Interazioni con il prodotto | partite giocate, progressi di Sintonia | sì | no |
+| Dati di utilizzo | Interazioni con il prodotto | partite giocate, progressi di Sintonia, giorno e ora in cui si apre l’app (60 giorni, per l’ora dei Consigli di US) | sì | no |
 | Cronologia delle ricerche | Cronologia delle ricerche | il testo cercato nella ricerca musicale (come su Play) | **no** | no |
 | Altri dati | Altri tipi di dati | livello della batteria, mostrato al partner | sì | no |
 

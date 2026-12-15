@@ -11,6 +11,9 @@
 })(typeof window !== 'undefined' ? window : null, function (w) {
   'use strict';
 
+  // The avatars' own ids change at every drawing (personaggi.js uav<n>): a face is the same without them.
+  const sameHtml = (html) => String(html).replace(/uav\d+/g, 'uav');
+
   // The same keys, emoji and words as the SQL check and the widget.
   const STATUSES = Object.freeze([
     { key: 'innamorato', emoji: '🥰', m: 'innamorato', f: 'innamorata', n: 'col cuore pieno' },
@@ -224,7 +227,7 @@
       if (!her.hidden) {
         const face = her.querySelector('[data-status-face]');
         const html = faceOf(26);
-        if (face && face.__usHtml !== html) { face.innerHTML = html; face.__usHtml = html; }
+        if (face && face.__usHtml !== sameHtml(html)) { face.innerHTML = html; face.__usHtml = sameHtml(html); }
         her.querySelector('[data-status-name]').textContent = shortName(name);
         her.querySelector('[data-status-her-word]').textContent = partner ? t(partner.word) : '?';
         her.dataset.state = partner ? 'set' : 'none';
@@ -249,7 +252,7 @@
       pill.hidden = !show;
       if (show) {
         pill.dataset.mine = mine ? 'set' : 'none';
-        pill.querySelector('[data-status-mine-emoji]').textContent = mine ? mine.emoji : '';
+        putFace(pill.querySelector('[data-status-mine-emoji]'), mine ? myFace(mine.key, 26) : '', mine ? mine.emoji : '');
         pill.querySelector('[data-status-mine]').textContent = t('Tu');
         pill.setAttribute('aria-label', mine ? `${t('Tu')}: ${t(mine.word)}. ${t('Cambia come stai')}` : t('Come stai? Scegli'));
         pill.title = mine ? t(mine.word) : '';
@@ -290,13 +293,14 @@
     const sent = sentToPartner();
     const char = $('usStatusPersonChar');
     const html = faceOf(96);
-    if (char && char.__usHtml !== html) { char.innerHTML = html; char.__usHtml = html; }
+    if (char && char.__usHtml !== sameHtml(html)) { char.innerHTML = html; char.__usHtml = sameHtml(html); }
     const title = $('usStatusPersonTitle');
     if (title) title.textContent = partner ? personLine(partner, name) : t('{name} non ha ancora detto come sta', { name });
     const line = $('usStatusPersonSince');
     if (line) {
       line.hidden = !partner;
-      if (partner) line.textContent = `${partner.emoji} ${t(partner.since)} · ${t('fino alle {time}', { time: untilText(partner.until) })}`;
+      // the character above says how they are: the emoji only when there is none
+      if (partner) line.textContent = `${html ? '' : `${partner.emoji} `}${t(partner.since)} · ${t('fino alle {time}', { time: untilText(partner.until) })}`;
     }
     const button = $('usStatusRespond');
     if (button) {
@@ -351,11 +355,31 @@
   // ---------- the sheet: the twelve, or the form (Settings) ----------
 
   const root = () => $('usStatusSheet');
+  // Come stai coi personaggi (founder, 12/12/2026): my own avatar with the face and the thing of a
+  // state instead of its emoji, in the sheet and in the pill. Without the characters the emoji stay;
+  // the widget and the notifications keep them.
+  const myFace = (key, size) => {
+    try { const P = w.UsPersonaggi; return (P?.character && P.character(P.myRole(), { size, mood: key, reaction: '' })) || ''; } catch (_) { return ''; }
+  };
+  function putFace(el, html, emoji) {
+    if (!el) return;
+    if (!html) { if (el.__usHtml !== emoji) { el.textContent = emoji; el.__usHtml = emoji; el.classList.remove('is-char'); } return; }
+    const same = sameHtml(html);
+    if (el.__usHtml !== same) { el.innerHTML = html; el.__usHtml = same; el.classList.add('is-char'); }
+  }
   const opened = () => Boolean(root()?.classList.contains('open'));
 
+  // The twelve faces are drawn only while the sheet is open (and once as it opens).
+  function paintFaces() {
+    root()?.querySelectorAll('[data-status]').forEach((button) => {
+      const s = BY_KEY.get(button.dataset.status);
+      if (s) putFace(button.querySelector('.us-status-emoji'), myFace(s.key, 54), s.emoji);
+    });
+  }
   function paintSheet() {
     const sheet = root();
     if (!sheet) return;
+    if (opened()) paintFaces();
     const mine = model(state.mine);
     const form = validForm(state.mine?.form);
     sheet.querySelectorAll('[data-status]').forEach((button) => {
@@ -390,6 +414,7 @@
     w.UsUiFoundation?.cancelSurfaceExit?.(sheet);
     sheet.setAttribute('aria-hidden', 'false');
     sheet.classList.add('open');
+    paintFaces();
     if (!state.loaded) refresh().catch(() => {});
     return true;
   }

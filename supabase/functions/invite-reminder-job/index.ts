@@ -4,6 +4,7 @@ import webpush from "npm:web-push@3.6.7";
 import { vapidSubject } from "../_shared/web-push-vapid.mjs";
 import { nativeTransport } from "../_shared/native-push-env.ts";
 import { supabaseSecretKey } from "../_shared/supabase-secret.ts";
+import { sameSecret } from "../_shared/same-secret.mjs";
 import { romeParts, runInviteReminderJob, shouldRun } from "../_shared/invite-reminder-job-core.mjs";
 
 // L'invito che si rinnova (27/11/2026). Called every hour by cron
@@ -19,7 +20,7 @@ Deno.serve(async (req: Request) => {
     const admin = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
     const supplied = req.headers.get("x-us-cron-key") || "";
     const { data: expected, error: keyError } = await admin.rpc("get_internal_invite_reminder_cron_key");
-    if (keyError || !expected || supplied !== expected) return new Response("Unauthorized", { status: 401 });
+    if (keyError || !expected || !(await sameSecret(supplied, expected))) return new Response("Unauthorized", { status: 401 });
     const body = await req.json().catch(() => ({}));
     if (!shouldRun(romeParts(new Date()), body?.force === true)) return Response.json({ skipped: true, reason: "outside-local-hour" });
     const { data: vapidPrivate, error: vapidError } = await admin.rpc("get_internal_vapid_private_key");

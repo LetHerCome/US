@@ -85,11 +85,11 @@ public class UsPushNoticesTest {
     @Test
     public void aPostItOnTheBoardSaysWhoWroteNeverTheTextAndOpensRicordi() {
         UsPushNotices.Notice it = UsPushNotices.forKind("bacheca_postit", "Bea", IT);
-        assertEquals("US. · Bacheca", it.title);
-        assertEquals("Bea ha scritto su un ricordo in bacheca", it.body);
+        assertEquals("US. · Preferiti", it.title);
+        assertEquals("Bea ha scritto su un vostro preferito", it.body);
         assertEquals("ricordi", it.page);
-        assertEquals("Bea wrote on a memory on your board", UsPushNotices.forKind("bacheca_postit", "Bea", EN).body);
-        assertEquals("La tua persona ha scritto su un ricordo in bacheca", UsPushNotices.forKind("bacheca_postit", null, IT).body);
+        assertEquals("Bea wrote on one of your favourites", UsPushNotices.forKind("bacheca_postit", "Bea", EN).body);
+        assertEquals("La tua persona ha scritto su un vostro preferito", UsPushNotices.forKind("bacheca_postit", null, IT).body);
     }
 
     @Test
@@ -118,9 +118,12 @@ public class UsPushNoticesTest {
         for (String kind : UsPushNotices.KINDS) {
             UsPushNotices.Notice notice = UsPushNotices.forKind(kind, "Bea", IT);
             assertFalse(kind, UsPushNotices.FALLBACK_BODY.equals(notice.body));
+            // Trovami (13/12/2026) opens Oggi and its page (app-links.mjs APP_LINK_TOUCH).
             assertTrue(kind, notice.page.equals("oggi") || notice.page.equals("noi")
-                || notice.page.equals("ricordi") || notice.page.equals("gioca"));
+                || notice.page.equals("ricordi") || notice.page.equals("gioca") || notice.page.equals("trovami"));
         }
+        assertEquals("trovami", UsPushNotices.forKind("touch", "Bea", IT).page);
+        assertEquals("Bea ti cerca: metti il dito qui ♡", UsPushNotices.forKind("touch", "Bea", IT).body);
         assertEquals("gioca", UsPushNotices.forKind("game_turn", "Bea", IT).page);
         assertEquals("noi", UsPushNotices.forKind("calendar", "Bea", IT).page);
         // A calendar reminder never repeats its private title: a generic line.

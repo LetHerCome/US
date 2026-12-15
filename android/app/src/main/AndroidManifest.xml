@@ -115,6 +115,10 @@
                 <action android:name="com.google.firebase.MESSAGING_EVENT" />
             </intent-filter>
         </service>
+        <!-- «Non ora» on the Play Us invite (13/12/2026): only US's own PendingIntent. -->
+        <receiver
+            android:name=".UsPlayInviteDismissReceiver"
+            android:exported="false" />
 
         <provider
             android:name="androidx.core.content.FileProvider"

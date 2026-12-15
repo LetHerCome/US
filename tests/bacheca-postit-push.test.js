@@ -52,17 +52,17 @@ test('catalogue: who wrote, never the text, in the recipient\'s language; it ope
   const core = await shared('notification-core.mjs');
   assert.ok(core.NOTIFICATION_TARGETS.includes('bacheca'));
   const it = core.buildNotification('bacheca_postit', { senderName: 'Bea', noteId: N });
-  assert.deepEqual([it.title, it.body, it.target, it.ref, it.tag, it.channel], ['US. · Bacheca', 'Bea ha scritto su un ricordo in bacheca', 'bacheca', N, 'us-bacheca-postit', 'partner']);
+  assert.deepEqual([it.title, it.body, it.target, it.ref, it.tag, it.channel], ['US. · Preferiti', 'Bea ha scritto su un vostro preferito', 'bacheca', N, 'us-bacheca-postit', 'partner']);
   const en = core.buildNotification('bacheca_postit', { senderName: 'Bea', noteId: N, locale: 'en' });
-  assert.deepEqual([en.title, en.body], ['US. · Board', 'Bea wrote on a memory on your board']);
-  assert.equal(core.buildNotification('bacheca_postit', {}).body, 'La tua persona ha scritto su un ricordo in bacheca');
+  assert.deepEqual([en.title, en.body], ['US. · Favourites', 'Bea wrote on one of your favourites']);
+  assert.equal(core.buildNotification('bacheca_postit', {}).body, 'La tua persona ha scritto su un vostro preferito');
 });
 
 test('Android: FCM carries the kind only; the phone writes the line and opens Ricordi', async () => {
   const { ANDROID_NOTICE_KINDS } = await shared('native-push-transport.mjs');
   assert.equal(ANDROID_NOTICE_KINDS.bacheca_postit, 'bacheca_postit');
   const notices = read('native-plugins/us-push-support/android/src/main/java/com/usapp/pushsupport/UsPushNotices.java');
-  assert.match(notices, /case "bacheca_postit":\s*return notice\(en, "US\. · Bacheca", "US\. · Board",\s*who \+ " ha scritto su un ricordo in bacheca", who \+ " wrote on a memory on your board", "ricordi"\);/);
+  assert.match(notices, /case "bacheca_postit":\s*return notice\(en, "US\. · Preferiti", "US\. · Favourites",\s*who \+ " ha scritto su un vostro preferito", who \+ " wrote on one of your favourites", "ricordi"\);/);
   assert.match(read('native-plugins/us-push-support/android/src/test/java/com/usapp/pushsupport/UsPushNoticesTest.java'), /forKind\("bacheca_postit", "Bea", IT\)/);
 });
 
@@ -80,7 +80,7 @@ test('send-web-push: the partner hears it once, with the name and without the te
   const ok = await post(w, 'jwt-b', { type: 'bacheca_postit', reference_id: N });
   assert.deepEqual(ok.body, { delivered: 1, failed: 0 });
   assert.deepEqual(w.webpush.sent.map((s) => [s.endpoint, s.payload.title, s.payload.body, s.payload.target, s.payload.url]),
-    [['https://push.example/s-fra', 'US. · Bacheca', 'Bea ha scritto su un ricordo in bacheca', 'bacheca', '/?open=bacheca&from=push']]);
+    [['https://push.example/s-fra', 'US. · Preferiti', 'Bea ha scritto su un vostro preferito', 'bacheca', '/?open=bacheca&from=push']]);
   assert.ok(!JSON.stringify(w.webpush.sent).includes('giugno'), 'never the post-it\'s words');
   const claim = w.admin.db.push_event_log.find((row) => row.event_type === 'bacheca_postit');
   assert.equal(claim.dedupe_key, `bacheca-postit:${F}:${Math.floor(Date.now() / (2 * HOUR))}`);
@@ -96,7 +96,7 @@ test('send-web-push: at most once every 2 hours; only a fresh post-it of the cal
   assert.deepEqual((await post(soon, 'jwt-b', { type: 'bacheca_postit', reference_id: N })).body, { delivered: 0, failed: 0, reason: 'throttled' });
   const later = world({ locales: { [F]: 'en' }, tables: { push_event_log: [lastPush(2 * HOUR + 60_000)] } });
   assert.deepEqual((await post(later, 'jwt-b', { type: 'bacheca_postit', reference_id: N })).body, { delivered: 1, failed: 0 });
-  assert.deepEqual(later.webpush.sent.map((s) => s.payload.body), ['Bea wrote on a memory on your board']);
+  assert.deepEqual(later.webpush.sent.map((s) => s.payload.body), ['Bea wrote on one of your favourites']);
   assert.equal((await post(world(), 'jwt-b', { type: 'bacheca_postit', reference_id: 'nope' })).status, 400);
   assert.equal((await post(world(), 'jwt-f', { type: 'bacheca_postit', reference_id: N })).status, 403, 'someone else\'s post-it');
   assert.equal((await post(world({ tables: { us_bacheca_notes: [note({ couple_id: OTHER })] } }), 'jwt-b', { type: 'bacheca_postit', reference_id: N })).status, 403);

@@ -295,7 +295,7 @@ test('M6B (30): a failed refresh shows an error/retry banner and keeps existing 
 test('M6B (31): browser Back is wired exclusively through navigation.js layers, in nesting order', () => {
   const layerNames = [...nav().matchAll(/name:'((?:calendar|noi)[\w-]*)'/g)].map((m) => m[1]);
   // Il giorno (25/11/2026): the day tapped in Noi is a sheet over the calendar.
-  assert.deepEqual(layerNames, ['noi-week', 'noi-day', 'noi-section', 'noi-idea-detail', 'calendar-detail', 'calendar-form']);
+  assert.deepEqual(layerNames, ['noi-week', 'noi-year', 'noi-day', 'noi-section', 'noi-idea-detail', 'calendar-detail', 'calendar-form']);
   assert.doesNotMatch(js(), /history\.(push|replace)State|addEventListener\('popstate'/, 'no parallel history system inside calendar.js');
 });
 
@@ -311,7 +311,9 @@ test('M6B (33): Ricordi/Conservati are untouched by the calendar feature', () =>
   assert.match(html(), /id="conservatiOverlay"/);
   // Noi nuova (03/11/2026): a day with a Ricordo shows its photo, so the
   // calendar reads the Ricordi of the days on screen; it never writes them.
-  assert.equal((js().match(/sb\.from\('moments'\)/g) || []).length, 1);
+  // Il pizzico (1.7.0): the Anno reads only the dates of the Ricordi of a year.
+  assert.equal((js().match(/sb\.from\('moments'\)/g) || []).length, 2);
+  assert.match(js(), /sb\.from\('moments'\)\.select\('moment_date'\)/);
   assert.match(js(), /sb\.from\('moments'\)\.select\(/);
   assert.doesNotMatch(js(), /from\('moments'\)\.(insert|update|upsert|delete)|moment_photos|conservati/i);
 });

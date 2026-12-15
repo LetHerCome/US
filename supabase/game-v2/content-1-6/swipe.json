@@ -1,0 +1,13 @@
+{
+  "family": "swipe",
+  "new": [
+    {"id":"swipe-149","tema":"annonuovo","plus":true,"topic":"annonuovo_alba_o_mezzanotte","question_text":"Capodanno: festa fino all’alba o a letto dopo mezzanotte?","options":["Fino all’alba","A letto presto"],"question_text_en":"New Year’s Eve: party till dawn or bed after midnight?","options_en":["Till dawn","Bed early"]},
+    {"id":"swipe-150","tema":"annonuovo","plus":true,"topic":"annonuovo_lista_o_istinto","question_text":"Propositi scritti o seguire l’istinto?","options":["Scritti","Istinto"],"question_text_en":"Written resolutions or following your gut?","options_en":["Written","Gut"]},
+    {"id":"swipe-151","tema":"annonuovo","plus":true,"topic":"annonuovo_casa_o_citta","question_text":"Cambiare casa o cambiare città?","options":["Casa","Città"],"question_text_en":"Change home or change city?","options_en":["Home","City"]},
+    {"id":"swipe-152","tema":"annonuovo","plus":true,"topic":"annonuovo_palestra_o_divano","question_text":"Iscrizione in palestra o divano a oltranza?","options":["Palestra","Divano"],"question_text_en":"A gym membership or the sofa forever?","options_en":["Gym","Sofa"]},
+    {"id":"swipe-153","tema":"annonuovo","plus":true,"topic":"annonuovo_viaggio_lungo_o_weekend","question_text":"Un viaggio lungo o tanti fine settimana via?","options":["Un viaggio lungo","Tanti weekend"],"question_text_en":"One long trip or lots of weekends away?","options_en":["One long trip","Lots of weekends"]},
+    {"id":"swipe-154","tema":"annonuovo","plus":true,"topic":"annonuovo_imparare_o_riposare","question_text":"Imparare cose nuove o riposare di più?","options":["Imparare","Riposare"],"question_text_en":"Learning new things or resting more?","options_en":["Learn","Rest"]},
+    {"id":"swipe-155","tema":"annonuovo","plus":true,"topic":"annonuovo_fuochi_o_stelle","question_text":"Fuochi d’artificio o cielo stellato?","options":["Fuochi","Stelle"],"question_text_en":"Fireworks or a starry sky?","options_en":["Fireworks","Stars"]},
+    {"id":"swipe-156","tema":"annonuovo","plus":true,"topic":"annonuovo_carta_o_telefono","question_text":"Agenda di carta o calendario sul telefono?","options":["Carta","Telefono"],"question_text_en":"A paper planner or a phone calendar?","options_en":["Paper","Phone"]}
+  ]
+}

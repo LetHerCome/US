@@ -51,6 +51,11 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     func application(_ application: UIApplication,
                      didReceiveRemoteNotification userInfo: [AnyHashable: Any],
                      fetchCompletionHandler completionHandler: @escaping (UIBackgroundFetchResult) -> Void) {
+        // Widget in tempo reale (03/12/2026): the lavagna or post-its changed, fetched in the push's time.
+        if UsWidgetSignals.isBoard(userInfo) {
+            Task { completionHandler(await UsWidgetSignals.pullBoard(userInfo) ? .newData : .noData) }
+            return
+        }
         completionHandler(UsWidgetSignals.apply(userInfo) ? .newData : .noData)
     }
 

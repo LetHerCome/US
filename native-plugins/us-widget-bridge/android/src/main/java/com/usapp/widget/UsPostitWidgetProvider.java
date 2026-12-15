@@ -37,20 +37,24 @@ public final class UsPostitWidgetProvider extends AppWidgetProvider {
         String by = postit.optString("by", "");
         int more = written ? postit.optInt("more", 0) : 0;
         String partner = UsWidgetContract.optObject(state.snapshot, "think").optString("partnerName", "").trim();
-        String who = !written ? "" : by.equals("me") ? "Tu" : by.equals("partner") ? (partner.isEmpty() ? "La tua persona" : partner) : "";
+        String who = !written ? "" : by.equals("me") ? context.getString(R.string.us_widget_you)
+            : by.equals("partner") ? (partner.isEmpty() ? context.getString(R.string.us_widget_person) : partner) : "";
         JSONObject second = UsWidgetContract.optObject(postit, "second");
         String secondText = written ? second.optString("text", "") : "";
 
         RemoteViews small = new RemoteViews(context.getPackageName(), R.layout.us_widget_postit);
         RemoteViews medium = new RemoteViews(context.getPackageName(), R.layout.us_widget_postit_medium);
-        String spoken = "Post-it" + (who.isEmpty() ? "" : " di " + who) + ": " + text
-            + (more > 0 ? ". Altri " + more + " sulla bacheca" : "") + ". Apri la bacheca";
+        String spoken = (who.isEmpty() ? context.getString(R.string.us_widget_postit_name) : context.getString(R.string.us_widget_postit_by, who)) + ": " + text
+            + (more > 0 ? ". " + context.getString(R.string.us_widget_postit_others, more) : "") + ". " + context.getString(R.string.us_widget_postit_open);
         for (RemoteViews views : new RemoteViews[] { small, medium }) {
             boolean wide = views == medium;
             views.setOnClickPendingIntent(R.id.us_postit_root, UsWidgets.open(context, "postit", 5001));
             views.setInt(R.id.us_postit_paper, "setBackgroundResource", paper(color));
-            UsWidgetArt.serif(views, context, R.id.us_postit_text, text, wide ? 16f : 17f, wide ? 130 : 120, 4, true, Layout.Alignment.ALIGN_NORMAL, INK, INK);
+            // Who wrote it sits on the note (ritocco, 14/12/2026), so the words keep three lines.
+            boolean signed = by(views, context, state, R.id.us_postit_by, written ? by : "", wide ? 30 : 32);
+            UsWidgetArt.serif(views, context, R.id.us_postit_text, text, wide ? 16f : 17f, wide ? 130 : 120, signed ? 3 : 4, true, Layout.Alignment.ALIGN_NORMAL, INK, INK);
             tape(views, context, state, R.id.us_postit_tape, written ? by : "");
+            UsWidgetCharacter.glow(views, context, R.id.us_widget_glow, UsWidgetCharacter.person(state.snapshot, true), UsWidgetCharacter.person(state.snapshot, false), UsWidgetCharacter.CORNERS);
             // The 4x2 counts what is not on it.
             int left = wide && !secondText.isEmpty() ? more - 1 : more;
             views.setTextViewText(R.id.us_postit_more, "+" + left);
@@ -60,10 +64,19 @@ public final class UsPostitWidgetProvider extends AppWidgetProvider {
         medium.setViewVisibility(R.id.us_postit_second, secondText.isEmpty() ? View.INVISIBLE : View.VISIBLE);
         if (!secondText.isEmpty()) {
             medium.setInt(R.id.us_postit_paper2, "setBackgroundResource", paper(second.optString("color", "yellow")));
-            UsWidgetArt.serif(medium, context, R.id.us_postit_text2, secondText, 16f, 130, 4, true, Layout.Alignment.ALIGN_NORMAL, INK, INK);
+            boolean signed = by(medium, context, state, R.id.us_postit_by2, second.optString("by", ""), 30);
+            UsWidgetArt.serif(medium, context, R.id.us_postit_text2, secondText, 16f, 130, signed ? 3 : 4, true, Layout.Alignment.ALIGN_NORMAL, INK, INK);
             tape(medium, context, state, R.id.us_postit_tape2, second.optString("by", ""));
         }
         return UsWidgets.sized(options, small, medium);
+    }
+
+    /** The avatar of whoever wrote it, in the note's corner; nobody known, none. */
+    private static boolean by(RemoteViews views, Context context, UsWidgets.State state, int id, String by, int widthDp) {
+        boolean known = by.equals("me") || by.equals("partner");
+        views.setViewVisibility(id, known ? View.VISIBLE : View.GONE);
+        if (known) UsWidgetCharacter.put(views, context, id, UsWidgetCharacter.person(state.snapshot, by.equals("me")), UsWidgetCharacter.face(state, by.equals("me")), "", widthDp);
+        return known;
     }
 
     /** The tape in the colour of whoever wrote it; nobody known, none. */

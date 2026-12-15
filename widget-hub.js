@@ -21,7 +21,7 @@
     { kind: 'daily', name: 'La domanda di oggi', copy: 'La domanda di oggi e a chi tocca rispondere. Mai le risposte.', shape: 'wide' },
     { kind: 'message', name: 'Lasciato per te', copy: 'Il Lasciato per te ancora chiuso: solo che cosa è e quando.', shape: 'square' },
     { kind: 'memories', name: 'Ricordi a pila', copy: 'Le vostre foto di questo giorno, un anno fa. Altrimenti le più recenti.', shape: 'square' },
-    { kind: 'status', name: 'Come stai', copy: 'Come state tu e la tua persona: i vostri personaggi con la faccia del momento. Dura 12 ore.', shape: 'wide' },
+    { kind: 'status', name: 'Come stai', copy: 'Come state tu e la tua persona: i vostri avatar con la faccia del momento. Dura 12 ore.', shape: 'wide' },
     { kind: 'lavagna', name: 'Lavagna', copy: 'L’ultimo disegno sulla vostra lavagna. Toccalo per disegnare.', shape: 'square' }
   ]);
   window.UsWidgetCatalog = CATALOG;
@@ -61,7 +61,8 @@
     const answered = Math.max(Date.parse(think.lastSentAt || '') || 0, Date.parse(think.lastAnsweredAt || '') || 0);
     const ricambia = received && received > answered;
     const message = ricambia ? `${partner} ti sta pensando` : `Pensa a ${partner}`;
-    return `<div class="us-wp-think" aria-label="${esc(message)}"><i>${BLENDED}</i></div>`;
+    // Ti penso B (founder, 14/12/2026): their avatar, in love when their thought waits, and the heart in the corner.
+    return `<div class="us-wp-think" aria-label="${esc(message)}"><span class="us-wp-who">${who(themRole(), { size: 40, ...(ricambia ? { expr: 'innamorato' } : {}) })}</span><i>${BLENDED}</i></div>`;
   }
 
   function daysLine(snapshot) {
@@ -123,7 +124,7 @@
   function postitPreview(snapshot) {
     const p = snapshot.postit || {};
     const ready = p.state === 'ready' && p.text;
-    return `<div class="us-wp-postit" data-color="${esc(ready ? p.color || 'yellow' : 'yellow')}"><b translate="no">${esc(ready ? p.text : 'Scrivi il primo post-it')}</b>${ready && p.more ? `<small>+${esc(p.more)}</small>` : ''}</div>`;
+    return `<div class="us-wp-postit" data-color="${esc(ready ? p.color || 'yellow' : 'yellow')}"><b${ready ? ' translate="no"' : ''}>${esc(ready ? p.text : 'Scrivi il primo post-it')}</b>${ready && p.more ? `<small>+${esc(p.more)}</small>` : ''}</div>`;
   }
 
   // Come stai, «Voi due»: your characters with the faces of your Come stai.

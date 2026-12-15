@@ -33,6 +33,16 @@ test('icone: predefinita e premi Sintonia dagli strati APPROVED, come il launche
     assert.equal(icon.operation, 'ANDROID_ADAPTIVE_VISIBLE_1024_OPAQUE');
     assert.equal(sha(icon.path), icon.sha256, `${icon.path} cambiata a mano: rigenerala con scripts/build-ios-brand-assets.py`);
     for (const [source, hash] of Object.entries(icon.sources)) {
+      // The default icon (28/11/2026) is the Android launcher foreground v3: a
+      // derivative whose own source must be APPROVED and unchanged.
+      if (source.startsWith('android/')) {
+        const brand = JSON.parse(read('android/brand-assets-manifest.json').replace(/^﻿/, ''));
+        const derived = brand.derivatives.find((d) => d.path === source);
+        assert.equal(derived?.sha256, hash, `${source}: hash diverso dal manifest Android`);
+        assert.equal(sha(source), hash, `${source} cambiato`);
+        for (const origin of derived.sources) assert.equal(approved.get(origin)?.status, 'APPROVED', `${origin} non è APPROVED`);
+        continue;
+      }
       const entry = approved.get(source);
       assert.equal(entry?.status, 'APPROVED', `${source} non è APPROVED`);
       assert.equal(entry.immutable, true);
@@ -51,14 +61,18 @@ test('icone: predefinita e premi Sintonia dagli strati APPROVED, come il launche
     'assets/source/brand/app-icon/us-launcher-background-neon-v1.png',
     'assets/source/brand/app-icon/us-launcher-background-notte-v1.png',
     'assets/source/brand/app-icon/us-launcher-background-oro-v1.png',
+    'assets/source/brand/app-icon/us-launcher-background-v3.png',
     'assets/source/brand/app-icon/us-launcher-symbol-neon-v1.png',
     'assets/source/brand/app-icon/us-launcher-symbol-notte-v1.png',
     'assets/source/brand/app-icon/us-launcher-symbol-oro-v1.png',
-    'assets/source/brand/app-icon/us-launcher-symbol-v2.png'
+    'assets/source/brand/app-icon/us-launcher-symbol-v3.png'
   ]);
-  // Android 1.4 shows the frameless logo on white (04/11/2026).
-  assert.match(read('android/app/src/main/res/values/colors.xml'), /<color name="ic_launcher_background">#FFFFFF<\/color>/);
-  assert.equal(icons[0].background, '#FFFFFF');
+  // 14/12/2026 (founder): the usual icon is the new logo, the same layers as the Android launcher.
+  assert.deepEqual(Object.keys(icons[0].sources).sort(), [
+    'assets/source/brand/app-icon/us-launcher-background-v3.png',
+    'assets/source/brand/app-icon/us-launcher-symbol-v3.png'
+  ]);
+  assert.equal(icons[0].background, undefined);
 });
 
 test('icone premio: stessi id di Android, nomi del catalogo nel progetto Xcode e nel plugin', () => {
@@ -106,7 +120,7 @@ test('Info.plist: salvare in Galleria non chiude l\'app, permessi in italiano e 
   assert.equal(plistString(plist, 'CFBundleDevelopmentRegion'), 'en', 'fuori dall\'italiano vale l\'inglese, come i18n.js');
   assert.match(read('i18n.js'), /return first\.startsWith\('it'\) \? 'it' : 'en';/);
   const usage = keys.filter((key) => /^NS.*UsageDescription$/.test(key)).sort();
-  assert.deepEqual(usage, ['NSCameraUsageDescription', 'NSFaceIDUsageDescription', 'NSLocationWhenInUseUsageDescription',
+  assert.deepEqual(usage, ['NSCalendarsFullAccessUsageDescription', 'NSCalendarsUsageDescription', 'NSCameraUsageDescription', 'NSFaceIDUsageDescription', 'NSLocationWhenInUseUsageDescription',
     'NSMicrophoneUsageDescription', 'NSPhotoLibraryAddUsageDescription', 'NSPhotoLibraryUsageDescription']);
   const it = stringsFile('ios/App/App/it.lproj/InfoPlist.strings');
   const en = stringsFile('ios/App/App/en.lproj/InfoPlist.strings');

@@ -181,30 +181,32 @@
    characters lean out of it (personaggi.js). Fixed night colours: the bar is always on the photo. ---------- */
 .top.us-premium-top>.us-top-brand{z-index:2;transition:opacity .2s ease,transform .3s cubic-bezier(.2,.8,.2,1)}
 .top.us-premium-top[data-us-isola="open"]>.us-top-brand{opacity:0;transform:scale(.6)}
-.top.us-premium-top .us-isola{position:absolute;left:50%;top:50%;z-index:1;width:56px;height:44px;min-height:0;margin:0;padding:0;overflow:hidden;transform:translate(-50%,-50%);border-radius:999px;border:1px solid rgba(247,239,233,.12);background:rgba(18,13,17,.3);box-shadow:none;color:#f7efe9;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:width .46s cubic-bezier(.2,.8,.2,1),height .46s cubic-bezier(.2,.8,.2,1),background-color .3s ease,box-shadow .3s ease,border-color .3s ease}
+.top.us-premium-top .us-isola{position:absolute;left:50%;top:50%;z-index:1;width:56px;height:44px;min-height:0;margin:0;padding:0;overflow:hidden;display:flex;align-items:center;justify-content:center;gap:8px;transform:translate(-50%,-50%);border-radius:999px;border:1px solid rgba(247,239,233,.12);background:rgba(18,13,17,.3);box-shadow:none;color:#f7efe9;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:width .46s cubic-bezier(.2,.8,.2,1),height .46s cubic-bezier(.2,.8,.2,1),background-color .3s ease,box-shadow .3s ease,border-color .3s ease}
 .top.us-premium-top .us-isola[hidden]{display:none}
 /* The open island (founder, 28/11/2026: the two «troppo appoggiati a sinistra»): 232 px,
-   or less on a narrow phone; the two centred in their window, 18 px in from the edge.
-   personaggi.js cuoriVerso() and the bubble's tail read the same numbers. */
+   or less on a narrow phone. Since 01/12/2026 («non è centrata» on iPhone) the two and the
+   words are one block centred in it, whatever the words say (the window, 72 px, takes 64 in the
+   row: its 4 px of air each side are not the block's): personaggi.js measures the
+   block (--us-isola-group-w on the bar) for the «×N», the bubble's tail and cuoriVerso(). */
 :root{--us-isola-open-w:min(232px,calc(100vw - 100px))}
 .top.us-premium-top[data-us-isola="open"] .us-isola{width:var(--us-isola-open-w);height:50px;background:rgba(18,13,17,.8);border-color:rgba(247,239,233,.24);box-shadow:0 10px 26px rgba(0,0,0,.35)}
 .top.us-premium-top .us-isola:focus-visible{outline:2px solid #f7efe9;outline-offset:3px}
-.us-isola-window{position:absolute;left:18px;top:0;bottom:0;width:72px;display:flex;align-items:center;justify-content:center;overflow:hidden;pointer-events:none}
+.us-isola-window{position:relative;flex:none;align-self:stretch;width:72px;margin:0 -4px;display:flex;align-items:center;justify-content:center;overflow:hidden;pointer-events:none}
 .us-isola-window .us-char{display:block;flex:none;margin-top:-3px;transform:translateY(50px);transition:transform .5s cubic-bezier(.2,.9,.25,1.15)}
 .us-isola-window .us-char+.us-char{margin-left:-12px}
 [data-us-isola="open"] .us-isola-window .us-char{transform:none;transition-delay:.12s}
 [data-us-isola="open"] .us-isola-window .us-char+.us-char{transition-delay:.2s}
-.us-isola-words{position:absolute;left:98px;top:50%;display:flex;flex-direction:column;align-items:flex-start;gap:2px;opacity:0;transform:translate(8px,-50%);white-space:nowrap;text-align:left;pointer-events:none;transition:opacity .2s ease,transform .3s cubic-bezier(.2,.8,.2,1)}
+.us-isola-words{position:relative;flex:none;display:flex;flex-direction:column;align-items:flex-start;gap:2px;opacity:0;transform:translateX(8px);white-space:nowrap;text-align:left;pointer-events:none;transition:opacity .2s ease,transform .3s cubic-bezier(.2,.8,.2,1)}
 .us-isola-words b{font:800 13.5px/1.1 var(--us-font-ui,'Figtree',sans-serif);color:#f7efe9}
 .us-isola-words span{font:600 11.5px/1.2 var(--us-font-ui,'Figtree',sans-serif);color:rgba(247,239,233,.78)}
-[data-us-isola="open"] .us-isola-words{opacity:1;transform:translate(0,-50%);transition-delay:.18s}
+[data-us-isola="open"] .us-isola-words{opacity:1;transform:none;transition-delay:.18s}
 @media (prefers-reduced-motion:reduce){.top.us-premium-top .us-isola,.us-isola-window .us-char,.us-isola-words,.top.us-premium-top>.us-top-brand{transition:none!important}}
 /* L'apertura che accoglie (27/11/2026): while your two fly in from the opening, the island is already open under it and its own two wait out of sight (personaggi.js accogli). */
 .top.us-premium-top .us-isola[data-us-arriving],.us-isola[data-us-arriving] .us-isola-window .us-char{transition:none}
 .us-isola[data-us-arriving] .us-isola-window .us-char{visibility:hidden}
 /* I cuoricini volano nell'isola (27/11/2026): the island receiving a Ti penso glows a little, «×N» by the other person. */
 .top.us-premium-top[data-us-isola="open"] .us-isola.is-receiving{border-color:rgba(255,138,166,.42);box-shadow:0 10px 26px rgba(0,0,0,.35),0 0 22px rgba(255,90,130,.32)}
-.us-isola-count{position:absolute;left:56px;top:2px;z-index:1;padding:1px 5px;border-radius:999px;background:#ff5a7a;color:#fff;font:800 10.5px/1.25 var(--us-font-ui,'Figtree',sans-serif);pointer-events:none;box-shadow:0 2px 6px rgba(0,0,0,.3)}
+.us-isola-count{position:absolute;left:calc(50% - var(--us-isola-group-w,177px) / 2 + 34px);top:2px;z-index:1;padding:1px 5px;border-radius:999px;background:#ff5a7a;color:#fff;font:800 10.5px/1.25 var(--us-font-ui,'Figtree',sans-serif);pointer-events:none;box-shadow:0 2px 6px rgba(0,0,0,.3)}
 
 /* ---------- Il vostro angolo: the level, then Voi · Guardaroba · Premi (tavola, 25/11/2026) ---------- */
 #usAngolo .us-angolo-livello{display:grid;grid-template-columns:minmax(0,1fr);min-width:0}
@@ -242,8 +244,8 @@
    island, from your character (me) or from between the two (both). Fixed colours: it sits on the photo. ---------- */
 .top.us-premium-top .us-fumetto{position:absolute;left:50%;top:calc(50% + 34px);z-index:3;width:min(262px,calc(100vw - 48px));margin-left:calc(min(262px,calc(100vw - 48px)) / -2);transform-origin:var(--us-fumetto-tail,49px) -8px;transform:scale(.4) translateY(-10px);opacity:0;pointer-events:none;transition:transform .42s cubic-bezier(.2,.9,.25,1.15),opacity .2s ease}
 .top.us-premium-top .us-fumetto[hidden]{display:none}
-.top.us-premium-top .us-fumetto[data-speaker="me"]{--us-fumetto-tail:calc(min(262px,calc(100vw - 48px)) / 2 + 39px - var(--us-isola-open-w) / 2)}
-.top.us-premium-top .us-fumetto[data-speaker="both"]{--us-fumetto-tail:calc(min(262px,calc(100vw - 48px)) / 2 + 54px - var(--us-isola-open-w) / 2)}
+.top.us-premium-top .us-fumetto[data-speaker="me"]{--us-fumetto-tail:calc(min(262px,calc(100vw - 48px)) / 2 + 17px - var(--us-isola-group-w,177px) / 2)}
+.top.us-premium-top .us-fumetto[data-speaker="both"]{--us-fumetto-tail:calc(min(262px,calc(100vw - 48px)) / 2 + 32px - var(--us-isola-group-w,177px) / 2)}
 .top.us-premium-top .us-fumetto[data-open]{transform:none;opacity:1;pointer-events:auto;transition-delay:.4s}
 .us-fumetto-body{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:6px;width:100%;min-height:0;margin:0;padding:12px 14px 11px;border:0;border-radius:18px;background:#f7efe9;box-shadow:0 12px 28px rgba(0,0,0,.35);color:#1a1020;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .us-fumetto-body::before{content:"";position:absolute;left:calc(var(--us-fumetto-tail,49px) - 8px);top:-7px;width:16px;height:16px;border-radius:3px;background:#f7efe9;transform:rotate(45deg)}
@@ -411,8 +413,20 @@
 .us-intro.is-open{opacity:1}
 .us-intro-hole{position:absolute;box-shadow:0 0 0 200vmax rgba(16,10,16,.62),0 0 0 2px rgba(255,255,255,.92) inset,0 0 26px rgba(255,255,255,.32);transition:left .55s cubic-bezier(.3,.8,.25,1),top .55s cubic-bezier(.3,.8,.25,1),width .55s cubic-bezier(.3,.8,.25,1),height .55s cubic-bezier(.3,.8,.25,1),border-radius .3s;pointer-events:none}
 .us-intro-hole.is-none{left:50%;top:50%;width:0;height:0}
-/* The light grows with the opening bar, frame by frame (intro.js followIsola). */
-.us-intro-hole.is-follow{transition:none}
+/* Trovami (13/12/2026): the ring of a held heart fills around the light, as in the app; still and
+   nearly full with reduced motion. */
+.us-intro-hole.is-hold::before{content:"";position:absolute;inset:-9px;border-radius:50%;--us-intro-hold:72%;background:conic-gradient(var(--us-tu,#ff7c96) var(--us-intro-hold),rgba(255,255,255,.18) 0);-webkit-mask:radial-gradient(closest-side,transparent calc(100% - 5px),#000 calc(100% - 4px));mask:radial-gradient(closest-side,transparent calc(100% - 5px),#000 calc(100% - 4px));animation:us-intro-hold 1.6s ease-in-out infinite}
+@property --us-intro-hold{syntax:'<percentage>';inherits:false;initial-value:0%}
+@keyframes us-intro-hold{0%{--us-intro-hold:0%}70%,100%{--us-intro-hold:100%}}
+/* Scorri e pizzica: the two gestures, written on the lit page. */
+.us-intro-gestures{position:absolute;left:0;right:0;display:flex;flex-direction:column;align-items:center;gap:12px;pointer-events:none}
+.us-intro-gestures[hidden],.us-intro-gestures [hidden]{display:none}
+.us-intro-gestures span{display:inline-flex;align-items:center;gap:8px;padding:9px 15px;border-radius:999px;background:rgba(255,255,255,.94);color:#241a20;font:800 14px/1 var(--us-font-ui,'Figtree',sans-serif);box-shadow:0 8px 22px rgba(0,0,0,.28)}
+.us-intro-gestures svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.us-intro-gestures [data-g="swipe"]{animation:us-intro-swipe 1.8s ease-in-out infinite}
+.us-intro-gestures [data-g="pinch"] svg{animation:us-intro-pinch 1.8s ease-in-out infinite}
+@keyframes us-intro-swipe{0%,100%{transform:translateX(-14px)}50%{transform:translateX(14px)}}
+@keyframes us-intro-pinch{0%,100%{transform:scale(1)}50%{transform:scale(.72)}}
 /* Under the intro the page holds its endless animations (orbits, breaths, beats):
    less work on every frame, so the intro runs smooth on a phone (28/11/2026). */
 html.us-intro-open .app *,html.us-intro-open .app *::before,html.us-intro-open .app *::after{animation-play-state:paused!important}
@@ -427,19 +441,30 @@ html.us-intro-open .app *,html.us-intro-open .app *::before,html.us-intro-open .
 .us-intro-bubble::after{content:"";position:absolute;left:calc(var(--us-intro-tail,40px) - max(16px,var(--us-safe-left,0px)));bottom:-7px;width:16px;height:16px;border-radius:3px;background:inherit;transform:rotate(45deg)}
 .us-intro-bubble.is-up::after{bottom:auto;top:-7px}
 .us-intro-say{margin:0;font:600 15.5px/1.4 var(--us-font-ui,'Figtree',sans-serif);text-wrap:pretty}
-.us-intro-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px}
-.us-intro-dots{display:flex;gap:5px}
+/* The foot (01/12/2026, founder on Android: the button «esce fuori e non è ben centrato»): with
+   all the stops the dots alone are ~180 px, so they get their own row, centred, and under them
+   Salta and the button, inside the bubble on any phone. */
+.us-intro-foot{display:flex;flex-direction:column;align-items:stretch;gap:10px;margin-top:12px}
+.us-intro-dots{display:flex;justify-content:center;flex-wrap:wrap;gap:5px}
 .us-intro-dots i{width:7px;height:7px;border-radius:4px;background:#dccfd3;transition:width .25s}
 .us-intro-dots i.is-on{width:18px;background:#b8432f}
-.us-intro-btns{display:flex;align-items:center;gap:6px}
-.us-intro-skip{min-height:44px;padding:0 10px;border:0;background:none;color:#8a7a80;font:600 14px/1 var(--us-font-ui,'Figtree',sans-serif)}
-.us-intro-next{min-height:44px;padding:0 20px;border:0;border-radius:999px;background:#b8432f;color:#fff;font:700 15px/1 var(--us-font-ui,'Figtree',sans-serif)}
+.us-intro-btns{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.us-intro-btns>.us-intro-next:only-child,.us-intro-skip[hidden]+.us-intro-next{margin-left:auto}
+.us-intro-skip{min-height:44px;margin-left:-10px;padding:0 10px;border:0;background:none;color:#8a7a80;font:600 14px/1 var(--us-font-ui,'Figtree',sans-serif)}
+.us-intro-next{min-height:44px;display:inline-flex;align-items:center;justify-content:center;min-width:112px;padding:0 20px;border:0;border-radius:999px;background:#b8432f;color:#fff;font:700 15px/1 var(--us-font-ui,'Figtree',sans-serif)}
 .us-intro button:focus-visible{outline:2px solid #a98bff;outline-offset:2px}
 .us-intro-other{position:absolute;right:max(16px,var(--us-safe-right,0px));display:flex;align-items:flex-end;gap:8px;opacity:0;transform:translateY(40px);transition:opacity .3s,transform .5s cubic-bezier(.3,1.4,.4,1);pointer-events:none}
 .us-intro-other.is-on{opacity:1;transform:none}
 .us-intro-other svg{display:block;width:56px;height:auto;overflow:visible}
 .us-intro-other-say{max-width:170px;margin:0 0 30px;padding:9px 12px;border-radius:16px 16px 4px 16px;background:#efe6ff;color:#2a2040;font:600 13.5px/1.3 var(--us-font-ui,'Figtree',sans-serif)}
+.us-intro-other-say[hidden]{display:none}
+/* The last stop: the two side by side, the kiss (13/12/2026). */
+.us-intro-other.is-duo{transform:translateY(12px)}
+.us-intro-other.is-duo.is-on{transform:none}
+.us-intro-other.is-duo svg{width:var(--us-intro-duo,84px)}
 html.us-intro-open .us-fumetto{visibility:hidden}
+/* Giro 02/12: the status pill (offline, update) sits where the bubble opens; the bubble waits under it, as during the intro. */
+html:has(#appStatusBar:not([hidden])) .us-fumetto{visibility:hidden}
 /* Crea il tuo personaggio (27/11/2026): the shapes and the colours in the bubble, on its paper. */
 .us-intro-maker{margin-top:10px}
 .us-intro-maker[hidden]{display:none}
@@ -458,6 +483,6 @@ html.us-intro-open .us-fumetto{visibility:hidden}
 /* Each colour at least 44px tall and 40px wide (27/11/2026): under 402px the eight go on two rows of four. */
 @media (max-width:401px){.us-intro-swatches{grid-template-columns:repeat(4,minmax(0,1fr));row-gap:4px}}
 .us-intro-maker-note{margin:10px 0 0;color:#6d5e64;font:500 13px/1.35 var(--us-font-ui,'Figtree',sans-serif)}
-@media (prefers-reduced-motion:reduce){.us-intro,.us-intro-hole,.us-intro-guide,.us-intro-bubble,.us-intro-other{transition:none!important}.us-intro-guide svg,.us-intro-hole.is-tap::after{animation:none!important}}
+@media (prefers-reduced-motion:reduce){.us-intro,.us-intro-hole,.us-intro-guide,.us-intro-bubble,.us-intro-other{transition:none!important}.us-intro-guide svg,.us-intro-hole.is-tap::after,.us-intro-hole.is-hold::before,.us-intro-gestures span,.us-intro-gestures svg{animation:none!important}}
 :root[data-us-motion="reduced"] :is(.us-intro,.us-intro-hole,.us-intro-guide,.us-intro-bubble,.us-intro-other){transition:none!important}
-:root[data-us-motion="reduced"] .us-intro-guide svg{animation:none!important}
+:root[data-us-motion="reduced"] :is(.us-intro-guide svg,.us-intro-hole.is-hold::before,.us-intro-gestures span,.us-intro-gestures svg){animation:none!important}

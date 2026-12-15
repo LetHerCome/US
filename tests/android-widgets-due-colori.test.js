@@ -104,14 +104,21 @@ test('Ti penso: the blended heart on the card, their character when their though
     assert.match(layout, /android:id="@\+id\/us_widget_heart"/);
     assert.doesNotMatch(layout, /us_widget_art_|us_widget_grain|us_think_avatar|us_widget_cta/);
   }
-  assert.match(small, /android:id="@\+id\/us_think_got"[\s\S]*android:id="@\+id\/us_think_partner"/);
-  assert.match(medium, /android:id="@\+id\/us_think_me"[\s\S]*android:id="@\+id\/us_think_partner"/);
-  assert.ok(provider.includes('UsWidgetCharacter.heart(views, context, R.id.us_widget_heart, me, partner, wide ? 32 : 68, true);'));
-  assert.ok(provider.includes('UsWidgetCharacter.put(views, context, R.id.us_think_partner, partner, "innamorato", "", 84);'));
+  // Ti penso B (founder, 14/12/2026; tavola L2zSBMXUVhYHJ6FEbdPQTh): their avatar is the
+  // widget, the name on a line of its own, the heart in the corner counts the taps.
+  for (const layout of [small, medium]) {
+    assert.match(layout, /android:id="@\+id\/us_think_partner"[\s\S]*android:id="@\+id\/us_think_over"[\s\S]*android:id="@\+id\/us_think_when"/);
+    assert.doesNotMatch(layout, /us_think_me"|us_think_got"/, 'only them: the widget is about who you think of');
+  }
+  assert.match(small, /android:id="@\+id\/us_widget_heart"[\s\S]*android:layout_gravity="top\|end"[\s\S]*android:id="@\+id\/us_think_count"/);
+  assert.ok(provider.includes('UsWidgetModels.ThinkFace face = UsWidgetModels.thinkFace(model, status);'));
+  assert.ok(provider.includes('UsWidgetCharacter.put(views, context, R.id.us_think_partner, partner, got ? "innamorato" : theirFace, "", wide ? 96 : 84);'));
+  assert.ok(provider.includes('UsWidgetCharacter.thinkHeart(views, context, counting ? R.id.us_think_count : R.id.us_widget_heart, me, partner, counting ? 56 : 30, face.heart, face.count);'));
   assert.ok(provider.includes('views.setOnClickPendingIntent(R.id.us_widget_root, heart);'), 'the whole widget is the heart');
   assert.doesNotMatch(provider, /us_widget_cta|readNoiPortrait/);
   const pop = read(`${JAVA}/UsThinkHeartActivity.java`);
-  assert.ok(pop.includes('heart.setColorFilter(ROSA);'), 'the pop fills the heart in rosa');
+  assert.ok(pop.includes('UsWidgetCharacter.thinkHeart(glyph, from, to, "×" + taps, false, UsWidgetCharacter.bold(this))'), 'the pop is the same heart, with the taps inside');
+  assert.match(pop, /int centerY = wide \? bounds\.centerY\(\) : bounds\.top \+ Math\.round\(\(6 \+ 28\) \* density\);/, 'drawn over the widget\'s own heart');
   assert.doesNotMatch(pop, /us_widget_pastel_circle/, 'no rosa button behind it any more');
   // The fonts are the app's own, decompressed to TTF for Android.
   for (const font of ['us_font_fraunces.ttf', 'us_font_fraunces_italic.ttf', 'us_font_figtree.ttf']) {

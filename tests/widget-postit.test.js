@@ -43,7 +43,9 @@ test('provider: its paper, the words in Fraunces italic and dark ink, opens the 
   const provider = read(`${JAVA}/UsPostitWidgetProvider.java`);
   assert.match(provider, /UsWidgets\.open\(context, "postit", 5001\)/);
   assert.match(provider, /views\.setInt\(R\.id\.us_postit_paper, "setBackgroundResource", paper\(color\)\);/);
-  assert.ok(provider.includes('UsWidgetArt.serif(views, context, R.id.us_postit_text, text, wide ? 16f : 17f, wide ? 130 : 120, 4, true, Layout.Alignment.ALIGN_NORMAL, INK, INK);'));
+  // Ritocco (14/12/2026): the avatar of whoever wrote it sits on the note, so the words keep three lines.
+  assert.ok(provider.includes('boolean signed = by(views, context, state, R.id.us_postit_by, written ? by : "", wide ? 30 : 32);'));
+  assert.ok(provider.includes('UsWidgetArt.serif(views, context, R.id.us_postit_text, text, wide ? 16f : 17f, wide ? 130 : 120, signed ? 3 : 4, true, Layout.Alignment.ALIGN_NORMAL, INK, INK);'));
   assert.match(provider, /UsWidgets\.themedColor\(views, context, id, "setColorFilter", p\.day, p\.night\);/, 'the tape of whoever wrote it');
   assert.match(provider, /return UsWidgets\.sized\(options, small, medium\);/);
   assert.match(provider, /R\.string\.us_widget_postit_empty/);
@@ -73,7 +75,10 @@ test('syncPostit writes once per change and empties itself when the board is emp
   const body = source.match(/  function syncPostit\(\) \{[\s\S]*?\n  \}\n/)[0];
   let state = null;
   let writes = 0;
+  const published = [];
   const sandbox = {
+    // Widget in tempo reale (03/12/2026): my post-its go to the partner's widgets too.
+    publishBoard: (kind, value) => { published.push([kind, value.state, value.by]); return Promise.resolve(true); },
     window: { UsCoupleNotes: { widgetState: () => state } },
     ownerHash: 'h',
     postit: { state: 'none', text: '', color: '', by: '', more: 0, at: '', second: { text: '', color: '', by: '' } },
@@ -99,4 +104,5 @@ test('syncPostit writes once per change and empties itself when the board is emp
   await sandbox.syncPostit();
   assert.equal(sandbox.read().state, 'none');
   assert.equal(writes, 3);
+  assert.deepEqual(published.map((p) => p.join(':')), ['postit:ready:me', 'postit:ready:me', 'postit:ready:me', 'postit:none:'], 'mine and the empty board are published (once each by widgets.js publishBoard)');
 });

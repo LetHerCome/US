@@ -175,11 +175,11 @@ function hub({ home, intesa = INTESA, moods = null, intesaError = null } = {}) {
 const homeOf = (over = {}) => ({ my_role: 'francesco', partner_role: 'beatrice', weekly, per_voi: { state: 'idle' }, open_rounds: [], recent: [], allowance: allowance(0), ...over });
 const slides = (html) => [...(html.match(/<div class="us-gv2-giostra-track"[\s\S]*?<div class="us-gv2-giostra-dots"/)?.[0] || '').matchAll(/data-gv2-slide="([a-z_]+)"/g)].map((m) => m[1]);
 
-test('hub (D1): tokens and the week, Voi due, Oggi per voi, Cosa avete scoperto, Tutti i giochi, the diary at the bottom', async () => {
+test('hub (gerarchia 07/12): tokens and the week, Oggi per voi, Tutti i giochi, Cosa avete scoperto, Voi due, the diary at the bottom', async () => {
   const h = hub({ home: homeOf({ allowance: allowance(1), recent: [seen('w', 'swipe', '2026-11-26T09:00:00Z'), seen('r', 'ridete', '2026-11-25T09:00:00Z')] }) });
   const html = await h.html();
   const at = (needle) => html.indexOf(needle);
-  const order = ['id="usGv2Tokens"', 'class="us-gv2-giorni"', 'class="us-gv2-voi"', 'class="us-gv2-choose"', 'class="us-gv2-scoperte"', 'class="us-gv2-all"', 'class="us-gv2-done"'];
+  const order = ['id="usGv2Tokens"', 'class="us-gv2-giorni"', 'class="us-gv2-choose"', 'class="us-gv2-all"', 'class="us-gv2-scoperte"', 'class="us-gv2-voi"', 'class="us-gv2-done"'];
   assert.ok(order.every((n) => at(n) >= 0), JSON.stringify(order.map(at)));
   assert.deepEqual(order.map(at), [...order.map(at)].sort((a, b) => a - b));
   // D3, D18: the intesa, never who won; both characters

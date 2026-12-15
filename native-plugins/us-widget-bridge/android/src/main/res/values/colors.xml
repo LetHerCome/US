@@ -34,6 +34,7 @@
     <color name="us_w_ink">#FF231B1D</color>
     <color name="us_w_sub">#FF6B5F5A</color>
     <color name="us_w_line">#1A231B1D</color>
+    <color name="us_w_chip">#FFF1E9DC</color>
     <color name="us_w_filo">#FFB8452F</color>
     <color name="us_w_label">#FFB8452F</color>
     <color name="us_w_on_pill">#FFFBF7F0</color>

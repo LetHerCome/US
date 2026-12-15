@@ -15,13 +15,25 @@ test('the reactions: festa on the mesiversario, heart eyes after a Ti penso, a w
   assert.equal(P.reactionOf('francesco', new Date(2026, 10, 23, 12, 0)), '');
   const heart = P.character('francesco', { reaction: 'cuore' });
   assert.match(heart, /data-reaction="cuore"/);
-  assert.match(heart, /fill="#FF4F6F"/, 'heart eyes');
-  assert.doesNotMatch(heart, /us-char-eyes/);
+  // Gli avatar (11/12/2026): a reaction is the avatar's expression (heart eyes = innamorato).
+  const norm = (svg) => svg.replace(/uav[0-9a-z]+/g, 'U');
+  for (const [reaction, expr] of [['cuore', 'innamorato'], ['festa', 'festa'], ['saluta', 'felice'], ['coccola', 'felice'], ['sera', 'dorme']]) {
+    assert.equal(norm(P.character('francesco', { reaction, mood: '' })), norm(P.character('francesco', { reaction, mood: '', expr })), reaction);
+  }
+  assert.notEqual(norm(heart), norm(P.character('francesco', { reaction: '' })));
+  // The shapes, the fallback without avatar.js: heart eyes drawn in red.
+  const shapeHeart = require('./helpers/personaggi-forme').loadShapes().character('francesco', { reaction: 'cuore' });
+  assert.match(shapeHeart, /fill="#FF4F6F"/, 'heart eyes');
+  assert.doesNotMatch(shapeHeart, /us-char-eyes/);
   assert.match(P.character('beatrice', { reaction: 'festa' }), /class="us-char-confetto"/);
   assert.match(P.character('beatrice', { reaction: 'saluta' }), /class="us-char-wave"/);
   assert.match(P.character('beatrice', { reaction: 'sera' }), />z</);
-  // Same character, same markup: the daily card is not redrawn for nothing.
-  assert.equal(P.character('francesco', { face: 'sciarpina' }), P.character('francesco', { face: 'sciarpina' }));
+  // Same character, same markup but for the avatars' own ids (unique per drawing): the daily
+  // card and Come stai compare without them, so they are not redrawn for nothing.
+  const noIds = (html) => html.replace(/uav\d+/g, 'uav');
+  assert.equal(noIds(P.character('francesco', { face: 'sciarpina' })), noIds(P.character('francesco', { face: 'sciarpina' })));
+  assert.match(read('app.js'), /const same=html\.replace\(\/uav\\d\+\/g,'uav'\);\s*if\(card\.hidden\|\|card\.usDailyHtml!==same\)/);
+  assert.match(read('member-status.js'), /const sameHtml = \(html\) => String\(html\)\.replace\(\/uav\\d\+\/g, 'uav'\);/);
   const js = read('personaggi.js');
   assert.match(js, /if \(w\?\.todayQuestion\?\.id && st\?\.partner_has_answer && st\?\.my_answer == null\) return 'saluta';/);
   assert.match(read('app.js'), /window\.usThinkLastReceivedAt=received\?\.created_at\|\|'';window\.dispatchEvent\(new Event\('us:think-updated'\)\);/);
@@ -63,7 +75,9 @@ test('the wardrobe: shape, head, face or neck; the thresholds the server checks;
   const html = read('index.html');
   // 25/11/2026: the wardrobe is the Guardaroba tab of the angolo.
   assert.match(html, /<section class="us-angolo-look us-angolo-panel" id="usAngoloLook" role="tabpanel" aria-labelledby="usAngoloTabLook" aria-label="Il tuo guardaroba" data-angolo-panel="look" hidden><\/section>/);
-  assert.match(html, /<button type="button" class="us-profile-look" data-us-angolo="look">Cambia look<\/button>/);
+  // Gli avatar (11/12/2026): the Profilo's button opens the avatar editor; the wardrobe stays in the angolo.
+  assert.match(html, /<button type="button" class="us-profile-look" data-us-avatar-editor>Cambia avatar<\/button>/);
+  assert.match(js, /const r = await db\.rpc\('set_my_avatar', \{ p_avatar: avatarClean\(avatar\) \}\);/);
   // 25/11/2026: Cambia look opens the Guardaroba tab of the angolo.
   assert.match(js, /showTab\(place === 'look' \? 'look' : 'voi', \{ focus: false \}\);/);
 });

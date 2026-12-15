@@ -17,7 +17,8 @@ const html = read('index.html');
 // Premi di Oggi (founder, 25/11/2026; grill D3–D16 and the approved tavola):
 // four themes, and eight effects in three steps (Base, Natura, Vostri).
 const THEMES = ['original', 'film', 'golden', 'seasonal'];
-const EFFECTS = ['none', 'hearts', 'petals', 'dandelions', 'snow', 'leaves', 'shooting', 'lanterns', 'memories'];
+// Le feste (02/12/2026): Fuochi, shown only while feste.js says it is on.
+const EFFECTS = ['none', 'hearts', 'petals', 'dandelions', 'snow', 'leaves', 'shooting', 'lanterns', 'memories', 'fireworks'];
 const LEVELS = { golden: 10, seasonal: 18, dandelions: 6, snow: 11, leaves: 16, shooting: 19, lanterns: 22, memories: 26 };
 
 // ------------------------------------------------------------------ fake DOM
@@ -92,9 +93,9 @@ test('Oggi looks: four themes and eight effects in three steps, a free Base and 
   assert.deepEqual(plain(look.THEMES.map((t) => t.id)), THEMES);
   assert.deepEqual(plain(look.EFFECTS.map((e) => e.id)), EFFECTS);
   assert.deepEqual(plain(look.THEMES.filter((t) => !t.reward).map((t) => t.id)), ['original', 'film']);
-  assert.deepEqual(plain(look.EFFECTS.filter((e) => !e.reward).map((e) => e.id)), ['none', 'hearts', 'petals']);
+  assert.deepEqual(plain(look.EFFECTS.filter((e) => !e.reward && !e.festa).map((e) => e.id)), ['none', 'hearts', 'petals']);
   for (const [id, level] of Object.entries(LEVELS)) assert.equal(look.find(id in { golden: 1, seasonal: 1 } ? 'theme' : 'effect', id).level, level, id);
-  assert.deepEqual(plain(look.EFFECTS.filter((e) => e.step).map((e) => e.step)), ['Base', 'Base', 'Natura', 'Natura', 'Natura', 'Vostri', 'Vostri', 'Vostri']);
+  assert.deepEqual(plain(look.EFFECTS.filter((e) => e.step).map((e) => e.step)), ['Base', 'Base', 'Natura', 'Natura', 'Natura', 'Vostri', 'Vostri', 'Vostri', 'Feste']);
   // Gone (grill D4, D14): never offered again; a stored choice falls back to the original.
   for (const gone of ['pastel', 'cinematic', 'sky', 'romantic', 'moonlight']) assert.equal(look.find('theme', gone), null, gone);
   for (const gone of ['stars', 'fireflies', 'bokeh', 'aurora']) assert.equal(look.find('effect', gone), null, gone);
@@ -187,6 +188,23 @@ test('Oggi looks: locked looks preview but cannot be applied; looks the server d
   assert.equal(after.root.dataset.usOggiEffect, 'dandelions');
 });
 
+test('Oggi looks: Fuochi is there only while feste.js says it is on; a stored Fuochi waits for feste.js', async () => {
+  const stored = JSON.stringify({ version: 2, couple_id: 'c', profile_id: 'f', preferences: { oggi_effect: 'fireworks' } });
+  const phone = boot({ storageSeed: { 'us:cosmetics:v1:c:f': stored } });
+  assert.equal(phone.look.status('effect', 'fireworks').state, 'unavailable', 'no feste.js: hidden');
+  await phone.progression.hydrate({ force: true, showUnlocks: false });
+  assert.equal(phone.root.dataset.usOggiEffect, 'fireworks', 'feste.js has not answered yet: the choice of this phone stays');
+  let on = true;
+  phone.window.UsFeste = { ready: () => true, effectOn: (name) => on && name === 'fuochi' };
+  assert.deepEqual(plain(phone.look.status('effect', 'fireworks')), { state: 'included', festa: true });
+  assert.equal(await phone.progression.setLook('effect', 'fireworks'), true);
+  on = false;
+  assert.equal(phone.look.status('effect', 'fireworks').state, 'unavailable', 'after 6 January it leaves the gallery');
+  assert.equal(await phone.progression.setLook('effect', 'fireworks'), false);
+  await phone.progression.hydrate({ force: true, showUnlocks: false });
+  assert.equal(phone.root.dataset.usOggiEffect, undefined, 'and the next check takes it off');
+});
+
 test('Oggi looks: a restart paints the stored look before the server answers; entitlement is re-checked', async () => {
   const stored = JSON.stringify({ version: 2, couple_id: 'c', profile_id: 'f', preferences: { oggi_theme: 'golden', oggi_effect: 'hearts' } });
   const phone = boot({ storageSeed: { 'us:cosmetics:v1:c:f': stored }, rewards: [], level: 1 });
@@ -240,7 +258,7 @@ test('Oggi effects: one engine draws all eight; touch everywhere, swipe for the 
     assert.equal(h.id, id);
     for (let i = 0; i < 40; i += 1) { h.fx.step(1 / 30, i / 30); h.paint(i / 30, { luce: 'notte', tu: [255, 124, 150], pa: [169, 139, 255] }, 1 / 30); }
     h.tap(195, 300); h.burst(); h.fx.step(0.5, 2); h.paint(2, { luce: 'giorno', tu: [231, 161, 171], pa: [171, 157, 219] }, 0.5);
-    assert.equal(h.answersSwipe(), ['shooting', 'lanterns', 'memories'].includes(id), id);
+    assert.equal(h.answersSwipe(), ['shooting', 'lanterns', 'memories', 'fireworks'].includes(id), id);
     if (h.answersSwipe()) { h.drag(120, 300); assert.equal(h.swipe(100, 400, 260, 200, 900, -700), true); h.fx.step(0.2, 3); }
     else assert.equal(h.swipe(100, 400, 260, 200, 900, -700), false, `${id} ignores a swipe`);
   }

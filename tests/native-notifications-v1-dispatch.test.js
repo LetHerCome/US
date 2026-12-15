@@ -86,7 +86,12 @@ test('contract: every catalogue entry builds a valid, URL-free, allow-listed not
   for (const type of core.NOTIFICATION_TYPES) {
     const n = core.buildNotification(type, args);
     assert.ok(Object.isFrozen(n));
-    assert.deepEqual(Object.keys(n).sort(), ['badge', 'body', 'category', 'channel', 'gesture', 'plural', 'ref', 'tag', 'target', 'times', 'title', 'ttl', 'type', 'urgency', 'v']);
+    assert.deepEqual(Object.keys(n).sort(), ['badge', 'body', 'category', 'channel', 'gesture', 'interruption', 'plural', 'ref', 'richiamo', 'sentAt', 'sound', 'tag', 'target', 'times', 'title', 'ttl', 'type', 'urgency', 'v']);
+    // Time Sensitive only for the Play Us invite (lock screen, 13/12/2026) and Trovami (13/12/2026).
+    assert.equal(n.interruption, type === 'play_invite' || type === 'touch' ? 'time-sensitive' : null, `${type}: interruption level`);
+    // Trovami's heartbeat is the only sound of our own; sentAt only when given, and only for Trovami.
+    assert.equal(n.sound, type === 'touch' ? 'trovami.caf' : 'default', `${type}: sound`);
+    assert.equal(n.sentAt, 0, `${type}: no time unless the server stamps it`);
     assert.equal(n.gesture, null, `${type}: no gesture without a known one (Come stai che conta: the Android kind)`);
     assert.equal(n.times, 0, `${type}: no number without several times (Ti penso ×N: Android n)`);
     assert.equal(typeof n.plural, 'boolean', `${type}: plural is only a flag (I cuori: the Android kind)`);
@@ -375,6 +380,50 @@ test('transport: provider errors are classified (invalid token / transient / con
   assert.deepEqual(await denied.send(device('d1', B), { tag: 'x' }), { ok: false, outcome: 'config' });
   // A malformed stored token is dead on arrival.
   assert.deepEqual(await denied.send({ ...device('d1', B), token: 'x' }, { tag: 'x' }), { ok: false, outcome: 'invalid-token' });
+});
+
+test('transport: a provider refusal (config / rejected) is reported without token or secrets', async () => {
+  // 04/12/2026: APNS_PRIVATE_KEY held the wrong .p8; Apple answered 403
+  // InvalidProviderToken for weeks and nothing said so.
+  const t = await load('native-push-transport.mjs');
+  const core = await load('notification-core.mjs');
+  const { env } = await providerKeys();
+  const n = core.buildNotification('think', { senderName: 'B', messageId: MSG });
+  const answer = (status, body) => async (url) => (/oauth2/.test(url)
+    ? new Response(JSON.stringify({ access_token: 'tok', expires_in: 3600 }), { status: 200 })
+    : new Response(JSON.stringify(body), { status }));
+  const make = (fetch) => { const seen = []; t.resetNativeTransportCache(); return { seen, transport: t.createNativeTransport({ config: t.nativePushConfig((k) => env[k]), fetch, crypto: webcrypto, onRefusal: (r) => seen.push(r) }) }; };
+
+  let { seen, transport } = make(answer(403, { reason: 'InvalidProviderToken' }));
+  assert.deepEqual(await transport.send(device('d1', B, 'apns'), n), { ok: false, outcome: 'config' });
+  assert.deepEqual(seen, [{ provider: 'apns', outcome: 'config', status: 403, reason: 'InvalidProviderToken' }]);
+  assert.ok(!JSON.stringify(seen).includes(APNS_TOKEN), 'never the device token');
+
+  ({ seen, transport } = make(answer(400, { reason: 'PayloadTooLarge' })));
+  await transport.send(device('d1', B, 'apns'), n);
+  assert.deepEqual(seen, [{ provider: 'apns', outcome: 'rejected', status: 400, reason: 'PayloadTooLarge' }]);
+
+  ({ seen, transport } = make(answer(403, { error: { status: 'PERMISSION_DENIED', details: [{ errorCode: 'THIRD_PARTY_AUTH_ERROR' }] } })));
+  await transport.send(device('d1', B), { tag: 'x' });
+  assert.deepEqual(seen, [{ provider: 'fcm', outcome: 'config', status: 403, reason: 'PERMISSION_DENIED' }]);
+
+  // Dead tokens and network trouble are already handled: not reported.
+  ({ seen, transport } = make(answer(410, { reason: 'Unregistered' })));
+  await transport.send(device('d1', B, 'apns'), n);
+  assert.deepEqual(seen, []);
+  ({ seen, transport } = make(answer(503, {})));
+  await transport.send(device('d1', B, 'apns'), n);
+  assert.deepEqual(seen, []);
+
+  // A reporter that throws never breaks a send.
+  t.resetNativeTransportCache();
+  const loud = t.createNativeTransport({ config: t.nativePushConfig((k) => env[k]), fetch: answer(403, { reason: 'InvalidProviderToken' }), crypto: webcrypto, onRefusal: () => { throw new Error('boom'); } });
+  assert.deepEqual(await loud.send(device('d1', B, 'apns'), n), { ok: false, outcome: 'config' });
+
+  // The Edge glue writes the refusal to the function logs.
+  const glue = read('supabase/functions/_shared/native-push-env.ts');
+  assert.match(glue, /onRefusal/);
+  assert.match(glue, /console\.error\(/);
 });
 
 test('secrets: credentials are read only from Edge secrets, never committed or logged', () => {

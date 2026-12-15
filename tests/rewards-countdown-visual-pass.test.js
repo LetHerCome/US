@@ -24,22 +24,26 @@ test('Countdown visual pass: style ids and entitlements are exactly what the ser
 
 test('Countdown visual pass: every style owns typography, composition and its own motion', () => {
   const block = (id) => countdownCss.split('\n').filter((line) => line.includes(`[data-countdown-style="${id}"]`)).join('\n');
-  for (const style of Countdown.STYLES) {
-    const rules = block(style.id);
-    assert.match(rules, /\.us-countdown-number\{[^}]*font/, `${style.id} number typography`);
-    assert.match(rules, /\.us-countdown-(title|unit)\{/, `${style.id} composition`);
-  }
-  // The two free moving styles keep their signature; Vetro and the three small reward styles are still.
-  assert.match(block('editorial'), /us-countdown-rise/);
-  assert.match(block('signal'), /us-countdown-flap/);
-  // Parity 2026-10: in the mockup Vetro is still (no glint, no sheen loop).
-  assert.doesNotMatch(block('glass'), /animation:/);
-  // Temi e countdown (26/11/2026): Post-it, Biglietto and Filo rosso are small and still;
-  // only the red thread eases to its new length when a day goes by.
-  for (const id of ['aurora', 'orbit', 'chrome']) assert.doesNotMatch(block(id), /animation:/, id);
-  assert.match(countdownCss, /\.us-cd-filo-thread\{[^}]*width:calc\(14px \+ var\(--k,\.5\) \* 150px\)[^}]*transition:width \.6s/);
-  assert.doesNotMatch(countdownCss, /us-countdown-aurora|--us-cd-sweep/, 'Aurora and Orbita are gone');
-  assert.match(countdownCss, /\.us-countdown-art \.us-countdown-title:empty\{display:none!important\}/);
+  // 13/12/2026 (tavola «I countdown di US rifatti»): every style has a drawing of its own, the
+  // number sized for each of the four moments.
+  for (const style of Countdown.STYLES) assert.ok(block(style.id).length > 0, `${style.id} has its own drawing`);
+  for (const moment of ['together', 'clock']) assert.match(countdownCss, new RegExp(`\\.us-cd\\[data-cd-moment="${moment}"\\] \\.us-cd-number\\{font-size:`), moment);
+  assert.match(countdownCss, /\.us-cd-number\.is-word\{/, 'Ci siamo is a word, not digits');
+  // The digits rise; the board's flaps turn. Vetro and the three reward styles are still.
+  assert.match(countdownCss, /\.us-cd-digit\.is-changing\{animation:us-cd-rise/);
+  assert.match(countdownCss, /\.us-cd-board \.us-cd-digit\.is-changing\{animation:us-cd-flap/);
+  for (const id of ['glass', 'aurora', 'orbit']) assert.doesNotMatch(block(id), /animation:/, id);
+  // Sotto le stelle (14/12/2026, tavola «Sotto le stelle, premium», B): no card, the couple's
+  // constellation on the photo; the thread and the gold move once on opening (both), never in a loop.
+  assert.doesNotMatch(block('chrome'), /min-height|border-radius|box-shadow|infinite/);
+  assert.match(block('chrome'), /\.us-cd-thread\{[^}]*animation:us-cd-thread [^}]* both\}/);
+  assert.match(block('chrome'), /\.us-cd-number\{[^}]*animation:us-cd-gold [^}]* both\}/);
+  assert.doesNotMatch(countdownCss, /us-cd-sky|us-cd-moon|us-cd-hill|us-cd-front/);
+  assert.match(countdownJs, /class="us-cd-stars"/);
+  // Filo rosso left on 13/12/2026: no thread anywhere.
+  assert.doesNotMatch(countdownCss, /us-cd-filo/);
+  assert.doesNotMatch(countdownJs, /us-cd-filo|filoK/);
+  assert.match(countdownCss, /\.us-cd :is\(\.us-cd-title,\.us-cd-date,\.us-cd-sub,\.us-cd-unit,\.us-cd-line,\.us-cd-kicker\):empty\{display:none\}/);
 });
 
 test('Countdown visual pass: reduced motion freezes everything, background and inactive Oggi pause it', () => {
@@ -49,16 +53,15 @@ test('Countdown visual pass: reduced motion freezes everything, background and i
   assert.match(countdownCss, /#home:not\(\.active\) \.us-countdown-art \*/);
   // Only compositor-friendly properties are animated by the new keyframes.
   for (const name of ['rise', 'flap']) {
-    const frames = countdownCss.match(new RegExp(`@keyframes us-countdown-${name}\\{(.*)\\}`))[1];
+    const frames = countdownCss.match(new RegExp(`@keyframes us-cd-${name}\\{(.*)\\}`))[1];
     assert.doesNotMatch(frames, /\b(width|height|top|left|margin|padding|font-size)\s*:/, name);
   }
 });
 
-test('Countdown visual pass: separators are marked, the red thread follows the days', () => {
-  assert.match(countdownJs, /us-countdown-digit\$\{\/\\d\/\.test\(c\)\?'':' is-sep'\}/);
-  assert.match(countdownJs, /<span class="us-countdown-deco" aria-hidden="true"><i><\/i><\/span>/);
-  assert.match(countdownJs, /function filoK\(view\)\{const n=\/\^\\d\+\$\/\.test/);
-  assert.match(countdownJs, /surface\.querySelector\('\.us-cd-filo'\)\?\.style\.setProperty\('--k',filoK\(view\)\)/);
+test('Countdown visual pass: separators are marked, the moment travels with the drawing', () => {
+  assert.match(countdownJs, /us-cd-digit\$\{\/\\d\/\.test\(c\)\?'':' is-sep'\}/);
+  assert.match(countdownJs, /data-cd-moment="\$\{m\}"/);
+  assert.match(countdownJs, /\$\{e\.style\}:\$\{moment\}:/, 'a new moment redraws');
   assert.doesNotMatch(countdownJs, /data-sweep-jump/);
   assert.match(countdownJs, /api\.previewMarkup=style=>STYLES\.some/);
 });
@@ -151,10 +154,10 @@ test('Collection: Countdown styles are a visible group whose locks follow the ex
   await api.hydrate({ showUnlocks: false, force: true });
   let markup = el('usProgressionRewards').innerHTML;
   assert.match(markup, /data-category="countdown" aria-label="Countdown"/);
-  assert.match(markup, /<em>5\/6<\/em>/, 'three free + Post-it (L5) + Biglietto (L15); Filo rosso (L24) still locked');
+  assert.match(markup, /<em>5\/6<\/em>/, 'three free + Post-it (L5) + Biglietto (L15); Sotto le stelle (L24) still locked');
   // Round 3 (mockup parity): a locked tile still answers a tap ("Si sblocca al livello 24 di Sintonia").
   assert.match(markup, /data-countdown-style-select="chrome" data-locked="true" data-level="24"/);
-  assert.match(markup, />Filo rosso<\/b><small>Livello 24<\/small>/);
+  assert.match(markup, />Sotto le stelle<\/b><small>Livello 24<\/small>/);
   assert.doesNotMatch(markup, /data-countdown-style-select="orbit" data-locked/);
   assert.match(markup, /class="[^"]*us-progression-countdown-style[^"]*is-equipped[^"]*"[^>]*data-countdown-style-select="editorial"[^>]*aria-pressed="true"/);
   assert.equal((markup.match(/us-progression-reward-plus/g) || []).length, 0, 'Post-it, Biglietto and Filo rosso are presented as the styles themselves, not as frames/rings');

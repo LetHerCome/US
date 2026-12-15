@@ -2,11 +2,12 @@
 """Deterministic iOS brand derivatives from APPROVED US brand assets.
 
 iOS Store V1 (05/11/2026): the iPhone shows the same icons as Android 1.4.
-- AppIcon: the launcher icon of 04/11/2026, the frameless logo
-  (us-launcher-symbol-v2) on white.
+- AppIcon: the US icon from 14/12/2026 (founder): the new logo, the approved
+  background and logo layers us-launcher-background-v3 / us-launcher-symbol-v3,
+  the same of the Android launcher (scripts/build-app-icon-v3.py).
 - AppIcon-Night / AppIcon-Gold / AppIcon-Neon: the Sintonia reward icons,
   the approved background and logo layers of each.
-- Launch symbol: BYTE_COPY of the approved Android splash symbol.
+- Launch symbol: BYTE_COPY of the Android splash icon (scripts/build-app-icon-v3.py).
 
 Every icon uses ANDROID_ADAPTIVE_VISIBLE_1024_OPAQUE: background and logo layers
 composed as an Android adaptive icon (108 dp layers), then the part an Android
@@ -28,7 +29,7 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parent.parent
 ASSET_MANIFEST = json.loads((ROOT / 'assets' / 'ASSET_MANIFEST.json').read_text(encoding='utf-8'))
-ANDROID_MANIFEST = json.loads((ROOT / 'android' / 'brand-assets-manifest.json').read_text(encoding='utf-8-sig'))
+APP_ICON_MANIFEST = json.loads((ROOT / 'assets' / 'source' / 'brand' / 'app-icon' / 'app-icon-v3-manifest.json').read_text(encoding='utf-8'))
 
 CATALOG = 'ios/App/App/Assets.xcassets'
 ANDROID_SPLASH = 'android/app/src/main/res/drawable-nodpi/us_splash_symbol.png'
@@ -39,7 +40,7 @@ APP_ICON = 'assets/source/brand/app-icon'
 
 # (asset catalog set, background: approved file or a colour, approved logo layer)
 ICONS = [
-    ('AppIcon', WHITE, f'{APP_ICON}/us-launcher-symbol-v2.png'),
+    ('AppIcon', f'{APP_ICON}/us-launcher-background-v3.png', f'{APP_ICON}/us-launcher-symbol-v3.png'),
     ('AppIcon-Night', f'{APP_ICON}/us-launcher-background-notte-v1.png', f'{APP_ICON}/us-launcher-symbol-notte-v1.png'),
     ('AppIcon-Gold', f'{APP_ICON}/us-launcher-background-oro-v1.png', f'{APP_ICON}/us-launcher-symbol-oro-v1.png'),
     ('AppIcon-Neon', f'{APP_ICON}/us-launcher-background-neon-v1.png', f'{APP_ICON}/us-launcher-symbol-neon-v1.png'),
@@ -59,9 +60,9 @@ def assert_approved(relative):
 
 
 def assert_android_derivative(relative):
-    entry = next((d for d in ANDROID_MANIFEST['derivatives'] if d['path'] == relative), None)
+    entry = next((d for d in APP_ICON_MANIFEST['derivatives'] if d['path'] == relative), None)
     if not entry or sha256(ROOT / relative) != entry['sha256']:
-        raise SystemExit(f'Android derivative missing or changed: {relative}')
+        raise SystemExit(f'App icon derivative missing or changed: {relative}')
 
 
 def icon_file(name):
@@ -99,7 +100,10 @@ def main():
     for name, background, foreground in ICONS:
         sources = [foreground] + ([] if background == WHITE else [background])
         for relative in sources:
-            assert_approved(relative)
+            if relative.startswith('android/'):
+                assert_android_derivative(relative)
+            else:
+                assert_approved(relative)
         build_icon(name, background, foreground)
         entry = {
             'path': icon_file(name),

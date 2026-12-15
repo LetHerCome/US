@@ -91,22 +91,19 @@ test('never a seen line, a muted kind, the voices off or the switch off; months 
   assert.ok((await q("select 1 from public.us_battute where couple_id = $1 and day = '2026-07-21' and kind = 'mesiversario'", [h.A])).length >= 1, 'the line itself is still planned for the app');
 });
 
-test('evening: «un anno fa» first, then the bacheca for the other one; never the first fill', async () => {
+test('evening: «un anno fa»; the bacheca no longer pushes, US pins nothing by itself (preferiti, 07/12/2026)', async () => {
   const today = romeToday();
-  // The first fill of the bacheca happens on another day, so today's pin is a daily one.
   await moment(h.F, '2025-01-10', null, 'Il primo');
   await q('select private.us_bacheca_plan($1, $2::date)', [h.A, shift(today, -3)]);
   const memory = await moment(h.B, yearAgo(today), 'Padova', 'Al Prato');
   const rows = await due('sera', today);
-  assert.equal(rows.length, 2, JSON.stringify(rows));
   const line = rows.find((r) => r.type === 'ricorda_year_ago');
-  const board = rows.find((r) => r.type === 'ricorda_bacheca');
-  assert.ok(line && board, 'one gets the line, the other the board');
-  assert.notEqual(line.user_id, board.user_id);
+  assert.ok(line, JSON.stringify(rows));
   assert.deepEqual([line.vars.source, line.vars.place], ['moment', 'Padova']);
-  assert.deepEqual([board.vars.reason, board.vars.place], ['un_anno_fa', 'Padova']);
+  assert.equal(rows.filter((r) => r.type === 'ricorda_bacheca').length, 0, 'no push of the bacheca any more');
   for (const r of rows) assert.doesNotMatch(JSON.stringify(r.vars), /\.webp|c\//, 'no storage path in a push');
-  assert.ok((await q('select 1 from public.us_bacheca_pins where couple_id = $1 and source_id = $2', [h.A, memory])).length === 1);
+  assert.equal((await q('select 1 from public.us_bacheca_pins where couple_id = $1', [h.A])).length, 0, 'nothing pinned by US');
+  assert.equal((await q('select 1 from public.us_bacheca_pins where source_id = $1', [memory])).length, 0);
   // Morning: nothing of the evening.
   assert.equal((await due('mattina', today)).filter((r) => r.type === 'ricorda_year_ago' || r.type === 'ricorda_bacheca').length, 0);
 });

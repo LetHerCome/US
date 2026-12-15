@@ -73,8 +73,26 @@ test('wiring: the bubble out of the island, the sheet, Voi, the switch, back, ca
   assert.match(p, /function parla\(\{ text, speaker = 'me', cta = '', reaction, onTap, onHold, ms = 8000 \} = \{\}\)/);
   assert.match(p, /w\.UsAngolo = Object\.freeze\(\{ open: openAngolo, close: closeAngolo, tab: showTab, isola: setIsola, parla, cuoriVerso, riceviCuori, cuoriArrivo, accogli, eccoti \}\);/);
   assert.ok(read('app.js').includes("if(typeof window!=='undefined')window.dispatchEvent?.(new CustomEvent('us:tocca-a-te',{detail:{daily:Boolean(daily),game:Boolean(game)}}));"));
-  assert.match(read('settings.js'), /<b>Le voci dei personaggi<\/b>/);
+  // Gli avatar (11/12/2026): the characters became avatars.
+  assert.match(read('settings.js'), /<b>Le voci degli avatar<\/b>/);
   assert.match(read('navigation.js'), /name:'battuta',\s*find:\(\)=>document\.getElementById\('usBattuta'\)/);
   assert.ok(read('service-worker.js').includes('versioned("/us-ricorda.js")'));
   for (const f of ['scripts/build-cloudflare-pages.mjs', 'scripts/build-capacitor-web.mjs']) assert.ok(read(f).includes("'us-ricorda.js'"), f);
+});
+
+// L'intro con gli avatar (13/12/2026): what neither the intro nor the Gioca tour tells (Noi, the
+// month's pack) comes from US vi ricorda, one a day from the day after the intro, the weakest line.
+test('scopri: two lines after the intro, one a day, never over a real one, no switch of its own', () => {
+  const said = ['noi', 'mese'].map((what) => R.lines('scopri', { what }, 'Bea'));
+  for (const list of said) { assert.equal(list.length, 1); assert.match(list[0], /^[A-Z]/); assert.doesNotMatch(list[0], /tutti e due|\bprimo\b|\bprima\b/); }
+  assert.deepEqual(R.lines('scopri', { what: 'gioca' }, 'Bea'), [], 'Gioca has its own tour');
+  assert.deepEqual(R.action(b('scopri', { what: 'noi' }), 'Bea'), { label: 'Apri Noi', go: 'noi' });
+  assert.deepEqual(R.action(b('scopri', { what: 'mese' }), 'Bea'), { label: 'Va bene', go: 'close' });
+  assert.match(read('us-ricorda.js'), /const SCOPRI_WHAT = Object\.freeze\(\['noi', 'mese'\]\);/);
+  const scopri = b('scopri', { what: 'noi' });
+  assert.equal(R.choose({ server: b('giorni', { days: 300 }), tocca: '', introduced: true, mutedKinds: new Set(), scopri }).kind, 'giorni', 'a real line wins');
+  assert.equal(R.choose({ server: null, tocca: '', introduced: true, mutedKinds: new Set(), scopri }).kind, 'scopri');
+  const src = read('us-ricorda.js');
+  assert.match(src, /return !what \|\| s\.day === day \? null :/, 'never the day of the intro, never twice a day');
+  assert.match(src, /b\.kind === 'guardaroba' \|\| b\.kind === 'scopri'\) return;/, 'no switch: it ends by itself');
 });

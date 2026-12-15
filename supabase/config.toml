@@ -28,6 +28,13 @@ verify_jwt = true
 [functions.widget-think-send]
 verify_jwt = false
 
+# Widget in tempo reale (03/12/2026): the lavagna and post-its for the partner's widgets.
+[functions.widget-board-publish]
+verify_jwt = true
+
+[functions.widget-board-read]
+verify_jwt = false
+
 [functions.us-widget-state]
 verify_jwt = false
 
@@ -93,4 +100,9 @@ verify_jwt = false
 # Avvisi di US vi ricorda (27/11/2026). Called only by cron
 # `us-ricorda-push-hourly` (or by hand on staging), authenticated by x-us-cron-key.
 [functions.us-ricorda-push-worker]
+verify_jwt = false
+
+# US Plus (02/12/2026). Called only by RevenueCat, authenticated by the
+# Authorization header REVENUECAT_WEBHOOK_AUTH (Edge secret).
+[functions.plus-webhook]
 verify_jwt = false

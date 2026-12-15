@@ -10,7 +10,6 @@ const ROOT = path.resolve(__dirname, '..');
 const BRAND_MANIFEST = path.join(ROOT, 'android', 'brand-assets-manifest.json');
 const SOURCES = [
   'assets/source/brand/us-symbol-master-v1.png',
-  'assets/source/brand/app-icon/us-launcher-symbol-v2.png',
   'assets/source/brand/app-icon/us-adaptive-foreground-v1.png',
   'assets/source/brand/app-icon/us-adaptive-background-v1.png',
   'assets/source/brand/splash/us-splash-master-v1.png'
@@ -80,48 +79,30 @@ windowsTest('launcher e splash Android usano soltanto il nuovo set brand', () =>
 
   assert.match(manifest, /android:icon="@mipmap\/ic_launcher"/);
   assert.match(manifest, /android:roundIcon="@mipmap\/ic_launcher_round"/);
-  assert.match(adaptive, /@color\/ic_launcher_background/);
-  // 25/11/2026 (founder): the icon of the staging PWA, the framed symbol on white…
-  assert.match(adaptive, /@drawable\/us_adaptive_foreground_v3/);
-  // …and on phones with round icons (they load roundIcon) the logo without the frame:
-  // founder, 25/11: «in quella tonda non si veda il quadrato esterno».
+  // 14/12/2026 (founder): the new logo, the same on phones with round icons.
   const round = fs.readFileSync(path.join(ROOT, 'android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml'), 'utf8');
-  assert.match(round, /@color\/ic_launcher_background/);
-  assert.match(round, /@drawable\/us_adaptive_foreground_v2/);
+  for (const xml of [adaptive, round]) {
+    assert.match(xml, /<background android:drawable="@drawable\/us_launcher_bg_us"\/>/);
+    assert.match(xml, /<foreground android:drawable="@drawable\/us_launcher_fg_us"\/>/);
+  }
   assert.match(baseStyles, /@drawable\/us_splash_background/);
   assert.match(v31Styles, /windowSplashScreenAnimatedIcon/);
   assert.match(v31Styles, /@drawable\/us_splash_symbol/);
   assert.match(v31Styles, /postSplashScreenTheme/);
 });
 
-// 19/10/2026: il founder ha scelto il logo di sempre su sfondo bianco (prima era nero #08040E).
-// 29/10/2026: l'icona perde la cornice (founder: la forma del telefono fa già da
-// cornice); lo splash resta con il logo di sempre.
-windowsTest('foreground Android deriva dal master trasparente e il launcher ha lo sfondo bianco', () => {
+// The framed symbol stays for the notification icon; the launcher, its old-style
+// bitmaps and the splash icon are the new logo of 14/12/2026 (tests/app-icon-v3.test.js).
+windowsTest('il logo con la cornice resta per le notifiche, il launcher passa al logo del 14/12', () => {
   runBrandBuild();
   const brand = JSON.parse(fs.readFileSync(BRAND_MANIFEST, 'utf8'));
-  const foreground = brand.derivatives.find((entry) => entry.path.endsWith('/us_adaptive_foreground_v2.png'));
-  assert.ok(foreground, 'foreground adaptive derivato mancante');
-  assert.deepEqual(foreground.sources, ['assets/source/brand/app-icon/us-launcher-symbol-v2.png']);
   const framed = brand.derivatives.find((entry) => entry.path.endsWith('/us_adaptive_foreground_v1.png'));
   assert.deepEqual(framed.sources, ['assets/source/brand/us-symbol-master-v1.png'], 'il logo con la cornice resta per le notifiche e il web');
-  assert.match(foreground.operation, /FIT_CENTER.*TRANSPARENT/i);
-  // 25/11/2026 (founder): «prendendo questa che é quella della pwa di staging la voglio anche come icona dell'apk».
-  const pwa = brand.derivatives.find((entry) => entry.path.endsWith('/us_adaptive_foreground_v3.png'));
-  assert.deepEqual(pwa.sources, ['assets/source/brand/us-symbol-master-v1.png']);
-  assert.equal(pwa.operation, 'FIT_EDGE_TRANSPARENT');
-
-  const colors = fs.readFileSync(path.join(ROOT, 'android/app/src/main/res/values/colors.xml'), 'utf8');
-  assert.match(colors, /<color name="ic_launcher_background">#FFFFFF<\/color>/);
-
-  const legacy = brand.derivatives.filter((entry) => /mipmap-[^/]+\/ic_launcher(?:_round)?\.png$/.test(entry.path));
-  assert.equal(legacy.length, 10);
-  legacy.forEach((entry) => {
-    assert.deepEqual(entry.sources, ['assets/source/brand/app-icon/us-launcher-symbol-v2.png']);
-    assert.match(entry.operation, /FIT_CENTER_WHITE/);
-  });
-  const splash = brand.derivatives.find((entry) => entry.path.endsWith('/us_splash_symbol.png'));
-  assert.deepEqual(splash.sources, ['assets/source/brand/us-symbol-master-v1.png'], 'lo splash resta con il logo di sempre');
+  const old = brand.derivatives.filter((entry) => /us_adaptive_foreground_v[23]|mipmap-|us_splash_symbol/.test(entry.path));
+  assert.deepEqual(old, [], 'launcher e splash non vengono più da questo script');
+  for (const name of ['us_adaptive_foreground_v2.png', 'us_adaptive_foreground_v3.png']) {
+    assert.equal(fs.existsSync(path.join(ROOT, 'android/app/src/main/res/drawable-nodpi', name)), false, name);
+  }
 });
 
 test('le risorse base Android hanno una sola authority per type e name', () => {

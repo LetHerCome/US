@@ -20,7 +20,7 @@ const THEMES = Object.freeze([
   { id: 'original', name: 'Originale', note: 'Il vostro Oggi di sempre, senza aggiunte.', reward: null },
   { id: 'film', name: 'Pellicola', note: 'Come una foto di una macchinetta usa e getta: grana, una luce che entra di lato e la data stampata.', reward: null },
   { id: 'golden', name: 'Ora d’oro', note: 'La luce calda del tramonto su qualsiasi foto, con un riflesso di sole che si muove piano.', reward: 'oggi_theme_golden', level: 10 },
-  { id: 'seasonal', name: 'Stagioni', kicker: 'Stagioni', note: 'Cambia da solo con l’anno: i ciliegi in fiore, il sole e il mare, le castagne e le foglie, il vetro ghiacciato e la neve.', reward: 'oggi_theme_seasonal', level: 18 }
+  { id: 'seasonal', name: 'Stagioni', kicker: 'Stagioni', note: 'Cambia da solo con l’anno: lo stesso ramo di ciliegio, in fiore, con le ciliegie, con le foglie rosse, sotto la neve.', reward: 'oggi_theme_seasonal', level: 18 }
 ]);
 // Premi di Oggi (grill D3, D8, D14 and the tavola, 25/11/2026): three steps
 // that grow with the level, drawn by oggi-fx.js. Stelle luminose, Lucciole,
@@ -34,7 +34,10 @@ const EFFECTS = Object.freeze([
   { id: 'leaves', name: 'Foglie', step: 'Natura', note: 'Foglie d’acero e d’autunno che ondeggiano, si posano e svaniscono.', reward: 'oggi_effect_leaves', level: 16 },
   { id: 'shooting', name: 'Stelle cadenti', step: 'Vostri', note: 'Un cielo che brilla piano e ogni tanto una scia nei vostri colori.', reward: 'oggi_effect_shooting', level: 19 },
   { id: 'lanterns', name: 'Lanterne', step: 'Vostri', note: 'Lanterne di carta che salgono, ognuna con la luce di uno di voi due.', reward: 'oggi_effect_lanterns', level: 22 },
-  { id: 'memories', name: 'Ricordi in volo', step: 'Vostri', kicker: 'Il più vostro', note: 'Piccole polaroid delle vostre foto galleggiano dietro il conto, col nastro di chi le ha aggiunte.', reward: 'oggi_effect_memories', level: 26 }
+  { id: 'memories', name: 'Ricordi in volo', step: 'Vostri', kicker: 'Il più vostro', note: 'Le vostre foto, polaroid con la data, salgono piano ai lati di Oggi, col nastro di chi le ha aggiunte.', reward: 'oggi_effect_memories', level: 26 },
+  // Le feste (tavola «Buon anno nuovo», approvata il 02/12/2026): it comes with
+  // the Capodanno crest and lasts to 6 January; feste.js says when it is on.
+  { id: 'fireworks', name: 'Fuochi', step: 'Feste', kicker: 'Fino al 6 gennaio', note: 'Fuochi d’artificio nei vostri due colori e in oro; ogni tanto scrivono l’anno nuovo.', reward: null, festa: 'fuochi' }
 ]);
 // What the finger does in Foto a fuoco, said once in the preview.
 const TOUCH = Object.freeze({
@@ -45,7 +48,8 @@ const TOUCH = Object.freeze({
   leaves: 'Tocca: le foglie vicine saltano e ruzzolano.',
   shooting: 'Tocca: parte una stella. Scorri: la lanci tu.',
   lanterns: 'Tocca: una lanterna parte dal dito. Scorri: fai vento.',
-  memories: 'Tocca una polaroid: si apre quel ricordo. Scorri: le lanci.'
+  memories: 'Tocca una polaroid: si apre quel ricordo. Scorri: le lanci.',
+  fireworks: 'Tocca: parte un fuoco fino al dito. Scorri: ne lanci tre.'
 });
 const CATALOG = { theme: THEMES, effect: EFFECTS };
 const DEFAULTS = { theme: 'original', effect: 'none' };
@@ -64,6 +68,7 @@ function rewardFor(look) {
 function status(slot, id) {
   const look = find(slot, id);
   if (!look) return { state: 'unavailable' };
+  if (look.festa) return window.UsFeste?.effectOn?.(look.festa) ? { state: 'included', festa: true } : { state: 'unavailable' };
   if (!look.reward) return { state: 'included' };
   const reward = rewardFor(look);
   if (!reward) return { state: 'unavailable' };
@@ -83,92 +88,153 @@ function seasonFor(day) {
   return month >= 3 && month <= 5 ? 'spring' : month >= 6 && month <= 8 ? 'summer' : month >= 9 && month <= 11 ? 'autumn' : 'winter';
 }
 
-// ---------- Stagioni: what is drawn, still, on the edges of the photo ----------
-// Tavola v7 (26/11/2026): spring = Japanese cherry crowns from the top corners
-// and petals lying behind the daily question; summer = a sun top right and the
-// sea behind the question; autumn = red and gold crowns, chestnuts on the edges
-// and a bed of leaves; winter = frost on the top corners and snow. Nothing
-// falls (that is what the effects do). Each piece is one SVG image, built once
-// per season and painted by the browser as a background: no nodes, no frames.
+// ---------- Stagioni: what is drawn, still, on the edge of the photo ----------
+// Tavola approvata il 13/12/2026 (artifact T7yRGNkDztW23o8411iu8N):
+// the same cherry branch all year, entering from the right under the avatar:
+// in bloom, then green leaves and cherries, then sparse red and gold leaves,
+// then bare with buds and snow. Around it a few still things in the air
+// (petals, fireflies, leaves, flakes) and two or three lying on the top edge of
+// the daily question. The light of the season is CSS (oggi-look.css); the
+// photo keeps its colours. Nothing falls (that is what the effects do).
+// Each piece is one SVG, built once per season, then drawn once into a bitmap.
 const SEASON_ART = (() => {
   const cache = {};
-  let seed = 1;
+  let seed = 7;
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  const f = (n) => n.toFixed(1);
+  const R = (a, b) => a + rnd() * (b - a);
+  const f = (n) => (+n).toFixed(1);
   const img = (svg) => `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
-  const shade = (hex, k) => { const n = parseInt(hex.slice(1), 16); return '#' + [n >> 16, (n >> 8) & 255, n & 255].map((v) => Math.round(k < 0 ? v * (1 + k) : v + (255 - v) * k).toString(16).padStart(2, '0')).join(''); };
-  const petal = (r) => `M0 0C${f(-r * .55)} ${f(-r * .3)} ${f(-r * .62)} ${f(-r * .92)} ${f(-r * .2)} ${f(-r * 1.06)}L0 ${f(-r * .86)}L${f(r * .2)} ${f(-r * 1.06)}C${f(r * .62)} ${f(-r * .92)} ${f(r * .55)} ${f(-r * .3)} 0 0Z`;
-  const bloom = (x, y, r, rot, fill, edge) => `<g transform="translate(${f(x)} ${f(y)}) rotate(${f(rot)})">${[0, 72, 144, 216, 288].map((a) => `<path d="${petal(r)}" transform="rotate(${a})" fill="${fill}" stroke="${edge}" stroke-width=".35"/>`).join('')}<circle r="${f(r * .28)}" fill="#e0607f"/></g>`;
-  const youngLeaf = (x, y, s, rot) => `<path transform="translate(${f(x)} ${f(y)}) rotate(${f(rot)}) scale(${f(s)})" d="M0 0C3-3 9-3 12 0C9 3 3 3 0 0Z" fill="#8a7a3a" opacity=".85"/>`;
-  const looseP = (x, y, s, rot) => `<path transform="translate(${f(x)} ${f(y)}) rotate(${f(rot)}) scale(${f(s)})" d="M0 0C-3-2-3.4-6-1-7L0-6L1-7C3.4-6 3-2 0 0Z" fill="#ffd9e4" stroke="#eea3b8" stroke-width=".4"/>`;
-  const MAPLE = (() => { const p = [[0, -1], [.22, -.55], [.62, -.72], [.5, -.3], [.95, -.18], [.55, .08], [.68, .45], [.22, .3], [.08, .62], [0, .5]]; return [...p, ...p.slice(1, -1).reverse().map(([a, b]) => [-a, b])].map(([a, b]) => `${f(a * 10)} ${f(b * 10)}`).join('L'); })();
-  const maple = (x, y, s, rot, fill) => `<g transform="translate(${f(x)} ${f(y)}) rotate(${f(rot)}) scale(${f(s)})"><path d="M${MAPLE}Z" fill="${fill}" stroke="rgba(90,30,12,.7)" stroke-width=".7" stroke-linejoin="round"/><path d="M0 9V-8M0-1L5-5M0-1L-5-5" stroke="rgba(90,30,12,.55)" stroke-width=".5" fill="none"/></g>`;
-  const oval = (x, y, s, rot, fill) => `<g transform="translate(${f(x)} ${f(y)}) rotate(${f(rot)}) scale(${f(s)})"><path d="M-12 0C-6-7 6-7 12 0C6 7-6 7-12 0Z" fill="${fill}" stroke="rgba(90,30,12,.6)" stroke-width=".7"/><path d="M-11 0H11" stroke="rgba(90,30,12,.5)" stroke-width=".5"/></g>`;
-  const SOFT = '<filter id="s" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="1.5" stdDeviation="1.6" flood-color="#000" flood-opacity=".35"/></filter>';
-  // A tree crown from the top-left corner (the right one is the same, mirrored, with another seed).
-  function crown(kind, s0) {
-    seed = s0;
-    const rx = 96, ry = 80;
-    const spot = (spread) => { const t = rnd() * Math.PI / 2, r = Math.pow(rnd(), .6) * spread; return { x: Math.cos(t) * rx * r, y: Math.sin(t) * ry * r, d: r }; };
-    const branch = (p, w) => `<path d="M${p[0]} ${p[1]}Q${p[2]} ${p[3]} ${p[4]} ${p[5]}" fill="none" stroke="#2e2220" stroke-width="${w}" stroke-linecap="round"/>`;
-    const pal = kind === 'spring' ? ['#f4a9bf', '#f7bccd', '#fac9d7', '#fdd9e3', '#f29ab3'] : ['#c4472a', '#d8702c', '#e39a36', '#a8352a', '#ebbd47', '#b8562c'];
-    const mass = kind === 'spring' ? '#b9667f' : '#6e2a18';
-    let out = Array.from({ length: 26 }, () => { const q = spot(.92); return `<circle cx="${f(q.x)}" cy="${f(q.y)}" r="${f(12 + rnd() * 10)}" fill="${mass}"/>`; }).join('');
-    out += branch([-6, 62, 30, 50, 58, 48], 4.2) + branch([-6, 28, 36, 20, 68, 24], 3.4) + branch([22, -6, 28, 28, 36, 54], 2.8);
-    const bits = Array.from({ length: kind === 'spring' ? 330 : 260 }, () => spot(1.08)).sort((a, b) => a.d - b.d);
-    out += bits.map((q) => {
-      const base = pal[Math.floor(rnd() * pal.length)], k = q.d < .55 ? -.32 + q.d * .4 : (q.d - .55) * .5, c = shade(base, k), rot = rnd() * 360;
-      if (kind === 'spring') return rnd() < .1 ? youngLeaf(q.x, q.y, .55 + rnd() * .3, rot) : bloom(q.x, q.y, 2.8 + rnd() * 2, rot, c, shade(base, -.25));
-      return rnd() < .62 ? maple(q.x, q.y, .5 + rnd() * .32, rot, c) : oval(q.x, q.y, .38 + rnd() * .2, rot, c);
-    }).join('');
-    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 100"><defs>${SOFT}</defs><g filter="url(#s)">${out}</g></svg>`;
+  const deg = (v) => v * 180 / Math.PI;
+  const pt = (P, t) => { const u = 1 - t; return [u * u * u * P[0] + 3 * u * u * t * P[2] + 3 * u * t * t * P[4] + t * t * t * P[6], u * u * u * P[1] + 3 * u * u * t * P[3] + 3 * u * t * t * P[5] + t * t * t * P[7]]; };
+  const tg = (P, t) => { const u = 1 - t; const dx = 3 * u * u * (P[2] - P[0]) + 6 * u * t * (P[4] - P[2]) + 3 * t * t * (P[6] - P[4]), dy = 3 * u * u * (P[3] - P[1]) + 6 * u * t * (P[5] - P[3]) + 3 * t * t * (P[7] - P[5]); const l = Math.hypot(dx, dy) || 1; return [dx / l, dy / l]; };
+  function stem(P, w0, w1, fill, shift = [0, 0], k = 1) {
+    const L = [], Rr = [];
+    for (let i = 0; i <= 22; i++) { const t = i / 22, [x, y] = pt(P, t), [dx, dy] = tg(P, t), w = (w0 + (w1 - w0) * t) / 2 * k; L.push([x - dy * w + shift[0], y + dx * w + shift[1]]); Rr.push([x + dy * w + shift[0], y - dx * w + shift[1]]); }
+    return `<path d="M${[...L, ...Rr.reverse()].map((p) => f(p[0]) + ' ' + f(p[1])).join('L')}Z" fill="${fill}"/>`;
   }
-  function frost() {
-    const arm = (len, a, depth) => {
-      if (depth > 3 || len < 4) return '';
-      const ex = Math.cos(a) * len, ey = Math.sin(a) * len;
-      return `<path d="M0 0L${f(ex)} ${f(ey)}" stroke="rgba(240,248,255,${(0.8 - depth * 0.15).toFixed(2)})" stroke-width="${(1.5 - depth * 0.33).toFixed(2)}" stroke-linecap="round"/>` + [0.35, 0.6, 0.82].map((t) => `<g transform="translate(${f(ex * t)} ${f(ey * t)})">${arm(len * 0.42, a - 0.75, depth + 1)}${arm(len * 0.42, a + 0.75, depth + 1)}</g>`).join('');
-    };
-    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><filter id="g"><feGaussianBlur stdDeviation=".35"/></filter><g filter="url(#g)">${[0.2, 0.62, 1.05, 1.4].map((a) => arm(64, a, 0)).join('')}</g></svg>`;
+  // The branch, in the coordinates of a 390×844 phone (it enters past the right edge).
+  const M = [400, 78, 356, 92, 336, 150, 331, 236];
+  const D = [331, 236, 329, 290, 320, 340, 298, 388];
+  const from = (P, t, a, b, c, d, e, g) => { const [x, y] = pt(P, t); return [x, y, a, b, c, d, e, g]; };
+  const T1 = from(M, .44, 336, 116, 326, 110, 313, 116);
+  const T2 = from(M, .74, 350, 206, 362, 236, 365, 272);
+  const T3 = from(D, .34, 314, 296, 306, 312, 301, 330);
+  const T4 = from(D, .62, 330, 352, 341, 378, 339, 412);
+  const T5 = from(M, .2, 372, 110, 374, 130, 368, 152);
+  const TWIGS = [[M, 7.5, 3.4], [D, 3.4, 1.1], [T1, 2.8, 1], [T2, 2.6, .9], [T3, 2, .8], [T4, 2, .8], [T5, 2.2, .8]];
+  const ALL = [M, D, T1, T2, T3, T4, T5];
+  function branch() {
+    let out = '';
+    for (const [P, a, b] of TWIGS.slice().reverse()) out += stem(P, a, b, '#2c1a20', [.7, .9], 1.12);
+    for (const [P, a, b] of TWIGS.slice().reverse()) out += stem(P, a, b, '#4a2f33');
+    for (const [P, a, b] of TWIGS) out += stem(P, a, b, '#8a6a62', [-.5, -.7], .3);
+    return out;
   }
-  function chestnuts() {
-    const nut = (x, y, s, rot) => `<g transform="translate(${x} ${y}) rotate(${rot}) scale(${s})"><path d="M-9 4C-10-6-2-11 0-11C2-11 10-6 9 4C6 8-6 8-9 4Z" fill="#7a3f1c" stroke="#3e1c0a" stroke-width="1"/><path d="M-9 4C-6 8 6 8 9 4C6 6-6 6-9 4Z" fill="#d9b48a"/><ellipse cx="-3" cy="-5" rx="3" ry="1.6" fill="rgba(255,255,255,.35)"/></g>`;
-    const husk = `<g transform="rotate(-8) scale(1.1)"><path d="M-12 2A12 12 0 0 1 12 2Z" fill="#9aa64a" stroke="#5a6420" stroke-width="1"/>${Array.from({ length: 13 }, (_, i) => { const a = Math.PI + (i / 12) * Math.PI; return `<path d="M${f(Math.cos(a) * 11)} ${f(2 + Math.sin(a) * 11)}l${f(Math.cos(a) * 5)} ${f(Math.sin(a) * 5)}" stroke="#6f7a2a" stroke-width=".9"/>`; }).join('')}</g>`;
-    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-22 -20 46 40"><defs>${SOFT}</defs><g filter="url(#s)">${husk}${nut(-7, 11, 1, -14)}${nut(14, 10, .9, 18)}</g></svg>`;
+  function nodes(list, step, t0) { const out = []; for (const P of list) for (let t = t0; t <= 1.001; t += step) { const [x, y] = pt(P, Math.min(1, t)), [dx, dy] = tg(P, Math.min(1, t)); out.push({ x, y, a: Math.atan2(dy, dx), tip: t > .95 }); } return out; }
+  const petal = (r) => `M0 0C${f(-r * .62)} ${f(-r * .25)} ${f(-r * .72)} ${f(-r * .95)} ${f(-r * .16)} ${f(-r * 1.03)}L0 ${f(-r * .84)}L${f(r * .16)} ${f(-r * 1.03)}C${f(r * .72)} ${f(-r * .95)} ${f(r * .62)} ${f(-r * .25)} 0 0Z`;
+  function bloom(x, y, r, rot) {
+    const p = petal(r), back = [0, 72, 144, 216, 288].map((a) => `<path d="${p}" transform="rotate(${a + 36}) scale(1.06)" fill="#e79bb2"/>`).join('');
+    const front = [0, 72, 144, 216, 288].map((a, i) => `<path d="${p}" transform="rotate(${a})" fill="${i % 2 ? '#fbe2e9' : '#f8d2dd'}"/>`).join('');
+    const st = [10, 62, 118, 170, 226, 280, 330].map((a) => { const q = a * Math.PI / 180, l = r * (.4 + (a % 3) * .06); return `<path d="M0 0L${f(Math.cos(q) * l)} ${f(Math.sin(q) * l)}" stroke="#c2587a" stroke-width="${f(Math.max(.45, r * .06))}"/><circle cx="${f(Math.cos(q) * l)}" cy="${f(Math.sin(q) * l)}" r="${f(r * .075)}" fill="#f7dc8c"/>`; }).join('');
+    return `<g transform="translate(${f(x)} ${f(y)}) rotate(${f(rot)})">${back}${front}<circle r="${f(r * .2)}" fill="#dd7f9c"/>${st}</g>`;
   }
-  const sun = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 60"><radialGradient id="c"><stop offset="0" stop-color="#fffef4"/><stop offset=".55" stop-color="#fff3b8"/><stop offset="1" stop-color="#ffd76a"/></radialGradient><circle cx="30" cy="30" r="21" fill="url(#c)"/></svg>';
-  // What lies behind the daily question: 275 wide, the top edge fades in.
-  function ground(season) {
-    const W = 275, H = 220;
-    if (season === 'spring') { seed = 11; return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}">${Array.from({ length: 130 }, () => looseP(-6 + rnd() * 287, 14 + rnd() * 206, .9 + rnd() * .7, rnd() * 360)).join('')}</svg>`; }
-    if (season === 'autumn') {
-      seed = 23;
-      const colors = ['#c8643b', '#d9a441', '#a8402f', '#d27a3e', '#b84a2a', '#e0b04e', '#8f5a2a'];
-      const leaves = Array.from({ length: 190 }, (_, i) => { const x = -10 + rnd() * 295, y = 6 + Math.pow(rnd(), .7) * 214, c = colors[i % colors.length]; return i % 3 ? maple(x, y, 1 + rnd() * .6, rnd() * 360, c) : oval(x, y, .8 + rnd() * .5, rnd() * 360, c); }).join('');
-      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}"><linearGradient id="v" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".12" stop-color="#fff"/></linearGradient><mask id="m"><rect width="${W}" height="${H}" fill="url(#v)"/></mask><g mask="url(#m)">${leaves}</g></svg>`;
+  const bud = (x, y, s, rot) => `<g transform="translate(${f(x)} ${f(y)}) rotate(${f(rot)}) scale(${f(s)})"><path d="M0 0C-3.2-2.4-3.4-7.4 0-10.5C3.4-7.4 3.2-2.4 0 0Z" fill="#e58aa6"/><path d="M0 0C-1.2-2.4-1.2-6 0-8.4C1.2-6 1.2-2.4 0 0Z" fill="#f4bccb"/><path d="M-2.6-1.2C-1.6-3.4 1.6-3.4 2.6-1.2C1.6 1 -1.6 1 -2.6-1.2Z" fill="#6f3a42"/></g>`;
+  const loosePetal = (x, y, s, rot) => `<path transform="translate(${f(x)} ${f(y)}) rotate(${f(rot)}) scale(${f(s)})" d="${petal(6)}" fill="#f9d6e0"/><path transform="translate(${f(x)} ${f(y)}) rotate(${f(rot)}) scale(${f(s)})" d="M0 0C-1.5-1.5-2-4-1-5.2L0-4.4L1-5.2C2-4 1.5-1.5 0 0Z" fill="#e79bb2"/>`;
+  const leaf = (x, y, l, wid, rot, c1, c2, rib) => { const w = wid / 2; return `<g transform="translate(${f(x)} ${f(y)}) rotate(${f(rot)})"><path d="M0 0C${f(l * .22)} ${f(-w * 1.25)} ${f(l * .68)} ${f(-w * 1.1)} ${f(l)} 0C${f(l * .68)} ${f(w * 1.1)} ${f(l * .22)} ${f(w * 1.25)} 0 0Z" fill="${c1}"/><path d="M0 0C${f(l * .22)} ${f(w * 1.25)} ${f(l * .68)} ${f(w * 1.1)} ${f(l)} 0Z" fill="${c2}"/><path d="M0 0L${f(l * .94)} 0" stroke="${rib}" stroke-width=".8" stroke-linecap="round"/></g>`; };
+  const GREEN = [['#6f9a4d', '#4f7c3d', '#3c6230'], ['#83ab58', '#5f8b45', '#47703a'], ['#5d8a48', '#426f38', '#33592e']];
+  const FALL = [['#d2683a', '#a94a2a', '#7c3220'], ['#e3a341', '#bd7d2c', '#8f5a1f'], ['#b23f35', '#8b2c2b', '#671f22'], ['#dd8a3c', '#b6652a', '#874618']];
+  function leaves(pal, keep, droop) {
+    seed = 41; let out = '';
+    nodes(ALL, .17, .3).forEach((n, i) => {
+      for (const side of [-1, 1]) {
+        if (rnd() > keep) continue;
+        const c = pal[Math.floor(rnd() * pal.length)], a = deg(n.a) + side * R(38, 66) + droop * R(6, 22) * (Math.cos(n.a) < 0 ? -1 : 1);
+        out += leaf(n.x, n.y, R(22, 31), R(10, 13.5), a, c[0], c[1], c[2]);
+      }
+      if (n.tip && rnd() < keep + .2) { const c = pal[i % pal.length]; out += leaf(n.x, n.y, R(24, 30), 11.5, deg(n.a) + R(-12, 12), c[0], c[1], c[2]); }
+    });
+    return out;
+  }
+  const cherry = (x, y, r) => `<circle cx="${f(x)}" cy="${f(y)}" r="${f(r)}" fill="#8d1a2c"/><circle cx="${f(x - r * .1)}" cy="${f(y - r * .1)}" r="${f(r * .88)}" fill="#c5293d"/><ellipse cx="${f(x - r * .36)}" cy="${f(y - r * .4)}" rx="${f(r * .24)}" ry="${f(r * .13)}" transform="rotate(-35 ${f(x - r * .36)} ${f(y - r * .4)})" fill="#f29a9c"/>`;
+  function cherries(x, y, s, lean) {
+    const a = [x - 7 * s * lean, y + 25 * s], b = [x + 6 * s * lean, y + 31 * s];
+    return `<path d="M${f(x)} ${f(y)}Q${f(x - 5 * lean)} ${f(y + 12 * s)} ${f(a[0])} ${f(a[1] - 6.5 * s)}M${f(x)} ${f(y)}Q${f(x + 6 * lean)} ${f(y + 14 * s)} ${f(b[0])} ${f(b[1] - 6.5 * s)}" fill="none" stroke="#6d7d3a" stroke-width="1.2" stroke-linecap="round"/>${cherry(a[0], a[1], 7 * s)}${cherry(b[0], b[1], 7.4 * s)}`;
+  }
+  function snowOn() {
+    seed = 5; let sh = '', wh = '';
+    for (const [P, w0, w1] of TWIGS) for (let t = .02; t <= 1; t += .05) {
+      const [x, y] = pt(P, t), [dx] = tg(P, t), hz = Math.abs(dx), w = w0 + (w1 - w0) * t;
+      if (hz < .5) continue;
+      const rx = R(4.5, 7.5) * (.6 + hz * .5), ry = (2.4 + w * .5) * hz, cy = y - w / 2 - ry * .55;
+      sh += `<ellipse cx="${f(x + .6)}" cy="${f(cy + 1.5)}" rx="${f(rx)}" ry="${f(ry)}" fill="#bccfe6"/>`;
+      wh += `<ellipse cx="${f(x)}" cy="${f(cy)}" rx="${f(rx)}" ry="${f(ry)}" fill="#fbfdff"/>`;
+    }
+    return sh + wh;
+  }
+  function mound(x0, x1, y, h, sd) {
+    seed = sd; const n = 7, pts = [];
+    for (let i = 0; i <= n; i++) { const u = i / n; pts.push([x0 + (x1 - x0) * u, y - h * Math.sin(Math.PI * Math.pow(u, .8)) * R(.75, 1.05)]); }
+    let d = `M${f(x0)} ${f(y)}`; for (let i = 1; i <= n; i++) { const a = pts[i - 1], b = pts[i]; d += `Q${f(a[0] + (b[0] - a[0]) * .5)} ${f(Math.min(a[1], b[1]) - 2.2)} ${f(b[0])} ${f(b[1])}`; }
+    d += `L${f(x1)} ${f(y)}Z`;
+    return `<path d="${d}" transform="translate(0 1.6)" fill="#bccfe6"/><path d="${d}" fill="#fbfdff"/>`;
+  }
+  function flake(x, y, r, rot) {
+    let d = ''; for (let i = 0; i < 6; i++) { const a = (i * 60 + rot) * Math.PI / 180, cx = Math.cos(a), cy = Math.sin(a); d += `M0 0L${f(cx * r)} ${f(cy * r)}`; for (const s of [-1, 1]) { const b = a + s * .9; d += `M${f(cx * r * .55)} ${f(cy * r * .55)}l${f(Math.cos(b) * r * .34)} ${f(Math.sin(b) * r * .34)}`; } }
+    return `<g transform="translate(${x} ${y})"><path d="${d}" stroke="rgba(70,110,170,.45)" stroke-width="2.6" stroke-linecap="round" fill="none"/><path d="${d}" stroke="#fff" stroke-width="1.2" stroke-linecap="round" fill="none"/></g>`;
+  }
+  const firefly = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${f(r * 3.4)}" fill="#ffd45e" opacity=".22"/><circle cx="${x}" cy="${y}" r="${f(r * 1.9)}" fill="#ffdf7e" opacity=".45"/><circle cx="${x}" cy="${y}" r="${f(r)}" fill="#fff6c8"/>`;
+  // The still things in the air, beside the branch.
+  const AIR = [[291, 80], [268, 104], [286, 350], [258, 388], [236, 352], [300, 412], [362, 446], [380, 492]];
+  function air(season) {
+    seed = 91; let out = '';
+    AIR.forEach(([x, y], i) => {
+      if (season === 'spring') out += loosePetal(x, y, R(1.3, 1.9), R(0, 360));
+      else if (season === 'summer') out += firefly(x, y, R(1.6, 2.4));
+      else if (season === 'autumn') { if (i === 3) return; const c = FALL[i % FALL.length]; out += leaf(x, y, R(15, 20), R(7, 9), R(20, 160), c[0], c[1], c[2]); }
+      else out += flake(x, y, R(4.2, 6.4), R(0, 60));
+    });
+    return out;
+  }
+  function dress(season) {
+    if (season === 'spring') {
+      seed = 19; let out = branch(), bl = '', bd = '';
+      nodes(ALL, .2, .28).forEach((n, i) => {
+        if (n.tip) { bd += bud(n.x, n.y, R(.8, 1), deg(n.a) + 90 + R(-20, 20)); for (let k = 0; k < 3; k++) { const q = n.a + Math.PI + R(-1.3, 1.3), d = R(6, 13); bl += bloom(n.x + Math.cos(q) * d, n.y + Math.sin(q) * d, R(7.4, 9.6), R(0, 72)); } return; }
+        if (rnd() < .82) { const side = i % 2 ? 1 : -1, q = n.a + side * Math.PI / 2, d = R(5, 10); bl += bloom(n.x + Math.cos(q) * d, n.y + Math.sin(q) * d, R(6.4, 9.4), R(0, 72)); }
+        if (rnd() < .5) { const q = n.a - (i % 2 ? 1 : -1) * R(1, 1.9), d = R(7, 12); bl += bloom(n.x + Math.cos(q) * d, n.y + Math.sin(q) * d, R(5.4, 7.4), R(0, 72)); }
+        if (rnd() < .4) bd += bud(n.x, n.y, R(.7, .95), deg(n.a) + (i % 2 ? 150 : 30));
+        if (rnd() < .3) out += leaf(n.x, n.y, R(11, 15), 5.5, deg(n.a) + (i % 2 ? -50 : 50), '#9a8a45', '#7b6c33', '#5f5327');
+      });
+      return out + bd + bl;
     }
     if (season === 'summer') {
-      const waves = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => { const y = 26 + i * 22, a = 3 + i * .8; let d = `M-10 ${y}`; for (let x = -10; x < 290; x += 22) d += `q11 ${f(-a)} 22 0`; return `<path d="${d}" fill="none" stroke="rgba(255,255,255,${(0.75 - i * 0.08).toFixed(2)})" stroke-width="${(1.6 - i * .12).toFixed(2)}" stroke-linecap="round"/>`; }).join('');
-      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}"><linearGradient id="w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#57c3d8"/><stop offset=".4" stop-color="#2a8fb5"/><stop offset="1" stop-color="#14527e"/></linearGradient><path d="M-10 16Q60 8 137 14T290 12V230H-10Z" fill="url(#w)" opacity=".92"/><path d="M-10 16Q60 8 137 14T290 12" fill="none" stroke="rgba(255,255,255,.85)" stroke-width="2"/>${waves}<path d="M196 22h24M206 30h16M220 26h10" stroke="rgba(255,250,210,.9)" stroke-width="1.6" stroke-linecap="round"/></svg>`;
+      let out = branch() + leaves(GREEN, .78, 0);
+      for (const [P, t, s, l] of [[T1, .8, 1, 1], [T2, .7, 1.05, -1], [D, .45, .95, 1], [T4, .85, .9, -1], [T5, .9, .9, 1]]) { const [x, y] = pt(P, t); out += cherries(x, y, s, l); }
+      return out;
     }
-    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}"><linearGradient id="n" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#cfe0f5"/></linearGradient><path d="M-10 24C30 12 60 26 100 18C140 10 170 24 210 16C240 10 262 20 290 14V230H-10Z" fill="url(#n)"/><path d="M-10 24C30 12 60 26 100 18C140 10 170 24 210 16C240 10 262 20 290 14" fill="none" stroke="rgba(150,180,220,.6)" stroke-width="1"/></svg>`;
+    if (season === 'autumn') return branch() + leaves(FALL, .5, 1);
+    seed = 3; let out = branch(), bd = '';
+    for (const n of nodes(ALL, .24, .3)) bd += `<g transform="translate(${f(n.x)} ${f(n.y)}) rotate(${f(deg(n.a) + (rnd() < .5 ? 40 : -40) + 90)})"><path d="M0 0C-1.6-1.4-1.7-4.2 0-6C1.7-4.2 1.6-1.4 0 0Z" fill="#7b3140"/></g>`;
+    return out + bd + snowOn();
   }
-  // The SVGs of a season (built once) and the pixel width each becomes a bitmap at.
+  // What lies on the top edge of the daily question (its edge is y = 591 here).
+  const CARD = 591;
+  function lying(season) {
+    if (season === 'spring') return loosePetal(258, CARD - 1, 2, 82) + loosePetal(296, CARD - 1.5, 1.7, -76) + loosePetal(322, CARD - 1, 2.1, 98) + loosePetal(346, CARD - 6, 1.6, 24) + loosePetal(232, CARD - 1, 1.5, -92);
+    if (season === 'summer') return leaf(250, CARD - 2, 30, 13, -8, '#6f9a4d', '#4f7c3d', '#3c6230') + `<path d="M318 ${CARD - 8}Q306 ${CARD - 30} 286 ${CARD - 24}M318 ${CARD - 8}Q322 ${CARD - 30} 336 ${CARD - 33}" fill="none" stroke="#6d7d3a" stroke-width="1.2" stroke-linecap="round"/>` + cherry(318, CARD - 7.5, 7.5) + cherry(303, CARD - 7, 7);
+    if (season === 'autumn') return leaf(244, CARD - 3, 30, 13, -6, FALL[1][0], FALL[1][1], FALL[1][2]) + leaf(300, CARD - 2.5, 27, 12, 172, FALL[0][0], FALL[0][1], FALL[0][2]) + leaf(322, CARD - 3, 24, 11, -14, FALL[2][0], FALL[2][1], FALL[2][2]);
+    return mound(226, 366, CARD, 11, 9) + mound(196, 244, CARD, 5, 4);
+  }
+  // The two pieces: the branch with the air around it (x 220–405, y 50–520) and
+  // what lies on the card (x 190–370, y 551–595); oggi-look.css places them.
+  const svg = (vb, inner) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb}">${inner}</svg>`;
   function pieces(season) {
-    const crowns = season === 'spring' || season === 'autumn';
-    const list = {
-      tl: crowns ? [crown(season, season === 'spring' ? 31 : 53), 640] : season === 'winter' ? [frost(), 520] : [sun, 160],
-      ground: [ground(season), 1100]
-    };
-    if (crowns) list.tr = [crown(season, season === 'spring' ? 47 : 71), 640];
-    if (season === 'winter') list.tr = list.tl;
-    if (season === 'autumn') list.nut = [chestnuts(), 160];
-    return Object.fromEntries(Object.entries(list).map(([key, [svg, px]]) => [key, { svg: img(svg), px, url: '' }]));
+    const list = { ramo: [svg('220 50 185 470', dress(season) + air(season)), 600], posato: [svg('190 551 180 44', lying(season)), 560] };
+    return Object.fromEntries(Object.entries(list).map(([key, [code, px]]) => [key, { svg: img(code), px, url: '' }]));
   }
-  // Fluidity (26/11/2026): an SVG of ~2000 petals is re-rasterised at every size it is drawn
-  // (the hero, each gallery tile, each Premi tile): opening the gallery cost ~150 ms more on a
-  // modest phone. Each piece is drawn once into a bitmap when the phone is idle; until then the
-  // SVG shows, then every element on screen switches to the bitmap.
+  // Fluidity (26/11/2026): an SVG with hundreds of shapes is re-rasterised at every size it is
+  // drawn (the hero, each gallery tile, each Premi tile). Each piece is drawn once into a bitmap
+  // when the phone is idle; until then the SVG shows, then every element switches to the bitmap.
   function rasterize(season, set) {
     const idle = window.requestIdleCallback || ((fn) => setTimeout(fn, 200));
     for (const [key, piece] of Object.entries(set)) {
@@ -194,11 +260,8 @@ const SEASON_ART = (() => {
   function markup(season) {
     const set = cache[season] ||= pieces(season);
     rasterize(season, set);
-    const piece = (key, cls) => `<span class="us-season-${cls}" data-piece="${key}" style="background-image:${(set[key].url || set[key].svg).replace(/"/g, '&quot;')}"></span>`;
-    const top = season === 'spring' || season === 'autumn' ? piece('tl', 'tl') + piece('tr', 'tr')
-      : season === 'winter' ? piece('tl', 'tl is-frost') + piece('tr', 'tr is-frost') : piece('tl', 'sun');
-    const sides = season === 'autumn' ? ['l1', 'r1', 'r2'].map((k) => piece('nut', `nut ${k}`)).join('') : '';
-    return `<span class="us-season-art" data-season="${season}">${top}${sides}${piece('ground', 'ground')}</span>`;
+    const piece = (key) => `<span class="us-season-${key}" data-piece="${key}" style="background-image:${(set[key].url || set[key].svg).replace(/"/g, '&quot;')}"></span>`;
+    return `<span class="us-season-art" data-season="${season}">${piece('ramo')}${piece('posato')}</span>`;
   }
   return markup;
 })();
@@ -247,6 +310,29 @@ function ensureLayers() {
   }
   return { hero, fx: hero.querySelector(':scope > .us-oggi-fx') };
 }
+// Stagioni: what lies on the card follows the top edge of the daily question, which
+// changes height with the question (and moves with the dock); no card, nothing lies there.
+let seasonWatch = null;
+function placeSeasonCard() {
+  const hero = $('homeHero');
+  const deco = hero?.querySelector(':scope > .us-oggi-deco');
+  if (!deco || document.documentElement.dataset.usOggiTheme !== 'seasonal') return;
+  const card = $('usDailyRitual');
+  const box = card && !card.hidden ? card.getBoundingClientRect() : null;
+  if (!box || !box.height) { deco.dataset.noCard = ''; return; }
+  delete deco.dataset.noCard;
+  deco.style.setProperty('--us-season-card', `${Math.round(box.top - hero.getBoundingClientRect().top)}px`);
+}
+function watchSeasonCard() {
+  placeSeasonCard();
+  if (seasonWatch) return;
+  seasonWatch = true;
+  window.addEventListener('resize', placeSeasonCard);
+  if (typeof ResizeObserver === 'function') {
+    const ro = new ResizeObserver(() => placeSeasonCard());
+    for (const id of ['homeHero', 'usOggiDock', 'usDailyRitual']) { const el = $(id); if (el) ro.observe(el); }
+  }
+}
 let heroFx = null;
 function apply(next = {}) {
   const theme = find('theme', next.theme) ? next.theme : DEFAULTS.theme;
@@ -258,6 +344,7 @@ function apply(next = {}) {
   const layers = ensureLayers();
   const deco = layers?.hero.querySelector(':scope > .us-oggi-deco');
   if (deco) { const html = decoMarkup(theme), sign = `${theme}:${html.length}:${root.dataset.usOggiSeason || ''}`; if (deco.dataset.sign !== sign) { deco.innerHTML = html; deco.dataset.sign = sign; } }
+  if (theme === 'seasonal') watchSeasonCard();
   if (layers?.fx && (layers.fx.dataset.fx || DEFAULTS.effect) !== effect) {
     layers.fx.dataset.fx = effect;
     if (effect === DEFAULTS.effect) { heroFx?.destroy(); heroFx = null; layers.fx.innerHTML = ''; }
@@ -337,9 +424,9 @@ function heroSnapshot() {
   const text = (selector) => (visible ? art.querySelector(selector)?.textContent?.trim() : '') || '';
   return {
     photo: photo && photo !== 'none' ? photo : '',
-    title: text('.us-countdown-title') || 'Insieme da',
-    value: text('.us-countdown-number') || '1204',
-    unit: text('.us-countdown-unit') || 'giorni'
+    title: text('.us-cd-title') || 'Insieme da',
+    value: text('.us-cd-number') || '1204',
+    unit: text('.us-cd-unit') || 'giorni'
   };
 }
 function phoneMarkup(theme, effect, snapshot, { compact = false } = {}) {
@@ -364,6 +451,7 @@ function chip(slot, look) {
   const s = status(slot, look.id);
   if (current) return `<em class="us-look-chip is-current">${icon('check')}In uso</em>`;
   if (s.state === 'locked') return `<em class="us-look-chip is-locked">${icon('lock-simple')}Livello ${s.level}${s.plus ? ' · US Plus' : ''}</em>`;
+  if (s.festa) return '<em class="us-look-chip">Fino al 6 gennaio</em>';
   if (s.state === 'included') return '<em class="us-look-chip">Incluso</em>';
   return '<em class="us-look-chip">Sbloccato</em>';
 }

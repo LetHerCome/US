@@ -48,6 +48,16 @@ public final class UsMemoriesWidgetProvider extends AppWidgetProvider {
         boolean shown = stack != null;
         // The polaroids US drew; without them, one line in Fraunces.
         views.setViewVisibility(R.id.us_mem_stack, shown ? View.VISIBLE : View.GONE);
+        UsWidgetCharacter.Person me = UsWidgetCharacter.person(state.snapshot, true), them = UsWidgetCharacter.person(state.snapshot, false);
+        UsWidgetCharacter.glow(views, context, R.id.us_widget_glow, me, them, UsWidgetCharacter.CORNERS);
+        if (!wide) {
+            // The 2x2: you two in the corner, small like a signature (ritocco, 14/12/2026).
+            views.setViewVisibility(R.id.us_mem_duo, shown ? View.VISIBLE : View.GONE);
+            if (shown) {
+                UsWidgetCharacter.put(views, context, R.id.us_mem_me, me, UsWidgetCharacter.face(state, true), "", 30);
+                UsWidgetCharacter.put(views, context, R.id.us_mem_partner, them, UsWidgetCharacter.face(state, false), "", 30);
+            }
+        }
         if (wide) views.setViewVisibility(R.id.us_mem_content, shown ? View.VISIBLE : View.GONE);
         if (!shown) {
             String empty = context.getString(state.snapshot == null ? R.string.us_widget_connect : R.string.us_widget_memories_empty);
@@ -57,7 +67,7 @@ public final class UsMemoriesWidgetProvider extends AppWidgetProvider {
         }
         views.setViewVisibility(R.id.us_mem_empty, View.GONE);
         views.setImageViewBitmap(R.id.us_mem_stack, stack);
-        views.setContentDescription(R.id.us_mem_root, description(model));
+        views.setContentDescription(R.id.us_mem_root, description(context, model));
         return views;
     }
 
@@ -67,8 +77,8 @@ public final class UsMemoriesWidgetProvider extends AppWidgetProvider {
         catch (RuntimeException ignored) { return null; }
     }
 
-    static String description(UsWidgetModels.Memories model) {
-        String head = model.pill.isEmpty() ? "Ricordi" : model.pill;
-        return head + ": " + model.title + (model.line.isEmpty() ? "" : ", " + model.line) + ". Apri Ricordi";
+    static String description(Context context, UsWidgetModels.Memories model) {
+        String head = model.pill.isEmpty() ? context.getString(R.string.us_widget_memories_label) : model.pill;
+        return head + ": " + model.title + (model.line.isEmpty() ? "" : ", " + model.line) + ". " + context.getString(R.string.us_widget_memories_open);
     }
 }

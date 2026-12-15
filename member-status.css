@@ -30,6 +30,9 @@
 #home #homeHero .us-status-plus{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;background:var(--us-rosa,#ff7c96);color:#2a1220;font:900 13px/1 var(--us-font-ui);animation:us-status-beat 1.6s ease-in-out infinite}
 #home #homeHero .us-status-pill[data-mine="set"] :is(.us-status-plus,[data-status-mine]){display:none}
 #home #homeHero .us-status-pill [data-status-mine-emoji]{font-size:19px;line-height:1}
+/* Come stai coi personaggi (12/12/2026): my face in the same round window as theirs. */
+#home #homeHero .us-status-pill [data-status-mine-emoji].is-char{display:grid;place-items:center;flex:none;width:30px;height:30px;border-radius:50%;overflow:hidden;background:rgba(247,239,233,.16);font-size:0}
+#home #homeHero .us-status-pill [data-status-mine-emoji].is-char svg{display:block;width:22px;height:auto}
 #home #homeHero .us-status-pill[data-mine="none"] [data-status-mine-emoji]{display:none}
 @keyframes us-status-beat{0%,100%{transform:scale(1)}45%{transform:scale(1.18);box-shadow:0 0 0 4px color-mix(in srgb,var(--us-rosa,#ff7c96) 26%,transparent)}}
 :root[data-us-motion="reduced"] #home #homeHero .us-status-plus{animation:none}
@@ -54,6 +57,9 @@
 .us-status-group-head{grid-column:1/-1;margin:6px 2px 0;color:var(--us-color-text-3);font:800 10px/1.2 var(--us-font-ui);letter-spacing:.16em;text-transform:uppercase}
 .us-status-choice{display:grid;justify-items:center;gap:4px;min-height:76px;padding:9px 6px;border:1px solid var(--us-color-line);border-radius:20px;background:rgba(247,239,233,.04);color:var(--us-color-text);font:500 13px/1.2 var(--us-font-ui);text-align:center;cursor:pointer}
 .us-status-emoji{font-size:28px;line-height:1.1}
+/* the state's face and thing on my avatar; the thing may stand a little outside its box */
+.us-status-emoji.is-char{display:grid;place-items:center;height:56px;margin-bottom:4px;font-size:0;line-height:0}
+.us-status-emoji.is-char svg{display:block;overflow:visible}
 .us-status-choice[aria-pressed="true"]{border-color:color-mix(in srgb,var(--us-rosa,#ff7c96) 70%,transparent);background:color-mix(in srgb,var(--us-rosa,#ff7c96) 14%,transparent)}
 .us-status-clear{display:block;min-height:44px;margin:8px auto 0;padding:0 18px;border:0;background:none;color:var(--us-color-text-2);font:600 14px var(--us-font-ui);text-decoration:underline;cursor:pointer}
 .us-status-lead{margin:10px 0 16px;color:var(--us-color-text-2);font-size:15px;line-height:1.5}

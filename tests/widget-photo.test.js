@@ -27,13 +27,18 @@ test('layout: the photo edge to edge, melting into the theme\'s paper, the days 
   assert.match(res('values-night/colors.xml'), /<color name="us_w_velo_start">#DB120D11<\/color>/, 'the warm night');
   assert.match(res('values-night/colors.xml'), /<color name="us_w_velo_end">#00120D11<\/color>/, 'never full');
   assert.match(layout, /android:id="@\+id\/us_photo_duo"[\s\S]*android:id="@\+id\/us_photo_me"[\s\S]*android:id="@\+id\/us_photo_partner"/);
-  assert.match(provider, /boolean duo = widthNow >= UsWidgets\.MEDIUM_MIN_WIDTH_DP;/);
+  // Ritocco (14/12/2026): you two on the 2x2 as well, smaller, the unit under the number there.
+  assert.match(provider, /boolean wide = widthNow >= UsWidgets\.MEDIUM_MIN_WIDTH_DP;/);
+  assert.match(layout, /android:id="@\+id\/us_photo_unit_under"[\s\S]*android:id="@\+id\/us_photo_duo_small"[\s\S]*android:id="@\+id\/us_photo_me_small"[\s\S]*android:id="@\+id\/us_photo_partner_small"/);
+  assert.match(provider, /views\.setViewVisibility\(R\.id\.us_photo_duo_small, !wide && days \? View\.VISIBLE : View\.GONE\);/);
   assert.match(layout, /<ImageView\s+android:id="@\+id\/us_photo_days"/);
   assert.match(layout, /<ImageView\s+android:id="@\+id\/us_photo_unit"/);
-  assert.ok(provider.includes('UsWidgetArt.serif(views, context, R.id.us_photo_days, days ? Long.toString(couple.days) : "", 40f'));
-  assert.ok(provider.includes('"giorni\\ninsieme"'));
+  assert.ok(provider.includes('UsWidgetArt.serif(views, context, R.id.us_photo_days, days ? Long.toString(couple.days) : "", wide ? 40f : 34f'));
+  assert.ok(provider.includes('R.string.us_widget_photo_unit_many'));
+  assert.match(res('values-it/strings.xml'), /<string name="us_widget_photo_unit_many">giorni\\ninsieme<\/string>/);
   assert.equal(fs.existsSync(path.join(ROOT, PLUGIN, 'res/layout/us_widget_photo_medium.xml')), false, 'one layout for every size, as before');
-  assert.match(res('values/strings.xml'), /<string name="us_widget_photo_name">Foto &amp; Noi<\/string>/);
+  assert.match(res('values-it/strings.xml'), /<string name="us_widget_photo_name">Foto &amp; Noi<\/string>/);
+  assert.match(res('values/strings.xml'), /<string name="us_widget_photo_name">Photo &amp; Us<\/string>/);
 });
 
 test('provider: the slot of this hour, redrawn at the next hour and at Rome midnight; no network', () => {

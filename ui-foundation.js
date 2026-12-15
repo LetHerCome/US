@@ -33,6 +33,317 @@
   // Safety only: normal completion comes from the panel's real transform transition.
   const SURFACE_EXIT_FALLBACK_MS = 1000;
 
+  // Gesti fluidi (1.7.0): one gesture primitive for every drag of US. The
+  // decisions below are pure (tests/gesti-primitiva.test.js); the drivers
+  // (sheets here, tabs and pinch later) only feed them touch numbers.
+  const GESTURE = Object.freeze({
+    closeRatio: 0.3,        // a sheet let go past 30% of its height closes
+    flingVelocity: 0.5,     // px/ms: a quick flick closes (or keeps) it at once
+    flingMinDistance: 24,   // px: a flick shorter than this is a tap that slid
+    sampleWindowMs: 100,    // velocity from the last 100 ms of the finger
+    axisSlop: 10,           // px: the direction is decided in the first 10 px
+    edgeGuard: 24           // px: the system Back lives at the screen edges
+  });
+  // Never start a drag from these: typing, drawing, the map, sliders, «scorri
+  // per confermare», media controls, or anything that opts out explicitly.
+  const GESTURE_EXCLUDE = [
+    'input', 'textarea', 'select', '[contenteditable]:not([contenteditable="false"])',
+    'canvas', 'video', 'audio', 'iframe', '[role="slider"]', '.us-confirm-slide',
+    '.maplibregl-map', '[data-us-gesture="off"]'
+  ].join(',');
+
+  function gestureAxis(dx, dy, slop = 0) {
+    const ax = Math.abs(Number(dx) || 0);
+    const ay = Math.abs(Number(dy) || 0);
+    if ((ax === 0 && ay === 0) || Math.max(ax, ay) < slop) return null;
+    return ay >= ax ? 'y' : 'x';
+  }
+
+  // Samples: [{ t, x, y }] in time order. Returns px/ms on both axes over the
+  // last window, so a finger that stopped before lifting has no fling.
+  function gestureVelocity(samples, windowMs = GESTURE.sampleWindowMs) {
+    if (!Array.isArray(samples) || samples.length < 2) return { x: 0, y: 0 };
+    const last = samples[samples.length - 1];
+    let first = last;
+    for (let i = samples.length - 2; i >= 0; i -= 1) {
+      if (last.t - samples[i].t > windowMs) break;
+      first = samples[i];
+    }
+    const dt = last.t - first.t;
+    if (!(dt > 0)) return { x: 0, y: 0 };
+    return { x: (last.x - first.x) / dt, y: (last.y - first.y) / dt };
+  }
+
+  // Where the sheet sits for a finger dy below its start: it follows down,
+  // never lifts above its open place.
+  function sheetOffset(dy) {
+    const value = Number(dy) || 0;
+    return value > 0 ? value : 0;
+  }
+
+  // On release: 'close' or 'stay'. A flick down closes, a flick up keeps it,
+  // otherwise the 30% line decides.
+  function sheetRelease({ offset = 0, height = 0, velocity = 0 } = {}) {
+    if (!(offset > 0)) return 'stay';
+    if (velocity <= -GESTURE.flingVelocity) return 'stay';
+    if (velocity >= GESTURE.flingVelocity && offset >= GESTURE.flingMinDistance) return 'close';
+    const tall = height > 0 ? height : 1;
+    return offset >= tall * GESTURE.closeRatio ? 'close' : 'stay';
+  }
+
+  function gestureExcluded(target, boundary = null) {
+    const hit = target?.closest?.(GESTURE_EXCLUDE);
+    if (!hit) return false;
+    return !boundary || boundary === hit || Boolean(boundary.contains?.(hit));
+  }
+
+  // True when the finger is on content scrolled away from its top (inside the
+  // sheet, up to its root): then the finger scrolls, the sheet stays.
+  function scrolledFromTop(target, boundary = null) {
+    for (let el = target; el; el = el.parentElement) {
+      if ((el.scrollTop || 0) > 0) return true;
+      if (el === boundary) break;
+    }
+    return false;
+  }
+
+  function nearEdge(x, width, guard = GESTURE.edgeGuard) {
+    const value = Number(x) || 0;
+    return value < guard || (width > 0 && value > width - guard);
+  }
+
+  // Il pizzico (1.7.0, tavola 3kGWj1mkGVp9LCfQ8YQ6fZ): two fingers. On a grid it
+  // steps between levels (spread = bigger photos, pinch = smaller); on an open
+  // photo it zooms at the fingers. Pure numbers, the drivers feed them.
+  const PINCH = Object.freeze({
+    liveMin: 0.55,          // the grid follows the fingers between these…
+    liveMax: 1.7,
+    stepIn: 1.12,           // …and changes level past them when let go
+    stepOut: 0.89,
+    zoomMax: 4,             // an open photo: 1x to 4x
+    doubleTapZoom: 2.5,     // a double tap goes to 2.5x at the tap point
+    doubleTapMs: 300,
+    doubleTapSlop: 24
+  });
+  function pinchDistance(a, b) {
+    return Math.hypot((Number(a?.x) || 0) - (Number(b?.x) || 0), (Number(a?.y) || 0) - (Number(b?.y) || 0));
+  }
+  function pinchRatio(startDistance, distance) {
+    const start = Number(startDistance) || 0;
+    if (start <= 0) return 1;
+    return Math.max(PINCH.liveMin, Math.min(PINCH.liveMax, (Number(distance) || 0) / start));
+  }
+  // -1 = one level bigger (fewer photos a row), 1 = one level smaller, 0 = stay.
+  function pinchStep(ratio) {
+    const value = Number(ratio) || 1;
+    if (value > PINCH.stepIn) return -1;
+    if (value < PINCH.stepOut) return 1;
+    return 0;
+  }
+  function levelStep(levels, current, step) {
+    const list = Array.isArray(levels) ? levels : [];
+    if (!list.length) return null;
+    const at = Math.max(0, list.indexOf(current));
+    return list[Math.max(0, Math.min(list.length - 1, at + (Number(step) || 0)))];
+  }
+  // A view is {scale, x, y}: translate(x, y) scale(scale) with the origin at the
+  // top left of a box of width w and height h. Keep the photo covering the box.
+  function clampPan(view, w, h) {
+    const scale = Math.max(1, Math.min(PINCH.zoomMax, Number(view?.scale) || 1));
+    const width = Math.max(0, Number(w) || 0);
+    const height = Math.max(0, Number(h) || 0);
+    const clamp = (value, size) => Math.max(size - size * scale, Math.min(0, Number(value) || 0));
+    return { scale, x: clamp(view?.x, width), y: clamp(view?.y, height) };
+  }
+  // Zoom to a new scale keeping the point under the fingers (box coordinates) still.
+  function zoomAt(view, scale, point, w, h) {
+    const from = Math.max(1, Number(view?.scale) || 1);
+    const to = Math.max(1, Math.min(PINCH.zoomMax, Number(scale) || 1));
+    const px = Number(point?.x) || 0;
+    const py = Number(point?.y) || 0;
+    const x = px - (px - (Number(view?.x) || 0)) * (to / from);
+    const y = py - (py - (Number(view?.y) || 0)) * (to / from);
+    return clampPan({ scale: to, x, y }, w, h);
+  }
+  // La foto aperta (1.7.0): two fingers zoom from 1x to 4x at the fingers, a
+  // double tap goes to 2.5x where it touched (another one back to whole), one
+  // finger moves the zoomed photo. While zoomed the stage says
+  // data-us-photo-zoomed and data-us-gesture="off": the arrows, the swipe to
+  // the next photo and «tira giù per chiudere» wait until it is whole again.
+  // No number on screen. claimed() tells the stage's own swipe handlers that
+  // this touch was a zoom, not a swipe.
+  function photoZoom(stage, options = {}) {
+    if (!stage) return null;
+    if (stage.__usPhotoZoom) return stage.__usPhotoZoom;
+    const target = typeof options.target === 'function' ? options.target : () => stage.querySelector('img');
+    const reduced = typeof options.reduced === 'function' ? options.reduced : () => false;
+    let view = { scale: 1, x: 0, y: 0 };
+    let img = null;
+    let box = null;
+    let gesture = null;
+    let claimed = false;
+    let zoomed = false;
+    let tap = null;
+    let lastTap = null;
+    let clearTimer = null;
+    const priorGesture = stage.getAttribute('data-us-gesture');
+    const point = (touch) => ({ x: touch.clientX, y: touch.clientY });
+    function measure(el) {
+      const rect = el.getBoundingClientRect();
+      return { left: rect.left - view.x, top: rect.top - view.y, width: rect.width / view.scale, height: rect.height / view.scale };
+    }
+    function setZoomed(next) {
+      if (next === zoomed) return;
+      zoomed = next;
+      if (next) {
+        stage.setAttribute('data-us-photo-zoomed', '');
+        stage.setAttribute('data-us-gesture', 'off');
+      } else {
+        stage.removeAttribute('data-us-photo-zoomed');
+        if (priorGesture == null) stage.removeAttribute('data-us-gesture');
+        else stage.setAttribute('data-us-gesture', priorGesture);
+      }
+      options.onChange?.(next);
+    }
+    function clearStyles(el) {
+      if (!el) return;
+      el.style.removeProperty('transform');
+      el.style.removeProperty('transform-origin');
+      el.style.removeProperty('transition');
+      el.style.removeProperty('will-change');
+    }
+    function paint(animated) {
+      if (!img) return;
+      clearTimeout(clearTimer);
+      const whole = view.scale <= 1.001 && Math.abs(view.x) < 0.5 && Math.abs(view.y) < 0.5;
+      const animate = animated && !reduced();
+      img.style.setProperty('transform-origin', '0 0');
+      img.style.setProperty('transition', animate ? 'transform 280ms cubic-bezier(.2,.8,.2,1)' : 'none');
+      img.style.setProperty('transform', `translate3d(${view.x.toFixed(1)}px, ${view.y.toFixed(1)}px, 0) scale(${view.scale.toFixed(4)})`);
+      if (whole) {
+        const el = img;
+        if (animate) clearTimer = setTimeout(() => { if (!zoomed) clearStyles(el); }, 300);
+        else clearStyles(el);
+      }
+      setZoomed(!whole);
+    }
+    function reset() {
+      clearTimeout(clearTimer);
+      clearStyles(img);
+      view = { scale: 1, x: 0, y: 0 };
+      img = null;
+      box = null;
+      gesture = null;
+      lastTap = null;
+      setZoomed(false);
+    }
+    function ensureTarget() {
+      const el = target();
+      if (!el) return null;
+      if (el !== img) { clearStyles(img); view = { scale: 1, x: 0, y: 0 }; img = el; setZoomed(false); }
+      return img;
+    }
+    function toggleAt(client) {
+      if (!ensureTarget()) return;
+      box = measure(img);
+      if (zoomed) view = { scale: 1, x: 0, y: 0 };
+      else view = zoomAt(view, PINCH.doubleTapZoom, { x: client.x - box.left, y: client.y - box.top }, box.width, box.height);
+      paint(true);
+    }
+    function onStart(event) {
+      const touches = event.touches;
+      if (touches.length === 1 && event.target?.closest?.('button,a,input,textarea,select')) { tap = null; lastTap = null; return; }
+      if (touches.length === 1) {
+        claimed = zoomed;
+        tap = { ...point(touches[0]), at: Date.now(), moved: false };
+        if (zoomed && ensureTarget()) {
+          box = measure(img);
+          gesture = { kind: 'pan', from: point(touches[0]), view: { ...view } };
+        }
+        return;
+      }
+      if (touches.length !== 2 || !ensureTarget()) return;
+      claimed = true;
+      tap = null;
+      box = measure(img);
+      const a = point(touches[0]);
+      const b = point(touches[1]);
+      const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+      gesture = {
+        kind: 'pinch',
+        start: pinchDistance(a, b) || 1,
+        view: { ...view },
+        // the photo point under the fingers, in the photo's own pixels
+        anchor: { x: (mid.x - box.left - view.x) / view.scale, y: (mid.y - box.top - view.y) / view.scale }
+      };
+      img.style.setProperty('will-change', 'transform');
+    }
+    function onMove(event) {
+      if (tap && event.touches.length === 1) {
+        const p = point(event.touches[0]);
+        if (Math.hypot(p.x - tap.x, p.y - tap.y) > 10) tap.moved = true;
+      }
+      if (!gesture || !img || !box) return;
+      if (gesture.kind === 'pinch') {
+        if (event.touches.length !== 2) return;
+        if (event.cancelable) event.preventDefault();
+        const a = point(event.touches[0]);
+        const b = point(event.touches[1]);
+        const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+        const raw = gesture.view.scale * (pinchDistance(a, b) / gesture.start);
+        const scale = Math.max(0.8, Math.min(PINCH.zoomMax * 1.15, raw));
+        view = { scale, x: mid.x - box.left - gesture.anchor.x * scale, y: mid.y - box.top - gesture.anchor.y * scale };
+        if (scale < 1) view = { scale, x: (box.width - box.width * scale) / 2, y: (box.height - box.height * scale) / 2 };
+        paint(false);
+        return;
+      }
+      if (gesture.kind === 'pan' && event.touches.length === 1) {
+        if (event.cancelable) event.preventDefault();
+        const p = point(event.touches[0]);
+        view = clampPan({ scale: gesture.view.scale, x: gesture.view.x + p.x - gesture.from.x, y: gesture.view.y + p.y - gesture.from.y }, box.width, box.height);
+        paint(false);
+      }
+    }
+    function onEnd(event) {
+      if (gesture?.kind === 'pinch' && event.touches.length < 2) {
+        gesture = null;
+        view = view.scale < 1.02 ? { scale: 1, x: 0, y: 0 } : clampPan(view, box.width, box.height);
+        paint(true);
+        img?.style.removeProperty('will-change');
+        if (event.touches.length === 1 && zoomed) {
+          box = measure(img);
+          gesture = { kind: 'pan', from: point(event.touches[0]), view: { ...view } };
+        }
+        return;
+      }
+      if (gesture?.kind === 'pan' && event.touches.length === 0) gesture = null;
+      if (event.touches.length || !tap || tap.moved || Date.now() - tap.at > 260) { tap = null; return; }
+      const here = { x: tap.x, y: tap.y, at: Date.now() };
+      tap = null;
+      if (lastTap && here.at - lastTap.at < PINCH.doubleTapMs && Math.hypot(here.x - lastTap.x, here.y - lastTap.y) < PINCH.doubleTapSlop) {
+        lastTap = null;
+        claimed = true;
+        if (event.cancelable) event.preventDefault();
+        toggleAt(here);
+        return;
+      }
+      lastTap = here;
+    }
+    stage.addEventListener('touchstart', onStart, { passive: true });
+    stage.addEventListener('touchmove', onMove, { passive: false });
+    stage.addEventListener('touchend', onEnd, { passive: false });
+    stage.addEventListener('touchcancel', () => { gesture = null; tap = null; if (img) { view = view.scale < 1.02 ? { scale: 1, x: 0, y: 0 } : view; paint(true); } }, { passive: true });
+    // With a mouse: a double click does what the double tap does.
+    stage.addEventListener('dblclick', (event) => {
+      if (event.target?.closest?.('button,a,input')) return;
+      event.preventDefault();
+      toggleAt({ x: event.clientX, y: event.clientY });
+    });
+    const api = Object.freeze({ reset, zoomed: () => zoomed, claimed: () => claimed || zoomed, view: () => ({ ...view }) });
+    stage.__usPhotoZoom = api;
+    return api;
+  }
+
   // A surface on its way out (data-us-motion-exiting) is closed already: the
   // page under it takes taps at once instead of after the exit (25/11/2026,
   // founder: «i tap non sono reattivi sul calendario»).
@@ -275,6 +586,161 @@
     let activeModal = null;
     let syncing = false;
 
+    // Gesti fluidi (1.7.0): every bottom sheet and the full-screen photo
+    // surfaces follow the finger down. Let go past 30% (or flicked) it closes
+    // through UsNavigation.closeSurface, the same path as Back, so history and
+    // layers keep one authority; below that it springs back. It starts only
+    // with the content at its top, never from GESTURE_EXCLUDE, never with two
+    // fingers. Listeners live on the surfaces, not the document, so scrolling
+    // the pages is never held by a non-passive touchmove.
+    const SHEET_DRAG_EXTRA = '[data-us-sheet-drag],#momentViewer,#leftForYouOverlay';
+    const SHEET_SPRING = 'transform 460ms cubic-bezier(.22,1.15,.36,1)';
+    const dragBound = new WeakSet();
+    const dragDirty = new Set();
+    let drag = null;
+    const dragPanel = (root) => root?.querySelector?.('[data-us-modal-panel]') || null;
+    const draggable = (root) => {
+      if (!root?.addEventListener) return false;
+      if (root.matches?.(SHEET_DRAG_EXTRA)) return true;
+      const panel = dragPanel(root);
+      return Boolean(panel?.classList?.contains('us-sheet') && panel.classList.contains('is-bottom'));
+    };
+    // What fades while the sheet goes down: its scrim, or for a full-screen
+    // surface without one the surface itself (the page shows through a bit).
+    const dragShade = (root) => {
+      const scrim = root?.querySelector?.('.us-modal-backdrop');
+      return scrim ? { el: scrim, depth: 1 } : { el: root, depth: 0.6 };
+    };
+    const setImportant = (el, name, value) => el?.style?.setProperty?.(name, value, 'important');
+    const clearDragStyles = (root) => {
+      const panel = dragPanel(root);
+      const shade = dragShade(root).el;
+      ['transform', 'transition'].forEach((name) => panel?.style?.removeProperty?.(name));
+      ['opacity', 'transition'].forEach((name) => shade?.style?.removeProperty?.(name));
+      root.removeAttribute?.('data-us-sheet-dragging');
+      root.removeAttribute?.('data-us-sheet-offset');
+      dragDirty.delete(root);
+    };
+    const placeSheet = (state, offset) => {
+      setImportant(state.panel, 'transform', `translate3d(0,${offset}px,0)`);
+      const progress = Math.min(1, offset / state.height);
+      setImportant(state.shade.el, 'opacity', String(1 - progress * state.shade.depth));
+    };
+    const springBack = (root) => {
+      const panel = dragPanel(root);
+      const shade = dragShade(root).el;
+      if (reducedMotion || !panel) { clearDragStyles(root); return; }
+      setImportant(panel, 'transition', SHEET_SPRING);
+      setImportant(shade, 'transition', 'opacity 220ms linear');
+      panel.style.removeProperty('transform');
+      shade?.style?.removeProperty?.('opacity');
+      const done = () => { if (drag?.root !== root && !dragDirty.has(root)) clearDragStyles(root); };
+      schedule(done, 520);
+    };
+    const commitClose = (state, velocity) => {
+      const { root, panel } = state;
+      const close = environment.UsNavigation?.closeSurface;
+      // Only the top layer closes; anything else (a sheet not in navigation,
+      // a layer above) simply springs back: a drag never closes the wrong thing.
+      const ownExit = root.getAttribute?.('data-us-sheet-drag') === 'own-exit';
+      const offset = state.offset;
+      root.setAttribute?.('data-us-sheet-offset', String(Math.round(offset)));
+      // A surface with its own way out (the Galleria flies the photo back to
+      // its thumbnail) gets its fade back: an important inline opacity would
+      // hold its animation still.
+      if (ownExit) ['opacity', 'transition'].forEach((name) => state.shade.el?.style?.removeProperty?.(name));
+      if (!ownExit && !reducedMotion) {
+        const remaining = Math.max(0, state.height - offset);
+        const speed = Math.max(velocity, 1.2);
+        const ms = Math.round(Math.min(280, Math.max(140, remaining / speed)));
+        setImportant(panel, 'transition', `transform ${ms}ms cubic-bezier(.4,0,1,1)`);
+        setImportant(state.shade.el, 'transition', `opacity ${ms}ms linear`);
+        setImportant(panel, 'transform', `translate3d(0,${Math.ceil(state.height + 24)}px,0)`);
+        setImportant(state.shade.el, 'opacity', '0');
+      }
+      let closed = false;
+      try { closed = typeof close === 'function' && close(root) === true; } catch (_) { closed = false; }
+      if (!closed) {
+        root.removeAttribute?.('data-us-sheet-offset');
+        springBack(root);
+        return;
+      }
+      dragDirty.add(root);
+      try { environment.UsFeedback?.selection?.(); } catch (_) { /* feedback is never essential */ }
+      // Safety: if nothing closed it after all, the sheet comes back up.
+      schedule(() => {
+        if (!dragDirty.has(root)) return;
+        if (isOpen(root)) { root.removeAttribute?.('data-us-sheet-offset'); springBack(root); }
+        else if (!root.hasAttribute?.('data-us-motion-exiting')) clearDragStyles(root);
+      }, 1500);
+    };
+    const endDrag = (cancelled = false, event = null) => {
+      const state = drag;
+      drag = null;
+      if (!state || state.phase !== 'drag') return;
+      state.root.removeAttribute?.('data-us-sheet-dragging');
+      // The lift is a sample too: a finger that stopped, then lifted, has no
+      // touchmove after it stopped and must not read as a flick.
+      const lift = event?.changedTouches?.[0];
+      if (lift) state.samples.push({ t: event.timeStamp || Date.now(), x: lift.clientX, y: lift.clientY });
+      const velocity = gestureVelocity(state.samples).y;
+      const decision = cancelled ? 'stay' : sheetRelease({ offset: state.offset, height: state.height, velocity });
+      if (decision === 'close') commitClose(state, velocity);
+      else springBack(state.root);
+    };
+    const touchPoint = (event) => event.touches?.[0] || null;
+    const onDragStart = (event) => {
+      if (drag) { endDrag(true); return; }
+      if ((event.touches?.length || 0) !== 1) return;
+      const root = event.currentTarget;
+      const panel = dragPanel(root);
+      const target = event.target;
+      if (!panel || !isOpen(root) || dragDirty.has(root) || !panel.contains?.(target)) return;
+      if (gestureExcluded(target, root) || scrolledFromTop(target, root)) return;
+      const t = touchPoint(event);
+      const rect = panel.getBoundingClientRect?.();
+      const height = rect?.height > 0 ? rect.height : (environment.innerHeight || 600);
+      drag = {
+        root, panel, target, shade: dragShade(root), phase: 'wait', height, offset: 0,
+        x: t.clientX, y: t.clientY, samples: [{ t: event.timeStamp || Date.now(), x: t.clientX, y: t.clientY }]
+      };
+    };
+    const onDragMove = (event) => {
+      if (!drag || drag.root !== event.currentTarget) return;
+      if ((event.touches?.length || 0) !== 1) { endDrag(true); return; }
+      const t = touchPoint(event);
+      const dx = t.clientX - drag.x;
+      const dy = t.clientY - drag.y;
+      if (drag.phase === 'wait') {
+        // The first move decides: down and mostly vertical, with the content
+        // still at its top, is ours; anything else belongs to the page.
+        const axis = gestureAxis(dx, dy);
+        if (!axis) return;
+        if (axis !== 'y' || dy <= 0 || scrolledFromTop(drag.target, drag.root)) { drag = null; return; }
+        drag.phase = 'drag';
+        drag.root.setAttribute?.('data-us-sheet-dragging', '');
+        setImportant(drag.panel, 'transition', 'none');
+        setImportant(drag.shade.el, 'transition', 'none');
+      }
+      if (event.cancelable) event.preventDefault();
+      drag.samples.push({ t: event.timeStamp || Date.now(), x: t.clientX, y: t.clientY });
+      if (drag.samples.length > 12) drag.samples.shift();
+      drag.offset = sheetOffset(dy);
+      placeSheet(drag, drag.offset);
+    };
+    const onDragEnd = (event) => {
+      if (!drag || drag.root !== event.currentTarget) return;
+      endDrag(event.type === 'touchcancel', event);
+    };
+    const bindDrag = (root) => {
+      if (dragBound.has(root) || !draggable(root)) return;
+      dragBound.add(root);
+      root.addEventListener('touchstart', onDragStart, { passive: true });
+      root.addEventListener('touchmove', onDragMove, { passive: false });
+      root.addEventListener('touchend', onDragEnd, { passive: true });
+      root.addEventListener('touchcancel', onDragEnd, { passive: true });
+    };
+
     function setInert(elements) {
       inertState.forEach((wasInert, element) => {
         if (elements.has(element)) return;
@@ -307,6 +773,10 @@
 
         modals.forEach((modal) => {
           const open = isOpen(modal);
+          bindDrag(modal);
+          if (!open && drag?.root === modal) drag = null;
+          // A dragged sheet that has finished closing gets its own styles back.
+          if (!open && dragDirty.has(modal) && !modal.hasAttribute('data-us-motion-exiting')) clearDragStyles(modal);
           const state = modalState.get(modal) || { open: false, opener: null, order: 0 };
           if (open && !state.open) {
             state.open = true;
@@ -735,7 +1205,63 @@
       if (options.single) cancelButton.remove(); else cancelButton.textContent = text(options.cancelLabel || 'Annulla');
       root.querySelector('[data-us-confirm="ok"]').textContent = text(options.confirmLabel || (options.single ? 'Chiudi' : 'Conferma'));
       let settled = false;
-      const finish = (value) => {
+      let finish = () => {};
+      // Scorri per confermare (09/12/2026): only for a danger confirm that asks
+      // for it (slide:true), things that never come back. The red button becomes
+      // a track: the paper drop is dragged to the end; let go halfway, it springs
+      // back. A keyboard or a screen reader presses it like a normal button.
+      if (danger && options.slide && !options.single) {
+        const okButton = root.querySelector('[data-us-confirm="ok"]');
+        const slide = documentRef.createElement('div');
+        slide.className = 'us-confirm-slide';
+        slide.innerHTML = '<span class="us-confirm-slide-label" aria-hidden="true"></span><button type="button" class="us-confirm-slide-thumb"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg></button>';
+        slide.firstElementChild.textContent = text(options.slideLabel || 'Scorri per confermare');
+        const thumb = slide.querySelector('button');
+        thumb.setAttribute('aria-label', okButton.textContent);
+        okButton.replaceWith(slide);
+        const label = slide.firstElementChild;
+        let drag = null;
+        const room = () => Math.max(0, slide.clientWidth - thumb.offsetWidth - 10);
+        const place = (x) => {
+          thumb.style.transform = `translateX(${x}px)`;
+          label.style.opacity = String(Math.max(0, 1 - x / Math.max(1, room() * 0.6)));
+        };
+        const back = () => { slide.classList.remove('is-dragging'); place(0); };
+        thumb.addEventListener('pointerdown', (event) => {
+          if (settled) return;
+          drag = { start: event.clientX, x: 0, id: event.pointerId };
+          slide.classList.add('is-dragging');
+          try { thumb.setPointerCapture(event.pointerId); } catch (_) { /* capture is a nicety */ }
+        });
+        thumb.addEventListener('pointermove', (event) => {
+          if (!drag || event.pointerId !== drag.id) return;
+          drag.x = Math.min(room(), Math.max(0, event.clientX - drag.start));
+          place(drag.x);
+        });
+        const release = () => {
+          if (!drag) return;
+          const done = drag.x >= room() * 0.92 && room() > 0;
+          drag = null;
+          if (!done) { back(); return; }
+          slide.classList.remove('is-dragging');
+          slide.classList.add('is-done');
+          place(room());
+          environment.UsFeedback?.success?.();
+          environment.setTimeout ? environment.setTimeout(() => finish(true), 180) : finish(true);
+        };
+        thumb.addEventListener('pointerup', release);
+        thumb.addEventListener('pointercancel', () => { drag = null; back(); });
+        // A click with no pointer behind it (Enter, Space, a screen reader)
+        // confirms; a tap that did not drag only nudges the drop.
+        thumb.addEventListener('click', (event) => {
+          if (event.detail === 0) { finish(true); return; }
+          if (slide.classList.contains('is-done')) return;
+          slide.classList.remove('is-nudge');
+          void slide.offsetWidth;
+          slide.classList.add('is-nudge');
+        });
+      }
+      finish = (value) => {
         if (settled) return;
         settled = true;
         openConfirm = null;
@@ -1214,6 +1740,28 @@
 
   return {
     install,
+    // Gesti fluidi (1.7.0): the shared decisions every drag uses.
+    gesture: Object.freeze({
+      config: GESTURE,
+      exclude: GESTURE_EXCLUDE,
+      axis: gestureAxis,
+      velocity: gestureVelocity,
+      sheetOffset,
+      sheetRelease,
+      excluded: gestureExcluded,
+      scrolledFromTop,
+      nearEdge
+    }),
+    pinch: Object.freeze({
+      config: PINCH,
+      distance: pinchDistance,
+      ratio: pinchRatio,
+      step: pinchStep,
+      levelStep,
+      clampPan,
+      zoomAt
+    }),
+    photoZoom,
     createFeedback,
     done,
     enter,

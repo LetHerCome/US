@@ -307,6 +307,19 @@ body.us-keyboard-open :is(#usCountdownSheet,#today,#usEventsOverlay,#usSettingsO
 }
 .us-confirm-actions :is(.primary,.us-btn-danger){min-height:52px;font-size:16px;font-weight:700}
 .us-confirm-actions .ghost{font-weight:600}
+/* Scorri per confermare (09/12/2026, confirm({tone:'danger',slide:true})):
+   a red track and a paper drop with the arrow; no glass. The label fades as
+   the drop moves; let go halfway, the drop springs back. */
+.us-confirm-slide{position:relative;height:60px;border-radius:var(--us-radius-pill);background:var(--us-rosso);overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+.us-confirm-slide-label{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding-left:64px;color:var(--us-inchiostro);font-size:15px;font-weight:800;pointer-events:none;transition:opacity .2s}
+.us-confirm-actions .us-confirm-slide-thumb{position:absolute;left:5px;top:5px;width:72px;min-height:0;height:50px;padding:0;display:grid;place-items:center;border:0;border-radius:25px;background:#f7efe9;color:#b3261e;box-shadow:0 4px 12px rgba(60,10,10,.3);cursor:grab;touch-action:none;transition:transform .42s var(--us-ease-spring,cubic-bezier(.34,1.45,.64,1))}
+.us-confirm-slide.is-dragging .us-confirm-slide-thumb{transition:none;cursor:grabbing}
+.us-confirm-slide.is-done .us-confirm-slide-thumb{transition:transform .18s ease-out}
+.us-confirm-slide.is-nudge .us-confirm-slide-thumb{animation:us-confirm-nudge .5s var(--us-ease-spring,cubic-bezier(.34,1.45,.64,1))}
+@keyframes us-confirm-nudge{0%,100%{translate:0 0}35%{translate:22px 0}}
+.us-confirm-actions .us-confirm-slide-thumb:focus-visible{outline:2px solid var(--us-color-text);outline-offset:2px}
+:root[data-us-motion="reduced"] .us-confirm-slide-thumb{transition:none!important;animation:none!important}
+@media (prefers-reduced-motion:reduce){.us-confirm-slide-thumb{transition:none!important;animation:none!important}}
 /* The Story confirmation keeps its old order in the DOM: the choice goes first. */
 .us-story-delete-actions .us-btn-danger{order:-1}
 .us-story-delete-confirm{

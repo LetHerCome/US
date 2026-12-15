@@ -14,6 +14,10 @@ export const UNSHIPPED_ASSETS = Object.freeze([
   'assets/derived/pet/',
   'assets/derived/runtime/us-icon-settings-128-v1.png',
   'assets/derived/runtime/us-icon-stories-128-v1.png',
+  // Giro 02/12: the old UI logo, 556 KB, only the source of the runtime icons (build-web-brand-assets).
+  'assets/derived/brand/us-symbol-ui-crisp-v1.png',
+  // 14/12: the new app icon at 256 px, only the logo of the site (build-sito copies it as us.png).
+  'assets/derived/brand/us-app-icon-v3-256.png',
   'assets/data/stars-bsc5-v1.json'
 ]);
 

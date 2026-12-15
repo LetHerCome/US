@@ -27,6 +27,10 @@ const PERSONAL_CASCADE=new Set([
   'profiles>us_bacheca_notes.author_id',
   // Il vostro mese (27/11/2026): who opened which pack goes with the person; the packs are the couple's.
   'profiles>us_mese_aperti.user_id',
+  // Calendario del telefono (07/12/2026): the commitments a phone sent go with the person.
+  'profiles>phone_calendar_events.user_id',
+  // I richiami di US (14/12/2026): when a person opened US and the richiami they got go with them.
+  'profiles>us_app_opens.user_id','profiles>us_richiami_log.user_id',
   // La sfida della settimana (03/11/2026): who sent which photo goes with the person (the Ricordo follows its own rule).
   'profiles>couple_weekly_challenge_photos.user_id',
   'profiles>notification_preferences.user_id','profiles>partner_knowledge_attempts.user_id','profiles>progression_reward_views.profile_id',
@@ -39,6 +43,8 @@ const OPERATIONAL_SET_NULL=new Set([
   'profiles>couple_progression_preferences.updated_by','profiles>progression_events.actor_id',
   // La vostra bacheca (25/11/2026): who pinned or banned a thing is forgotten; the board stays the couple's.
   'profiles>us_bacheca_pins.pinned_by','profiles>us_bacheca_bans.banned_by',
+  // Widget in tempo reale (03/12/2026): who last drew is forgotten; the widget picture stays the couple's.
+  'profiles>widget_board_state.updated_by',
 ]);
 const SHARED_FAIL_CLOSED=new Set([
   'auth.users>shared_messages.sender_id','auth.users>shared_messages.recipient_id','auth.users>bucket_items.created_by',
@@ -77,7 +83,10 @@ test('every user reference is classified, and shared content fails closed',async
     // La bacheca, fase 2 (27/11/2026): +1 (who wrote the post-it).
     // Il vostro mese (27/11/2026): +1 (who opened a pack).
     // Play Us (28/11/2026): +2 (who invited, who moved).
-    assert.equal(seen.size,53);
+    // Widget in tempo reale (03/12/2026): +1 (who last drew for the widget).
+    // Calendario del telefono (07/12/2026): +1 (whose phone sent the commitment).
+    // I richiami di US (14/12/2026): +2 (who opened US, who got a richiamo).
+    assert.equal(seen.size,57);
   }finally{await db.close();}
 });
 

@@ -22,6 +22,8 @@
 #bond .us-noi-board{display:flex;flex-direction:column;gap:14px;margin-top:28px;padding:0 2px}
 #bond .noi-canonical-page:not([data-noi-view="hub"]):not([data-noi-view="quest"])>.us-noi-board{display:none!important}
 .us-noi-board-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
+/* Giro 02/12: in English at 360 px «The board» broke on two lines beside the buttons; now the title stays whole and the buttons go below when there is no room. */
+.us-noi-board-head{flex-wrap:wrap;row-gap:10px}.us-noi-board-head>div:first-child{flex:1 1 0;min-width:min-content}.us-noi-board-head h2{white-space:nowrap}
 .us-noi-board-head h2{margin:0;font:400 28px/1 var(--us-font-display);letter-spacing:-.01em;color:var(--us-color-text)}
 .us-noi-board-head small{display:block;margin-top:4px;font-size:13px;line-height:1.35;color:var(--us-color-text-2)}
 .us-noi-board-actions{display:flex;align-items:center;gap:8px;flex:none}
@@ -106,7 +108,7 @@
 .us-notes-check input:focus-visible+span{outline:2px solid var(--us-noi);outline-offset:2px}
 .us-postit .us-notes-item-text{flex:1;min-width:0;min-height:44px;padding:0!important;font:400 15px/1.3 var(--us-font-ui)}
 .us-notes-item.is-done .us-notes-item-text{opacity:.55;text-decoration:line-through}
-.us-notes-item-x{position:relative;flex:none;display:grid;place-items:center;width:40px;height:40px;margin-right:-8px;border:0;border-radius:50%;background:transparent;color:var(--postit-ink-2);--us-icon-size:16px}
+.us-notes-item-x{position:relative;flex:none;display:grid;place-items:center;width:40px;height:40px;padding:0;margin-right:-8px;border:0;border-radius:50%;background:transparent;color:var(--postit-ink-2);--us-icon-size:16px}
 .us-postit .us-notes-add-item{align-self:flex-start;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0;border:0;background:transparent;box-shadow:none;color:var(--postit-ink);font:600 14px/1 var(--us-font-ui);--us-icon-size:18px}
 /* «Carta»: the four papers, the chosen one ringed in ink. */
 .us-postit-papers{display:flex;align-items:center;gap:2px}
@@ -119,7 +121,7 @@
 .us-notes-actions{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:4px}
 .us-postit .us-notes-delete{display:inline-flex;align-items:center;gap:6px;min-height:40px;margin-left:-10px;padding:0 10px;border:0;border-radius:999px;background:transparent;box-shadow:none;color:#8a1f2b;font:600 14px/1 var(--us-font-ui);--us-icon-size:16px}
 .us-postit .us-notes-done{min-height:40px;margin-left:auto;padding:0 20px;border:0;border-radius:999px;background:var(--postit-ink);color:var(--postit-paper);box-shadow:none;font:600 15px/1 var(--us-font-ui)}
-@media (max-width:340px){.us-postits{gap:14px 10px}.us-postit{padding:11px 10px 10px}.us-postit-papers button{width:36px;height:36px}}
+@media (max-width:340px){.us-postits{gap:14px 10px}.us-postit{padding:11px 10px 10px}.us-postit-papers button{width:40px;height:40px}}
 @media (prefers-reduced-motion:reduce){.us-notes-check span{transition:none}}
 
 /* ---------- Noi, Fase B: the paper of who wrote it (D12) ---------- */

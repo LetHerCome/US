@@ -5,3 +5,5 @@
 "NSPhotoLibraryUsageDescription" = "US opens your library so you can choose the photos to share with your partner.";
 "NSPhotoLibraryAddUsageDescription" = "US saves to your library the Memories photos you choose to download.";
 "NSFaceIDUsageDescription" = "US uses Face ID to protect access to the app on this phone, if you turn it on.";
+"NSCalendarsFullAccessUsageDescription" = "US reads your commitments to show them in the Noi calendar. It changes nothing.";
+"NSCalendarsUsageDescription" = "US reads your commitments to show them in the Noi calendar. It changes nothing.";

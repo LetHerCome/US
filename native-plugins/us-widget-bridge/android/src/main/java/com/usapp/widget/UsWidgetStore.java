@@ -79,6 +79,10 @@ final class UsWidgetStore {
             portraitFile(slot).delete();
             portraitMetaFile(slot).delete();
         }
+        for (String slot : AVATAR_SLOTS) {
+            portraitFile(slot).delete();
+            portraitMetaFile(slot).delete();
+        }
     }
 
     // ---------- semantic snapshot ----------
@@ -104,6 +108,37 @@ final class UsWidgetStore {
     }
 
     /** Come stai che conta (D13): the other person's Come stai from a widget signal. */
+    /** Widget signal "think" (03/12/2026): their newer Ti penso, with its taps. */
+    synchronized boolean writePartnerThink(String at, String taps) {
+        JSONObject next = UsWidgetContract.withPartnerThink(read(), at, taps);
+        return next != null && write(next);
+    }
+
+    /**
+     * Widget in tempo reale (03/12/2026): what widget-board-read answered for
+     * this owner. The lavagna's two pictures first (light and dark paper),
+     * then the snapshot; a picture that is not one leaves everything as it was.
+     */
+    synchronized boolean writeBoard(String ownerHash, String kind, JSONObject answer) {
+        if (answer == null || ownerHash == null || ownerHash.isEmpty() || !ownerHash.equals(owner())
+            || !answer.optBoolean("ready", false) || !kind.equals(answer.optString("kind", ""))) return false;
+        JSONObject payload = answer.optJSONObject("payload");
+        if (payload == null) return false;
+        if ("lavagna".equals(kind) && "ready".equals(payload.optString("state", ""))) {
+            byte[] light = base64(answer.optString("light", ""));
+            byte[] dark = base64(answer.optString("dark", ""));
+            if (light == null || dark == null || !writeNoiPortrait(ownerHash, "lavagna", light)
+                || !writeNoiPortrait(ownerHash, "lavagna_night", dark)) return false;
+        }
+        JSONObject next = UsWidgetContract.withBoard(read(), kind, payload);
+        return next != null && write(next);
+    }
+
+    private static byte[] base64(String value) {
+        if (value == null || value.isEmpty() || value.length() > MAX_PHOTO_BYTES * 4 / 3 + 4) return null;
+        try { return java.util.Base64.getDecoder().decode(value); } catch (Exception ignored) { return null; }
+    }
+
     synchronized boolean writePartnerStatus(JSONObject status) {
         JSONObject next = UsWidgetContract.withPartnerStatus(read(), status);
         return next != null && write(next);
@@ -167,6 +202,44 @@ final class UsWidgetStore {
         } catch (Exception ignored) {
             return false;
         }
+    }
+
+    /**
+     * The answer to a burst's send (03/12/2026). If no newer burst started
+     * while it travelled, it becomes the action state as before. If one did
+     * (the person kept tapping), that burst stays and only learns from this
+     * answer: a sent one sets sentAt, so the next waits the server's spacing;
+     * a failed one hands its taps over, so none is lost. True when the answer
+     * became the state.
+     */
+    synchronized boolean finishAction(String result, String actionId, int taps) {
+        JSONObject current = readAction();
+        if (current == null || actionId == null || actionId.equals(current.optString("actionId", ""))
+            || !"counting".equals(current.optString("status", ""))) {
+            writeAction(result, actionId);
+            return true;
+        }
+        try {
+            String owner = owner();
+            if (owner.isEmpty()) return false;
+            if ("sent".equals(result)) {
+                current.put("sentAt", Instant.now().toString());
+            } else if (!"unauthorized".equals(result)) {
+                current.put("taps", Math.min(UsWidgetModels.MAX_TAPS, UsWidgetModels.taps(current, "taps") + Math.max(1, taps)));
+            }
+            writeAtomic(actionFile, current.toString());
+        } catch (Exception ignored) {}
+        return false;
+    }
+
+    /** sentAt on the current action: the next send waits the server's spacing from here. */
+    synchronized void markSentAt(Instant at) {
+        JSONObject action = readAction();
+        if (action == null) return;
+        try {
+            action.put("sentAt", at.toString());
+            writeAtomic(actionFile, action.toString());
+        } catch (Exception ignored) {}
     }
 
     // Confirmed native-widget sends are kept on the device, scoped to the active account.
@@ -242,10 +315,33 @@ final class UsWidgetStore {
     // as one picture for the 2x2 and one for the 4x2. "lavagna" and
     // "lavagna_night": the couple's drawing in Pastello and Midnight ink.
     static final String[] PORTRAIT_SLOTS = { "pair", "me", "partner", "memories", "memories_wide", "lavagna", "lavagna_night" };
+    // Gli avatar (11/12/2026): each person's head as US paints it, one small
+    // transparent picture per face (avatar_me_felice, avatar_partner_dorme...).
+    static final String[] AVATAR_SLOTS = avatarSlots();
+    static final int MAX_AVATAR_BYTES = 256 * 1024;
+
+    private static String[] avatarSlots() {
+        String[] faces = UsCharacterShapes.AVATAR_FACES;
+        String[] out = new String[faces.length * 2];
+        for (int i = 0; i < faces.length; i++) {
+            out[i] = avatarSlot(true, faces[i]);
+            out[faces.length + i] = avatarSlot(false, faces[i]);
+        }
+        return out;
+    }
+
+    static String avatarSlot(boolean me, String face) {
+        return "avatar_" + (me ? "me" : "partner") + "_" + face;
+    }
+
+    static boolean isAvatarSlot(String slot) {
+        for (String known : AVATAR_SLOTS) if (known.equals(slot)) return true;
+        return false;
+    }
 
     static boolean validPortraitSlot(String slot) {
         for (String known : PORTRAIT_SLOTS) if (known.equals(slot)) return true;
-        return false;
+        return isAvatarSlot(slot);
     }
 
     private AtomicFile portraitFile(String slot) {
@@ -258,7 +354,7 @@ final class UsWidgetStore {
 
     synchronized boolean writeNoiPortrait(String ownerHash, String slot, byte[] bytes) {
         if (!validPortraitSlot(slot) || !owner().equals(ownerHash) || ownerHash.isEmpty() || bytes == null ||
-            bytes.length < 64 || bytes.length > MAX_PHOTO_BYTES || !isImage(bytes)) return false;
+            bytes.length < 64 || bytes.length > (isAvatarSlot(slot) ? MAX_AVATAR_BYTES : MAX_PHOTO_BYTES) || !isImage(bytes)) return false;
         AtomicFile file = portraitFile(slot);
         FileOutputStream output = null;
         try {

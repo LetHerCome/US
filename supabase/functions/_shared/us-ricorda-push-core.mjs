@@ -117,3 +117,73 @@ export async function runRicordaPushJob(admin, { slot, day = null, web = null, n
   }
   return { ok: true, slot, due: rows.length, delivered, skipped, deferred, ...(catchUp ? { catchUp: true } : {}) };
 }
+
+// I richiami di US (14/12/2026, grill D1–D12). Every hour from 9 to 21 in Rome the server
+// (public.us_richiami_due_v1) says who has reached their usual hour today without their
+// US vi ricorda yet: a dated line of the couple first, else a richiamo (non apri da un po',
+// ricordi fermi, mai provato). The same daily key us-ricorda:<user>:<day> as above, so one
+// a day in all. Whoever is at work or studying is simply asked again the next hour.
+export const RICHIAMO_TYPES = Object.freeze(['richiamo_non_apri', 'richiamo_ricordi', 'richiamo_mai']);
+export const FIRST_RICHIAMO_HOUR = 9;
+const MAI = ['trovami', 'capsula', 'play_us', 'lasciato'];
+const WHAT = ['risposta', 'foto', 'postit', 'domanda'];
+
+/** One richiamo row → the canonical notification, or null when off-contract. variant from the day. */
+export function richiamoNotification(row, locale) {
+  if (!row || !RICHIAMO_TYPES.includes(row.type)) return null;
+  const v = row.vars && typeof row.vars === 'object' ? row.vars : {};
+  const what = row.type === 'richiamo_mai' ? (MAI.includes(v.what) ? v.what : null) : row.type === 'richiamo_non_apri' ? (WHAT.includes(v.what) ? v.what : 'domanda') : '';
+  if (what === null) return null;
+  return buildNotification(row.type, {
+    locale,
+    name: text(v.name, 40),
+    what,
+    days: Number.isInteger(Number(v.days)) && Number(v.days) > 0 ? Number(v.days) : 0,
+    question: text(v.question, 200),
+    questionEn: text(v.question_en, 200),
+    date: DAY.test(String(v.date || '')) ? String(v.date) : '',
+    place: text(v.place, 60),
+    variant: Number(String(row.day || '').slice(8, 10)) || 0,
+  });
+}
+
+export async function runRichiamiPushJob(admin, { hour, day = null, web = null, native = null, now = new Date() } = {}) {
+  if (!Number.isInteger(hour) || hour < FIRST_RICHIAMO_HOUR || hour > CATCH_UP_LAST_HOUR) return { ok: true, skipped: true, reason: 'outside-hours' };
+  const { data, error } = await admin.rpc('us_richiami_due_v1', day ? { p_hour: hour, p_day: day } : { p_hour: hour });
+  if (error) throw error;
+  const rows = (Array.isArray(data) ? data : []).filter((row) => UUID.test(String(row?.user_id || '')) && UUID.test(String(row?.couple_id || '')) && DAY.test(String(row?.day || '')));
+  const quiet = await quietRecipients(admin, rows.map((row) => row.user_id), now);
+  const locales = await recipientLocales(admin, rows.map((row) => row.user_id));
+  let delivered = 0;
+  let skipped = 0;
+  let deferred = 0;
+  for (const row of rows) {
+    if (quiet.has(row.user_id)) { deferred += 1; continue; }
+    const richiamo = RICHIAMO_TYPES.includes(row.type);
+    const notification = richiamo ? richiamoNotification(row, locales.get(row.user_id)) : ricordaNotification(row, locales.get(row.user_id));
+    if (!notification) { skipped += 1; continue; }
+    try {
+      const result = await deliverNotification(admin, {
+        notification,
+        recipientIds: [row.user_id],
+        coupleId: row.couple_id,
+        dedupeKey: `us-ricorda:${row.user_id}:${row.day}`,
+        eventType: row.type,
+        web,
+        native,
+      });
+      if (result.delivered) {
+        delivered += 1;
+        if (richiamo) {
+          // the rhythm (ignored ones) and «una volta sola» read this
+          const { error: logError } = await admin.from('us_richiami_log').insert({ user_id: row.user_id, day: row.day, kind: String(row.vars?.kind || 'non_apri') });
+          if (logError && logError.code !== '23505') console.error('us richiami log', logError.message || 'unknown');
+        }
+      } else skipped += 1;
+    } catch (failure) {
+      skipped += 1;
+      console.error('us richiami push', failure instanceof Error ? failure.message : 'unknown');
+    }
+  }
+  return { ok: true, hour, due: rows.length, delivered, skipped, deferred };
+}

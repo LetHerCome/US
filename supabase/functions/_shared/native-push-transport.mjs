@@ -19,16 +19,23 @@
 //   transient      429 / 5xx / network / timeout       → token kept
 //   config         credentials rejected               → token kept
 //   rejected       payload refused                    → token kept
+// config and rejected answers from Apple or Google are also handed to the
+// optional onRefusal({ provider, outcome, status, reason }) — never a token or
+// a secret — so the Edge glue can log them (04/12/2026: a wrong APNs key was
+// refused for weeks in silence).
 
 export const APNS_TOPIC_DEFAULT = 'app.uscouple';
 export const ANDROID_CHANNELS = Object.freeze({ partner: 'us_partner', reminders: 'us_reminders' });
-export const APNS_CATEGORIES = Object.freeze({ think: 'US_THINK' });
+export const APNS_CATEGORIES = Object.freeze({ think: 'US_THINK', play: 'US_PLAY' });
+// The sounds shipped in the iOS app (notification-core.mjs NOTIFICATION_SOUNDS).
+const NOTIFICATION_SOUNDS_SAFE = Object.freeze(['trovami.caf']);
 const FCM_SCOPE = 'https://www.googleapis.com/auth/firebase.messaging';
 const GOOGLE_TOKEN_URL = 'https://oauth2.googleapis.com/token';
 const REQUEST_TIMEOUT_MS = 10_000;
 const FCM_TOKEN = /^[A-Za-z0-9_:\-]{32,4096}$/;
 const APNS_TOKEN = /^[0-9a-f]{64,200}$/;
 const APNS_KEY_ID = /^[A-Z0-9]{10}$/;
+const REFUSAL_REASON = /^[A-Za-z_]{1,64}$/;
 
 function pemBody(pem, label) {
   if (typeof pem !== 'string') return null;
@@ -128,12 +135,18 @@ export const ANDROID_NOTICE_KINDS = Object.freeze({
   daily_question: 'daily_new',
   quest_confirmed: 'quest',
   left_for_you: 'left_for_you',
+  // Capsula del tempo (13/12/2026): left with its day, then the day itself.
+  capsule_sealed: 'capsule',
+  capsule_open: 'capsule_open',
   game_waiting: 'game_turn',
   game_reveal: 'game_ready',
   game_weekly_created: 'game_weekly',
   game_weekly_turn: 'game_weekly_turn',
   // Play Us (28/11/2026): the live invite; the phone says it with the partner's name, it opens Gioca.
   play_invite: 'play_invite',
+  // Trovami (13/12/2026, ex Toccatevi): the phone rings for 30 s and opens Trovami. The kind
+  // keeps its old name: the apps already installed still ring.
+  touch: 'touch',
   calendar_reminder: 'calendar',
   relationship: 'anniversary',
   partner_joined: 'partner_joined',
@@ -153,6 +166,10 @@ export const ANDROID_NOTICE_KINDS = Object.freeze({
   ricorda_anniversary_week: 'anniversary_week',
   ricorda_year_ago: 'year_ago',
   ricorda_bacheca: 'bacheca',
+  // I richiami di US (14/12/2026): the default kind; the notification's richiamo picks the right one.
+  richiamo_non_apri: 'richiamo_domanda',
+  richiamo_ricordi: 'richiamo_ricordi',
+  richiamo_mai: 'richiamo_trovami',
   // Come stai che conta (27/11/2026): an answer to my Come stai. With a known
   // gesture it travels as its own kind (ANDROID_STATUS_KINDS); this one is the
   // generic «ha risposto al tuo Come stai» for anything else.
@@ -181,7 +198,20 @@ export const ANDROID_STATUS_KINDS = Object.freeze({
 export const ANDROID_PLURAL_KINDS = Object.freeze({
   think: 'think_many',
 });
-const ANDROID_TIMES_KINDS = Object.freeze(Object.values(ANDROID_PLURAL_KINDS));
+// I richiami di US (14/12/2026): one kind per richiamo, written by the phone with the
+// partner's name it already has; the domanda and ricordi ones carry n, the days (not private).
+export const ANDROID_RICHIAMO_KINDS = Object.freeze({
+  risposta: 'richiamo_risposta',
+  foto: 'richiamo_foto',
+  postit: 'richiamo_postit',
+  domanda: 'richiamo_domanda',
+  ricordi: 'richiamo_ricordi',
+  trovami: 'richiamo_trovami',
+  capsula: 'richiamo_capsula',
+  play_us: 'richiamo_play_us',
+  lasciato: 'richiamo_lasciato',
+});
+const ANDROID_TIMES_KINDS = Object.freeze([...Object.values(ANDROID_PLURAL_KINDS), 'richiamo_domanda', 'richiamo_ricordi']);
 const androidTimes = (kind, times) => (ANDROID_TIMES_KINDS.includes(kind) && Number.isInteger(times) && times >= 2 && times <= 99 ? String(times) : '');
 const INSTALLATION_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const own = (map, key) => (Object.prototype.hasOwnProperty.call(map, key) ? map[key] : '');
@@ -192,10 +222,14 @@ export function fcmMessage(notification, device) {
   if (!INSTALLATION_ID.test(installation)) throw new Error('native_installation_missing');
   const kind = (notification?.plural === true && own(ANDROID_PLURAL_KINDS, notification?.type))
     || (notification?.type === 'status_response' && typeof notification?.gesture === 'string' && own(ANDROID_STATUS_KINDS, notification.gesture))
+    || (String(notification?.type || '').startsWith('richiamo_') && typeof notification?.richiamo === 'string' && own(ANDROID_RICHIAMO_KINDS, notification.richiamo))
     || own(ANDROID_NOTICE_KINDS, notification?.type);
   const times = androidTimes(kind, notification?.times);
   const data = kind ? { v: '2', installation, k: kind } : { v: '2', installation };
   if (times) data.n = times;
+  // Trovami (13/12/2026): t, when the server sent it (ms, digits only), on this kind only:
+  // the phone writes the delay in logcat (UsTouch latency) and drops a call older than a minute.
+  if (kind === 'touch' && Number.isSafeInteger(notification?.sentAt) && notification.sentAt > 0) data.t = String(notification.sentAt);
   return {
     message: {
       token: device.token,
@@ -215,10 +249,13 @@ export function fcmMessage(notification, device) {
 export function apnsRequest(notification, nowMs = Date.now()) {
   const aps = {
     alert: { title: notification.title, body: notification.body },
-    sound: 'default',
+    sound: NOTIFICATION_SOUNDS_SAFE.includes(notification.sound) ? notification.sound : 'default',
     'thread-id': notification.channel,
   };
   if (notification.category && APNS_CATEGORIES[notification.category]) aps.category = APNS_CATEGORIES[notification.category];
+  // The Play Us invite and Trovami (13/12/2026): Time Sensitive passes a Focus. Without the
+  // capability on the App ID iOS shows it as a normal notification.
+  if (notification.interruption === 'time-sensitive') aps['interruption-level'] = 'time-sensitive';
   if (Number.isInteger(notification.badge) && notification.badge >= 0) aps.badge = notification.badge;
   const headers = {
     'apns-push-type': 'alert',
@@ -242,8 +279,8 @@ export function apnsRequest(notification, nowMs = Date.now()) {
 export const WIDGET_SIGNAL_VERSION = '3';
 export const WIDGET_SIGNAL_LOOK = Object.freeze({
   shape: /^(palla|quadrato|triangolo|goccia|nuvola)$/,
-  head: /^(cappello|fiocco|cuffie|corona|coroncina|festa|cento)$/,
-  face: /^(occhiali|sole|sciarpina|gala|macchinetta)$/,
+  head: /^(cappello|fiocco|cuffie|corona|coroncina|festa|cento|natale|capodanno)$/,
+  face: /^(occhiali|sole|sciarpina|gala|macchinetta|sciarpa_natale)$/,
   color: /^#[0-9a-f]{6}$/,
   day: /^#[0-9a-f]{6}$/,
 });
@@ -262,9 +299,30 @@ const isoInstant = (value) => {
   return Number.isFinite(ms) ? new Date(ms).toISOString() : '';
 };
 
-/** The allow-listed signal: {s:'look', shape, head, face, color, day} (unknown values empty), {s:'status', status, form, at, until} or {s:'clear'}. */
+// Widget in tempo reale (founder, 03/12/2026: «i widget dovrebbero essere a
+// tempo reale»). Two more signals, still without any private content:
+//  * 'think': the other person's last Ti penso to you, its instant and how
+//    many taps (n, '1'..'99'): «Bea ti ha pensato 5 volte» with US closed;
+//  * 'board': the couple's lavagna or post-it changed (kind). Nothing of the
+//    drawing or the words travels here: the widget asks widget-board-read for
+//    them over HTTPS with its own device credential.
+export const WIDGET_BOARD_KINDS = Object.freeze(['lavagna', 'postit']);
+const SIGNAL_LIFE = Object.freeze({ clear: 604800, status: 43200, look: 86400, think: 86400, board: 86400 });
+const signalCollapse = (clean) => clean.s === 'board' ? `us-widget-board-${clean.kind}` : `us-widget-${clean.s}`;
+
+/** The allow-listed signal: {s:'look', shape, head, face, color, day} (unknown values empty), {s:'status', status, form, at, until}, {s:'think', at, n}, {s:'board', kind} or {s:'clear'}. */
 export function widgetSignal(input) {
   if (input?.s === 'clear') return Object.freeze({ s: 'clear' });
+  if (input?.s === 'think') {
+    const at = isoInstant(input.at);
+    if (!at) throw new Error('widget_signal_invalid');
+    const taps = Number.isInteger(input.n) ? input.n : /^\d{1,2}$/.test(String(input.n ?? '')) ? Number(input.n) : 1;
+    return Object.freeze({ s: 'think', at, n: String(Math.max(1, Math.min(99, taps || 1))) });
+  }
+  if (input?.s === 'board') {
+    if (!WIDGET_BOARD_KINDS.includes(input.kind)) throw new Error('widget_signal_invalid');
+    return Object.freeze({ s: 'board', kind: input.kind });
+  }
   if (input?.s === 'status') {
     const key = typeof input.status === 'string' && WIDGET_SIGNAL_STATUS.status.test(input.status) ? input.status : '';
     const at = key ? isoInstant(input.at) : '';
@@ -288,19 +346,18 @@ export function fcmSignalMessage(signal, device) {
   const installation = String(device?.installation_id || '').toLowerCase();
   if (!INSTALLATION_ID.test(installation)) throw new Error('native_installation_missing');
   const clean = widgetSignal(signal);
-  const clear = clean.s === 'clear';
-  const status = clean.s === 'status';
   return {
     message: {
       token: device.token,
       data: { v: WIDGET_SIGNAL_VERSION, installation, ...clean },
       android: {
-        // Leaving matters more than a new hat: it may wake the phone.
-        priority: clear ? 'HIGH' : 'NORMAL',
+        // Leaving matters more than a new hat: it may wake the phone. So do a
+        // Ti penso and a new drawing or post-it (03/12/2026: «a tempo reale»).
+        priority: ['clear', 'think', 'board'].includes(clean.s) ? 'HIGH' : 'NORMAL',
         // A Come stai lasts twelve hours: never delivered after it is over.
-        ttl: clear ? '604800s' : status ? '43200s' : '86400s',
-        // A newer look (or Come stai) replaces an older one still waiting.
-        collapse_key: clear ? 'us-widget-clear' : status ? 'us-widget-status' : 'us-widget-look',
+        ttl: `${SIGNAL_LIFE[clean.s]}s`,
+        // A newer look (or Come stai, Ti penso, drawing) replaces an older one still waiting.
+        collapse_key: signalCollapse(clean),
       },
     },
   };
@@ -310,14 +367,14 @@ export function fcmSignalMessage(signal, device) {
 export function apnsSignalRequest(signal, ownerHash, nowMs = Date.now()) {
   if (!WIDGET_OWNER.test(String(ownerHash || ''))) throw new Error('widget_owner_missing');
   const clean = widgetSignal(signal);
-  const life = clean.s === 'clear' ? 604800 : clean.s === 'status' ? 43200 : 86400;
+  const life = SIGNAL_LIFE[clean.s];
   return {
     headers: {
       'apns-push-type': 'background',
       // Apple requires priority 5 for background pushes.
       'apns-priority': '5',
       'apns-expiration': String(Math.floor(nowMs / 1000) + life),
-      'apns-collapse-id': clean.s === 'clear' ? 'us-widget-clear' : clean.s === 'status' ? 'us-widget-status' : 'us-widget-look',
+      'apns-collapse-id': signalCollapse(clean),
     },
     body: { aps: { 'content-available': 1 }, us: { v: Number(WIDGET_SIGNAL_VERSION), owner: ownerHash, widget: { ...clean } } },
   };
@@ -348,14 +405,22 @@ export function classifyApnsError(status, body) {
 const tokenCache = new Map();
 
 /**
- * @param config  nativePushConfig(...) result
- * @param fetch   fetch implementation
- * @param crypto  WebCrypto (globalThis.crypto)
- * @param now     () => ms
+ * config: nativePushConfig(...) result; fetch: fetch implementation;
+ * crypto: WebCrypto (globalThis.crypto); now: () => ms;
+ * onRefusal: called with { provider, outcome, status, reason } when Apple or Google refuse (config / rejected).
+ * @param {{ config?: any, fetch?: typeof globalThis.fetch, crypto?: any, now?: () => number, onRefusal?: (r: { provider: string, outcome: string, status: number, reason: string }) => void }} [options]
  */
-export function createNativeTransport({ config, fetch: fetchImpl = globalThis.fetch, crypto = globalThis.crypto, now = () => Date.now() } = {}) {
+export function createNativeTransport({ config, fetch: fetchImpl = globalThis.fetch, crypto = globalThis.crypto, now = () => Date.now(), onRefusal = null } = {}) {
   const fcm = config?.fcm || null;
   const apns = config?.apns || null;
+
+  function refused(provider, outcome, status, reason) {
+    if (typeof onRefusal === 'function' && (outcome === 'config' || outcome === 'rejected')) {
+      const why = String(reason || '');
+      try { onRefusal({ provider, outcome, status: Number(status) || 0, reason: REFUSAL_REASON.test(why) ? why : '' }); } catch (_) { /* never breaks a send */ }
+    }
+    return { ok: false, outcome };
+  }
 
   function ready(provider) {
     if (provider === 'fcm') return Boolean(fcm && typeof fetchImpl === 'function' && crypto?.subtle);
@@ -383,6 +448,7 @@ export function createNativeTransport({ config, fetch: fetchImpl = globalThis.fe
     if (!response.ok || typeof body?.access_token !== 'string') {
       const error = new Error('fcm_auth_failed');
       error.outcome = response.status >= 500 || response.status === 429 ? 'transient' : 'config';
+      error.status = response.status;
       throw error;
     }
     const lifetime = Math.max(60, Math.min(Number(body.expires_in) || 3600, 3600));
@@ -412,7 +478,7 @@ export function createNativeTransport({ config, fetch: fetchImpl = globalThis.fe
     if (!INSTALLATION_ID.test(String(device.installation_id || ''))) return { ok: false, outcome: 'rejected' };
     let accessToken;
     try { accessToken = await fcmAccessToken(); }
-    catch (error) { return { ok: false, outcome: error?.outcome || 'transient' }; }
+    catch (error) { return refused('fcm', error?.outcome || 'transient', error?.status, 'oauth'); }
     let response;
     try {
       response = await timedFetch(fetchImpl, `https://fcm.googleapis.com/v1/projects/${encodeURIComponent(fcm.projectId)}/messages:send`, {
@@ -426,7 +492,7 @@ export function createNativeTransport({ config, fetch: fetchImpl = globalThis.fe
     if (response.ok) return { ok: true };
     const body = await response.json().catch(() => ({}));
     if (response.status === 401) tokenCache.delete(`fcm:${fcm.clientEmail}`);
-    return { ok: false, outcome: classifyFcmError(response.status, body) };
+    return refused('fcm', classifyFcmError(response.status, body), response.status, body?.error?.status);
   }
 
   async function postApns(device, build) {
@@ -435,7 +501,7 @@ export function createNativeTransport({ config, fetch: fetchImpl = globalThis.fe
     const host = device.apns_environment === 'development' ? 'api.sandbox.push.apple.com' : 'api.push.apple.com';
     let jwt;
     try { jwt = await apnsJwt(); }
-    catch (_) { return { ok: false, outcome: 'config' }; }
+    catch (_) { return refused('apns', 'config', 0, 'jwt'); }
     const request = build();
     let response;
     try {
@@ -450,7 +516,7 @@ export function createNativeTransport({ config, fetch: fetchImpl = globalThis.fe
     if (response.ok) return { ok: true };
     const body = await response.json().catch(() => ({}));
     if (response.status === 403 && /ProviderToken/.test(String(body?.reason || ''))) tokenCache.delete(`apns:${apns.teamId}:${apns.keyId}`);
-    return { ok: false, outcome: classifyApnsError(response.status, body) };
+    return refused('apns', classifyApnsError(response.status, body), response.status, body?.reason);
   }
 
   async function send(device, notification) {

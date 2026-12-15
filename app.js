@@ -82,6 +82,27 @@ function go(id,options={}){
   scrollTo({top:0,behavior:(options.swipe||options.motionCommit)?'auto':'smooth'});
   schedulePageHydration(id);
 }
+// Rientro (13/12/2026, index.html UsForeground.resumed): US closed by the phone
+// while away and opened again within 30 minutes comes back on the same tab,
+// already before the sign-in (hydrateCloud then fills that tab first), and at
+// the same scroll once the first screen is ready, unless the finger moved first.
+// A widget or a notification that opens another tab still wins.
+(function usResumeTab(){
+  const kept=window.UsForeground?.resumed;
+  if(!kept)return;
+  const id=kept.page;
+  if(id&&id!=='home'&&pages.includes(id)&&document.querySelector('.page.active')?.id==='home'){
+    pages.forEach(pageId=>document.getElementById(pageId)?.classList.toggle('active',pageId===id));
+    document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===id));
+  }
+  const y=Number(kept.y)||0;
+  if(y<=0||!pages.includes(id))return;
+  let moved=false;
+  ['touchstart','wheel','keydown'].forEach(type=>window.addEventListener(type,()=>{moved=true;},{once:true,passive:true}));
+  const back=()=>{if(!moved&&document.querySelector('.page.active')?.id===id)window.scrollTo({top:y,behavior:'auto'});};
+  // The tab grows while it fills: try again a little later.
+  window.addEventListener('us:app-ready',()=>[0,600,1600].forEach(ms=>setTimeout(back,ms)),{once:true});
+})();
 // Due colori: my colour follows my place in the couple, the same on both
 // phones. Whoever created the couple (role francesco) is rosa, whoever joined
 // with the code (role beatrice) is lilla. Presentation only, never authorization.
@@ -185,9 +206,10 @@ async function hydrateUsCoupleContext(){
   try{
     [coupleResult,profilesResult]=await Promise.all([
       sb.from('couples').select('id,name,started_on,sky_city,sky_minutes,created_at').eq('id',coupleId).maybeSingle(),
-      // The characters' shape and outfit (migrations 20261115183900 and 20261120232852):
-      // a server without them answers what it has, as before.
-      sb.from('profiles').select('id,display_name,role,couple_id,person_color,character_shape,character_head,character_face').eq('couple_id',coupleId).order('created_at',{ascending:true})
+      // The avatar, the shape and the outfit (migrations 20261211183252, 20261115183900 and
+      // 20261120232852): a server without them answers what it has, as before.
+      sb.from('profiles').select('id,display_name,role,couple_id,person_color,character_shape,character_head,character_face,character_avatar').eq('couple_id',coupleId).order('created_at',{ascending:true})
+        .then(r=>r?.error?sb.from('profiles').select('id,display_name,role,couple_id,person_color,character_shape,character_head,character_face').eq('couple_id',coupleId).order('created_at',{ascending:true}):r)
         .then(r=>r?.error?sb.from('profiles').select('id,display_name,role,couple_id,person_color').eq('couple_id',coupleId).order('created_at',{ascending:true}):r)
     ]);
   }catch(error){
@@ -218,13 +240,15 @@ async function hydrateUsCoupleContext(){
 // The other person's character on this phone (audit 27/11/2026): their shape, colour and outfit
 // were read only at boot. Back in the foreground the looks are read again, and the whole couple
 // context (with us-identity-change: Oggi, angolo, widgets) only when one of them changed.
-const USC_LOOK_FIELDS=['id','role','person_color','character_shape','character_head','character_face'];
-const uscLookKey=rows=>JSON.stringify((rows||[]).map(row=>USC_LOOK_FIELDS.map(field=>row?.[field]??null)).sort());
+const USC_LOOK_FIELDS=['id','role','person_color','character_shape','character_head','character_face','character_avatar'];
+const uscLookKey=rows=>JSON.stringify((rows||[]).map(row=>USC_LOOK_FIELDS.map(field=>field==='character_avatar'?JSON.stringify(row?.[field]??null):row?.[field]??null)).sort());
 async function refreshUsCoupleLooks(){
   const profile=window.usProfile,coupleId=profile?.couple_id;
   if(!profile?.id||!coupleId||usCoupleContextState.identityKey!==`${profile.id}:${coupleId}`)return false;
   try{
-    const {data,error}=await sb.from('profiles').select(USC_LOOK_FIELDS.join(',')).eq('couple_id',coupleId);
+    let {data,error}=await sb.from('profiles').select(USC_LOOK_FIELDS.join(',')).eq('couple_id',coupleId);
+    // A server without the avatar yet (20261211183252): the looks it has.
+    if(error)({data,error}=await sb.from('profiles').select(USC_LOOK_FIELDS.filter(field=>field!=='character_avatar').join(',')).eq('couple_id',coupleId));
     if(error||!Array.isArray(data)||window.usProfile!==profile)return false;
     if(uscLookKey(data)===uscLookKey(usCoupleContextState.profiles))return false;
     await hydrateUsCoupleContext();
@@ -322,6 +346,8 @@ window.UsWidgetDataApi=Object.freeze({
   },
   // Ricordi a pila: each Ricordo's day, place, caption and preview path,
   // newest first (as Ricordi reads them). No URL yet, never sent anywhere.
+  // I vostri preferiti (07/12/2026): favorites, the ids of the memories the
+  // couple chose, in the order they were chosen; the stack draws from them.
   async memories(){
     const profile=window.usProfile;
     if(!profile?.couple_id)return null;
@@ -329,7 +355,10 @@ window.UsWidgetDataApi=Object.freeze({
     const result=await query(`${US_MOMENT_COLUMNS},${US_MOMENT_PLACE_COLUMNS}`).then(res=>res?.error?query(US_MOMENT_COLUMNS):res);
     if(window.usProfile!==profile)return null;
     if(result?.error)throw result.error;
-    return {today:localDateISO(),rows:(result?.data||[]).map(row=>({id:String(row.id),date:row.moment_date||'',path:ricordiPreviewPath(row),place:row.place_label||'',caption:row.caption||'',by:row.created_by===profile.id?'me':'partner'}))};
+    let favs=null;
+    try{const res=await sb.from('us_bacheca_pins').select('source_id').eq('source','moment').order('created_at',{ascending:true}).limit(500);favs=res?.error?null:res;}catch(_){favs=null;}
+    if(window.usProfile!==profile)return null;
+    return {today:localDateISO(),favorites:(favs?.data||[]).map(row=>String(row.source_id||'')).filter(Boolean),rows:(result?.data||[]).map(row=>({id:String(row.id),date:row.moment_date||'',path:ricordiPreviewPath(row),place:row.place_label||'',caption:row.caption||'',by:row.created_by===profile.id?'me':'partner'}))};
   },
   // Signed URLs for the stack's previews; they stay inside the WebView.
   async memoryUrls(paths){
@@ -809,6 +838,8 @@ window.disableWebPush=disableWebPush;
 // surface; every surface re-reads its data through the normal RLS/RPC paths.
 const US_PUSH_TARGETS=Object.freeze(['home','today','think','left_for_you','quiz','bond','calendar','events','lavagna','bacheca']);
 async function performPushNavigation(target,intent={}){
+  // Toccatevi (13/12/2026): Oggi and the touch page, where the partner's finger is waiting.
+  if(intent?.type==='touch'){go('home',{nav:true});window.UsToccatevi?.open?.({called:true});return;}
   if(!US_PUSH_TARGETS.includes(target))return;
   if(!window.usProfile){usPendingPushTarget=target;return;}
   const ref=typeof intent?.ref==='string'?intent.ref:'';
@@ -828,6 +859,9 @@ async function performPushNavigation(target,intent={}){
   }
   if(target==='quiz'){
     openQuizHub();
+    // The Play Us invite (its ref is a Play Us session, not a Gioca one): the
+    // invite itself, accepted at once with «Accetta» (13/12/2026).
+    if(intent?.type==='play_invite'){window.UsPlayUs?.fromNotice?.({accept:intent.action==='accetta'});return;}
     if(ref)window.USGameV2?.openSession?.(ref);
     return;
   }
@@ -894,6 +928,7 @@ async function clearPrivateDeviceState(profileId=window.usProfile?.id||''){
     'us:home-photo:boot:v1',
     // L'apertura che accoglie: the two characters of the opening, and your names for its hello.
     'us:launch-duo:v1',
+    'us:launch-duo-png:v1',
     'us:launch-hello:v1'
   ];
   if(profileId)storageKeys.push(`us:push:subscription:${profileId}`);
@@ -1137,6 +1172,8 @@ async function initCloud(){
       }catch(_e){}
     }
 
+    // Misure d'avvio (index.html, UsBoot): the session is back (or known missing).
+    window.UsBoot?.step?.('session');
     if(bootEpoch!==usAuthEpoch)return;
     // Native Security V1: with biometric protection on, nothing private is
     // painted or fetched until the person unlocks (or chooses the account login).
@@ -1211,6 +1248,7 @@ async function initCloud(){
       return;
     }
     const profile=result.profile;
+    window.UsBoot?.step?.('couple');
 
     resetNoiIdeasForIdentityChange();
     clearUsCoupleContext();
@@ -1245,6 +1283,8 @@ async function initCloud(){
     // Batteria del partner: read in Noi and the widget, reported only while US is in use.
     usRunWhenIdle(()=>window.UsPartnerBattery?.onForeground?.('launch'),1600);
     usRunWhenIdle(()=>window.UsMemberStatus?.onForeground?.('launch'),1700);
+    // Calendario del telefono: the next 60 days of the chosen calendars, while the import is on.
+    usRunWhenIdle(()=>window.UsPhoneCalendar?.onForeground?.('launch'),2200);
     usRunWhenIdle(()=>refreshWebPushUi(),1100);
     usRunWhenIdle(()=>hydrateThink(),900);
     // Native has no service-worker image cache. Prewarm only the first few
@@ -2792,7 +2832,9 @@ function renderDailyRitual(model){
   const cta=model.ctaHtml??`<span class="btn-primary us-daily-ritual-cta">${escapeHtml(model.cta)}<span class="us-daily-ritual-arrow" aria-hidden="true"></span></span>`;
   const html=`${dailyRitualRingMarkup(model)}<span class="eyebrow us-daily-ritual-kicker">${escapeHtml(model.kicker)}</span><span class="dq-q us-daily-ritual-question"${dailyQuestionLengthAttr(model.question)}>${escapeHtml(model.question)}</span>${model.subHtml||''}<span class="dq-foot">${foot}${cta}</span>${model.state==='revealed'?`<span class="us-daily-ritual-swipe">${escapeHtml('Scorri di lato per toglierla')}</span>`:''}`;
   // Same words, same circles: leave the card (and a running animation) alone.
-  if(card.hidden||card.usDailyHtml!==html){card.innerHTML=html;card.usDailyHtml=html;}
+  // The avatars' own ids change at every drawing (personaggi.js uav<n>): compared without them.
+  const same=html.replace(/uav\d+/g,'uav');
+  if(card.hidden||card.usDailyHtml!==same){card.innerHTML=html;card.usDailyHtml=same;}
   card.hidden=false;
   if(typeof paintDailyRitualClose==='function')paintDailyRitualClose(card);
   // I just sent my answer: the characters tell it, once; if the other had
@@ -3293,19 +3335,39 @@ function usHeartLike(button){const turn=window.UsUiFoundation?.heartTurn?.(windo
 // Novità (founder, 30/10/2026): the beta testers see once, after the update,
 // what changed. One id per release; a new install does not see it.
 const US_WHATS_NEW=Object.freeze({
-  id:'1.6.0',
+  id:'1.7.0',
   title:'US si è aggiornata',
   items:[
-    'US ha un aspetto nuovo: ognuno di voi ha il suo personaggio, coi vostri colori. In Profilo › Aspetto scegliete Giorno o Notte.',
-    'Play Us: giocate insieme dal vivo, ognuno dal suo telefono. In Gioca ogni giorno tre gettoni e domande a scelta.',
-    'In Ricordi le vostre foto diventano istantanee con la vostra bacheca, e Noi ha la lavagna coi post-it.',
-    'US vi ricorda i vostri momenti, e i widget mostrano i vostri personaggi.'
+    'I personaggi sono diventati avatar: tocca il tuo in alto per cambiare faccia, capelli e colori.',
+    'Trovami: tieni premuto il cuore e il telefono della tua persona vibra finché le vostre dita non si trovano.',
+    'In Lasciato per te c’è «Da aprire il…»: una capsula che si apre alle 9 del giorno che scegli.',
+    'Scorri di lato tra Oggi, Noi, Ricordi e Gioca; in Ricordi pizzica le foto per vederle mese per mese.'
   ]
 });
+// Something in front that the Novità must not cover (1.7.0, 15/12/2026): the
+// sign-in, the phone setup, the tour, the intro, the avatar editor or another
+// sheet (the opening is waited for with UsAppReady.whenShown). In CI the Novità
+// opened over «Entra in US» on a new phone.
+function usWhatsNewBlocked(){
+  const d=document,open=id=>{const el=d.getElementById(id);return Boolean(el&&!el.hidden);};
+  const auth=d.getElementById('authOverlay');if(auth&&!auth.classList.contains('hidden'))return true;
+  if(open('usDeviceSetup')||open('usTour'))return true;
+  if(window.UsIntro?.isOpen?.()||d.documentElement.classList.contains('us-intro-open')||d.documentElement.classList.contains('us-ave-open'))return true;
+  if(d.querySelector('.us-confirm.open'))return true;
+  return !d.getElementById('home')?.classList.contains('active');
+}
 function usShowWhatsNew(returning){
-  if(!window.UsUiFoundation?.releaseNotesDue?.(US_WHATS_NEW.id,{returning}))return;
-  // After the first paint of Oggi, not over it.
-  setTimeout(()=>{window.UsUiFoundation?.notice?.({kicker:'Novità',title:US_WHATS_NEW.title,items:US_WHATS_NEW.items,confirmLabel:'Ho capito',icon:'sparkle'});},1400);
+  // The foundation loads after app.js: ask it once it is there.
+  const foundation=window.UsUiFoundation;
+  if(!foundation?.releaseNotesDue){setTimeout(()=>usShowWhatsNew(returning),300);return;}
+  if(!foundation.releaseNotesDue(US_WHATS_NEW.id,{returning}))return;
+  // After the first paint of Oggi, not over it, and never over something else in front.
+  const started=Date.now();
+  const show=()=>{
+    if(usWhatsNewBlocked()&&Date.now()-started<10*60000){setTimeout(show,800);return;}
+    window.UsUiFoundation?.notice?.({kicker:'Novità',title:US_WHATS_NEW.title,items:US_WHATS_NEW.items,confirmLabel:'Ho capito',icon:'sparkle'});
+  };
+  Promise.resolve(window.UsAppReady?.whenShown).catch(()=>{}).then(()=>setTimeout(show,1400));
 }
 // One tap = my reaction. The heart («Resta e cresce», founder 27/11/2026)
 // stays: every further tap adds a burst and «×N» on it (visual only, nothing
@@ -3801,6 +3863,9 @@ async function uploadMoment(){
   const source=pendingMomentSource;
   const place=window.UsRicordiPlace?.normalize?.(pendingMomentPlace)||null;
   const total=1+extras.length;
+  // US Plus (02/12/2026): 40 photos per couple once Plus is on sale; say it
+  // before uploading (the server checks again).
+  if(window.UsPlus?.atLimit?.('foto')){if(!window.UsPlus.offer?.('foto'))toast('Avete 40 foto: con US Plus non c’è limite');return;}
   btn.disabled=true;btn.textContent='Ottimizzo…';momentUpBar('optimize');
   try{
     const [compressed,thumbnail]=await compressImageVariants(file,[{maxDimension:1920,quality:.82},{maxDimension:720,quality:.72}]);
@@ -3856,12 +3921,14 @@ async function uploadMoment(){
     }
     window.UsFeedback?.success?.();
     resetMomentComposer();
+    window.UsPlus?.noteGesture?.();
+    window.UsPlus?.refresh?.();
     // La sfida della settimana: its own line (points, or who is missing) instead of ours.
     const challengeNote=source?.kind==='challenge'&&!failed?window.UsWeeklyChallenge?.takeNote?.():'';
     toast(challengeNote||(failed?`Ricordo aggiunto. ${failed} foto non sono entrate: riprova dall’album`:total>1?`Ricordo aggiunto con ${total} foto ♡`:'Ricordo aggiunto ♡'));
     await hydrateMoments();
     if(!homePhotoPath)await hydrateHomePhoto(true);
-  }catch(err){console.warn(err);window.UsFeedback?.error?.();toast(err?.message==='SOURCE_TOO_LARGE'?'Foto troppo grande: massimo 20 MB':'Caricamento non riuscito');}
+  }catch(err){console.warn(err);window.UsFeedback?.error?.();if(window.UsPlus?.handleError?.(err,{reason:'foto'}))return;toast(err?.message==='SOURCE_TOO_LARGE'?'Foto troppo grande: massimo 20 MB':'Caricamento non riuscito');}
   finally{btn.disabled=false;btn.textContent='Salva ricordo';momentUpBar('done');}
 }
 window.uploadMoment=uploadMoment;
@@ -4142,6 +4209,25 @@ function ricordiPlaceAttrs(row){
   if(row?.place_lat==null||row?.place_lon==null||!row?.place_label)return '';
   return ` data-place-lat="${escapeHtml(row.place_lat)}" data-place-lon="${escapeHtml(row.place_lon)}" data-place-label="${escapeHtml(row.place_label)}" data-place-source="${escapeHtml(row.place_source||'search')}"`;
 }
+// Il ricamo (04/12/2026): the frame stitches the shape of whoever put the photo there.
+function ricordiShapeOf(row){
+  const P=window.UsPersonaggi;
+  if(!P?.shapeOf||!P?.myRole||row?.created_by==null)return '';
+  const me=P.myRole();
+  const role=row.created_by===window.usProfile?.id?me:(me==='beatrice'?'francesco':'beatrice');
+  const shape=P.shapeOf(role);
+  return /^[a-z]{3,12}$/.test(String(shape||''))?shape:'';
+}
+// Il pizzico (1.7.0): the two places the month was lived in most, «Roma e Pescara».
+function ricordiPeriodPlaces(labels){
+  const counts=new Map();
+  for(const raw of labels||[]){
+    const label=String(raw||'').trim();
+    if(label)counts.set(label,(counts.get(label)||0)+1);
+  }
+  const top=[...counts].sort((a,b)=>b[1]-a[1]).slice(0,2).map(([label])=>label);
+  return top.join(' e ');
+}
 function ricordiMomentCard(row,signedUrls,author,canDelete,feature,source,priority=false,fresh=false){
   const displayISO=/^\d{4}-\d{2}-\d{2}$/.test(String(source?.date||''))?String(source.date):row.moment_date;
   const dateLabel=new Date(displayISO+'T12:00:00').toLocaleDateString((globalThis.UsI18n?.tag||'it-IT'),{day:'2-digit',month:'short',year:'numeric'});
@@ -4156,7 +4242,7 @@ function ricordiMomentCard(row,signedUrls,author,canDelete,feature,source,priori
   const title=row.caption||sourceTitle;
   const kicker=done?`<small class="ricordi-moment-source ricordi-done-kicker" data-source-key="${escapeHtml(source.sourceKey)}">L’avete fatto${row.caption&&sourceTitle&&sourceTitle!==row.caption?`<span translate="no"> · ${escapeHtml(sourceTitle)}</span>`:''}</small>`:'';
   const freshLabel=fresh?`<span class="ricordi-new-label">${escapeHtml(ricordiNewLabel(author))}</span>`:'';
-  return `<article class="moment-card moment-postit${feature?' ricordi-feature':''}${done?' ricordi-done ricordi-wide':''}" role="button" tabindex="0" data-moment-id="${escapeHtml(row.id)}" data-moment-owner="${escapeHtml(row.created_by)}" data-moment-by="${row.created_by===window.usProfile?.id?'tu':'partner'}"${row.created_by==null?' data-moment-orphan="1"':''} data-storage-path="${escapeHtml(row.storage_path)}" data-moment-iso="${escapeHtml(displayISO)}" data-url="${escapeHtml(fullUrl)}" data-author="${escapeHtml(author||'Noi')}" data-date="${escapeHtml(dateLabel)}" data-caption="${escapeHtml(title)}"${ricordiPlaceAttrs(row)}${fresh?' data-ricordi-new':''} onclick="openMomentViewer(this)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openMomentViewer(this)}"><img src="${escapeHtml(previewUrl)}" data-us-media-path="${escapeHtml(previewPath)}" onerror="usRecoverPrivateImage(this)" alt="Ricordo condiviso" loading="${priority?'eager':'lazy'}" decoding="async"${priority?' fetchpriority="high"':''}>${freshLabel}${canDelete?`<button class="moment-delete" type="button" aria-label="Elimina ricordo" onclick="event.stopPropagation();deleteMoment('${row.id}')">Elimina</button>`:''}<div class="moment-meta">${kicker}${title?`<p translate="no">${escapeHtml(title)}</p>`:''}<span class="moment-line"><i class="moment-dot" data-owner="${row.created_by===window.usProfile?.id?'tu':'partner'}" aria-hidden="true"></i><b>${escapeHtml(shortLabel)}</b><span aria-hidden="true">·</span><span class="moment-by" translate="no">${escapeHtml(author||'Noi')}</span></span></div></article>`;
+  return `<article class="moment-card moment-postit${feature?' ricordi-feature':''}${done?' ricordi-done ricordi-wide':''}" role="button" tabindex="0" data-moment-id="${escapeHtml(row.id)}" data-moment-owner="${escapeHtml(row.created_by)}" data-moment-by="${row.created_by===window.usProfile?.id?'tu':'partner'}"${row.created_by==null?' data-moment-orphan="1"':''}${ricordiShapeOf(row)?` data-moment-shape="${ricordiShapeOf(row)}"`:''} data-storage-path="${escapeHtml(row.storage_path)}" data-moment-iso="${escapeHtml(displayISO)}" data-url="${escapeHtml(fullUrl)}" data-author="${escapeHtml(author||'Noi')}" data-date="${escapeHtml(dateLabel)}" data-caption="${escapeHtml(title)}"${ricordiPlaceAttrs(row)}${fresh?' data-ricordi-new':''} onclick="openMomentViewer(this)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openMomentViewer(this)}"><img src="${escapeHtml(previewUrl)}" data-us-media-path="${escapeHtml(previewPath)}" onerror="usRecoverPrivateImage(this)" alt="Ricordo condiviso" loading="${priority?'eager':'lazy'}" decoding="async"${priority?' fetchpriority="high"':''}>${freshLabel}${canDelete?`<button class="moment-delete" type="button" aria-label="Elimina ricordo" onclick="event.stopPropagation();deleteMoment('${row.id}')">Elimina</button>`:''}<div class="moment-meta">${kicker}${title?`<p translate="no">${escapeHtml(title)}</p>`:''}<span class="moment-line"><i class="moment-dot" data-owner="${row.created_by===window.usProfile?.id?'tu':'partner'}" aria-hidden="true"></i><b>${escapeHtml(shortLabel)}</b><span aria-hidden="true">·</span><span class="moment-by" translate="no">${escapeHtml(author||'Noi')}</span></span></div></article>`;
 }
 function ricordiExperienceCard(row,sourceDate){
   const date=/^\d{4}-\d{2}-\d{2}$/.test(String(sourceDate||''))?String(sourceDate):ricordiLocalISO(row.completed_at);
@@ -4420,6 +4506,16 @@ async function hydrateMomentsCore(){
   const displayUrls=localMedia.size?new Map([...signedUrls,...localMedia]):signedUrls;
   const html=[];
   let period='';
+  let periodYear='';
+  // Il pizzico (1.7.0): the fitto level heads a month with its two places,
+  // the Anno level only the first month of a year, with the year alone; all
+  // is written now and dc-ricordi.css shows what the level needs.
+  const placesByPeriod=new Map();
+  for(const item of timeline){
+    const key=ricordiPeriodKey(item.date);
+    if(!placesByPeriod.has(key))placesByPeriod.set(key,[]);
+    placesByPeriod.get(key).push(item.moment?.place_label);
+  }
   // Three photos a row, all the same size: an album, not a story.
   let visiblePhotoIndex=0;
   for(const item of timeline){
@@ -4427,7 +4523,11 @@ async function hydrateMomentsCore(){
     if(key!==period){
       period=key;
       const {month,year}=ricordiPeriodLabel(item.date);
-      html.push(`<div class="ricordi-period" data-period="${key}" data-year="${year}"><b>${month}</b><span>${year}</span></div>`);
+      const yearStart=String(year)!==periodYear;
+      periodYear=String(year);
+      const short=new Date(String(item.date).slice(0,10)+'T12:00:00').toLocaleDateString((globalThis.UsI18n?.tag||'it-IT'),{month:'short'}).replace('.','');
+      const places=ricordiPeriodPlaces(placesByPeriod.get(key));
+      html.push(`<div class="ricordi-period" data-period="${key}" data-year="${year}"${yearStart?' data-year-start':''}><b>${month}</b><span>${year}</span><em class="ricordi-period-short" aria-hidden="true">${escapeHtml(short)} ${year}</em>${places?`<small class="ricordi-period-places" translate="no">· ${escapeHtml(places)}</small>`:''}${yearStart?`<strong class="ricordi-period-year" aria-hidden="true">${year}</strong>`:''}</div>`);
     }
     // Un Moment, o la foto di un'esperienza/Evento vissuto: una sola voce.
     const row=item.moment;
@@ -5537,7 +5637,7 @@ async function usSendThinkNow(taps){
   btn?.classList.add('sent');setTimeout(()=>btn?.classList.remove('sent'),2400);
   // The heart of the bar already played at the taps (usNavHeartTap).
   if(result?.duplicate){window.UsFeedback?.action?.();toast('Già inviato',{quiet:true});}
-  else{const name=partner.display_name||usIdentity().partnerName;toast(n>1?`Ti penso ×${n} inviato a ${name}`:`Ti penso inviato a ${name}`,{icon:'heart',quiet:false});}
+  else{const name=partner.display_name||usIdentity().partnerName;toast(n>1?`Ti penso ×${n} inviato a ${name}`:`Ti penso inviato a ${name}`,{icon:'heart',quiet:false});window.UsAvatarVivo?.emote?.(window.UsPersonaggi?.myRole?.(),'bacio');}
   await hydrateThink();
   // La cosa di oggi: my Ti penso of today, at once.
   window.UsCosaDiOggi?.refresh?.({force:true})?.catch?.(()=>{});
@@ -5797,8 +5897,139 @@ window.saveAnswer=saveAnswer;
 
 
 
-// Global tab-swipe removed: Android edge-back and tab navigation remain native.
-// Internal Ricordi carousel, dismiss and game swipe handlers are untouched.
+// Scorri tra le schede (1.7.0, piano dei gesti fluidi). Il vecchio swipe fu
+// tolto il 10/10 (0d587d84) perché litigava con l'Indietro dal bordo di
+// Android e con gli swipe dentro le pagine. Ora: Oggi, Noi, Ricordi, Gioca
+// (mai il Profilo); non parte entro 24 px dai bordi dello schermo, da ciò che
+// scorre di lato o ha un suo swipe, da campi, mappa, lavagna, con due dita,
+// con un foglio aperto, né se i primi 10 px vanno in verticale. La pagina
+// accanto si vede mentre il dito va, poi scatta con la molla. Sul Mese di Noi
+// lo swipe cambia mese. Interruttore in Impostazioni › Aspetto (settings.js).
+(function usTabSwipe(){
+  const ORDER=['home','bond','moments','quiz'];
+  const KEY='us:scorri-schede';
+  const SPRING='transform 360ms cubic-bezier(.22,1.08,.36,1)';
+  // Elements with a sideways gesture of their own.
+  const OWN_SWIPE='#usDailyRitual,.ricordi-inline-stage,#usAlbumCarousel,#homeHero.us-oggi-focus,.us-postit,#usNoiV2Week,[data-us-swipe]';
+  let g=null;
+  let settling=null;
+  const enabled=()=>{try{return localStorage.getItem(KEY)!=='0';}catch(_e){return true;}};
+  const math=()=>window.UsUiFoundation?.gesture||null;
+  function scrollsSideways(target){
+    for(let el=target;el&&el!==document.body;el=el.parentElement){
+      if(el.scrollWidth>el.clientWidth+2){const overflow=getComputedStyle(el).overflowX;if(overflow==='auto'||overflow==='scroll')return true;}
+    }
+    return false;
+  }
+  function onNoiMonth(target){
+    return Boolean(target?.closest?.('#usNoiV2Content .us-noi-v2-calendar'))&&document.getElementById('usNoiV2')?.dataset.mode==='calendar';
+  }
+  function bounds(){
+    const rect=document.querySelector('.app')?.getBoundingClientRect();
+    const width=Math.min(window.innerWidth,rect?.width||window.innerWidth);
+    const left=rect?Math.max(0,rect.left):0;
+    return {left,width};
+  }
+  function clear(el){
+    if(!el)return;
+    for(const name of ['transform','transition','display','position','left','top','bottom','width','overflow','z-index','pointer-events','will-change','background'])el.style.removeProperty(name);
+    el.removeAttribute('data-us-tab-preview');
+    if(!el.classList.contains('active'))el.removeAttribute('aria-hidden');
+  }
+  function preview(dir){
+    const index=ORDER.indexOf(g.page.id)+dir;
+    if(index<0||index>=ORDER.length)return null;
+    if(g.preview&&g.dir===dir)return g.preview;
+    clear(g.preview);
+    const el=document.getElementById(ORDER[index]);
+    if(!el)return null;
+    const {left,width}=bounds();
+    el.setAttribute('data-us-tab-preview','');
+    el.setAttribute('aria-hidden','true');
+    for(const [name,value] of [['display','block'],['position','fixed'],['left',`${left}px`],['top','0'],['bottom','0'],['width',`${width}px`],['overflow','hidden'],['z-index','1'],['pointer-events','none'],['will-change','transform'],['background','var(--us-color-bg)']])el.style.setProperty(name,value);
+    g.preview=el;g.dir=dir;g.target=ORDER[index];
+    schedulePageHydration(ORDER[index]);
+    return el;
+  }
+  function paint(dx){
+    const width=bounds().width;
+    const dir=dx<0?1:-1;
+    const next=preview(dir);
+    const x=next?dx:dx*.2;
+    if(!next){clear(g.preview);g.preview=null;g.target=null;}
+    g.page.style.setProperty('will-change','transform');
+    g.page.style.setProperty('transform',`translate3d(${x.toFixed(1)}px,0,0)`);
+    next?.style.setProperty('transform',`translate3d(${(dir*width+x).toFixed(1)}px,0,0)`);
+  }
+  function settle(commit){
+    const {page,preview:next,dir,target}=g;
+    g=null;
+    const width=bounds().width;
+    const reduced=isReducedMotion();
+    const finish=()=>{
+      settling=null;
+      if(commit&&target){
+        go(target,{swipe:dir>0?'next':'prev',motionCommit:true});
+        requestAnimationFrame(()=>{clear(page);clear(next);});
+        window.UsFeedback?.selection?.();
+      }else{clear(page);clear(next);}
+    };
+    if(reduced||!page.style.transform){finish();return;}
+    page.style.setProperty('transition',SPRING);
+    next?.style.setProperty('transition',SPRING);
+    page.style.setProperty('transform',commit&&target?`translate3d(${-dir*width}px,0,0)`:'translate3d(0,0,0)');
+    next?.style.setProperty('transform',commit&&target?'translate3d(0,0,0)':`translate3d(${dir*width}px,0,0)`);
+    settling=setTimeout(finish,380);
+  }
+  document.addEventListener('touchstart',event=>{
+    if(g&&event.touches.length>1){const was=g;g.cancelled=true;if(was.axis==='x'&&!was.month)settle(false);else g=null;return;}
+    if(event.touches.length!==1||settling||!enabled())return;
+    const page=document.querySelector('.page.active');
+    if(!page||!ORDER.includes(page.id))return;
+    if(window.UsNavigation?.hasOpenLayer?.()||window.UsDueColori?.isFlooding?.()||window.UsIntro?.isOpen?.()||window.UsPlayUs?.isOpen?.()||document.documentElement.classList.contains('us-ave-open')||document.body.dataset.usToccatevi==='open')return;
+    const touch=event.touches[0],target=event.target;
+    const m=math();
+    if(!m||m.nearEdge(touch.clientX,window.innerWidth)||m.excluded(target)||target?.closest?.(OWN_SWIPE)||scrollsSideways(target))return;
+    g={page,x:touch.clientX,y:touch.clientY,axis:null,month:onNoiMonth(target),samples:[{x:touch.clientX,y:touch.clientY,t:event.timeStamp}],preview:null,dir:0,target:null};
+  },{passive:true});
+  document.addEventListener('touchmove',event=>{
+    if(!g||event.touches.length!==1)return;
+    const touch=event.touches[0];
+    const dx=touch.clientX-g.x,dy=touch.clientY-g.y;
+    if(!g.axis){
+      g.axis=math().axis(dx,dy,math().config?.axisSlop||0);
+      if(!g.axis)return;
+      if(g.axis==='y'){g=null;return;}
+    }
+    if(event.cancelable)event.preventDefault();
+    g.samples.push({x:touch.clientX,y:touch.clientY,t:event.timeStamp});
+    if(g.samples.length>12)g.samples.shift();
+    if(g.month||isReducedMotion())return;
+    paint(dx);
+  },{passive:false});
+  document.addEventListener('touchend',event=>{
+    if(!g||event.touches.length)return;
+    const touch=event.changedTouches?.[0];
+    if(touch)g.samples.push({x:touch.clientX,y:touch.clientY,t:event.timeStamp});
+    if(g.axis!=='x'){g=null;return;}
+    const dx=(touch?.clientX??g.x)-g.x;
+    const cfg=math().config;
+    const speed=math().velocity(g.samples).x;
+    const width=bounds().width;
+    const flick=Math.abs(speed)>=cfg.flingVelocity&&Math.abs(dx)>=cfg.flingMinDistance&&Math.sign(speed)===Math.sign(dx);
+    const far=Math.abs(dx)>=width*cfg.closeRatio;
+    if(g.month){g=null;if(far||flick||Math.abs(dx)>56)window.USNoiV2?.shiftMonth?.(dx<0?1:-1);return;}
+    const dir=dx<0?1:-1;
+    if(isReducedMotion()&&(far||flick))preview(dir);
+    settle((far||flick)&&Boolean(g.target)&&g.dir===dir);
+  },{passive:true});
+  document.addEventListener('touchcancel',()=>{if(g){if(g.axis==='x'&&!g.month)settle(false);else g=null;}},{passive:true});
+  // The intro reads it: «Scorri e pizzica» only while the swipe is on.
+  const mark=()=>{document.documentElement.dataset.usTabSwipe=enabled()?'on':'off';};
+  const setEnabled=on=>{try{localStorage.setItem(KEY,on?'1':'0');}catch(_e){}mark();};
+  mark();
+  window.UsTabSwipe=Object.freeze({order:ORDER,enabled,setEnabled});
+})();
 
 async function refreshVisibleState(options={}){
   if(!window.usProfile||document.hidden)return;
@@ -5810,6 +6041,7 @@ async function refreshVisibleState(options={}){
   if(options.foreground)usAfterForeground(()=>hydrateProfileAvatars(),1500);
   if(options.foreground)usAfterForeground(()=>window.UsPartnerBattery?.onForeground?.('resume'),1700);
   if(options.foreground)usAfterForeground(()=>window.UsMemberStatus?.onForeground?.('resume'),1800);
+  if(options.foreground)usAfterForeground(()=>window.UsPhoneCalendar?.onForeground?.('resume'),2100);
   if(options.foreground)usAfterForeground(()=>refreshUsCoupleLooks(),2000);
   if(active==='home'||todayOpen){
     if(options.foreground)hydrateHomePhoto(false).catch(()=>{});
@@ -5825,6 +6057,15 @@ async function refreshVisibleState(options={}){
   if(active==='settings'){await window.hydrateUsSettings?.();}
 }
 setInterval(()=>refreshVisibleState(),60000);
+// I richiami di US (14/12/2026): every time US comes to the front the server notes the hour
+// (only that, kept 60 days, at most one every 20 minutes), so US vi ricorda speaks at the
+// hour each of you usually opens it, and never on a day you already did.
+// The server keeps one open every 20 minutes: the phone does not ask more often either
+// (a short trip out of US reads and writes nothing).
+let usNoteAppOpenAt=0,usNoteAppOpenFor='';
+function usNoteAppOpen(){const id=window.usProfile?.id;if(!id||navigator.onLine===false)return;const now=Date.now();if(usNoteAppOpenFor===id&&now-usNoteAppOpenAt<20*60000)return;usNoteAppOpenAt=now;usNoteAppOpenFor=id;Promise.resolve(sb.rpc('note_app_open_v1')).catch(()=>{});}
+window.addEventListener('us-auth-resolved',()=>usNoteAppOpen());
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)usNoteAppOpen();});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&window.usProfile&&!usShortAway())refreshVisibleState({foreground:true});});
 sb.auth.onAuthStateChange((event,_session)=>{
   if(event==='PASSWORD_RECOVERY' && window.usS31Auth?.onRecoverySession?.()){

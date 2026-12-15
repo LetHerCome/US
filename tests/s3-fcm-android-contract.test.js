@@ -195,25 +195,28 @@ const GATE = 'native-plugins/us-push-support/android/src/main/java/com/usapp/pus
 const PLUGIN = 'native-plugins/us-push-support/android/src/main/java/com/usapp/pushsupport/UsPushSupportPlugin.java';
 
 test('notices: the phone knows exactly the kinds the server sends, and writes each one', async () => {
-  const { ANDROID_NOTICE_KINDS, ANDROID_PLURAL_KINDS, ANDROID_STATUS_KINDS, ANDROID_SAFE_COPY } = await load(TRANSPORT);
+  const { ANDROID_NOTICE_KINDS, ANDROID_PLURAL_KINDS, ANDROID_STATUS_KINDS, ANDROID_RICHIAMO_KINDS, ANDROID_SAFE_COPY } = await load(TRANSPORT);
   const notices = read(NOTICES);
   const javaKinds = [...notices.match(/KINDS = \{([^}]*)\}/)[1].matchAll(/"([a-z_]+)"/g)].map((m) => m[1]);
-  assert.deepEqual([...javaKinds].sort(), [...new Set([...Object.values(ANDROID_NOTICE_KINDS), ...Object.values(ANDROID_PLURAL_KINDS), ...Object.values(ANDROID_STATUS_KINDS)])].sort());
+  assert.deepEqual([...javaKinds].sort(), [...new Set([...Object.values(ANDROID_NOTICE_KINDS), ...Object.values(ANDROID_PLURAL_KINDS), ...Object.values(ANDROID_STATUS_KINDS), ...Object.values(ANDROID_RICHIAMO_KINDS)])].sort());
   for (const kind of javaKinds) assert.match(notices, new RegExp(`case "${kind}":`), `${kind} has its sentence`);
   assert.equal(javaString(notices, 'FALLBACK_TITLE'), ANDROID_SAFE_COPY.title);
   assert.equal(javaString(notices, 'FALLBACK_BODY'), ANDROID_SAFE_COPY.body);
   // Every page is one of the four public app-link pages: a tab, never an action.
-  const { APP_LINK_PAGES } = await load('app-links.mjs');
+  // Trovami (13/12/2026, ex Toccatevi) opens Oggi and its page, which only shows the two fingers.
+  const { APP_LINK_PAGES, APP_LINK_TOUCH } = await load('app-links.mjs');
   for (const [, page] of notices.matchAll(/, "(oggi|noi|ricordi|gioca|[a-z_]+)"\);/g)) {
-    assert.ok(Object.prototype.hasOwnProperty.call(APP_LINK_PAGES, page), `page ${page}`);
+    assert.ok(Object.prototype.hasOwnProperty.call(APP_LINK_PAGES, page) || page === APP_LINK_TOUCH, `page ${page}`);
   }
 });
 
 test('notices: the kind only picks a sentence; the name is read inside the owner lock', () => {
   const service = read(SERVICE);
   // Ti penso ×N (27/11/2026): n, the number of times, is the only other field read, and only as digits.
-  assert.match(service, /postPrivateSafeNotice\(data\.get\("installation"\), data\.get\("k"\), UsPushNotices\.times\(data\.get\("k"\), data\.get\("n"\)\)\)/);
-  assert.deepEqual([...service.matchAll(/data\.get\("([a-z]+)"\)/g)].map((m) => m[1]).filter((key, i, all) => all.indexOf(key) === i).sort(), ['installation', 'k', 'n', 's', 'v'], 'n is the one new field; s belongs to the silent widget signals (v3)');
+  // The sent time lets the Play Us invite count its real 3 minutes (13/12/2026).
+  // Trovami (13/12/2026): t, when the server sent the call, digits only (UsTrovami.sentAt).
+  assert.match(service, /postPrivateSafeNotice\(data\.get\("installation"\), data\.get\("k"\), UsPushNotices\.times\(data\.get\("k"\), data\.get\("n"\)\), message\.getSentTime\(\), touchAt\)/);
+  assert.deepEqual([...service.matchAll(/data\.get\("([a-z]+)"\)/g)].map((m) => m[1]).filter((key, i, all) => all.indexOf(key) === i).sort(), ['installation', 'k', 'n', 's', 't', 'v'], 'n and t are the only fields beyond the kind; s belongs to the silent widget signals (v3)');
   assert.doesNotMatch(service, /data\.get\("(?:title|body|type|target|ref|sender|name|partner)"\)/);
   const post = service.slice(service.indexOf('UsPushOwnerGate.postIfCurrent(this, installation, (String partnerName) ->'));
   assert.ok(post.length > 0, 'notice built inside the owner-gate critical section');

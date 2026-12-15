@@ -449,6 +449,67 @@
     return scheduleWrite();
   }
 
+  // Gli avatar nei widget (founder, 11/12/2026: «anche widget», drawn by the app as
+  // pictures). For each person one PNG per face the widgets can show (their Come
+  // stai, asleep at night, a reaction), written with the portraits' channel
+  // (writeNoiPortrait, slots avatar_me_<face> / avatar_partner_<face>). The native
+  // widgets draw these when present; the shapes stay as the fallback.
+  const AVATAR_FACES = Object.freeze(['normale', 'felice', 'dorme', 'innamorato', 'giu', 'malato', 'stanco', 'teso', 'festa', 'occhiolino']);
+  let avatarImagesSignature = '', avatarImagesSync = null;
+  // 288 px wide since 14/12/2026 (it was 192): on the Ti penso widget the avatar is the whole
+  // picture, 96dp on a dense screen, and the smaller one came out soft.
+  function avatarPng(svg, width = 288) {
+    return new Promise((resolve) => {
+      const P = window.UsPersonaggi;
+      const wide = P?.wideBox ? P.wideBox(svg) : svg;
+      const img = new Image();
+      img.onload = () => {
+        try {
+          const h = Math.round(width * 211 / 228);
+          const canvas = document.createElement('canvas');
+          canvas.width = width; canvas.height = h;
+          canvas.getContext('2d').drawImage(img, 0, 0, width, h);
+          resolve(canvas.toDataURL('image/png').split(',')[1] || '');
+        } catch (_) { resolve(''); }
+      };
+      img.onerror = () => resolve('');
+      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(wide);
+    });
+  }
+  function syncAvatarImages({ force = false } = {}) {
+    if (!nativeEnabled || !ownerHash || !platform?.writeWidgetNoiPortrait || !window.usProfile?.couple_id) return Promise.resolve(false);
+    const P = window.UsPersonaggi;
+    if (!P?.avatarOf || !window.UsAvatar) return Promise.resolve(false);
+    if (avatarImagesSync) return avatarImagesSync;
+    const me = myRoleNow(), them = me === 'beatrice' ? 'francesco' : 'beatrice';
+    const profiles = window.UsCoupleContext?.snapshot?.()?.profiles || [];
+    if (!profiles.some((p) => p?.role === them)) return Promise.resolve(false);
+    const people = [['me', me], ['partner', them]];
+    const signature = JSON.stringify(people.map(([, role]) => [P.avatarOf(role), P.lookOf(role), couple.characters?.[role === me ? 'me' : 'partner']?.color || '']));
+    if (!force && signature === avatarImagesSignature) return Promise.resolve(false);
+    const token = generation, owner = ownerHash;
+    avatarImagesSync = (async () => {
+      try {
+        for (const [slot, role] of people) {
+          const color = couple.characters?.[slot]?.color || '';
+          for (const face of AVATAR_FACES) {
+            const svg = P.character(role, { size: 192, expr: face, mood: '', reaction: '', thing: '', ...(color ? { color } : {}) });
+            const data = await avatarPng(svg);
+            if (token !== generation) return false;
+            if (data) await platform.writeWidgetNoiPortrait(owner, data, `avatar_${slot}_${face}`);
+          }
+        }
+        avatarImagesSignature = signature;
+        scheduleWrite();
+        return true;
+      } catch (error) {
+        console.warn('[US Widget] avatar pictures', error);
+        return false;
+      } finally { avatarImagesSync = null; }
+    })();
+    return avatarImagesSync;
+  }
+
   // Come stai (member-status.js): what the app shows, for the widget.
   function syncStatus() {
     if (!ownerHash) return Promise.resolve(false);
@@ -461,6 +522,36 @@
     return scheduleWrite();
   }
 
+  // Widget in tempo reale (founder, 03/12/2026: «i widget dovrebbero essere a
+  // tempo reale», «soprattutto la lavagna»). What this phone just drew or
+  // wrote is left for the partner's widgets (widget-board-publish): the
+  // server keeps it and tells their phones with a silent signal, and their
+  // widget fetches it with US closed. Only for what this person made (the
+  // partner's own phone publishes theirs), once per change; when the partner
+  // has no widget credential the server keeps nothing and this pauses 30 min.
+  const boardSent = { lavagna: '', postit: '' };
+  let boardPausedUntil = 0;
+  async function publishBoard(kind, payload, pictures = {}) {
+    const client = typeof sb !== 'undefined' ? sb : null;
+    if (!client?.functions?.invoke || !window.usProfile?.couple_id || !['lavagna', 'postit'].includes(kind)) return false;
+    if (Date.now() < boardPausedUntil) return false;
+    const light = typeof pictures.light === 'string' ? pictures.light : '';
+    const dark = typeof pictures.dark === 'string' ? pictures.dark : '';
+    const signature = JSON.stringify([window.usProfile.id, kind, payload, light.length, light.slice(-48), dark.length]);
+    if (signature === boardSent[kind]) return false;
+    boardSent[kind] = signature;
+    try {
+      const { data, error } = await client.functions.invoke('widget-board-publish', { body: light && dark ? { kind, payload, light, dark } : { kind, payload } });
+      if (error) throw error;
+      if (data?.partnerWidgets === false) boardPausedUntil = Date.now() + 30 * 60 * 1000;
+      return Boolean(data?.stored);
+    } catch (error) {
+      boardSent[kind] = '';
+      console.warn('[US Widget] board', error);
+      return false;
+    }
+  }
+
   // Post-it (couple-notes.js): the newest post-it, for the widget.
   function syncPostit() {
     if (!ownerHash) return Promise.resolve(false);
@@ -471,6 +562,8 @@
     const value = next.state === 'ready' && cleanText(next.text, 120)
       ? { state: 'ready', text: cleanText(next.text, 120), color: paper(next.color), by: who(next.by), more: Math.max(0, Math.min(99, Math.trunc(Number(next.more) || 0))), at: isoInstant(next.at), second: next.second && cleanText(next.second.text, 120) ? { text: cleanText(next.second.text, 120), color: paper(next.second.color), by: who(next.second.by) } : emptySecond() }
       : emptyPostit();
+    // Widget in tempo reale: the newest post-it is mine (or none is left): the partner's widgets follow.
+    if (value.by === 'me' || value.state !== 'ready') publishBoard('postit', value).catch(() => {});
     if (JSON.stringify(value) === JSON.stringify(postit)) return Promise.resolve(false);
     postit = value;
     return scheduleWrite();
@@ -478,15 +571,38 @@
 
   // ---------- Ricordi a pila ----------
 
-  // The photos of this day in a past year ("Un anno fa", the oldest year
-  // first, as Rivivi), or else the newest three. rows: newest first.
-  function memoriesPick(rows, todayISO) {
+  // I vostri preferiti (07/12/2026): with favourites, one of them a day (the
+  // others behind it), «I vostri preferiti». Without, as before: the photos of
+  // this day in a past year ("Un anno fa", the oldest year first, as Rivivi),
+  // or else the newest three. rows: newest first; favorites: memory ids in
+  // the order they were chosen.
+  function favoritesPick(photos, favorites, todayISO) {
+    const byId = new Map(photos.map((row) => [String(row.id), row]));
+    const favs = (Array.isArray(favorites) ? favorites : []).map((id) => byId.get(String(id))).filter(Boolean);
+    if (!favs.length) return null;
+    const day = Math.floor(Date.UTC(Number(todayISO.slice(0, 4)), Number(todayISO.slice(5, 7)) - 1, Number(todayISO.slice(8, 10))) / 86400000);
+    const first = ((day % favs.length) + favs.length) % favs.length;
+    const stack = Array.from({ length: Math.min(3, favs.length) }, (_, i) => favs[(first + i) % favs.length]);
+    const top = stack[0];
+    return {
+      label: 'I vostri preferiti',
+      anniversary: false,
+      day: todayISO,
+      date: top.date,
+      title: cleanText(top.place || top.caption || '', 60),
+      count: photos.filter((row) => row.date === top.date).length,
+      rows: stack
+    };
+  }
+  function memoriesPick(rows, todayISO, favorites = []) {
     const civil = /^\d{4}-\d{2}-\d{2}$/;
     if (!civil.test(String(todayISO || ''))) return null;
     const photos = (Array.isArray(rows) ? rows : [])
       .filter((row) => row && civil.test(String(row.date || '')) && row.date <= todayISO && typeof row.path === 'string' && row.path)
       .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
     if (!photos.length) return null;
+    const favs = favoritesPick(photos, favorites, todayISO);
+    if (favs) return favs;
     const past = photos.filter((row) => row.date.slice(5) === todayISO.slice(5) && row.date < todayISO);
     const anniversary = past.length > 0;
     let stack;
@@ -630,7 +746,7 @@
         if (!force && fresh && memories.day === localDay()) return false;
         const data = await api.memories();
         if (token !== generation || !data) return false;
-        const pick = memoriesPick(data.rows, data.today);
+        const pick = memoriesPick(data.rows, data.today, data.favorites);
         memoriesSyncedAt = Date.now();
         if (!pick) {
           if (memories.state === 'none') return false;
@@ -910,7 +1026,7 @@
     setTimeout(() => {
       syncPhoto({ force: true }).catch(() => {});
       syncNoiPortrait({ force: true }).catch(() => {});
-      syncCharacters().catch(() => {});
+      syncCharacters().then(() => syncAvatarImages()).catch(() => {});
       syncMemories().catch(() => {});
       // The board is read once, so a placed Post-it widget is fresh without opening Noi.
       installed().then((placed) => { if (placed?.installed?.postit) window.UsCoupleNotes?.refresh?.(); }).catch(() => {});
@@ -1032,6 +1148,7 @@
     publishLeft,
     syncStatus,
     syncPostit,
+    publishBoard,
     memoriesPick,
     syncMemories,
     syncLavagna,
@@ -1078,8 +1195,10 @@
     // Ricordi changed (a photo added, moved or deleted): the stack follows.
     window.addEventListener('us:member-status-changed', () => { syncStatus().catch(() => {}); });
     // A new shape, colour or look, yours or theirs: the widgets draw it too.
-    window.addEventListener('us-identity-change', () => { setTimeout(() => { syncCharacters().catch(() => {}); }, 300); });
+    window.addEventListener('us-identity-change', () => { setTimeout(() => { syncCharacters().then(() => syncAvatarImages()).catch(() => {}); }, 300); });
     window.addEventListener('us:moments-updated', () => { syncMemories({ force: true }).catch(() => {}); });
+    // I vostri preferiti (07/12/2026): a heart put or taken away, the stack follows.
+    window.addEventListener('us:preferiti-changed', () => { syncMemories({ force: true }).catch(() => {}); });
     document.addEventListener('visibilitychange', () => {
       // Back after a few seconds away (index.html, UsForeground): nothing to send them.
       if (document.hidden || !ownerHash || window.UsForeground?.shortAway?.()) return;
@@ -1093,7 +1212,7 @@
         syncCouple().catch(() => {});
         syncNoiDistance().catch(() => {});
         syncNoiPortrait().catch(() => {});
-        syncCharacters().catch(() => {});
+        syncCharacters().then(() => syncAvatarImages()).catch(() => {});
         syncPhoto().catch(() => {});
         syncMemories().catch(() => {});
       }, 2000);

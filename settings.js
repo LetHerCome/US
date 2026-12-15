@@ -142,7 +142,7 @@ async function hydrateUsSettings(){
   if(window.usProfile!==identityProfile||window.usProfile?.couple_id!==cid)return;
   const couple=coupleRes.data||{};
   const profiles=profilesRes.data||[];
-  settingsSnapshot={couple,profiles,loc,push,prefs:prefsRes.data||{think:true,today:true,bond:true,relationship:true,left_for_you:true,games:true,lavagna:true,ricorda:true}};
+  settingsSnapshot={couple,profiles,loc,push,prefs:prefsRes.data||{think:true,today:true,bond:true,relationship:true,left_for_you:true,games:true,lavagna:true,ricorda:true,consigli:true}};
   // Colori a scelta (founder, 29/10): with Plus the colour; without it the
   // row stays, locked, to show that Plus unlocks it.
   const plusActive=plusRes?.data?.active===true;
@@ -338,7 +338,7 @@ async function plusSoonModal(){
     finally{leave.disabled=false;}
   });
 }
-window.UsPlusSoon={open:()=>plusSoonModal()};
+window.UsPlusSoon={open:()=>(window.UsPlus?.openScreen?window.UsPlus.openScreen():plusSoonModal())};
 function personColorModal(){
   const profiles=settingsSnapshot?.profiles||[],meId=window.usProfile?.id;
   const me=profiles.find(p=>p.id===meId),partner=profiles.find(p=>p.id!==meId)?.display_name||'la tua persona';
@@ -402,7 +402,7 @@ function vociToggle(ricorda){
   if(!window.UsRicorda?.setVoci)return '';
   const on=ricorda?ricorda.voci!==false:window.UsRicorda.voci?.()!==false;
   return `<button type="button" class="us-settings2-toggle-row" data-us-voci aria-pressed="${on?'true':'false'}">
-    <span><b>Le voci dei personaggi</b><small>Ogni tanto vi ricordano le vostre cose</small></span>
+    <span><b>Le voci degli avatar</b><small>Ogni tanto vi ricordano le vostre cose</small></span>
     <i class="${on?'on':''}"><u></u></i>
   </button>`;
 }
@@ -419,7 +419,7 @@ function vociKindsToggles(ricorda){
 }
 function preferenceToggle(key,label,checked){
   return `<button type="button" class="us-settings2-toggle-row" data-pref="${key}" aria-pressed="${checked?'true':'false'}">
-    <span><b>${label}</b><small>${key==='think'?'Quando la tua persona ti pensa':key==='today'?'Quando arriva e quando le risposte sono pronte':key==='bond'?'Il lunedì la nuova, il sabato un promemoria':key==='left_for_you'?'Quando la tua persona ti lascia qualcosa':key==='games'?'Quando tocca a te':key==='lavagna'?'Quando la tua persona disegna, ti lascia un post-it o scrive sulla bacheca':key==='ricorda'?'Compleanni, un anno fa, la bacheca: al massimo uno al giorno':'Mesiversario, anniversario ed eventi'}</small></span>
+    <span><b>${label}</b><small>${key==='think'?'Quando la tua persona ti pensa':key==='today'?'Quando arriva e quando le risposte sono pronte':key==='bond'?'Quando la tua persona segna un’idea fatta insieme':key==='left_for_you'?'Quando la tua persona ti lascia qualcosa':key==='games'?'Quando tocca a te':key==='lavagna'?'Quando la tua persona disegna, ti lascia un post-it o scrive sotto un preferito':key==='consigli'?'Al massimo uno al giorno, quando di solito apri US: cosa vi siete persi, i ricordi fermi, le cose da provare.':key==='ricorda'?'Compleanni e un anno fa: al massimo uno al giorno':'Mesiversario, anniversario ed eventi'}</small></span>
     <i class="${checked?'on':''}"><u></u></i>
   </button>`;
 }
@@ -648,7 +648,7 @@ async function nativePushAction(state){
 async function notificationsModal(){
   const state=await pushState();
   const {data:prefs}=await sb.rpc('get_notification_preferences');
-  const p=prefs||{think:true,today:true,bond:true,relationship:true,left_for_you:true,games:true,lavagna:true,ricorda:true};
+  const p=prefs||{think:true,today:true,bond:true,relationship:true,left_for_you:true,games:true,lavagna:true,ricorda:true,consigli:true};
   // The characters' switches as the server keeps them, not as Oggi last loaded them.
   const ricorda=await window.UsRicorda?.loadMutes?.()||null;
   openModal('Notifiche',`
@@ -657,12 +657,13 @@ async function notificationsModal(){
     <div class="us-settings2-toggle-list">
       ${preferenceToggle('think','Ti penso',p.think!==false)}
       ${preferenceToggle('today','Domanda di oggi',p.today!==false)}
-      ${preferenceToggle('bond','La sfida della settimana',p.bond!==false)}
+      ${preferenceToggle('bond','Idee di Noi',p.bond!==false)}
       ${preferenceToggle('relationship','Ricorrenze',p.relationship!==false)}
       ${preferenceToggle('left_for_you','Lasciato per te',p.left_for_you!==false)}
       ${preferenceToggle('games','Gioca',p.games!==false)}
       ${preferenceToggle('lavagna','Lavagna',p.lavagna!==false)}
       ${preferenceToggle('ricorda','US vi ricorda',p.ricorda!==false)}
+      ${preferenceToggle('consigli','Consigli di US',p.consigli!==false)}
       ${vociToggle(ricorda)}
     </div>
     ${vociKindsToggles(ricorda)}
@@ -799,6 +800,8 @@ function reauthField(mode,id,support){
 }
 
 async function accountDeletionModal(){
+  // US Plus (02/12/2026): who pays in a store hears first that deleting does not cancel it.
+  try{if(window.UsPlus?.beforeDeleteAccount&&!(await window.UsPlus.beforeDeleteAccount()))return;}catch(_){}
   let api=null;
   try{api=await loadAccountDeletion();}catch(_){}
   if(!api){
@@ -1123,9 +1126,10 @@ async function action(name){
   // L'intro col tuo personaggio (26/11/2026): it starts again on Oggi.
   if(name==='intro'){window.usSettingsReturn?.();return window.UsIntro?.start?.({force:true});}
   // Which sheet is open: dc-settings.css gives each one the mockup's blocks.
-  const overlay=$('usSettingsOverlay');if(overlay?.dataset&&name!=='app-lock')overlay.dataset.usSettingsSheet=name;
+  const overlay=$('usSettingsOverlay');if(overlay?.dataset&&name!=='app-lock'&&name!=='tab-swipe')overlay.dataset.usSettingsSheet=name;
   if(name==='relationship-date')return relationshipDateModal();
-  if(name==='plus')return plusSoonModal();
+  // US Plus (02/12/2026): its own screen (plus.js); the old sheet only without it.
+  if(name==='plus')return window.UsPlus?.openScreen?window.UsPlus.openScreen():plusSoonModal();
   if(name==='together-mode')return window.UsDistance?.open?.();
   if(name==='status-form')return window.UsMemberStatus?.open?.('form');
   if(name==='person-color'){if(!settingsSnapshot?.colorsOpen)return personColorLockedModal();return personColorModal();}
@@ -1138,6 +1142,7 @@ async function action(name){
   if(name==='feedback')return feedbackModal();
   if(name==='optimize-ricordi')return ricordiOptimizationModal();
   if(name==='app-lock')return toggleAppLock();
+  if(name==='tab-swipe')return toggleTabSwipe();
   if(name==='widgets')return window.UsWidgetHub?.open?.();
   if(name==='sync-status')return syncStatusModal();
   if(name==='privacy')return privacyModal();
@@ -1146,6 +1151,49 @@ async function action(name){
   if(name==='logout')return logoutConfirmationModal();
 }
 
+
+// Misure d'avvio (13/12/2026, piano D): a hidden page, seven taps on the version.
+// The last 10 openings kept by UsBoot (index.html), with median and p90 per kind:
+// readable without adb, on Android and on the iPhone (TestFlight). Numbers only.
+const BOOT_KINDS={freddo:'A freddo',tiepido:'Tiepido',rientro:'Rientro'};
+// How the opening went (15/12/2026): the way out, Android's word on the launch, the longest
+// wait between two frames while the two flew into the lunetta.
+const BOOT_OPS={volo:'apertura col volo',dissolvenza:'apertura senza volo',calmo:'apertura calma',errore:'apertura interrotta'};
+const BOOT_LAUNCH={fresh:'chiusa e riaperta',restored:'ripresa dalle recenti'};
+function bootMs(value){return Number.isFinite(value)?`${Math.round(value).toLocaleString('it-IT')} ms`:'—';}
+function bootTimesModal(){
+  const boot=window.UsBoot;
+  const list=boot?.list?.()||[];
+  const line=(label,values)=>{const s=boot?.stats?.(values);return s?`<div><span><b>${esc(label)}</b><small>mediana ${bootMs(s.median)} · p90 ${bootMs(s.p90)} · ${s.n} ${s.n===1?'apertura':'aperture'}</small></span></div>`:'';};
+  const groups=Object.keys(BOOT_KINDS).map(kind=>{
+    const rows=list.filter(r=>r.kind===kind);
+    if(!rows.length)return '';
+    return `<p class="us-settings2-build-detail"><b>${BOOT_KINDS[kind]}</b></p><div class="us-settings2-status-list">${line('Oggi in vista (dalla pagina)',rows.map(r=>r.shown))}${line('Dall\'avvio di Android',rows.map(r=>r.process))}${line('Oggi pronta',rows.map(r=>r.oggi))}</div>`;
+  }).join('');
+  const recent=list.map(r=>{
+    const when=new Date(r.at);
+    const time=Number.isFinite(when.getTime())?when.toLocaleString('it-IT',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'';
+    const steps=['page','script','session','couple','oggi','shown'].filter(k=>Number.isFinite(r[k])).map(k=>`${k} ${Math.round(r[k])}`).join(' · ');
+    const lt=r.lt||{};
+    const op=[BOOT_LAUNCH[r.launch],r.op?(BOOT_OPS[r.op]||r.op):(r.kind==='rientro'?'senza apertura':''),r.op==='volo'&&Number.isFinite(r.gap)?`scatto più lungo ${bootMs(r.gap)}`:'',r.late?'chiusa dal tempo massimo':''].filter(Boolean).join(' · ');
+    return `<div><span><b>${esc(time)} · ${esc(BOOT_KINDS[r.kind]||r.kind||'')}${Number.isFinite(r.process)?` · ${bootMs(r.process)}`:''}</b><small>${op?`${esc(op)}<br>`:''}${esc(steps)}<br>compiti lunghi ${Number(lt.n)||0} (${bootMs(Number(lt.ms)||0)}, il più lungo ${bootMs(Number(lt.max)||0)}) · ${esc(r.versionCode||r.build||'')}${r.reason&&r.reason!=='oggi'?` · ${esc(r.reason)}`:''}</small></span></div>`;
+  }).join('');
+  openModal('Tempi d\'apertura',list.length
+    ?`${groups}<p class="us-settings2-build-detail">Ultime ${list.length} aperture</p><div class="us-settings2-status-list">${recent}</div><div class="us-settings2-action-stack"><button type="button" class="ghost" id="usBootTimesClear">Azzera</button></div>`
+    :'<p class="us-settings2-build-detail">Nessuna apertura misurata su questo telefono. Chiudi US e riaprila.</p>','MISURE');
+  $('usBootTimesClear')?.addEventListener('click',()=>{try{localStorage.removeItem(boot?.KEY||'us:boot-times:v1');}catch(_e){}bootTimesModal();});
+}
+function bindBootTimes(){
+  const version=document.querySelector('.us-settings2-version');
+  if(!version)return;
+  let taps=0,last=0;
+  version.addEventListener('click',()=>{
+    const now=Date.now();
+    taps=now-last<1500?taps+1:1;
+    last=now;
+    if(taps>=7){taps=0;bootTimesModal();}
+  });
+}
 
 // Settings is never the launch surface: pre-fill it after the first Home
 // paint and its data instead of racing them. Opening Settings hydrates it on
@@ -1159,10 +1207,32 @@ function hydrateWhenHomeSettles(){
   },1500);
 }
 
+// Scorri tra le schede (1.7.0): on by default, per phone (app.js usTabSwipe).
+function installTabSwipeSetting(){
+  const choices=document.querySelector('#settings .us-aspetto');
+  if(!choices||$('usTabSwipeSetting'))return;
+  const group=document.createElement('div');
+  group.className='us-settings2-group';group.setAttribute('data-s','');
+  group.innerHTML='<button type="button" class="us-setting-row us-settings2-row us-settings2-switch-row" data-us-setting="tab-swipe" id="usTabSwipeSetting" role="switch" aria-checked="true"><span class="us-settings2-icon" aria-hidden="true"><span class="us-icon" data-us-icon="arrows-left-right"></span></span><span class="us-setting-main"><b>Scorri tra le schede</b><small>Oggi, Noi, Ricordi e Gioca col dito di lato</small></span><span class="us-settings2-switch" aria-hidden="true"><u></u></span></button>';
+  choices.after(group);
+  syncTabSwipeSetting();
+}
+function syncTabSwipeSetting(){
+  const on=window.UsTabSwipe?.enabled?.()!==false;
+  $('usTabSwipeSetting')?.setAttribute('aria-checked',on?'true':'false');
+}
+function toggleTabSwipe(){
+  window.UsTabSwipe?.setEnabled?.(window.UsTabSwipe?.enabled?.()===false);
+  syncTabSwipeSetting();
+  window.UsFeedback?.selection?.();
+}
+
 function boot(){
+  installTabSwipeSetting();
   syncAppLockSetting().catch(()=>{});
   document.querySelectorAll('[data-us-setting]').forEach(row=>row.addEventListener('click',()=>action(row.dataset.usSetting)));
   document.querySelectorAll('[data-us-settings-close]').forEach(el=>el.addEventListener('click',closeModal));
+  bindBootTimes();
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('usSettingsOverlay')?.classList.contains('open'))closeModal();});
   const wait=setInterval(()=>{
     const heart=$('thinkButton');if(heart)heart.hidden=!window.usProfile;

@@ -172,12 +172,15 @@ test('heart: invio subito dal receiver, animazione in una finestrella non esport
   // Pastello (02/11): the heart opens the app's heart animation over the Home
   // screen; the send leaves at once from the receiver, never from the animation.
   // 04/11/2026: the widget is only a heart, so the whole widget is the heart.
-  assert.match(provider, /!model\.canSend \? UsWidgets\.open\(context, "think", 4101\) : model\.busy \? sendIntent\(context\) : heartIntent\(context\)/);
+  // 14/12/2026: every tap opens the heart, which counts it with a plain call. Never a broadcast per
+  // tap: Android hands a process one at a time, and the taps left as a row of «×1» instead of adding up.
+  assert.match(provider, /!model\.canSend \? UsWidgets\.open\(context, "think", 4101\) : heartIntent\(context\)/);
   assert.match(provider, /setOnClickPendingIntent\(R\.id\.us_widget_root,\s*heart\)/);
-  assert.match(provider, /PendingIntent\.getBroadcast/);
-  // Ti penso ×N (27/11/2026): the tap reaches the receiver first; taps on the heart count too.
-  assert.match(heart, /super\.onCreate\(savedInstanceState\);\s*\/\/[^\n]*\n\s*tap\(\);/);
-  assert.match(heart, /private void tap\(\) \{\s*sendBroadcast\(new Intent\(this, UsThinkWidgetActionReceiver\.class\)\.setAction\(UsThinkWidgetActionReceiver\.ACTION_SEND_THINK\)\);/);
+  assert.doesNotMatch(provider, /PendingIntent\.getBroadcast/);
+  // Ti penso ×N (27/11/2026): the tap is counted first, before the animation; taps on the heart count too.
+  assert.match(heart, /super\.onCreate\(savedInstanceState\);\s*\/\/[^\n]*\n\s*boolean counted = tap\(\);/);
+  assert.match(heart, /int taps = UsThinkWidgetActionReceiver\.tap\(this\);/);
+  assert.doesNotMatch(heart, /sendBroadcast\(/);
   assert.doesNotMatch(heart, /HttpURLConnection|UsWidgetActionClient|token/i, 'the animation never sends by itself');
   assert.match(widgets, /PendingIntent\.getActivity/);
   assert.match(widgets, /Intent\.ACTION_VIEW,\s*Uri\.parse\("us:\/\/widget\/"/);
@@ -242,7 +245,7 @@ test('feedback widget: «Ricambiato · adesso» al tocco, Riprova se non parte; 
   const models = read('native-plugins/us-widget-bridge/android/src/main/java/com/usapp/widget/UsWidgetModels.java');
   const heart = read('native-plugins/us-widget-bridge/android/src/main/java/com/usapp/widget/UsThinkHeartActivity.java');
   assert.match(provider, /UsWidgetModels\.think\(/);
-  assert.match(models, /out\.line = \(action\.optBoolean\("reply", false\) \? "Ricambiato" : "Inviato"\) \+ times\(out\.taps\);\s*out\.when = "adesso";/);
+  assert.match(models, /out\.line = \(action\.optBoolean\("reply", false\) \? t\("Ricambiato", "Sent one back"\) : t\("Inviato", "Sent"\)\) \+ times\(out\.taps\);\s*out\.when = t\("adesso", "now"\);/);
   assert.match(models, /Riprova/);
   assert.doesNotMatch(provider + models, /AnimationDrawable|ObjectAnimator|ValueAnimator/);
   // The app's heart (UsUiFoundation.heart): .72, 1.3, .96 in 440 ms; the wave in 420 ms.

@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Ti penso 4x2 (widget del redesign, 26/11/2026): you two, the heart
-     between you, «Un pensiero, un tocco»; the whole widget sends. -->
+<!-- Ti penso 4x2, «il suo avatar» (founder, 14/12/2026; tavola
+     L2zSBMXUVhYHJ6FEbdPQTh, idea B): them, how they are, and the heart; the
+     name in Fraunces on a line of its own. The whole widget sends. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/us_widget_root"
     android:layout_width="match_parent"
@@ -8,53 +9,48 @@
     android:background="@drawable/us_w_card"
     android:clipToOutline="true">
 
+    <ImageView
+        android:id="@+id/us_widget_glow"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:contentDescription="@null"
+        android:importantForAccessibility="no"
+        android:scaleType="fitXY" />
+
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingStart="12dp"
-        android:paddingEnd="20dp">
+        android:paddingStart="6dp"
+        android:paddingEnd="16dp">
 
-        <FrameLayout
-            android:layout_width="156dp"
-            android:layout_height="132dp">
-
-            <ImageView
-                android:id="@+id/us_think_me"
-                android:layout_width="88dp"
-                android:layout_height="85dp"
-                android:layout_gravity="bottom|start"
-                android:contentDescription="@null"
-                android:importantForAccessibility="no"
-                android:scaleType="fitCenter" />
-
-            <ImageView
-                android:id="@+id/us_think_partner"
-                android:layout_width="81dp"
-                android:layout_height="78dp"
-                android:layout_gravity="bottom|end"
-                android:contentDescription="@null"
-                android:importantForAccessibility="no"
-                android:scaleType="fitCenter" />
-
-            <ImageView
-                android:id="@+id/us_widget_heart"
-                android:layout_width="32dp"
-                android:layout_height="32dp"
-                android:layout_gravity="top|center_horizontal"
-                android:layout_marginTop="2dp"
-                android:contentDescription="@null"
-                android:importantForAccessibility="no"
-                android:scaleType="fitCenter" />
-        </FrameLayout>
+        <ImageView
+            android:id="@+id/us_think_partner"
+            android:layout_width="112dp"
+            android:layout_height="108dp"
+            android:contentDescription="@null"
+            android:importantForAccessibility="no"
+            android:scaleType="fitCenter" />
 
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
+            android:layout_marginStart="2dp"
+            android:layout_marginEnd="8dp"
             android:layout_weight="1"
             android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/us_think_over"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:fontFamily="@font/us_figtree"
+                android:importantForAccessibility="no"
+                android:maxLines="1"
+                android:textColor="@color/us_w_sub"
+                android:textSize="12sp" />
 
             <ImageView
                 android:id="@+id/us_think_title"
@@ -65,16 +61,24 @@
                 android:importantForAccessibility="no" />
 
             <TextView
-                android:id="@+id/us_think_label"
+                android:id="@+id/us_think_when"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
+                android:layout_marginTop="3dp"
                 android:ellipsize="end"
                 android:fontFamily="@font/us_figtree"
                 android:importantForAccessibility="no"
                 android:maxLines="2"
                 android:textColor="@color/us_w_sub"
-                android:textSize="13sp" />
+                android:textSize="12sp" />
         </LinearLayout>
+
+        <ImageView
+            android:id="@+id/us_widget_heart"
+            android:layout_width="58dp"
+            android:layout_height="58dp"
+            android:contentDescription="@null"
+            android:importantForAccessibility="no"
+            android:scaleType="fitCenter" />
     </LinearLayout>
 </FrameLayout>

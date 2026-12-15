@@ -15,6 +15,13 @@ final class UsWidgetStore {
     /// "me" and "partner": the round portraits; "memories", "memories_wide": the
     /// stack of Ricordi a pila; "lavagna", "lavagna_night": the couple's drawing.
     static let portraitSlots = ["pair", "me", "partner", "memories", "memories_wide", "lavagna", "lavagna_night"]
+    /// Gli avatar (11/12/2026): each person's head as US paints it, one small
+    /// transparent picture per face (avatar_me_felice, avatar_partner_dorme...).
+    static let avatarSlots: [String] = UsCharacterShapes.avatarFaces.map { UsWidgetStore.avatarSlot(me: true, face: $0) }
+        + UsCharacterShapes.avatarFaces.map { UsWidgetStore.avatarSlot(me: false, face: $0) }
+    static let maxAvatarBytes = 256 * 1024
+
+    static func avatarSlot(me: Bool, face: String) -> String { "avatar_\(me ? "me" : "partner")_\(face)" }
 
     let directory: URL
     private let media: URL
@@ -76,7 +83,7 @@ final class UsWidgetStore {
         remove(mediaFile("photo-meta.json"))
         let names = (try? FileManager.default.contentsOfDirectory(atPath: media.path)) ?? []
         for name in names where name.hasPrefix("photo-") && name.hasSuffix(".jpg") { remove(mediaFile(name)) }
-        for slot in Self.portraitSlots {
+        for slot in Self.portraitSlots + Self.avatarSlots {
             remove(portraitFile(slot))
             remove(portraitMetaFile(slot))
         }
@@ -108,6 +115,40 @@ final class UsWidgetStore {
         characters["partner"] = UsWidgetContract.character(look)
         couple["characters"] = characters
         snapshot["couple"] = couple
+        return write(snapshot: snapshot)
+    }
+
+    /// Widget in tempo reale (03/12/2026): their newer Ti penso from a signal, with its taps.
+    /// Only a later instant replaces the one the snapshot holds.
+    @discardableResult
+    func writePartnerThink(ownerHash: String, at: String, taps: String) -> Bool {
+        guard UsWidgetContract.validOwner(ownerHash), var snapshot = readSnapshot(),
+              (snapshot["ownerHash"] as? String) == ownerHash,
+              let incoming = UsWidgetContract.instant(at) else { return false }
+        var think = UsWidgetContract.object(snapshot["think"])
+        if let known = UsWidgetContract.instant(UsWidgetContract.string(think["lastReceivedAt"])), incoming <= known { return false }
+        think["lastReceivedAt"] = UsWidgetContract.format(incoming)
+        think["lastReceivedTaps"] = max(1, min(UsWidgetModels.maxTaps, Int(taps.trimmingCharacters(in: .whitespaces)) ?? 1))
+        snapshot["think"] = think
+        return write(snapshot: snapshot)
+    }
+
+    /// Widget in tempo reale (03/12/2026): what widget-board-read answered for this owner. The
+    /// lavagna's two pictures first (light and dark paper), then the snapshot, normalized like the
+    /// app's own write; a picture that is not one leaves everything as it was.
+    @discardableResult
+    func writeBoard(ownerHash: String, kind: String, answer: [String: Any]) -> Bool {
+        guard ["lavagna", "postit"].contains(kind), UsWidgetContract.validOwner(ownerHash),
+              UsWidgetContract.bool(answer["ready"]), UsWidgetContract.string(answer["kind"]) == kind,
+              let payload = answer["payload"] as? [String: Any],
+              var snapshot = readSnapshot(), (snapshot["ownerHash"] as? String) == ownerHash else { return false }
+        if kind == "lavagna" && UsWidgetContract.string(payload["state"]) == "ready" {
+            guard let light = Data(base64Encoded: UsWidgetContract.string(answer["light"])),
+                  let dark = Data(base64Encoded: UsWidgetContract.string(answer["dark"])),
+                  writePortrait(ownerHash: ownerHash, slot: "lavagna", bytes: light),
+                  writePortrait(ownerHash: ownerHash, slot: "lavagna_night", bytes: dark) else { return false }
+        }
+        snapshot[kind] = payload
         return write(snapshot: snapshot)
     }
 
@@ -171,6 +212,9 @@ final class UsWidgetStore {
             "taps": max(1, min(UsWidgetModels.maxTaps, taps ?? (sameBurst ? UsWidgetContract.taps(previous?["taps"]) : 1)))
         ]
         if let tap = tap { next["tap"] = tap }
+        // A send in flight (03/12/2026): kept across the taps of the next burst until it answers.
+        if status == "sending" { next["flightAt"] = stamp }
+        else if let flight = previous?["flightAt"] as? String, !flight.isEmpty, !Self.answers(status) { next["flightAt"] = flight }
         guard let data = try? JSONSerialization.data(withJSONObject: next) else { return false }
         return write(file("think-action-v1.json"), data)
     }
@@ -201,9 +245,56 @@ final class UsWidgetStore {
         return taps
     }
 
+    /// A server answer (not a tap): it ends the send in flight.
+    private static func answers(_ status: String) -> Bool {
+        ["sent", "failed", "unauthorized", "rate_limited"].contains(status)
+    }
+
+    /// Before the burst's last tap sends (03/12/2026): how long to wait for a
+    /// send still in flight to answer, then for the server's spacing (0: send now).
+    func waitBeforeSend(now: Date = Date()) -> TimeInterval {
+        lock.lock(); defer { lock.unlock() }
+        let action = readActionLocked()
+        if let flight = UsWidgetContract.instant(UsWidgetContract.string(action?["flightAt"])),
+           flight <= now, now.timeIntervalSince(flight) < 12,
+           UsWidgetContract.string(action?["status"]) == "counting" { return 0.25 }
+        return UsWidgetModels.spacingLeft(action, now: now)
+    }
+
+    /// The answer to a burst's send (UsWidgetStore.java finishAction). If no
+    /// newer burst started while it travelled, it becomes the action state.
+    /// If one did, that burst stays and learns from it: a sent one sets
+    /// sentAt (the next waits the server's spacing), a failed one hands its
+    /// taps over. True when the answer became the state.
+    @discardableResult
+    func finishAction(status: String, actionId: String, taps: Int, now: Date = Date()) -> Bool {
+        Self.burstLock.lock(); defer { Self.burstLock.unlock() }
+        lock.lock(); defer { lock.unlock() }
+        guard var current = readActionLocked(), UsWidgetContract.string(current["status"]) == "counting",
+              UsWidgetContract.string(current["actionId"]) != actionId else {
+            return writeActionLocked(status: status, actionId: actionId, reply: nil, taps: nil, tap: nil, now: now)
+        }
+        current["flightAt"] = ""
+        if status == "sent" {
+            current["sentAt"] = UsWidgetContract.format(now)
+        } else if status != "unauthorized" {
+            current["taps"] = min(UsWidgetModels.maxTaps, UsWidgetContract.taps(current["taps"]) + max(1, taps))
+        }
+        if let data = try? JSONSerialization.data(withJSONObject: current) { _ = write(file("think-action-v1.json"), data) }
+        return false
+    }
+
+    /// sentAt on the current action: the server just saw a send, the next waits its spacing.
+    func markSentAt(_ at: Date = Date()) {
+        lock.lock(); defer { lock.unlock() }
+        guard var action = readActionLocked() else { return }
+        action["sentAt"] = UsWidgetContract.format(at)
+        if let data = try? JSONSerialization.data(withJSONObject: action) { _ = write(file("think-action-v1.json"), data) }
+    }
+
     // MARK: - Portraits and pictures prepared by the WebView (never a URL)
 
-    static func validPortraitSlot(_ slot: String) -> Bool { portraitSlots.contains(slot) }
+    static func validPortraitSlot(_ slot: String) -> Bool { portraitSlots.contains(slot) || avatarSlots.contains(slot) }
 
     private func portraitFile(_ slot: String) -> URL {
         mediaFile(slot == "pair" ? "noi-portrait.jpg" : "noi-portrait-\(slot).png")
@@ -215,8 +306,8 @@ final class UsWidgetStore {
 
     @discardableResult
     func writePortrait(ownerHash: String, slot: String, bytes: Data?) -> Bool {
-        guard Self.validPortraitSlot(slot), let bytes = bytes, Self.isImage(bytes),
-              bytes.count >= 64, bytes.count <= Self.maxPhotoBytes else { return false }
+        guard Self.validPortraitSlot(slot), let bytes = bytes, Self.isImage(bytes), bytes.count >= 64,
+              bytes.count <= (Self.avatarSlots.contains(slot) ? Self.maxAvatarBytes : Self.maxPhotoBytes) else { return false }
         lock.lock(); defer { lock.unlock() }
         let owner = ownerLocked()
         guard !owner.isEmpty, owner == ownerHash, write(portraitFile(slot), bytes),

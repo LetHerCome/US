@@ -64,6 +64,13 @@ const layers=[
     close:()=>window.USNoiV2?.closeWeek?.()
   },
   {
+    // L'Anno di Noi (pizzico, 1.7.0): Back returns to the month before it leaves Noi.
+    name:'noi-year',
+    find:()=>document.getElementById('bond'),
+    open:el=>Boolean(el?.classList.contains('active')&&window.USNoiV2?.isYear?.()),
+    close:()=>window.USNoiV2?.closeYear?.()
+  },
+  {
     // Il giorno (25/11/2026): the day tapped in Noi, over the calendar.
     name:'noi-day',
     find:()=>document.getElementById('usNoiDay'),
@@ -113,6 +120,14 @@ const layers=[
     close:()=>window.UsLavagna?.close?.()
   },
   {
+    // Its colours (controllo del 14/12/2026): Back closes them first, then the
+    // board, as Escape does.
+    name:'lavagna-colors',
+    find:()=>document.getElementById('usLavagnaColors'),
+    open:el=>Boolean(el&&!el.hidden&&document.getElementById('usLavagna')?.classList.contains('open')),
+    close:()=>document.querySelector('#usLavagnaColors [data-lav-wheel-close]')?.click()
+  },
+  {
     // Note condivise: back goes from a note to the list, then out.
     name:'notes',
     find:()=>document.getElementById('usNotesSheet'),
@@ -125,13 +140,6 @@ const layers=[
     find:()=>document.getElementById('usPostitFocus'),
     open:el=>el?.classList.contains('open'),
     close:()=>window.UsCoupleNotes?.back?.()
-  },
-  {
-    // La bacheca, fase 3 (27/11/2026): «fai spazio» asks what to take down; back cancels it.
-    name:'bacheca-spazio',
-    find:()=>document.getElementById('ricordiBacheca'),
-    open:()=>Boolean(window.UsBacheca?.inRoom?.()),
-    close:()=>window.UsBacheca?.cancelRoom?.()
   },
   {
     // La lente di Ricordi (27/11/2026): back goes from a result to the list, then out.
@@ -236,6 +244,13 @@ const layers=[
     close:()=>window.closeUsWidgetHub?.()
   },
   {
+    // Gesti (1.7.0): the year chapter of Ricordi; a Ricordo opens over it.
+    name:'ricordi-chapter',
+    find:()=>document.getElementById('ricordiChapterOverlay'),
+    open:el=>el?.classList.contains('show'),
+    close:()=>window.closeRicordiChapter?.()
+  },
+  {
     name:'moment-compose',
     find:()=>document.getElementById('usMomentComposeOverlay'),
     open:el=>el?.classList.contains('show'),
@@ -258,6 +273,13 @@ const layers=[
     find:()=>document.getElementById('momentViewer'),
     open:el=>el?.classList.contains('show'),
     close:()=>window.closeMomentViewer?.()
+  },
+  {
+    // Gesti (1.7.0): «Dove» of a Ricordo, over the album or the new Ricordo.
+    name:'ricordi-place',
+    find:()=>document.getElementById('ricordiPlaceOverlay'),
+    open:el=>el?.classList.contains('show'),
+    close:()=>document.querySelector('#ricordiPlaceOverlay .us-modal-close[data-place-close]')?.click()
   },
   {
     name:'story',
@@ -300,6 +322,19 @@ const layers=[
     close:()=>window.closeCalendarFormSheet?.()
   },
   {
+    // Gesti (1.7.0): the phone calendar, its first sheet («Più tardi») and its settings.
+    name:'phone-cal-intro',
+    find:()=>document.getElementById('usPhoneCalIntro'),
+    open:el=>el?.classList.contains('open'),
+    close:()=>document.querySelector('#usPhoneCalIntro [data-phone-cal-intro="later"]')?.click()
+  },
+  {
+    name:'phone-cal',
+    find:()=>document.getElementById('usPhoneCalSheet'),
+    open:el=>el?.classList.contains('open'),
+    close:()=>document.querySelector('#usPhoneCalSheet .us-modal-close[data-phone-cal-close]')?.click()
+  },
+  {
     // US V3 — Personalizza Oggi: the gallery, then the full preview above it.
     name:'oggi-look',
     find:()=>document.getElementById('usLookSheet'),
@@ -332,6 +367,60 @@ const layers=[
     find:()=>document.querySelector('.us-level-moment'),
     open:el=>Boolean(el?.isConnected),
     close:()=>window.USProgression?.closeLevelMoment?.()
+  },
+  {
+    // L'intro (1.7.0, controllo del 14/12/2026): Back does what Escape does
+    // (it ends the intro) instead of leaving US with the intro still to do.
+    // Below the avatar editor, which the intro opens over itself.
+    name:'intro',
+    find:()=>document.getElementById('usIntro'),
+    open:el=>Boolean(el&&window.UsIntro?.isOpen?.()),
+    close:()=>window.UsIntro?.stop?.()
+  },
+  {
+    // Play Us (1.7.0, controllo del 14/12/2026): full screen over Gioca. Back
+    // does what its X does (a game in progress waits behind «Rientra»), never
+    // the page under it or leaving US with Play Us still on top.
+    name:'play-us',
+    find:()=>document.getElementById('usPlayUs'),
+    open:el=>Boolean(el&&!el.hidden),
+    close:()=>window.UsPlayUs?.close?.()
+  },
+  {
+    // Trovami (1.7.0), over the page: Back closes it, never US.
+    name:'trovami',
+    find:()=>document.getElementById('usToccatevi'),
+    open:el=>Boolean(el&&!el.hidden),
+    close:()=>window.UsTrovami?.close?.()
+  },
+  {
+    // The avatar editor (1.7.0), above the angolo and the profile it opens from.
+    name:'avatar-editor',
+    find:()=>document.getElementById('usAvatarEditor'),
+    open:el=>Boolean(el?.isConnected),
+    close:()=>window.UsAvatarEditor?.close?.()
+  },
+  {
+    // Lo stemma delle feste: Back does what «Lo teniamo» does.
+    name:'feste-unlock',
+    find:()=>document.getElementById('usFesteUnlock'),
+    open:el=>el?.getAttribute('aria-hidden')==='false',
+    close:()=>window.UsFeste?.close?.()
+  },
+  {
+    // US Plus (02/12/2026): the sheet or the Settings screen, over everything.
+    name:'plus',
+    find:()=>document.getElementById('usPlusSheet'),
+    open:el=>el?.classList.contains('open'),
+    close:()=>window.UsPlus?.closeSheet?.()
+  },
+  {
+    // La Conferma of ui-foundation (controllo del 14/12/2026), above every
+    // surface it can be asked from: Back is «Annulla», never the sheet under it.
+    name:'confirm',
+    find:()=>document.querySelector('.us-confirm.open'),
+    open:el=>Boolean(el?.isConnected),
+    close:()=>document.querySelector('.us-confirm.open [data-us-confirm="cancel"]')?.click()
   }
 ];
 
@@ -409,6 +498,34 @@ function closeTopLayer(){
   try{layer.close();return true;}catch(_e){return false;}
 }
 
+// Gesti (1.7.0): a surface dragged down closes exactly as Back would, and
+// only when it is the top layer. Anything else (another layer above it, a
+// surface navigation does not know) is refused: the surface springs back.
+function closeSurface(el){
+  const layer=topOpenLayer();
+  const top=layer?.find();
+  if(!el||!top)return false;
+  if(top!==el&&!el.contains?.(top)&&!top.contains?.(el))return false;
+  return handleNativeBack();
+}
+
+// La creazione dell'account (controllo del 14/12/2026): on the sign-in and
+// first-run screens Back is the «Indietro» of the step on screen (sign-up,
+// e-mail check, password, Google terms, Voi, Crea, Entra), as the button
+// does; from the first step it leaves US, never a page hidden under them.
+const AUTH_BACK=['usGoogleTermsCancel','usVerifyBack','usSignupBack','usForgotBack','mc3BackCreate','mc3BackJoin','mc3BackMe'];
+function authOnScreen(){
+  const overlay=document.getElementById('authOverlay');
+  return Boolean(overlay&&!overlay.classList.contains('hidden'));
+}
+function authStepBack(){
+  for(const id of AUTH_BACK){
+    const button=document.getElementById(id);
+    if(button&&!button.hidden&&!button.disabled&&button.getClientRects?.().length){button.click();return true;}
+  }
+  return false;
+}
+
 function handleNativeBack(){
   const state=currentState();
   const layer=topOpenLayer();
@@ -420,6 +537,8 @@ function handleNativeBack(){
     }
     return closeTopLayer();
   }
+
+  if(authOnScreen())return authStepBack();
 
   if(state?.kind==='page'&&state.page&&state.page!=='home'){
     if(entryIndex(state)>0){
@@ -500,7 +619,7 @@ function installNativeBackButton(){
   });
 }
 
-window.UsNavigation=Object.freeze({handleNativeBack});
+window.UsNavigation=Object.freeze({handleNativeBack,closeSurface,hasOpenLayer:()=>Boolean(topOpenLayer())});
 
 if(document.readyState==='loading'){
   document.addEventListener('DOMContentLoaded',installHistory,{once:true});

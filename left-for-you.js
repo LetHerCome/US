@@ -52,6 +52,8 @@
   const composer = {
     kind: 'text',
     sending: false,
+    // Capsula del tempo (13/12/2026): «Da aprire il…» chosen in the composer.
+    capsule: false,
     recordingState: 'idle',
     recording: null,
     mediaRecorder: null,
@@ -451,6 +453,7 @@
       clearTimeout(envelopeOpeningTimer);
       envelopeOpeningTimer = setTimeout(() => el.classList.remove('is-opening'), 400);
     }
+    paintCapsuleSeal();
   }
 
   function updateEntry(count = 0) {
@@ -511,6 +514,7 @@
     }
     envelopeResolved = true;
     updateEntry(pending.length);
+    refreshCapsules().catch(() => {});
     return items;
   }
 
@@ -759,12 +763,13 @@
     const audioRecord = document.getElementById('leftForYouComposerAudioRecord');
     if (title) title.textContent = `Lascia qualcosa ${toPartner()}`;
     const kicker = document.getElementById('leftForYouComposerKicker');
-    if (kicker) kicker.textContent = knownPartnerName() ? `Per ${knownPartnerName()}` : 'Per voi due';
+    // A bare «Per {name}» pattern would catch every untranslated «Per …» text: the kicker picks its language here (02/12/2026).
+    if (kicker) kicker.textContent = knownPartnerName() ? `${window.UsI18n?.locale === 'en' ? 'For' : 'Per'} ${knownPartnerName()}` : 'Per voi due';
     const label = document.querySelector('label[for="leftForYouComposerText"]');
     if (label) label.textContent = knownPartnerName() ? `${knownPartnerName()},` : 'Il tuo messaggio';
     const sign = document.getElementById('leftForYouComposerSign');
     if (sign) sign.textContent = typeof window !== 'undefined' ? (window.usProfile?.display_name || '') : '';
-    if (send && !composer.sending) send.textContent = `Lascia per ${composerPartnerName()}`;
+    if (send && !composer.sending) send.textContent = sendLabel();
     const text = document.getElementById('leftForYouComposerText');
     if (text) text.placeholder = `Scrivi qualcosa per ${composerPartnerName()}…`;
     if (audioRecord) audioRecord.setAttribute('aria-label', composer.recordingState === 'recording' ? 'Ferma la registrazione' : 'Registra un vocale');
@@ -886,6 +891,31 @@
     if (kind) setComposerKind(kind);
   }
 
+  // US Plus (02/12/2026): words stay free; 10 things a month with a photo, a
+  // voice note, a video or music. The counter shows from 7 (tavola, «Righe»);
+  // the server decides, and blocks only once Plus is on sale.
+  const PLUS_MEDIA = new Set(['photo', 'audio', 'video', 'music']);
+  function paintPlusCounter() {
+    const el = document.getElementById('leftForYouPlusCounter');
+    if (!el) return;
+    const text = window.UsPlus?.counter?.('lasciato') || '';
+    el.textContent = text;
+    el.hidden = !text;
+  }
+  function plusStop(error) {
+    setComposerStatus('Questo mese hai lasciato 10 cose con foto, voce, video o musica. Le parole restano libere.', 'error');
+    if (error) window.UsPlus?.handleError?.(error, { reason: 'lasciato', quiet: true });
+    else window.UsPlus?.offer?.('lasciato');
+  }
+  const plusHost = typeof window !== 'undefined' ? window : null;
+  plusHost?.addEventListener?.('us:plus-changed', paintPlusCounter);
+  plusHost?.addEventListener?.('us:plus-alt', (event) => {
+    if (event?.detail?.reason !== 'lasciato') return;
+    setComposerKind('text');
+    setComposerStatus('');
+    updateComposerValidity();
+  });
+
   function openComposer(options) {
     const overlay = document.getElementById('leftForYouComposerOverlay');
     if (!overlay) return;
@@ -894,8 +924,14 @@
     announceOpened();
     refreshLastOutcome();
     setComposerStatus('');
+    paintPlusCounter();
+    window.UsPlus?.refresh?.();
     setPartnerAwareComposerLabels();
     updateComposerValidity();
+    paintCapsuleStrip();
+    stopCapsuleTick();
+    if (typeof setInterval === 'function') capsuleTick = setInterval(paintCapsuleStrip, 30000);
+    refreshCapsules().catch(() => {});
     // The composer must be ready to send: make sure the recipient profile is known.
     if (!partner()) loadProfiles().catch(() => {});
   }
@@ -906,6 +942,9 @@
     closeCamera();
     discardRecording();
     resetMusicSearchUi();
+    stopCapsuleTick();
+    // A capsule left half made does not seal the next message.
+    setCapsule(false);
     overlay.classList.remove('open'); overlay.setAttribute('aria-hidden', 'true');
   }
 
@@ -1948,7 +1987,7 @@
     return (fromType || 'bin').replace(/[^a-z0-9]/gi, '') || 'bin';
   }
 
-  async function uploadComposerMedia(file, kind) {
+  async function uploadComposerMedia(file, kind, capsule = false) {
     const client = getClient();
     const me = window.usProfile;
     if (!client || !me) throw new Error('sync_unavailable');
@@ -1960,7 +1999,8 @@
         ext = 'webp';
       } catch (_) { /* fall back to the original file */ }
     }
-    const path = `${me.couple_id}/${me.id}/left/${Date.now()}-${crypto.randomUUID()}.${ext}`;
+    // A capsule's file is a capsule- one: the server keeps it from the other until the day.
+    const path = `${me.couple_id}/${me.id}/left/${capsule ? 'capsule-' : ''}${Date.now()}-${crypto.randomUUID()}.${ext}`;
     const { error } = await client.storage.from('us-media').upload(path, payload, {
       contentType: ext === 'webp' ? 'image/webp' : (payload.type || 'application/octet-stream'),
       upsert: false,
@@ -1975,7 +2015,7 @@
     const button = document.getElementById('leftForYouComposerSend');
     if (button) {
       button.disabled = isBusy;
-      button.textContent = isBusy ? `Lascio per ${composerPartnerName()}…` : `Lascia per ${composerPartnerName()}`;
+      button.textContent = sendLabel(isBusy);
     }
     updateRecorderUi();
     if (!isBusy) updateComposerValidity();
@@ -2004,6 +2044,7 @@
       if (slot) slot.textContent = '';
     });
     releasePhotoPreview();
+    setCapsule(false);
     updateComposerValidity();
   }
 
@@ -2055,11 +2096,17 @@
       setComposerStatus('Completa il contenuto prima di lasciarlo.', 'error');
       return;
     }
+    const capsuleDay = composer.capsule ? capsuleChoice() : '';
+    if (composer.capsule && !capsuleDay) { setComposerStatus('Scegli un giorno, da domani a un anno da oggi.', 'error'); return; }
+    // Over the month's quota: say it before uploading anything (the server checks again).
+    if (PLUS_MEDIA.has(kind) && window.UsPlus?.atLimit?.('lasciato')) { plusStop(); return; }
     setComposerBusy(true);
     setComposerStatus('');
+    let uploaded = '';
     try {
       if (kind === 'photo' || kind === 'audio' || kind === 'video') {
-        mediaPath = await uploadComposerMedia(file, kind);
+        mediaPath = await uploadComposerMedia(file, kind, Boolean(capsuleDay));
+        uploaded = mediaPath;
       }
       const { data: inserted, error } = await client.from('left_for_you').insert({
         couple_id: me.couple_id,
@@ -2068,16 +2115,28 @@
         kind,
         body,
         media_path: mediaPath,
+        // Noon UTC is that same day in Rome: the server keeps it at 9:00.
+        ...(capsuleDay ? { opens_at: `${capsuleDay}T12:00:00Z` } : {}),
       }).select('id').single();
       if (error) throw error;
       if (inserted?.id) window.sendWebPushEvent?.('left_for_you', inserted.id).catch?.(() => {});
-      setComposerStatus(`Lasciato per ${personName} ♡`, 'success');
+      window.UsPlus?.noteGesture?.();
+      if (PLUS_MEDIA.has(kind)) window.UsPlus?.refresh?.();
+      setComposerStatus(capsuleDay ? `Capsula chiusa: ${personName} la apre ${capsuleDayLabel(Date.parse(`${capsuleDay}T12:00:00Z`))} alle 9 ♡` : `Lasciato per ${personName} ♡`, 'success');
       carryAway();
       resetComposerInputs();
       refreshLastOutcome();
+      if (capsuleDay) refreshCapsules().catch(() => {});
       setTimeout(() => { if (!composer.sending) closeComposer(); }, 1100);
     } catch (error) {
       console.warn('[US Left for You] send', error);
+      if (window.UsPlus?.quotaFromError?.(error)) {
+        // Refused by the quota: the uploaded file goes too, nothing stays half sent.
+        if (uploaded) client.storage.from('us-media').remove([uploaded]).catch?.(() => {});
+        plusStop(error);
+        return;
+      }
+      if (/capsule_day_invalid/.test(String(error?.message || ''))) { setComposerStatus('Scegli un giorno, da domani a un anno da oggi.', 'error'); return; }
       setComposerStatus(`Non riesco a lasciarlo ${toPartner()} ora. Riprova, è ancora qui.`, 'error');
     } finally {
       setComposerBusy(false);
@@ -2110,7 +2169,198 @@
     } catch (_) { /* the letter left anyway */ }
   }
 
+  // ---- Capsula del tempo (founder, 13/12/2026) ----
+  // «Da aprire il…»: a Lasciato per te with a day, opened at 9:00 in Rome. Until
+  // then the server tells whoever receives it only when and from whom
+  // (left_for_you_capsules): the envelope wears a seal with the days, the
+  // composer shows the sealed ones on top with the countdown. On the day the
+  // row shows up as a normal Lasciato per te (and a timer reads it at 9 if US is open).
+  const ROME = 'Europe/Rome';
+  let capsules = { waiting: [], mine: [] };
+  let capsuleTimer = null;
+  let capsuleTick = null;
+  function stopCapsuleTick() {
+    if (capsuleTick != null && typeof clearInterval === 'function') clearInterval(capsuleTick);
+    capsuleTick = null;
+  }
+  function romeDay(ms) {
+    return new Intl.DateTimeFormat('en-CA', { timeZone: ROME, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(ms));
+  }
+  function addDays(day, n) {
+    const d = new Date(`${day}T12:00:00Z`);
+    d.setUTCDate(d.getUTCDate() + n);
+    return d.toISOString().slice(0, 10);
+  }
+  function daysBetween(a, b) { return Math.round((Date.parse(`${b}T12:00:00Z`) - Date.parse(`${a}T12:00:00Z`)) / 864e5); }
+  // «il 25 dicembre», «il 1° gennaio», «l’8 dicembre»; in English «on December 25».
+  function capsuleDayLabel(ms) {
+    if (globalThis.UsI18n?.locale === 'en') return `on ${new Intl.DateTimeFormat('en-US', { timeZone: ROME, day: 'numeric', month: 'long' }).format(new Date(ms))}`;
+    const parts = new Intl.DateTimeFormat('it-IT', { timeZone: ROME, day: 'numeric', month: 'long' }).formatToParts(new Date(ms));
+    const n = Number(parts.find((p) => p.type === 'day')?.value);
+    const month = parts.find((p) => p.type === 'month')?.value || '';
+    return n === 1 ? `il 1° ${month}` : n === 8 || n === 11 ? `l’${n} ${month}` : `il ${n} ${month}`;
+  }
+  function capsuleCountdown(opensMs, nowMs = Date.now()) {
+    const left = opensMs - nowMs;
+    if (!(left > 0)) return 'si apre adesso';
+    const days = daysBetween(romeDay(nowMs), romeDay(opensMs));
+    if (days >= 2) return `mancano ${days} giorni`;
+    if (days === 1) return 'si apre domani';
+    const h = Math.floor(left / 36e5);
+    const m = Math.max(1, Math.ceil((left % 36e5) / 6e4));
+    const mins = `${m} ${m === 1 ? 'minuto' : 'minuti'}`;
+    // The verb follows the first number: «manca 1 ora e…», «mancano 20 minuti».
+    if (h) return `${h === 1 ? 'manca' : 'mancano'} ${h} ${h === 1 ? 'ora' : 'ore'} e ${mins}`;
+    return `${m === 1 ? 'manca' : 'mancano'} ${mins}`;
+  }
+  // On the seal: «12g», «1g», «oggi».
+  function capsuleSealText(opensMs, nowMs = Date.now()) {
+    const days = daysBetween(romeDay(nowMs), romeDay(opensMs));
+    return days >= 1 ? `${days}g` : 'oggi';
+  }
+  // Before Christmas the 25th, otherwise tomorrow.
+  function defaultCapsuleDay(nowMs = Date.now()) {
+    const today = romeDay(nowMs);
+    const [y, m, d] = today.split('-').map(Number);
+    return m === 12 && d < 24 ? `${y}-12-25` : addDays(today, 1);
+  }
+  function capsuleBounds(nowMs = Date.now()) {
+    const today = romeDay(nowMs);
+    return { min: addDays(today, 1), max: addDays(today, 366) };
+  }
+  function capsuleChoice(nowMs = Date.now()) {
+    const value = String(document.getElementById('leftForYouCapsuleDay')?.value || '');
+    const { min, max } = capsuleBounds(nowMs);
+    return /^\d{4}-\d{2}-\d{2}$/.test(value) && value >= min && value <= max ? value : '';
+  }
+  function sendLabel(busy = false) {
+    const who = composerPartnerName();
+    if (composer.capsule) return busy ? 'Chiudo la capsula…' : `Chiudi la capsula per ${who}`;
+    return busy ? `Lascio per ${who}…` : `Lascia per ${who}`;
+  }
+  function setCapsule(on) {
+    composer.capsule = Boolean(on);
+    const toggle = document.getElementById('leftForYouCapsuleToggle');
+    const wrap = document.getElementById('leftForYouCapsuleDayWrap');
+    const input = document.getElementById('leftForYouCapsuleDay');
+    toggle?.setAttribute?.('aria-pressed', composer.capsule ? 'true' : 'false');
+    toggle?.classList?.toggle?.('is-on', composer.capsule);
+    if (wrap) wrap.hidden = !composer.capsule;
+    if (composer.capsule && input) {
+      const { min, max } = capsuleBounds();
+      input.min = min;
+      input.max = max;
+      if (!input.value || input.value < min || input.value > max) input.value = defaultCapsuleDay();
+    }
+    const send = document.getElementById('leftForYouComposerSend');
+    if (send && !composer.sending) send.textContent = sendLabel();
+  }
+  const capsuleTimes = (list) => (Array.isArray(list) ? list : [])
+    .map((c) => ({ id: c?.id, at: Date.parse(c?.opens_at) }))
+    .filter((c) => c.id && Number.isFinite(c.at));
+  async function refreshCapsules() {
+    const client = getClient();
+    const me = window.usProfile;
+    if (!client || !me) return capsules;
+    const quiet = (promise) => Promise.resolve(promise).then((r) => (r?.error ? [] : (r?.data || [])), () => []);
+    let waiting = [];
+    let mine = [];
+    try {
+      [waiting, mine] = await Promise.all([
+        quiet(client.rpc('left_for_you_capsules')),
+        quiet(client.from('left_for_you').select('id,opens_at').eq('sender_id', me.id).is('seen_at', null)
+          .gt('opens_at', new Date().toISOString()).order('opens_at', { ascending: true })),
+      ]);
+    } catch (_) { /* an older server: no capsules */ }
+    capsules = { waiting: capsuleTimes(waiting), mine: capsuleTimes(mine) };
+    paintCapsuleSeal();
+    paintCapsuleStrip();
+    scheduleCapsuleOpening();
+    return capsules;
+  }
+  function nextWaiting(nowMs = Date.now()) {
+    return capsules.waiting.map((c) => c.at).filter((at) => at > nowMs).sort((a, b) => a - b)[0];
+  }
+  function paintCapsuleSeal() {
+    try { paintCapsuleSealNow(); } catch (_) { /* a page without the envelope's DOM */ }
+  }
+  function paintCapsuleSealNow() {
+    const el = envelopeEl();
+    if (!el) return;
+    const next = nextWaiting();
+    let seal = el.querySelector?.('.us-envelope-seal');
+    if (!next) {
+      el.dataset.usCapsule = 'off';
+      if (seal) seal.hidden = true;
+      return;
+    }
+    if (!seal) {
+      seal = document.createElement('span');
+      seal.className = 'us-envelope-seal';
+      seal.setAttribute('aria-hidden', 'true');
+      const icon = document.createElement('span');
+      icon.className = 'us-icon';
+      icon.dataset.usIcon = 'lock-simple';
+      const days = document.createElement('b');
+      seal.append(icon, days);
+      el.appendChild(seal);
+    }
+    seal.hidden = false;
+    seal.querySelector('b').textContent = capsuleSealText(next);
+    el.dataset.usCapsule = 'on';
+    if (!el.classList.contains('is-closed') && envelopeResolved) {
+      el.setAttribute('aria-label', `${partnerName()} ti ha lasciato una capsula: si apre ${capsuleDayLabel(next)}`);
+    }
+  }
+  function paintCapsuleStrip() {
+    try { paintCapsuleStripNow(); } catch (_) { /* a page without the composer's DOM */ }
+  }
+  function paintCapsuleStripNow() {
+    const box = document.getElementById('leftForYouCapsules');
+    if (!box) return;
+    const now = Date.now();
+    const who = composerPartnerName();
+    const rows = [
+      ...capsules.waiting.map((c) => ({ ...c, mine: false })),
+      ...capsules.mine.map((c) => ({ ...c, mine: true })),
+    ].filter((c) => c.at > now).sort((a, b) => a.at - b.at).slice(0, 3);
+    box.hidden = !rows.length;
+    if (!rows.length && !box.firstChild) return;
+    box.replaceChildren(...rows.map((c) => {
+      const row = document.createElement('div');
+      row.className = `left-for-you-capsule${c.mine ? ' is-mine' : ''}`;
+      const seal = document.createElement('span');
+      seal.className = 'left-for-you-capsule-seal';
+      seal.setAttribute('aria-hidden', 'true');
+      const icon = document.createElement('span');
+      icon.className = 'us-icon';
+      icon.dataset.usIcon = 'lock-simple';
+      seal.appendChild(icon);
+      const words = document.createElement('span');
+      words.className = 'left-for-you-capsule-words';
+      const title = document.createElement('b');
+      title.textContent = c.mine ? `La tua capsula per ${who}` : (who === PARTNER_FALLBACK || /^la tua persona$/i.test(who) ? 'Una capsula della tua persona' : `Una capsula di ${who}`);
+      const when = document.createElement('span');
+      // The countdown is said first in the app's language: the dictionary does not nest patterns.
+      const left = capsuleCountdown(c.at, now);
+      when.textContent = `Si apre ${capsuleDayLabel(c.at)} alle 9 · ${typeof globalThis.usT === 'function' ? globalThis.usT(left) : left}`;
+      words.append(title, when);
+      row.append(seal, words);
+      return row;
+    }));
+  }
+  function scheduleCapsuleOpening() {
+    clearTimeout(capsuleTimer);
+    capsuleTimer = null;
+    const next = nextWaiting();
+    if (!next) return;
+    const wait = next - Date.now() + 1500;
+    if (wait > 0 && wait < 864e5) capsuleTimer = setTimeout(() => { fetchItems().catch(() => {}); }, wait);
+  }
+
   function bindComposer() {
+    document.getElementById('leftForYouCapsuleToggle')?.addEventListener('click', () => setCapsule(!composer.capsule));
+    document.getElementById('leftForYouCapsuleDay')?.addEventListener('change', () => setCapsule(true));
     document.getElementById('leftForYouComposerClose')?.addEventListener('click', closeComposer);
     const composerBackdrop = document.getElementById('leftForYouComposerBackdrop');
     composerBackdrop?.addEventListener('click', (event) => {
@@ -2260,6 +2510,10 @@
       }
     });
     window.addEventListener('left-for-you-refresh', () => { if (root()?.classList.contains('open')) load(); else fetchItems().catch(() => {}); });
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden || !window.usProfile || window.UsForeground?.shortAway?.()) return;
+      refreshCapsules().catch(() => {});
+    });
     if (window.usProfile) { fetchItems().catch(() => {}); loadProfiles().catch(() => {}); subscribeRealtime(); }
     applyEnvelopeState();
     window.usEnvelopeTap = tap;
@@ -2270,6 +2524,7 @@
     refreshLastOutcome, lastOutcomeText, openedWhen,
     tap, applyEnvelopeState, updateEntry, envelopeStateFor, envelopeIsResolved, subscribeRealtime, handleIncoming, alignCurrentToRenderedItem,
     setComposerKind, openComposer, closeComposer, send, updateComposerValidity, composerCanSend,
+    refreshCapsules, setCapsule, capsuleChoice, capsuleDayLabel, capsuleCountdown, capsuleSealText, defaultCapsuleDay, capsuleBounds,
     startRecording, stopRecording, discardRecording, toggleVoiceRecording,
     bindAudioStepPlayer, paintAudioStepPlayer, stopActiveAudioPlayer,
     openCamera, pickFile, closeCamera, switchCamera, captureCameraPhoto, useCameraPhoto, retakeCameraPhoto, discardCameraCapture, composer,

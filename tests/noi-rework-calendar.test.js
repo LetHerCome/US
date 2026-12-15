@@ -251,5 +251,5 @@ test('the page: no «Mese / Prossimi», «Vi rivedete tra» above the month, no 
   assert.ok(board.indexOf('usNoiLavagnaSlot') < board.indexOf('id="usNoiBoardGrid"'), 'the Lavagna on top of the post-its');
   const js = read('noi-v2.js');
   assert.doesNotMatch(js, /function legendMarkup|us-noi-v2-day-marks|us-noi-v2-sel/);
-  assert.match(read('calendar.js'), /window\.USNoiCalendarRead = Object\.freeze\(\{readMonth:readNoiMonth,readRange:readNoiRange,freeEvenings:noiFreeEvenings\}\)/);
+  assert.match(read('calendar.js'), /window\.USNoiCalendarRead = Object\.freeze\(\{readMonth:readNoiMonth,readRange:readNoiRange,(readYear:readNoiYear,)?freeEvenings:noiFreeEvenings\}\)/);
 });

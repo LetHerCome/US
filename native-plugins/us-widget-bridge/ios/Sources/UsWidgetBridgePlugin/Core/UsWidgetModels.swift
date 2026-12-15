@@ -6,16 +6,20 @@ import Foundation
 /// days, like the web Countdown and the server, never the phone's time zone.
 enum UsWidgetModels {
     static let rome = TimeZone(identifier: "Europe/Rome")!
-    /// "Ricambiato · adesso" stays a minute; taps inside the first part are ignored.
+    /// "Ricambiato · adesso" stays a minute; a tap on it starts a new burst at once.
     static let sentVisible: TimeInterval = 60
-    static let sendCooldown: TimeInterval = 1.8
     static let failedVisible: TimeInterval = 10 * 60
     /// A "sending" older than this was interrupted.
     static let sendingStale: TimeInterval = 45
     static let retrySameAction: TimeInterval = 2 * 60
     /// Ti penso ×N dai widget (founder, 27/11/2026): taps in a row add up; the
     /// Ti penso leaves this long after the last one, with all of them (UsWidgetModels.java BURST_MS).
-    static let burst: TimeInterval = 1.5
+    /// Founder, 03/12/2026 («non mi fa cliccare più volte»): 2 s, and no tap is refused any more.
+    static let burst: TimeInterval = 2
+    /// The server takes one widget Ti penso every 2.5 s per credential: a burst
+    /// tapped right after another waits this long after the last answer
+    /// instead of being refused (UsWidgetModels.java SERVER_SPACING_MS).
+    static let serverSpacing: TimeInterval = 2.6
     /// At most 99 taps in one Ti penso (shared_messages.think_taps): the 99th sends at once.
     static let maxTaps = 99
     static let bubbleVisible: TimeInterval = 7 * 86_400
@@ -54,7 +58,9 @@ enum UsWidgetModels {
         return days >= 0 ? days : -1
     }
 
-    static func daysUnit(_ days: Int) -> String { days == 1 ? "giorno\ninsieme" : "giorni\ninsieme" }
+    static func daysUnit(_ days: Int) -> String {
+        days == 1 ? UsWidgetText.t("giorno\ninsieme", "day\ntogether") : UsWidgetText.t("giorni\ninsieme", "days\ntogether")
+    }
 
     // MARK: - Foto & Noi
 
@@ -119,6 +125,8 @@ enum UsWidgetModels {
         var taps = 1
         /// The taps of their last Ti penso (1..99): «Bea ti ha pensato 5 volte».
         var receivedTaps = 1
+        /// The last send did not leave (or the server asked for a pause): a tap tries again.
+        var retry = false
         var nextChange: Date?
     }
 
@@ -129,19 +137,19 @@ enum UsWidgetModels {
     static func think(_ snapshot: [String: Any]?, action: [String: Any]?, hasCredential: Bool, now: Date) -> Think {
         var out = Think()
         guard let snapshot = snapshot else {
-            out.line = "Apri US per collegarlo"
+            out.line = UsWidgetText.t("Apri US per collegarlo", "Open US to connect it")
             return out
         }
         let t = UsWidgetContract.object(snapshot["think"])
         let partner = UsWidgetContract.string(t["partnerName"]).trimmingCharacters(in: .whitespaces)
-        let who = partner.isEmpty ? "L’altra persona" : partner
+        let who = partner.isEmpty ? UsWidgetText.t("L’altra persona", "Your person") : partner
         let status = action.map { UsWidgetContract.string($0["status"], "idle") } ?? "idle"
         let actionAt = action.flatMap { UsWidgetContract.instant(UsWidgetContract.string($0["at"])) }
         let since = actionAt.map { max(0, now.timeIntervalSince($0)) } ?? .greatestFiniteMagnitude
         out.unanswered = unanswered(t, action: action)
 
         if !hasCredential || status == "unauthorized" {
-            out.line = "Apri US per riattivare l’invio"
+            out.line = UsWidgetText.t("Apri US per riattivare l’invio", "Open US to turn sending back on")
             return out
         }
         out.canSend = true
@@ -152,7 +160,7 @@ enum UsWidgetModels {
             out.counting = true
             out.unanswered = false
             out.line = "×\(out.taps)"
-            out.when = "tocca ancora"
+            out.when = UsWidgetText.t("tocca ancora", "tap again")
             out.nextChange = at.addingTimeInterval(since < burst ? burst + 0.5 : retrySameAction)
             return out
         }
@@ -160,20 +168,24 @@ enum UsWidgetModels {
         if let at = actionAt, sending || (status == "sent" && since < sentVisible) {
             out.done = true
             out.unanswered = false
-            out.line = (UsWidgetContract.bool(action?["reply"]) ? "Ricambiato" : "Inviato") + times(out.taps)
-            out.when = "adesso"
-            out.busy = sending || since < sendCooldown
-            out.nextChange = at.addingTimeInterval(sending ? sendingStale : out.busy ? sendCooldown : sentVisible)
+            let reply = UsWidgetContract.bool(action?["reply"])
+            out.line = (reply ? UsWidgetText.t("Ricambiato", "Sent one back") : UsWidgetText.t("Inviato", "Sent")) + times(out.taps)
+            out.when = UsWidgetText.t("adesso", "now")
+            // 03/12/2026: a tap now is never ignored, it starts the next burst.
+            out.busy = false
+            out.nextChange = at.addingTimeInterval(sending ? sendingStale : sentVisible)
             return out
         }
         let lost = (status == "sending" && since >= sendingStale) || status == "counting"
         if let at = actionAt, (status == "failed" || lost) && since < failedVisible {
-            out.line = "Non è partito, riprova"
+            out.line = UsWidgetText.t("Non è partito, riprova", "Didn’t send, try again")
+            out.retry = true
             out.nextChange = at.addingTimeInterval(failedVisible)
             return out
         }
         if let at = actionAt, status == "rate_limited" && since < failedVisible {
-            out.line = "Un attimo di pausa"
+            out.line = UsWidgetText.t("Un attimo di pausa", "Just a moment")
+            out.retry = true
             out.nextChange = at.addingTimeInterval(failedVisible)
             return out
         }
@@ -181,13 +193,94 @@ enum UsWidgetModels {
             let received = UsWidgetContract.instant(UsWidgetContract.string(t["lastReceivedAt"]))
             // Ti penso ×N (27/11/2026): «Bea ti ha pensato 5 volte».
             out.receivedTaps = UsWidgetContract.taps(t["lastReceivedTaps"])
-            out.line = who + " ti ha pensato" + (out.receivedTaps > 1 ? " \(out.receivedTaps) volte" : "")
+            out.line = UsWidgetText.t(who + " ti ha pensato" + (out.receivedTaps > 1 ? " \(out.receivedTaps) volte" : ""),
+                                      who + " thought of you" + (out.receivedTaps > 1 ? " \(out.receivedTaps) times" : ""))
             out.when = bubbleAgo(received, now: now)
             if let received = received, !out.when.isEmpty { out.nextChange = bubbleNextChange(received, now: now) }
             return out
         }
-        out.line = partner.isEmpty ? "Manda un pensiero" : "Pensa a " + partner
+        out.line = partner.isEmpty ? UsWidgetText.t("Manda un pensiero", "Send a Thinking of you") : UsWidgetText.t("Pensa a ", "Think of ") + partner
         return out
+    }
+
+    /// Ti penso B (founder, 14/12/2026; tavola L2zSBMXUVhYHJ6FEbdPQTh): what the
+    /// widget says around their avatar. The name is always on a line of its
+    /// own, the rest of the sentence above or below it, so a long name
+    /// (Giampiero, Massimiliano) never pushes the words out and is never cut
+    /// to a nickname. The twin of UsWidgetModels.thinkFace on Android.
+    struct ThinkFace: Equatable {
+        /// The small line above the name: «Pensa a», «5 min fa».
+        var over = ""
+        /// The bold line: their name, or what is happening («Tocca ancora», «Inviato ×10»).
+        var name = ""
+        /// The small line below: how they are, «ti ha pensato 5 volte», «adesso».
+        var under = ""
+        /// idle | count | sent | got | retry | open.
+        var heart = "idle"
+        /// The taps on the heart while it counts.
+        var count = 0
+    }
+
+    /// theirStatus: their Come stai as the widgets write it («Felice · da 1 ora»), "" when nothing is said.
+    static func thinkFace(_ model: Think, partner: String, theirStatus: String) -> ThinkFace {
+        var out = ThinkFace()
+        if !model.canSend {
+            let open = UsWidgetText.t("Apri US", "Open US")
+            out.heart = "open"
+            out.name = open
+            out.under = model.line.hasPrefix(open + " ") ? String(model.line.dropFirst(open.count + 1)) : ""
+            return out
+        }
+        if model.counting {
+            out.heart = "count"
+            out.count = model.taps
+            out.name = UsWidgetText.t("Tocca ancora", "Tap again")
+            out.under = UsWidgetText.t("parte quando ti fermi", "it leaves when you stop")
+            return out
+        }
+        if model.done {
+            out.heart = "sent"
+            out.name = model.line
+            out.under = model.when
+            return out
+        }
+        if model.retry {
+            out.heart = "retry"
+            out.name = model.line
+            out.under = UsWidgetText.t("tocca per riprovare", "tap to try again")
+            return out
+        }
+        if model.unanswered {
+            out.heart = "got"
+            out.over = model.when
+            out.name = partner.isEmpty ? UsWidgetText.t("La tua persona", "Your person") : partner
+            out.under = model.receivedTaps > 1
+                ? UsWidgetText.t("ti ha pensato \(model.receivedTaps) volte", "thought of you \(model.receivedTaps) times")
+                : UsWidgetText.t("ti ha pensato", "thought of you")
+            return out
+        }
+        if partner.isEmpty {
+            out.name = model.line
+        } else {
+            out.over = UsWidgetText.t("Pensa a", "Think of")
+            out.name = partner
+        }
+        out.under = theirStatus
+        return out
+    }
+
+    /// How many times the two of you thought of each other today (Rome day), as
+    /// the app last wrote it. -1 when nothing knows, 0 once the day has turned.
+    static func thinkCount(_ snapshot: [String: Any]?, now: Date) -> Int {
+        let t = UsWidgetContract.object(snapshot?["think"])
+        let date = UsWidgetContract.string(t["todayDate"])
+        guard !date.isEmpty else { return -1 }
+        return date == romeToday(now) ? max(0, UsWidgetContract.int(t["todayCount"], 0)) : 0
+    }
+
+    /// «oggi 12 tra voi»: the thoughts of the two of you today, on the wide Ti penso.
+    static func thinkToday(_ count: Int) -> String {
+        UsWidgetText.t("oggi \(count) tra voi", "\(count) today between you")
     }
 
     /// The partner's thought is the latest one and still unanswered (a thought,
@@ -208,8 +301,11 @@ enum UsWidgetModels {
             let status = UsWidgetContract.string(previous["status"])
             let id = UsWidgetContract.string(previous["actionId"])
             // A burst still being counted (or owed) keeps its id too: Ti penso ×N.
-            if ["failed", "sending", "rate_limited", "counting"].contains(status),
-               let at = UsWidgetContract.instant(UsWidgetContract.string(previous["at"])),
+            // A send still in flight does not (03/12/2026): a tap while it
+            // travels is the next burst; only an interrupted one is retried.
+            if let at = UsWidgetContract.instant(UsWidgetContract.string(previous["at"])),
+               ["failed", "rate_limited", "counting"].contains(status)
+                || (status == "sending" && now.timeIntervalSince(at) >= sendingStale),
                now.timeIntervalSince(at) < retrySameAction,
                let uuid = UUID(uuidString: id), uuid.uuidString.lowercased() == id { return id }
         }
@@ -247,22 +343,30 @@ enum UsWidgetModels {
         return out
     }
 
+    /// How long a burst must still wait for the server's spacing after the last answer (0: none).
+    static func spacingLeft(_ action: [String: Any]?, now: Date) -> TimeInterval {
+        guard let sent = UsWidgetContract.instant(UsWidgetContract.string(action?["sentAt"])), sent <= now else { return 0 }
+        return max(0, serverSpacing - now.timeIntervalSince(sent))
+    }
+
     // MARK: - Relative times
 
-    /// "proprio ora", then 5-minute steps in the first hour; "" after a week.
+    /// "proprio ora" ("just now"), then 5-minute steps in the first hour; "" after a week.
     static func bubbleAgo(_ at: Date?, now: Date) -> String {
         guard let at = at else { return "" }
         let ms = now.timeIntervalSince(at) * 1000
         // A couple of minutes of clock skew between phone and server is "now".
         if ms < -120_000 || ms >= bubbleVisible * 1000 { return "" }
         let minutes = max(0, Int(ms / 60_000))
-        if minutes < 5 { return "proprio ora" }
-        if minutes < 60 { return "\(minutes / 5 * 5) min fa" }
-        if minutes < 120 { return "1 ora fa" }
-        if minutes < 1440 { return "\(minutes / 60) ore fa" }
-        if minutes < 2880 { return "ieri" }
-        return "\(minutes / 1440) giorni fa"
+        if minutes < 5 { return justNow }
+        if minutes < 60 { return UsWidgetText.t("\(minutes / 5 * 5) min fa", "\(minutes / 5 * 5) min ago") }
+        if minutes < 120 { return UsWidgetText.t("1 ora fa", "1 hour ago") }
+        if minutes < 1440 { return UsWidgetText.t("\(minutes / 60) ore fa", "\(minutes / 60) hours ago") }
+        if minutes < 2880 { return UsWidgetText.t("ieri", "yesterday") }
+        return UsWidgetText.t("\(minutes / 1440) giorni fa", "\(minutes / 1440) days ago")
     }
+
+    static var justNow: String { UsWidgetText.t("proprio ora", "just now") }
 
     /// When bubbleAgo next changes: every 5 minutes, then hourly, then daily.
     static func bubbleNextChange(_ at: Date, now: Date) -> Date {
@@ -277,12 +381,15 @@ enum UsWidgetModels {
 extension UsWidgetModels {
     static let months = ["gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno",
                          "luglio", "agosto", "settembre", "ottobre", "novembre", "dicembre"]
+    static let monthsEnglish = ["January", "February", "March", "April", "May", "June",
+                                "July", "August", "September", "October", "November", "December"]
 
-    /// "21 aprile"; "" for anything that is not a civil date.
+    /// "21 aprile" ("21 April" in English); "" for anything that is not a civil date.
     static func italianDay(_ civil: String) -> String {
         let parts = UsWidgetContract.civilDate(civil).split(separator: "-").compactMap { Int($0) }
         guard parts.count == 3, (1...12).contains(parts[1]) else { return "" }
-        return "\(parts[2]) \(months[parts[1] - 1])"
+        let month = UsWidgetText.italian ? months[parts[1] - 1] : monthsEnglish[parts[1] - 1]
+        return "\(parts[2]) \(month)"
     }
 
     /// The other person's name, as the app shows it; "" when not known.
@@ -313,20 +420,24 @@ extension UsWidgetModels {
     /// The pill: «Rispondi» while you can answer, «Leggi» once both have, «Apri» otherwise.
     static func dailyButton(_ state: String) -> String {
         switch state {
-        case "todo", "your_turn": return "Rispondi"
-        case "ready": return "Leggi"
-        default: return "Apri"
+        case "todo", "your_turn": return UsWidgetText.t("Rispondi", "Answer")
+        case "ready": return UsWidgetText.t("Leggi", "Read")
+        default: return UsWidgetText.t("Apri", "Open")
         }
     }
 
-    /// "Bea ha risposto · tocca a te": the plain part and the part that asks something.
-    static func dailyStatus(_ state: String, who: String) -> (plain: String, bold: String) {
+    /// «Bea ha risposto.» and, on the line below, «Tocca a te»: the plain part
+    /// and the part that asks something. Two lines since 14/12/2026 (the names
+    /// rule): a long name never cuts what follows it. Without a name, «Ha risposto.».
+    static func dailyStatus(_ state: String, who: String, named: Bool = true) -> (plain: String, bold: String) {
         switch state {
-        case "todo": return ("", "Rispondi quando vuoi")
-        case "your_turn": return ("\(who) ha risposto · ", "tocca a te")
-        case "waiting": return ("Hai risposto · ", "aspettiamo \(who)")
-        case "ready": return ("", "Le vostre risposte sono pronte")
-        default: return ("", "Apri US per la domanda nuova")
+        case "todo": return ("", UsWidgetText.t("Rispondi quando vuoi", "Answer whenever you like"))
+        case "your_turn":
+            return (named ? UsWidgetText.t("\(who) ha risposto.", "\(who) answered.") : UsWidgetText.t("Ha risposto.", "They answered."),
+                    UsWidgetText.t("Tocca a te", "Your turn"))
+        case "waiting": return (UsWidgetText.t("Hai risposto.", "You answered."), UsWidgetText.t("Aspettiamo \(who)", "Waiting for \(who)"))
+        case "ready": return ("", UsWidgetText.t("Le vostre risposte sono pronte", "Your answers are ready"))
+        default: return ("", UsWidgetText.t("Apri US per la domanda nuova", "Open US for the new question"))
         }
     }
 
@@ -357,7 +468,7 @@ extension UsWidgetModels {
         out.distanceNear = UsWidgetContract.bool(c["distanceNear"])
         let distanceAt = UsWidgetContract.instant(UsWidgetContract.string(c["distanceAt"]))
         let ago = bubbleAgo(distanceAt, now: now)
-        out.distanceAgo = ago.isEmpty ? "" : ago == "proprio ora" ? "aggiornato ora" : "aggiornato " + ago
+        out.distanceAgo = ago.isEmpty ? "" : ago == justNow ? UsWidgetText.t("aggiornato ora", "updated now") : UsWidgetText.t("aggiornato ", "updated ") + ago
         var changes: [Date] = [nextRomeMidnight(now)]
         if !ago.isEmpty, let at = distanceAt { changes.append(bubbleNextChange(at, now: now)) }
         let level = UsWidgetContract.int(c["batteryLevel"], -1)
@@ -377,19 +488,20 @@ extension UsWidgetModels {
     // MARK: Come stai
 
     /// The founder's twelve (02/11/2026): key, emoji, masculine, feminine, undeclined. Same as member-status.js.
-    static let statuses: [(key: String, emoji: String, m: String, f: String, neutral: String)] = [
-        ("innamorato", "🥰", "innamorato", "innamorata", "col cuore pieno"),
-        ("felice", "😊", "felice", "felice", "felice"),
-        ("stanco", "😴", "stanco", "stanca", "senza energie"),
-        ("giu", "😔", "giù", "giù", "giù"),
-        ("nervoso", "😤", "nervoso", "nervosa", "nervi tesi"),
-        ("malato", "🤒", "non sto bene", "non sto bene", "non sto bene"),
-        ("festa", "🥳", "in festa", "in festa", "in festa"),
-        ("lavoro", "💼", "al lavoro", "al lavoro", "al lavoro"),
-        ("studio", "📚", "sui libri", "sui libri", "sui libri"),
-        ("palestra", "🏋️", "in palestra", "in palestra", "in palestra"),
-        ("viaggio", "🚗", "in viaggio", "in viaggio", "in viaggio"),
-        ("tavola", "🍝", "a tavola", "a tavola", "a tavola")
+    /// English (i18n-en.js): one word for him and her, and the undeclined one.
+    static let statuses: [(key: String, emoji: String, m: String, f: String, neutral: String, en: String, enNeutral: String)] = [
+        ("innamorato", "🥰", "innamorato", "innamorata", "col cuore pieno", "in love", "with a full heart"),
+        ("felice", "😊", "felice", "felice", "felice", "happy", "happy"),
+        ("stanco", "😴", "stanco", "stanca", "senza energie", "tired", "out of energy"),
+        ("giu", "😔", "giù", "giù", "giù", "down", "down"),
+        ("nervoso", "😤", "nervoso", "nervosa", "nervi tesi", "on edge", "on edge"),
+        ("malato", "🤒", "non sto bene", "non sto bene", "non sto bene", "not feeling well", "not feeling well"),
+        ("festa", "🥳", "in festa", "in festa", "in festa", "celebrating", "celebrating"),
+        ("lavoro", "💼", "al lavoro", "al lavoro", "al lavoro", "at work", "at work"),
+        ("studio", "📚", "sui libri", "sui libri", "sui libri", "studying", "studying"),
+        ("palestra", "🏋️", "in palestra", "in palestra", "in palestra", "at the gym", "at the gym"),
+        ("viaggio", "🚗", "in viaggio", "in viaggio", "in viaggio", "travelling", "travelling"),
+        ("tavola", "🍝", "a tavola", "a tavola", "a tavola", "eating", "eating")
     ]
 
     struct StatusPerson: Equatable {
@@ -409,7 +521,8 @@ extension UsWidgetModels {
               let until = UsWidgetContract.instant(UsWidgetContract.string(input["until"])), now < until,
               let status = statuses.first(where: { $0.key == key }) else { return out }
         let form = UsWidgetContract.string(input["form"])
-        let word = form == "m" ? status.m : form == "f" ? status.f : status.neutral
+        let word = UsWidgetText.italian ? (form == "m" ? status.m : form == "f" ? status.f : status.neutral)
+            : (form == "m" || form == "f" ? status.en : status.enNeutral)
         out.shown = true
         out.key = key
         out.line = String(word.prefix(1)).uppercased() + String(word.dropFirst()) + " · " + statusSince(at, now: now)
@@ -418,18 +531,19 @@ extension UsWidgetModels {
         return out
     }
 
-    /// "proprio ora", "da 10 min", "da 1 ora", "da 3 ore".
+    /// "proprio ora", "da 10 min", "da 1 ora", "da 3 ore" ("just now", "for 10 min", "for 1 hour", "for 3 hours").
     static func statusSince(_ at: Date, now: Date) -> String {
         let minutes = max(0, Int(now.timeIntervalSince(at) / 60))
-        if minutes < 5 { return "proprio ora" }
-        if minutes < 60 { return "da \(minutes / 5 * 5) min" }
-        if minutes < 120 { return "da 1 ora" }
-        return "da \(minutes / 60) ore"
+        if minutes < 5 { return justNow }
+        if minutes < 60 { return UsWidgetText.t("da \(minutes / 5 * 5) min", "for \(minutes / 5 * 5) min") }
+        if minutes < 120 { return UsWidgetText.t("da 1 ora", "for 1 hour") }
+        return UsWidgetText.t("da \(minutes / 60) ore", "for \(minutes / 60) hours")
     }
 
     /// The mood of the moment (personaggi.js reactionOf, FACE and THING): asleep
     /// from 22 to 6 on the phone's clock, else their Come stai (its face and
-    /// what they hold, D8 of 27/11/2026), else happy; not feeling well never
+    /// what they hold, D8 of 27/11/2026), else "" (nothing said: the shape
+    /// smiles, the avatar keeps its calm face, 11/12/2026); not feeling well never
     /// falls asleep. UsCharacterShapes.draw turns a Come stai key into its
     /// face and thing. And when it next changes.
     static func face(_ snapshot: [String: Any]?, me: Bool, now: Date, calendar: Calendar = .current) -> (face: String, next: Date?) {
@@ -441,7 +555,7 @@ extension UsWidgetModels {
         let person = statusPerson(snapshot, me: me, now: now)
         let next: Date? = person.shown ? [edge, person.nextChange].compactMap { $0 }.min() : edge
         if hour >= 22 || hour < 6 { return (person.shown && person.key == "malato" ? "malato" : "dorme", next) }
-        guard person.shown else { return ("felice", edge) }
+        guard person.shown else { return ("", edge) }
         return (person.key, next)
     }
 
@@ -462,19 +576,19 @@ extension UsWidgetModels {
     static func message(_ snapshot: [String: Any]?, now: Date) -> Message {
         var out = Message()
         guard let snapshot = snapshot else {
-            out.text = "Apri US per collegarlo"
+            out.text = UsWidgetText.t("Apri US per collegarlo", "Open US to connect it")
             return out
         }
         let left = UsWidgetContract.object(snapshot["left"])
         let kind = UsWidgetContract.string(left["kind"])
         guard !kind.isEmpty, let at = UsWidgetContract.instant(UsWidgetContract.string(left["at"])) else {
-            out.text = "Il prossimo Lasciato per te arriverà qui"
+            out.text = UsWidgetText.t("Il prossimo Lasciato per te arriverà qui", "Your next Left for you will show up here")
             return out
         }
         out.empty = false
         let noun = leftNoun(kind)
-        out.text = "Ti ha lasciato " + noun
-        out.hint = (noun.hasPrefix("una ") ? "la" : "lo") + " scopri solo dentro US"
+        out.text = UsWidgetText.t("Ti ha lasciato " + noun, "Left you " + noun)
+        out.hint = UsWidgetText.t((noun.hasPrefix("una ") ? "la" : "lo") + " scopri solo dentro US", "you’ll only see it inside US")
         out.destination = "message/left"
         out.when = bubbleAgo(at, now: now)
         if !out.when.isEmpty { out.nextChange = bubbleNextChange(at, now: now) }
@@ -483,11 +597,11 @@ extension UsWidgetModels {
 
     static func leftNoun(_ kind: String) -> String {
         switch kind {
-        case "photo": return "una foto"
-        case "audio": return "un vocale"
-        case "video": return "un video"
-        case "music": return "una canzone"
-        default: return "un messaggio"
+        case "photo": return UsWidgetText.t("una foto", "a photo")
+        case "audio": return UsWidgetText.t("un vocale", "a voice message")
+        case "video": return UsWidgetText.t("un video", "a video")
+        case "music": return UsWidgetText.t("una canzone", "a song")
+        default: return UsWidgetText.t("un messaggio", "a message")
         }
     }
 
@@ -521,7 +635,7 @@ extension UsWidgetModels {
         let day = italianDay(date)
         let title = UsWidgetContract.string(input["title"]).trimmingCharacters(in: .whitespaces)
         let count = UsWidgetContract.int(input["count"], 0)
-        let photos = count <= 0 ? "" : "\(count) foto"
+        let photos = count <= 0 ? "" : UsWidgetText.t("\(count) foto", count == 1 ? "1 photo" : "\(count) photos")
         out.title = title.isEmpty ? day : title
         out.line = title.isEmpty ? photos : photos.isEmpty ? day : day + " · " + photos
         return out
@@ -535,6 +649,9 @@ extension UsWidgetModels {
         var by = ""
         /// "Bea · 5 min fa".
         var line = ""
+        /// The two halves of the line: «Bea», «5 min fa» (the chip shows the avatar, the name and the time apart).
+        var who = ""
+        var when = ""
         var nextChange: Date?
     }
 
@@ -545,10 +662,13 @@ extension UsWidgetModels {
         out.shown = true
         out.by = UsWidgetContract.string(input["by"])
         let partner = partnerName(snapshot)
-        let who = out.by == "me" ? "Tu" : out.by == "partner" ? (partner.isEmpty ? "La tua persona" : partner) : ""
+        let who = out.by == "me" ? UsWidgetText.t("Tu", "You")
+            : out.by == "partner" ? (partner.isEmpty ? UsWidgetText.t("La tua persona", "Your person") : partner) : ""
         let at = UsWidgetContract.instant(UsWidgetContract.string(input["at"]))
         let when = bubbleAgo(at, now: now)
         out.line = who.isEmpty ? when : when.isEmpty ? who : who + " · " + when
+        out.who = who
+        out.when = when
         if !when.isEmpty, let at = at { out.nextChange = bubbleNextChange(at, now: now) }
         return out
     }
@@ -575,7 +695,8 @@ extension UsWidgetModels {
         let text = UsWidgetContract.string(input["text"])
         out.written = UsWidgetContract.string(input["state"]) == "ready" && !text.isEmpty
         guard out.written else {
-            out.first.text = snapshot == nil ? "Apri US per collegarlo" : "Scrivi il primo post-it"
+            out.first.text = snapshot == nil ? UsWidgetText.t("Apri US per collegarlo", "Open US to connect it")
+                : UsWidgetText.t("Scrivi il primo post-it", "Write the first sticky note")
             return out
         }
         out.first = Note(text: text, color: UsWidgetContract.string(input["color"], "yellow"), by: UsWidgetContract.string(input["by"]))
@@ -597,6 +718,8 @@ extension UsWidgetModels {
         var day: UInt32 = 0xFFE7_A1AB
         var head = ""
         var face = ""
+        /// Gli avatar (11/12/2026): this phone's person (avatar_me_*) or the other one (avatar_partner_*).
+        var me = true
     }
 
     /// me or partner from the snapshot; without a choice, the role's shape and rosa/lilla.
@@ -610,6 +733,7 @@ extension UsWidgetModels {
                       night: color(UsWidgetContract.string(input["color"]), me ? 0xFFFF_7C96 : 0xFFA9_8BFF),
                       day: color(UsWidgetContract.string(input["day"]), me ? 0xFFE7_A1AB : 0xFFAB_9DDB),
                       head: UsWidgetContract.string(input["head"]),
-                      face: UsWidgetContract.string(input["face"]))
+                      face: UsWidgetContract.string(input["face"]),
+                      me: me)
     }
 }

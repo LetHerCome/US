@@ -200,8 +200,9 @@
   const PENDING_INVITE='us:onboarding:v1:pending-invite';
   // App Links (29/10/2026): the shared link opens the Android app with its URL
   // (https://<US site>/invito#CODE). Only the US sites' invite page counts:
-  // www.uscouple.app (30/10/2026), and the old address for links already shared.
-  const INVITE_HOSTS=['www.uscouple.app','uscouple.app','us-a33.pages.dev','us-staging-s31.pages.dev'];
+  // www.uscouple.app (30/10/2026), and the old address for links already shared;
+  // app.uscouple.app for the invites the web app made there (02/12/2026).
+  const INVITE_HOSTS=['www.uscouple.app','uscouple.app','app.uscouple.app','us-a33.pages.dev','us-staging-s31.pages.dev'];
   function inviteFromLink(value){
     try{
       const url=new URL(String((typeof value==='object'?value?.url:value)||''));
@@ -348,9 +349,11 @@
   }
   // The invite page (invito.html) on this site; from the Android app and from
   // any address of production, on www.uscouple.app. The code rides in the
-  // fragment: it never reaches a server log.
+  // fragment: it never reaches a server log. Since 02/12/2026 the web app lives
+  // on app.uscouple.app and www is the site: its invites still go to www, the
+  // address that opens the apps.
   const INVITE_SITE='https://www.uscouple.app';
-  const PRODUCTION_SITES=['https://www.uscouple.app','https://uscouple.app','https://us-a33.pages.dev'];
+  const PRODUCTION_SITES=['https://www.uscouple.app','https://uscouple.app','https://app.uscouple.app','https://us-a33.pages.dev'];
   function inviteLink(code,origin=globalThis.location?.origin){
     const own=/^https:\/\/(?!localhost\b)[a-z0-9.-]+$/i.test(String(origin||''))&&!PRODUCTION_SITES.includes(origin);
     const site=own?origin:INVITE_SITE;
@@ -642,13 +645,60 @@
   // Rosa (role francesco, who created the couple) on the left, lilla on the
   // right, in each person's colour; my shape as I chose it.
   const DUO_SIZE=92;
+  // Gli avatar (11/12/2026): a member of the couple shows their own avatar; a place
+  // still empty shows the starting one of that side (Lui for rosa, Lei for lilla).
+  const memberRole=side=>{
+    const role=side==='a'?'francesco':'beatrice';
+    let rows=[];try{rows=globalThis.UsCoupleContext?.snapshot?.()?.profiles||[];}catch(_e){rows=[];}
+    return rows.some(p=>p?.role===role)||globalThis.usProfile?.role===role?role:'';
+  };
   function duoChar(side,{shape,reaction=''}={}){
     const draw=globalThis.UsPersonaggi?.character;
     const color=side==='a'?'var(--us-rosa)':'var(--us-lilla)';
     if(typeof draw!=='function')return '';
-    try{return draw({shape,color},{size:DUO_SIZE,reaction});}catch(_e){return '';}
+    const role=globalThis.UsAvatar?memberRole(side):'';
+    try{return role?draw(role,{size:DUO_SIZE,reaction,color}):draw({shape,color},{size:DUO_SIZE,reaction});}catch(_e){return '';}
   }
   const defaultShape=side=>side==='a'?'palla':'quadrato';
+  // Primo accesso col redesign (02/12/2026, tavola «US · Primo accesso col
+  // redesign», approved): the characters at the door. The two of you on the
+  // sign-in, yours waving on the sign-up, yours over your name in Tu, and on
+  // the two cards of «Il vostro US» (you beside an empty place; the person who
+  // invited you). Before the couple exists: rosa you, lilla the other one.
+  function doorChar(color,{shape='palla',size=DUO_SIZE,reaction=''}={}){
+    const draw=globalThis.UsPersonaggi?.character;
+    if(typeof draw!=='function')return '';
+    try{return draw({shape,color},{size,reaction});}catch(_e){return '';}
+  }
+  function paintAuthChars(root){
+    root?.querySelectorAll?.('[data-us-auth-chars]').forEach(host=>{
+      if(host.firstChild)return;
+      host.innerHTML=host.dataset.usAuthChars==='saluta'
+        ?doorChar('var(--us-rosa)',{size:66,reaction:'saluta'})
+        :doorChar('var(--us-rosa)',{size:52})+doorChar('var(--us-lilla)',{shape:'quadrato',size:52});
+    });
+  }
+  function paintMeName(){
+    const input=document.getElementById('mc3Name'),tag=document.getElementById('mc3MeName');
+    if(tag)tag.textContent=(input?.value||'').trim().slice(0,40)||'Tu';
+  }
+  function paintDoorStep(view){
+    if(typeof document!=='object')return;
+    if(view==='me'){
+      const host=document.getElementById('mc3MeChar');
+      if(host&&!host.firstChild)host.innerHTML=doorChar('var(--us-tu)',{size:110});
+      paintMeName();
+    }
+    if(view==='choice'){
+      const create=document.querySelector('[data-us-pick="create"]'),join=document.querySelector('[data-us-pick="join"]');
+      if(create&&!create.firstChild)create.innerHTML=doorChar('var(--us-tu)',{size:88})+(globalThis.UsPersonaggi?.slot?.('quadrato',88,true)||'');
+      if(join&&!join.querySelector('.us-char'))join.insertAdjacentHTML('beforeend',doorChar('var(--us-partner)',{shape:'quadrato',size:88}));
+    }
+  }
+  if(typeof document==='object'){
+    const paintDoor=()=>paintAuthChars(document);
+    if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',paintDoor,{once:true});else paintDoor();
+  }
   function drawVenn(host,{kind,role,partner,shape='',partnerShape=''}){
     const mine=role==='beatrice'?'b':'a',other=mine==='a'?'b':'a';
     const known=r=>globalThis.UsPersonaggi?.shapeOf?.(r);
@@ -684,6 +734,7 @@
   const shapeLabel=shape=>globalThis.UsPersonaggi?.SHAPE_NAMES?.[shape]||SHAPE_LABEL_FALLBACK[shape]||shape;
   function mountShapePicker(host,{profile,redraw=()=>{}}){
     if(!host)return;
+    if(globalThis.UsAvatarEditor&&globalThis.UsAvatar)return mountAvatarMaker(host,{profile,redraw});
     const draw=globalThis.UsPersonaggi?.character;
     if(typeof draw!=='function'||!profile?.id||!profile?.couple_id||!colourIO){host.hidden=true;return;}
     const side=profile.role==='beatrice'?'b':'a';
@@ -701,6 +752,23 @@
       if(error){profile.character_shape=before;paint();redraw();globalThis.toast?.('Non riesco a salvare la forma. Riprova.');return;}
       globalThis.UsFeedback?.selection?.();
       Promise.resolve(globalThis.UsCoupleContext?.hydrate?.()).catch(()=>{});
+    };
+    paint();
+  }
+  // Gli avatar (11/12/2026, tavola «Primo accesso: come sei?»): at the first opening
+  // you build your avatar (Lui or Lei, then face, hair, colours) where the shapes were.
+  function mountAvatarMaker(host,{profile,redraw}){
+    const P=globalThis.UsPersonaggi;
+    if(!profile?.id||!P?.character){host.hidden=true;return;}
+    const role=profile.role==='beatrice'?'beatrice':'francesco';
+    const paint=()=>{
+      const done=P.hasAvatar?.(role);
+      host.innerHTML=`<button type="button" class="us-ob-avatar" data-ob-avatar>${P.character(role,{size:48,reaction:'',thing:''})}<span><b>${done?'Il tuo avatar':'Componi il tuo avatar'}</b><small>${done?'Tocca per cambiarlo':'Faccia, capelli e colori'}</small></span></button>`;
+      host.hidden=false;
+    };
+    host.onclick=event=>{
+      if(!event.target.closest?.('[data-ob-avatar]'))return;
+      globalThis.UsAvatarEditor.open({mode:P.hasAvatar?.(role)?'edit':'first',onClose:()=>{paint();redraw();}});
     };
     paint();
   }
@@ -726,7 +794,7 @@
     const whose=()=>{let n='';try{n=globalThis.UsIdentity?.current?.()?.partnerName||'';}catch(_){n='';}return n&&n!=='La tua persona'?`è di ${n}`:'è della tua persona';};
     const escapeAttr=v=>String(v??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
     const paint=()=>{
-      host.innerHTML=colors.choices(profiles,profile.id).map(c=>`<button type="button" class="us-ob-swatch${c.mine?' is-on':''}" data-colour="${c.id}" aria-pressed="${c.mine}" aria-label="${escapeAttr(c.taken?`${c.name}, ${whose()}`:c.name)}"${c.taken?' disabled':''}><i style="background:${c.hex}"></i></button>`).join('');
+      host.innerHTML=colors.choices(profiles,profile.id).map(c=>`<button type="button" class="us-ob-swatch${c.mine?' is-on':''}" data-colour="${c.id}" aria-pressed="${c.mine}" aria-label="${escapeAttr(c.taken?`${c.name}, ${whose()}`:c.name)}"${c.taken?' disabled':''}><i style="background:${(globalThis.document?.documentElement?.dataset?.usLuce==='giorno'&&colors.PALETTE_GIORNO?.[c.id])||c.hex}"></i></button>`).join('');
       host.hidden=false;
     };
     host.onclick=async event=>{
@@ -785,7 +853,7 @@
   // side by side, a Ti penso flying from one to the other, then in festa
   // inside the Sintonia ring. Drawn by personaggi.js, no network.
   const TOUR_CHAR={a:{shape:'palla',color:'var(--us-rosa)'},b:{shape:'quadrato',color:'var(--us-lilla)'}};
-  const TOUR_REACTION=[['',''],['','cuore'],['festa','festa']];
+  const TOUR_REACTION=[['saluta','cuore'],['','cuore'],['festa','festa']];
   function paintTourDuos(root){
     const draw=window.UsPersonaggi?.character;
     if(typeof draw!=='function')return;
@@ -828,25 +896,37 @@
     }
     return list;
   }
-  // The two photos of the third card: painted here (sea at sunset, flowers),
+  // The two pictures of the third card: painted here (two rewards to unlock),
   // as in the design; no network, no real photos before the account.
   function tourRng(seed){return()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
   function paintTourPhoto(kind){
     const w=540,h=720,c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');if(!g)return '';
     const r=tourRng(kind.length*97+7);
     const lg=(y0,y1,stops)=>{const l=g.createLinearGradient(0,y0,0,y1);stops.forEach(([o,col])=>l.addColorStop(o,col));return l;};
-    if(kind==='mare'){
-      g.fillStyle=lg(0,430,[[0,'#2a1838'],[.45,'#7c3a5c'],[.8,'#ee8a6c'],[1,'#ffc98f']]);g.fillRect(0,0,w,430);
-      const sun=g.createRadialGradient(330,420,10,330,420,190);sun.addColorStop(0,'rgba(255,224,170,.95)');sun.addColorStop(.25,'rgba(255,190,140,.5)');sun.addColorStop(1,'rgba(255,150,120,0)');g.fillStyle=sun;g.fillRect(0,200,w,240);
-      g.fillStyle='#ffe2b0';g.beginPath();g.arc(330,430,46,Math.PI,0);g.fill();
-      g.fillStyle=lg(430,h,[[0,'#5a2e4a'],[.3,'#2e1a33'],[1,'#120c18']]);g.fillRect(0,430,w,h-430);
-      for(let i=0;i<34;i++){const y=436+i*i*.32,ww=(120-i*3)*(.6+r()*.6);g.fillStyle=`rgba(255,${200-i*2},150,${.5-i*.013})`;g.fillRect(330-ww/2+(r()-.5)*20,y,ww,2);}
-      g.fillStyle='#0c0810';g.fillRect(0,640,w,80);g.beginPath();g.moveTo(0,640);g.quadraticCurveTo(270,612,540,640);g.fill();
-      [[118,0],[140,4]].forEach(([x,o])=>{g.beginPath();g.arc(x,566+o,11,0,7);g.fill();g.beginPath();if(g.roundRect)g.roundRect(x-12,578+o,24,50,10);else g.rect(x-12,578+o,24,50);g.fill();});
+    // Two rewards of Oggi that you unlock together, not two random photos
+    // (founder, 14/12/2026): the Stagioni theme (the cherry branch in bloom)
+    // and the Foglie effect (maple leaves falling). A lock on each.
+    if(kind==='stagioni'){
+      g.fillStyle=lg(0,h,[[0,'#bcd7f0'],[.55,'#f3d9e2'],[1,'#f7e7d6']]);g.fillRect(0,0,w,h);
+      g.fillStyle='rgba(255,255,255,.35)';g.beginPath();g.ellipse(170,560,260,90,-.1,0,7);g.fill();
+      g.strokeStyle='#5b3a2e';g.lineCap='round';
+      const twig=(pts,width)=>{g.lineWidth=width;g.beginPath();g.moveTo(pts[0],pts[1]);g.bezierCurveTo(pts[2],pts[3],pts[4],pts[5],pts[6],pts[7]);g.stroke();};
+      twig([-20,120,140,150,300,250,560,300],22);twig([170,175,220,110,260,70,330,40],12);twig([330,262,370,360,350,430,390,520],11);twig([90,140,80,230,120,300,90,380],9);
+      const bloom=(x,y,R,col)=>{for(let p=0;p<5;p++){const a=p/5*6.283+r()*.4;g.fillStyle=col;g.beginPath();g.ellipse(x+Math.cos(a)*R*.5,y+Math.sin(a)*R*.5,R*.48,R*.32,a,0,7);g.fill();}g.fillStyle='#c2456a';g.beginPath();g.arc(x,y,R*.16,0,7);g.fill();};
+      [[60,128],[118,150],[180,170],[240,205],[300,238],[360,262],[430,282],[500,296],[205,128],[250,92],[300,58],[340,320],[362,392],[382,470],[92,226],[104,300],[86,360],[150,118],[460,250],[275,280]].forEach(([x,y],i)=>bloom(x+(r()-.5)*16,y+(r()-.5)*16,24+r()*16,['#ffd0dc','#ffb6c8','#fff0f4'][i%3]));
+      for(let i=0;i<12;i++){g.fillStyle='rgba(255,182,200,.85)';g.beginPath();g.ellipse(r()*w,380+r()*320,9,5,r()*6,0,7);g.fill();}
     }else{
-      g.fillStyle='#24182c';g.fillRect(0,0,w,h);
-      for(let i=0;i<46;i++){const x=r()*w,y=r()*h,R=20+r()*46;g.fillStyle=['#ff7c96','#ffb3a1','#f3b76e','#d98be0','#fff1e6'][i%5];for(let p=0;p<5;p++){const a=p/5*6.283+r();g.beginPath();g.ellipse(x+Math.cos(a)*R*.45,y+Math.sin(a)*R*.45,R*.42,R*.26,a,0,7);g.fill();}g.fillStyle='#5a3a1c';g.beginPath();g.arc(x,y,R*.16,0,7);g.fill();}
+      g.fillStyle=lg(0,h,[[0,'#3a2440'],[.5,'#8a4a3a'],[1,'#e0a060']]);g.fillRect(0,0,w,h);
+      const sun=g.createRadialGradient(270,560,20,270,560,320);sun.addColorStop(0,'rgba(255,214,150,.7)');sun.addColorStop(1,'rgba(255,190,120,0)');g.fillStyle=sun;g.fillRect(0,0,w,h);
+      const MAPLE=[[0,-1],[.18,-.55],[.5,-.72],[.4,-.3],[.86,-.26],[.6,0],[.76,.26],[.3,.2],[.16,.56],[0,.4],[-.16,.56],[-.3,.2],[-.76,.26],[-.6,0],[-.86,-.26],[-.4,-.3],[-.5,-.72],[-.18,-.55]];
+      const leaf=(x,y,S,a,col)=>{g.save();g.translate(x,y);g.rotate(a);g.fillStyle=col;g.beginPath();MAPLE.forEach(([px,py],i)=>{if(i)g.lineTo(px*S,py*S);else g.moveTo(px*S,py*S);});g.closePath();g.fill();g.strokeStyle='rgba(90,30,10,.55)';g.lineWidth=S*.05;g.beginPath();g.moveTo(0,S*.4);g.lineTo(0,S*.95);g.moveTo(0,S*.4);g.lineTo(0,-S*.7);g.stroke();g.restore();};
+      [[120,110,70],[380,170,92],[220,300,62],[440,380,74],[90,430,84],[300,520,66],[170,620,58],[470,600,60],[330,70,48],[40,250,50]].forEach(([x,y,S],i)=>leaf(x,y,S,r()*1.6-.8,['#e2552f','#f08a2e','#c93a2a','#f2b33a','#b84a22'][i%5]));
     }
+    // The lock, top right, as on the rewards still to unlock.
+    g.fillStyle='rgba(255,255,255,.92)';g.beginPath();g.arc(w-82,82,56,0,7);g.fill();
+    g.strokeStyle='#2a2040';g.lineWidth=11;g.lineCap='round';g.beginPath();g.arc(w-82,72,17,Math.PI,0);g.lineTo(w-65,84);g.moveTo(w-99,72);g.lineTo(w-99,84);g.stroke();
+    g.fillStyle='#2a2040';if(g.roundRect){g.beginPath();g.roundRect(w-110,80,56,40,9);g.fill();}else g.fillRect(w-110,80,56,40);
+    g.fillStyle='rgba(255,255,255,.92)';g.beginPath();g.arc(w-82,98,5.5,0,7);g.fill();
     // Film grain, as on every photo of the design.
     const t=document.createElement('canvas');t.width=t.height=96;const x=t.getContext('2d'),d=x.createImageData(96,96);
     for(let i=0;i<d.data.length;i+=4){const v=r()*255;d.data[i]=d.data[i+1]=d.data[i+2]=v;d.data[i+3]=26;}
@@ -854,7 +934,7 @@
     return c.toDataURL('image/jpeg',.86);
   }
   function paintTourPhotos(root){
-    for(const [selector,kind] of [['.t3-pl','mare'],['.t3-pr','fiori']]){
+    for(const [selector,kind] of [['.t3-pl','stagioni'],['.t3-pr','foglie']]){
       const img=root.querySelector(selector);
       if(!img||img.getAttribute('src'))continue;
       try{const url=paintTourPhoto(kind);if(url)img.src=url;}catch(_e){}
@@ -975,7 +1055,7 @@
     function copyFor(step){
       const partner=partnerName(),role=profile?.role;
       if(step==='noi')return 'Da qui vi trovate i Ricordi, la domanda di oggi e i vostri giochi.';
-      if(step==='color')return 'Scegli forma e colore: sarà il tuo personaggio, in tutta l’app.';
+      if(step==='color')return 'Componi il tuo avatar e scegli il tuo colore: sarai così in tutta l’app.';
       if(step==='push')return 'Solo per le cose vostre, anche a US chiusa. Cosa ricevere lo scegli tu.';
       if(step==='place')return 'Se la attivi, in Oggi vedete la distanza tra voi.';
       return mode==='device'?'Su questo telefono è tutto a posto.':'';
@@ -1431,7 +1511,7 @@
         choice:me.name?`${me.name}, ora crea il vostro spazio o raggiungi la tua persona.`:'Ora crea il vostro spazio o raggiungi la tua persona.',
         create:'Da questa data partono i giorni insieme, il mesiversario e l’anniversario.',
         join:'Scrivi il codice che ti ha mandato la tua persona.',
-        color:'Scegli forma e colore: sarà il tuo personaggio, in tutta l’app.',
+        color:'Componi il tuo avatar e scegli il tuo colore: sarai così in tutta l’app.',
         waiting:state.code?`${ownName}, manda questo codice alla tua persona.`:`${ownName}, invita la tua persona. Quando entrerà, troverete qui il vostro spazio.`,
         error:'Il tuo accesso resta valido: puoi riprovare o uscire.'
       }[view];
@@ -1440,6 +1520,7 @@
       node('mc3ColorCopy').textContent=view==='color'?copy:'';
       node('mc3Me').hidden=view!=='me';node('mc3Choice').hidden=view!=='choice';node('mc3Create').hidden=view!=='create';node('mc3Join').hidden=view!=='join';
       node('mc3Color').hidden=view!=='color';node('mc3Waiting').hidden=view!=='waiting';node('mc3Retry').hidden=state.kind!==ERROR;
+      paintDoorStep(view);
       const status=node('mc3Status');
       // An error stays with the screen it belongs to: moving to another step dismisses it.
       if(!state.message)dismissed='';
@@ -1555,7 +1636,11 @@
     const run=async(action,kind)=>{
       const result=await action();
       const joined=result?.profile?.couple_id&&(result.kind==='PAIRED'||result.kind==='MEMBER_WAITING_PARTNER');
-      if(kind&&joined)storeSet(localStorage,FIRST_RUN_KEYS.setupPending(result.profile.id),kind==='create'?'created':'joined');
+      if(kind&&joined){
+        storeSet(localStorage,FIRST_RUN_KEYS.setupPending(result.profile.id),kind==='create'?'created':'joined');
+        // A new account: «Il tuo personaggio è diventato un avatar» is for who had a character before (avatar-editor.js).
+        storeSet(localStorage,`us:avatar-esistenti:v1:${result.profile.id}`,'1');
+      }
       if(kind==='create'&&result?.kind!=='MEMBER_WAITING_PARTNER')justCreated=false;
       if(result?.kind==='PAIRED'){if(kind==='join')takeInvite({session:sessionStorage,used:true});resume();}
     };
@@ -1591,6 +1676,7 @@
       };
       Promise.all(runs.map(run=>run.finished)).then(done,done);
     };
+    node('mc3Name')?.addEventListener?.('input',paintMeName);
     node('mc3Me').addEventListener('submit',event=>{
       event.preventDefault();
       const name=node('mc3Name').value,check=birthdayCheck(daySelect.value,monthSelect.value);
@@ -1658,6 +1744,8 @@
       if(document.hidden){controller.suspend();clearForms();}
       else if(controller.state.kind!== 'SIGNED_OUT'&&controller.state.kind!=='PAIRED')resume();
     });
+    // Giro 02/12: opened without network, the check waited for a tap on Riprova; when the network comes back it tries again by itself.
+    window.addEventListener('online',()=>{if(!document.hidden&&controller.state.kind===ERROR&&!controller.state.busy)run(()=>controller.refresh());});
     window.addEventListener('us-app-lock-change',event=>{if(event.detail?.locked){controller.suspend();clearForms();}else resume();});
     window.addEventListener('pagehide',()=>{controller.suspend();clearForms();});
     // Once the sign-in closes (the setup or the app took the screen), the kept step goes.

@@ -41,7 +41,9 @@ test('premium navigation uses tab animations but not global page-swipe tracking'
   assert.match(styles, /animation:usMotion5PageEnter 240ms/);
   assert.match(styles, /html\.us-native-android \.page\.active\.us-motion5-enter-next,[\s\S]*animation-duration:220ms!important/);
   assert.doesNotMatch(read('app.js'), /let swipeGesture=null/);
-  assert.match(read('app.js'), /Global tab-swipe removed/);
+  // Scorri tra le schede came back in 1.7.0, away from the screen edges (usTabSwipe).
+  assert.match(read('app.js'), /\(function usTabSwipe\(\)\{/);
+  assert.match(read('app.js'), /m\.nearEdge\(touch\.clientX,window\.innerWidth\)/);
   assert.match(read('app.js'), /if\(!page\|\|isReducedMotion\(\)\)return;/);
   assert.match(read('modal-center.css'), /opacity var\(--us-motion-surface\) var\(--us-ease-standard\)/);
   assert.match(read('ui-foundation.css'), /:root\[data-us-motion="reduced"\]/);

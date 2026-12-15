@@ -6,84 +6,131 @@
    centred, over the photo; the hero itself no longer lays it out. */
 #home #homeHero .us-countdown-display{position:absolute;z-index:4;top:15%;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px);margin:0}
 #homeHero[data-us-countdown]{display:block;padding:0}
-/* The art is the mockup's button (.cd button): a centred column, number then label. */
-.us-countdown-art{position:relative;isolation:isolate;display:flex;flex-flow:row wrap;align-items:baseline;justify-content:center;column-gap:.26em;padding:6px 18px;border-radius:24px;color:var(--us-latte,#f7efe9);line-height:1;min-width:0;text-shadow:none}
-.us-countdown-title{order:3;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.us-countdown-number{order:1;flex:0 0 100%;display:flex;justify-content:center;font:300 64px/.9 var(--us-font-display);letter-spacing:-.03em;font-variant-numeric:lining-nums tabular-nums;text-shadow:0 6px 40px rgba(0,0,0,.35)}
-.us-countdown-art[data-countdown-clock="true"] .us-countdown-number{font-size:52px;letter-spacing:-.02em}
-.us-countdown-unit,.us-countdown-tail,.us-countdown-title{order:2;font:italic 400 19px/1.5 var(--us-font-display);letter-spacing:0;color:var(--us-color-text-2,rgba(247,239,233,.72))}
-.us-countdown-title{order:3}
-.us-countdown-art:not([data-countdown-kind]) .us-countdown-title::before{content:"· "}
-.us-countdown-art:has(.us-countdown-unit:empty) .us-countdown-title::before{content:none}
-.us-countdown-art[data-countdown-kind="together"] .us-countdown-title{display:none}
-.us-countdown-sub{order:4;flex:0 0 100%;font:italic 400 15px/1.3 var(--us-font-display);color:var(--us-color-text-2,rgba(247,239,233,.72));font-variant-numeric:tabular-nums}
-.us-countdown-art .us-countdown-unit:empty,.us-countdown-art .us-countdown-sub:empty,.us-countdown-art .us-countdown-title:empty{display:none!important}
-.us-countdown-digit{display:inline-block;}
-.us-countdown-digit.is-changing{animation:us-countdown-tick .38s cubic-bezier(.2,.7,.2,1)}
-@keyframes us-countdown-tick{0%{opacity:.3;transform:translateY(7px)}100%{opacity:1;transform:none}}
-.us-countdown-deco{position:absolute;z-index:-1;inset:0;pointer-events:none;border-radius:inherit;}
-.us-countdown-deco>i{display:none;}
-.us-countdown-digit.is-sep{opacity:.82;}
-/* Editoriale (mockup default): Fraunces 300, 92px; the words in italic under it. */
-[data-countdown-style="editorial"] .us-countdown-number{font:300 64px/.9 var(--us-font-display);letter-spacing:-.03em}
-[data-countdown-style="editorial"] .us-countdown-unit{font:italic 400 19px/1.5 var(--us-font-display)}
-[data-countdown-style="editorial"] .us-countdown-digit.is-changing{animation:us-countdown-rise .46s cubic-bezier(.2,.75,.2,1);}
-@keyframes us-countdown-rise{0%{opacity:0;transform:translateY(.16em);clip-path:inset(0 0 40% 0)}100%{opacity:1;transform:none;clip-path:inset(0)}}
-/* Partenze (mockup signal): every digit on its own dark flap, the words in small caps. */
-[data-countdown-style="signal"] .us-countdown-number{display:flex;gap:5px;font:600 54px/1 ui-monospace,"SF Mono","Roboto Mono",Menlo,monospace;letter-spacing:0;text-shadow:none}
-[data-countdown-style="signal"] .us-countdown-digit{position:relative;display:grid;place-items:center;width:46px;height:66px;border-radius:8px;background:linear-gradient(180deg,#26202c 0 49%,#1c1720 51%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08),0 8px 20px rgba(0,0,0,.35)}
-[data-countdown-style="signal"] .us-countdown-digit::after{content:"";position:absolute;left:0;right:0;top:50%;height:1px;background:rgba(0,0,0,.6)}
-[data-countdown-style="signal"] .us-countdown-digit.is-sep{width:auto;background:none;box-shadow:none;opacity:1}
-[data-countdown-style="signal"] .us-countdown-digit.is-sep::after{content:none}
-[data-countdown-style="signal"][data-countdown-clock="true"] .us-countdown-digit{width:34px;height:50px}
-[data-countdown-style="signal"][data-countdown-clock="true"] .us-countdown-number{font-size:38px}
-[data-countdown-style="signal"] .us-countdown-unit{margin-top:8px;font:700 12px/1.5 var(--us-font-ui);letter-spacing:.2em;text-transform:uppercase}
-[data-countdown-style="signal"] :is(.us-countdown-tail,.us-countdown-title){margin-top:8px;font:700 12px/1.5 var(--us-font-ui);letter-spacing:.2em;text-transform:uppercase}
-[data-countdown-style="signal"] .us-countdown-digit.is-changing{animation:us-countdown-flap .42s cubic-bezier(.3,.7,.25,1);}
-@keyframes us-countdown-flap{0%{transform:perspective(320px) rotateX(-88deg)}60%{transform:perspective(320px) rotateX(10deg)}100%{transform:none}}
-/* Vetro (mockup glass): a round lens of frosted light around the time. */
-[data-countdown-style="glass"]{width:178px;height:178px;padding:6px 18px;border-radius:50%;align-content:center;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.22);-webkit-backdrop-filter:blur(14px) saturate(1.3);backdrop-filter:blur(14px) saturate(1.3)}
-[data-countdown-style="glass"] .us-countdown-number{font:300 66px/.9 var(--us-font-display);letter-spacing:-.03em}
-[data-countdown-style="glass"][data-countdown-clock="true"] .us-countdown-number{font-size:34px}
-[data-countdown-style="glass"] .us-countdown-unit{font:italic 400 19px/1.5 var(--us-font-display)}
-/* Temi e countdown (tavola approved 26/11/2026): three small reward styles on
-   the old ids (save_countdown_oggi_v1 keeps validating them). */
-/* Post-it (aurora, level 3): your note, the other person's under it, tape on top. */
-.us-countdown-art[data-countdown-style="aurora"]{display:grid;justify-items:center;grid-template-rows:13px 40px 18px 24px auto auto;min-width:96px;padding:0;border-radius:0;column-gap:0;rotate:-2deg;color:#2a1d22}
-[data-countdown-style="aurora"] .us-countdown-deco{inset:0 auto auto 50%;width:86px;height:86px;margin-left:-43px;border-radius:0}
-[data-countdown-style="aurora"] .us-countdown-deco::before,[data-countdown-style="aurora"] .us-countdown-deco>i{content:"";display:block;position:absolute;inset:0;border-radius:2px 2px 12px 2px;box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 8px 14px rgba(0,0,0,.3)}
-[data-countdown-style="aurora"] .us-countdown-deco::before{background:linear-gradient(165deg,color-mix(in srgb,var(--us-partner,#a98bff) 30%,#fff8e6),color-mix(in srgb,var(--us-partner,#a98bff) 46%,#fff1cf));transform:translate(4px,3px) rotate(7deg)}
-[data-countdown-style="aurora"] .us-countdown-deco>i{background:linear-gradient(165deg,color-mix(in srgb,var(--us-tu,#ff7c96) 30%,#fff8e6),color-mix(in srgb,var(--us-tu,#ff7c96) 46%,#fff1cf))}
-[data-countdown-style="aurora"] .us-countdown-deco>i::after{content:"";position:absolute;right:0;bottom:0;width:16px;height:16px;border-radius:0 0 12px 0;background:linear-gradient(135deg,transparent 50%,rgba(0,0,0,.08) 50%,rgba(255,255,255,.7) 70%,color-mix(in srgb,var(--us-tu,#ff7c96) 30%,#fff8e6))}
-[data-countdown-style="aurora"] .us-countdown-deco>i::before{content:"";position:absolute;left:8px;bottom:7px;width:13px;height:12px;background:var(--us-partner,#a98bff);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 24'%3E%3Cpath d='M13 22C4 15 1 10 3 6C5 2 10 2 13 7C16 2 21 2 23 6C25 10 22 15 13 22Z' fill='none' stroke='%23000' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 24'%3E%3Cpath d='M13 22C4 15 1 10 3 6C5 2 10 2 13 7C16 2 21 2 23 6C25 10 22 15 13 22Z' fill='none' stroke='%23000' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat}
-[data-countdown-style="aurora"] .us-countdown-deco::after{content:"";position:absolute;left:50%;top:-7px;width:36px;height:13px;margin-left:-18px;background:repeating-linear-gradient(45deg,rgba(255,255,255,.72) 0 4px,rgba(255,255,255,.46) 4px 8px);box-shadow:0 1px 2px rgba(0,0,0,.12);transform:rotate(4deg)}
-.us-countdown-art[data-countdown-style="aurora"] .us-countdown-number{grid-row:2;font:500 36px/40px var(--us-font-display);letter-spacing:-.02em;text-shadow:none;color:#2a1d22}
-.us-countdown-art[data-countdown-style="aurora"][data-countdown-clock="true"] .us-countdown-number{font-size:20px}
-.us-countdown-art[data-countdown-style="aurora"] .us-countdown-unit{grid-row:3;font:italic 400 13px/18px var(--us-font-display);color:rgba(42,29,34,.7)}
-.us-countdown-art[data-countdown-style="aurora"] :is(.us-countdown-title,.us-countdown-tail){grid-row:5;max-width:180px;font:italic 400 14px/1.3 var(--us-font-display);color:#fff;text-shadow:0 1px 8px rgba(0,0,0,.5)}
-.us-countdown-art[data-countdown-style="aurora"] .us-countdown-sub{grid-row:6;font-size:13px;color:#fff;text-shadow:0 1px 8px rgba(0,0,0,.5)}
-[data-countdown-style="aurora"] .us-countdown-title::before{content:none!important}
-/* Biglietto (orbit, level 9): a small train ticket, andata per due, with its stub. */
-.us-countdown-art[data-countdown-style="orbit"] *,.us-countdown-art[data-countdown-style="aurora"] :is(.us-countdown-number,.us-countdown-unit){text-shadow:none!important}
-.us-countdown-art[data-countdown-style="orbit"]{width:228px;height:76px;padding:9px 76px 9px 13px;border-radius:0;justify-content:flex-start;align-content:center;align-items:baseline;row-gap:3px;column-gap:4px;color:#2c2220;filter:drop-shadow(0 10px 16px rgba(0,0,0,.4))}
-.us-countdown-art[data-countdown-style="orbit"]::before{content:"Andata · per due";flex:0 0 100%;font:800 7.5px/1 var(--us-font-ui);letter-spacing:.18em;text-transform:uppercase;color:#a0513a;text-align:left}
-[data-countdown-style="orbit"] .us-countdown-deco{inset:0;border-radius:9px;background:#fbf4e6;-webkit-mask:radial-gradient(circle 7px at calc(100% - 66px) 0,#0000 98%,#000) top/100% 51% no-repeat,radial-gradient(circle 7px at calc(100% - 66px) 100%,#0000 98%,#000) bottom/100% 51% no-repeat;mask:radial-gradient(circle 7px at calc(100% - 66px) 0,#0000 98%,#000) top/100% 51% no-repeat,radial-gradient(circle 7px at calc(100% - 66px) 100%,#0000 98%,#000) bottom/100% 51% no-repeat}
-[data-countdown-style="orbit"] .us-countdown-deco::after{content:"Posto\A 2 · noi";white-space:pre;position:absolute;top:0;right:0;bottom:0;width:66px;padding-top:11px;border-left:1.5px dashed rgba(44,34,32,.3);text-align:center;font:700 8px/1.6 ui-monospace,"SF Mono","Roboto Mono",Menlo,monospace;letter-spacing:.06em;text-transform:uppercase;color:#2c2220}
-[data-countdown-style="orbit"] .us-countdown-deco>i{display:block;position:absolute;right:9px;bottom:10px;width:48px;height:14px;background:repeating-linear-gradient(90deg,#2c2220 0 2px,transparent 2px 3px,#2c2220 3px 4px,transparent 4px 7px,#2c2220 7px 8px,transparent 8px 9px)}
-.us-countdown-art[data-countdown-style="orbit"] .us-countdown-number{flex:0 0 auto;justify-content:flex-start;font:500 32px/1 var(--us-font-display);letter-spacing:-.02em;text-shadow:none;color:#2c2220}
-.us-countdown-art[data-countdown-style="orbit"][data-countdown-clock="true"] .us-countdown-number{font-size:22px}
-.us-countdown-art[data-countdown-style="orbit"] :is(.us-countdown-unit,.us-countdown-tail){font:italic 400 13px/1 var(--us-font-display);color:#5a4048}
-.us-countdown-art[data-countdown-style="orbit"] .us-countdown-title{flex:0 0 100%;font:600 9.5px/1.3 var(--us-font-ui);color:#2c2220;text-align:left}
-[data-countdown-style="orbit"] .us-countdown-title::before{content:"a: "!important}
-.us-countdown-art[data-countdown-style="orbit"] .us-countdown-sub{font:700 8.5px/1.2 var(--us-font-ui);letter-spacing:.06em;color:#a0513a;text-align:left}
-/* Filo rosso (chrome, level 18): you two at the ends of a red thread that shortens as the day comes. */
-.us-countdown-art[data-countdown-style="chrome"] .us-countdown-number{font:300 50px/.9 var(--us-font-display);letter-spacing:-.03em}
-.us-countdown-art[data-countdown-style="chrome"][data-countdown-clock="true"] .us-countdown-number{font-size:34px}
-.us-countdown-art[data-countdown-style="chrome"] .us-countdown-unit{font:italic 400 16px/1.5 var(--us-font-display)}
-.us-cd-filo{order:5;flex:0 0 100%;display:flex;align-items:flex-end;justify-content:center;height:32px;margin-top:4px}
-.us-cd-filo-one{flex:none;width:30px;line-height:0}
-.us-cd-filo-one svg{width:30px;height:auto;overflow:visible}
-.us-cd-filo-thread{flex:none;width:calc(14px + var(--k,.5) * 150px);height:calc(4px + var(--k,.5) * 10px);margin:0 -5px 6px;border-bottom:3px solid #d8473a;border-radius:0 0 50% 50%/0 0 100% 100%;filter:drop-shadow(0 1px 1px rgba(0,0,0,.25));transition:width .6s cubic-bezier(.2,.8,.2,1),height .6s}
+/* 13/12/2026, tavola «I countdown di US rifatti» (approved): six drawings, four moments
+   (data-cd-moment: together, days, clock, oggi). Every drawing is as wide as the others and
+   reads at a glance: the whole name, the date, the number large. */
+/* Short phones make it smaller (--cd-zoom); under the US vi ricorda bubble it shrinks to fit (personaggi.js). */
+#home #homeHero .us-countdown-display .us-cd{zoom:calc(var(--cd-zoom,1) * var(--cd-tall,1) * var(--us-fumetto-zoom,1))}
+.us-cd{position:relative;isolation:isolate;display:flex;flex-direction:column;align-items:center;width:min(312px,calc(100vw - 48px));color:var(--us-latte,#f7efe9);line-height:1.2;text-align:center;font-family:var(--us-font-ui);text-shadow:none}
+.us-cd :is(.us-cd-title,.us-cd-date,.us-cd-sub,.us-cd-unit,.us-cd-line,.us-cd-kicker):empty{display:none}
+.us-cd-number{display:flex;justify-content:center;font:300 112px/1 var(--us-font-display);letter-spacing:-.03em;font-variant-numeric:lining-nums tabular-nums;white-space:nowrap}
+.us-cd[data-cd-moment="together"] .us-cd-number{font-size:92px}
+.us-cd[data-cd-moment="clock"] .us-cd-number{font-size:58px;letter-spacing:-.01em}
+.us-cd-number.is-word{font-size:58px;letter-spacing:-.01em}
+.us-cd-digit{display:inline-block}
+.us-cd-digit.is-sep{opacity:.82}
+.us-cd-digit.is-changing{animation:us-cd-rise .46s cubic-bezier(.2,.75,.2,1)}
+@keyframes us-cd-rise{0%{opacity:0;transform:translateY(.16em);clip-path:inset(0 0 40% 0)}100%{opacity:1;transform:none;clip-path:inset(0)}}
+.us-cd-kicker{font:800 12px/1.4 var(--us-font-ui);letter-spacing:.2em;text-transform:uppercase;color:var(--us-rosa,#ffb3c4)}
+.us-cd-unit{font:italic 400 24px/1.2 var(--us-font-display)}
+.us-cd-title{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:700 19px/1.3 var(--us-font-ui)}
+.us-cd-date{font:500 14px/1.4 var(--us-font-ui);color:rgba(247,239,233,.82)}
+.us-cd-sub{font:600 14px/1.4 var(--us-font-ui);font-variant-numeric:tabular-nums;color:rgba(247,239,233,.82)}
+.us-cd-one{display:block;line-height:0}
+.us-cd-one svg{width:100%;height:auto;overflow:visible}
+
+/* Editoriale: the number on the cover; under it the whole name and the date. */
+.us-cd[data-countdown-style="editorial"]{gap:2px;text-shadow:0 2px 18px rgba(15,11,19,.55)}
+.us-cd-rule{width:44px;height:1px;margin:10px 0 8px;background:rgba(247,239,233,.45)}
+
+/* Partenze: a real board, flaps that turn every day, platform and date. */
+.us-cd[data-countdown-style="signal"]{align-items:stretch}
+.us-cd-board{display:flex;flex-direction:column;align-items:stretch;gap:12px;width:100%;box-sizing:border-box;padding:14px 16px 16px;border-radius:16px;background:#120d10;box-shadow:0 18px 40px rgba(0,0,0,.45);color:#ffc46b;font-family:ui-monospace,"SF Mono","Roboto Mono",Menlo,monospace;text-align:left;text-transform:uppercase}
+.us-cd-board .us-cd-head{display:flex;justify-content:space-between;font-size:11px;letter-spacing:.14em;color:#b99c7a}
+.us-cd-board .us-cd-title{font:700 17px/1.2 ui-monospace,"SF Mono","Roboto Mono",Menlo,monospace;letter-spacing:.06em;color:#ffc46b}
+.us-cd-board .us-cd-row{display:flex;align-items:flex-end;gap:6px}
+.us-cd-board .us-cd-number{gap:6px;font:700 56px/1 ui-monospace,"SF Mono","Roboto Mono",Menlo,monospace;letter-spacing:0;color:#fff1dc}
+.us-cd-board .us-cd-digit{position:relative;display:grid;place-items:center;width:58px;height:78px;border-radius:8px;background:#2a2226;box-shadow:inset 0 0 0 1px rgba(255,255,255,.06)}
+.us-cd-board .us-cd-digit::after{content:"";position:absolute;left:0;right:0;top:50%;height:2px;background:#120d10}
+.us-cd-board .us-cd-digit.is-sep{width:12px;background:none;box-shadow:none;font-size:28px;opacity:1}
+.us-cd-board .us-cd-digit.is-sep::after{content:none}
+.us-cd[data-cd-moment="together"] .us-cd-board .us-cd-number{font-size:46px}
+.us-cd[data-cd-moment="together"] .us-cd-board .us-cd-digit:not(.is-sep){width:46px}
+.us-cd[data-cd-moment="clock"] .us-cd-board .us-cd-number{gap:4px;font-size:34px}
+.us-cd[data-cd-moment="clock"] .us-cd-board .us-cd-digit:not(.is-sep){width:30px}
+.us-cd-board .us-cd-number.is-word{padding:0 14px;height:78px;align-items:center;border-radius:8px;background:#2a2226;font-size:36px;letter-spacing:.04em}
+.us-cd-board .us-cd-digit.is-changing{animation:us-cd-flap .5s cubic-bezier(.3,.7,.2,1)}
+@keyframes us-cd-flap{0%{transform:rotateX(90deg)}100%{transform:none}}
+.us-cd-board .us-cd-unit{margin:0 0 6px 4px;font:700 13px/1 ui-monospace,"SF Mono","Roboto Mono",Menlo,monospace;letter-spacing:.1em;color:#ffc46b}
+.us-cd-board .us-cd-status{display:flex;gap:8px;font-size:12px;letter-spacing:.08em;color:#d9b98f}
+.us-cd-board .us-cd-status>span:not(:last-child)::after{content:" ·"}
+.us-cd-board .us-cd-status .us-cd-date{font:inherit;color:inherit}
+.us-cd-board .us-cd-sub{text-align:left;font:inherit;font-size:12px;color:#d9b98f}
+
+/* Vetro: a wide slab over your photo; nothing cut. */
+.us-cd[data-countdown-style="glass"]{padding:10px 0}
+.us-cd-blobs{position:absolute;inset:0;z-index:-1;pointer-events:none}
+.us-cd-blobs i{position:absolute;border-radius:50%}
+.us-cd-blobs i:first-child{left:6%;top:4%;width:62%;aspect-ratio:1;background:radial-gradient(circle at 40% 40%,#f0a07a,#a04f6e 70%);opacity:.75}
+.us-cd-blobs i:last-child{right:2%;top:30%;width:46%;aspect-ratio:1;background:radial-gradient(circle,#8fb0e0,#5a3f7a 70%);opacity:.65}
+.us-cd-plate{display:flex;flex-direction:column;align-items:center;gap:4px;width:100%;box-sizing:border-box;padding:22px 16px;border-radius:28px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.35);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);box-shadow:0 16px 40px rgba(20,8,16,.35)}
+.us-cd-plate .us-cd-kicker{font-size:11px;color:#fff}
+.us-cd-plate .us-cd-number{font-size:92px}
+.us-cd[data-cd-moment="together"] .us-cd-plate .us-cd-number{font-size:76px}
+.us-cd[data-cd-moment="clock"] .us-cd-plate .us-cd-number,.us-cd-plate .us-cd-number.is-word{font-size:50px}
+.us-cd-plate .us-cd-unit{font-size:20px}
+.us-cd-plate .us-cd-title{margin-top:4px;font-size:17px}
+.us-cd-plate :is(.us-cd-date,.us-cd-sub){font-size:13px;color:#f3e4ee}
+
+/* Post-it (level 5): large, dark ink on paper, the two of you peeping from the corner. */
+.us-cd[data-countdown-style="aurora"]{padding:12px 0 18px}
+.us-cd-paper{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;width:216px;min-height:216px;box-sizing:border-box;padding:18px 14px;transform:rotate(-3deg);border-radius:3px 3px 18px 3px;background:linear-gradient(160deg,#ffe3ea,#ffc9d6);box-shadow:0 20px 30px rgba(30,8,20,.4);color:#3a2230}
+.us-cd-paper::before{content:"";position:absolute;top:-12px;left:70px;width:76px;height:24px;background:rgba(255,255,255,.55);transform:rotate(2deg)}
+.us-cd-paper .us-cd-number{font:500 104px/.95 var(--us-font-display)}
+.us-cd[data-cd-moment="together"] .us-cd-paper .us-cd-number{font-size:64px}
+.us-cd[data-cd-moment="clock"] .us-cd-paper .us-cd-number{font-size:40px}
+.us-cd-paper .us-cd-number.is-word{font-size:46px}
+.us-cd-paper .us-cd-unit{font:italic 600 28px/1.1 var(--us-font-display)}
+.us-cd-paper :is(.us-cd-line,.us-cd-title){max-width:100%;margin-top:4px;font:italic 400 22px/1.15 var(--us-font-display);white-space:normal;color:#3a2230}
+.us-cd-paper :is(.us-cd-date,.us-cd-sub){margin-top:4px;font:700 12px/1.3 var(--us-font-ui);color:#7a4a60}
+.us-cd[data-countdown-style="aurora"] .us-cd-pair{position:absolute;right:max(0px,calc(50% - 156px));bottom:0;display:flex;align-items:flex-end}
+.us-cd[data-countdown-style="aurora"] .us-cd-one{width:52px}
+.us-cd[data-countdown-style="aurora"] .us-cd-one+.us-cd-one{margin-left:-14px}
+
+/* Biglietto (level 15): a ticket you can actually read, the two of you on the stub. */
+.us-cd[data-countdown-style="orbit"]{padding:4px 0}
+.us-cd-ticket{display:flex;width:100%;min-height:200px;border-radius:14px;overflow:hidden;background:#fbf3e4;color:#2e1c26;box-shadow:0 18px 36px rgba(20,8,16,.45);text-align:left}
+.us-cd-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px;padding:14px 12px 12px 16px}
+.us-cd-ticket .us-cd-kicker{font-size:10px;letter-spacing:.16em;color:#c0434f}
+.us-cd-ticket .us-cd-title{font:500 21px/1.1 var(--us-font-display);white-space:normal;color:#2e1c26}
+.us-cd-field{display:flex;flex-direction:column}
+.us-cd-field small{font:800 9px/1.4 var(--us-font-ui);letter-spacing:.12em;text-transform:uppercase;color:#8a6a76}
+.us-cd-ticket .us-cd-date{font:700 13px/1.3 var(--us-font-ui);color:#2e1c26}
+.us-cd-ticket .us-cd-row{display:flex;align-items:baseline;gap:6px}
+.us-cd-ticket .us-cd-number{justify-content:flex-start;font:500 48px/1.05 var(--us-font-display);color:#c0434f}
+.us-cd[data-cd-moment="together"] .us-cd-ticket .us-cd-number{font-size:38px}
+.us-cd[data-cd-moment="clock"] .us-cd-ticket .us-cd-number{font-size:30px}
+.us-cd-ticket .us-cd-number.is-word{font-size:32px}
+.us-cd-ticket .us-cd-unit{font:italic 400 16px/1 var(--us-font-display);color:#c0434f}
+.us-cd-ticket .us-cd-sub{font:700 12px/1.3 var(--us-font-ui);color:#8a6a76}
+.us-cd-stub{flex:none;width:92px;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:12px 8px;border-left:2px dashed #d7c4b4}
+.us-cd-stub .us-cd-pair{display:flex}
+.us-cd-stub .us-cd-one{width:38px}
+.us-cd-stub .us-cd-one+.us-cd-one{margin-left:-8px}
+.us-cd-seat{font:700 10px/1.3 ui-monospace,"SF Mono","Roboto Mono",Menlo,monospace;text-transform:uppercase;text-align:center}
+.us-cd-code{width:64px;height:30px;background:repeating-linear-gradient(90deg,#2e1c26 0 2px,transparent 2px 4px,#2e1c26 4px 5px,transparent 5px 8px)}
+.us-cd-stamp{position:absolute;left:40%;top:38%;padding:6px 14px;border:3px solid #c0434f;border-radius:10px;background:rgba(251,243,228,.6);color:#c0434f;font:800 22px/1 var(--us-font-ui);letter-spacing:.12em;text-transform:uppercase;transform:rotate(-12deg)}
+
+/* Sotto le stelle (level 24): the night sky, the golden number among the stars, you two on the hill. */
+/* 14/12/2026 (tavola «Sotto le stelle, premium», B approved): no card, straight on the photo. The
+   couple's constellation (one star a year, or a day left), a gold thread that draws itself and a
+   gold number that shines once when Oggi opens, then everything stays still. */
+.us-cd[data-countdown-style="chrome"]{padding:0;background:none;text-shadow:0 1px 12px rgba(0,0,0,.55)}
+.us-cd[data-countdown-style="chrome"] .us-cd-stars{display:block;width:100%;height:auto;aspect-ratio:312/112;overflow:visible;margin-bottom:-6px}
+.us-cd[data-countdown-style="chrome"] .us-cd-thread{fill:none;stroke:rgba(255,232,170,.85);stroke-width:1.1;stroke-dasharray:100;stroke-dashoffset:0;filter:drop-shadow(0 0 3px rgba(255,220,150,.6));animation:us-cd-thread 2.2s .2s cubic-bezier(.3,.6,.3,1) both}
+.us-cd[data-countdown-style="chrome"] .us-cd-star{fill:#fff6dc;filter:drop-shadow(0 0 4px rgba(255,226,160,.95))}
+.us-cd[data-countdown-style="chrome"] .us-cd-star.is-you{fill:#fff2c4}
+.us-cd[data-countdown-style="chrome"] text{font:700 9px var(--us-font-ui);letter-spacing:.06em;fill:#fff1cc;text-anchor:middle;paint-order:stroke;stroke:rgba(0,0,0,.4);stroke-width:3px}
+.us-cd[data-countdown-style="chrome"] .us-cd-number{font-size:104px;font-weight:260;background:linear-gradient(100deg,#c99a4c 0%,#f7e2a8 22%,#fffaea 34%,#e2bd73 48%,#b8873a 62%,#f5d995 80%,#d2a659 100%) 0 0/240% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 14px rgba(0,0,0,.45));animation:us-cd-gold 2.6s .3s ease-out both}
+.us-cd[data-countdown-style="chrome"][data-cd-moment="together"] .us-cd-number{font-size:86px}
+.us-cd[data-countdown-style="chrome"][data-cd-moment="clock"] .us-cd-number{font-size:54px}
+.us-cd[data-countdown-style="chrome"] .us-cd-number.is-word{font-size:58px}
+.us-cd[data-countdown-style="chrome"] :is(.us-cd-unit,.us-cd-line){font:italic 300 19px/1.3 var(--us-font-display);color:#fff4e2}
+.us-cd[data-countdown-style="chrome"] .us-cd-title{margin-top:10px;font-size:15px}
+.us-cd[data-countdown-style="chrome"] :is(.us-cd-date,.us-cd-sub){font-size:13px;color:rgba(255,255,255,.8)}
+@keyframes us-cd-thread{from{stroke-dashoffset:100}}
+@keyframes us-cd-gold{from{background-position:100% 0}}
+@media (prefers-reduced-motion:reduce){.us-cd-digit.is-changing{animation:none}}
 .us-oggi-focus .us-countdown-display{opacity:0;pointer-events:none;}
 .us-countdown-display:focus-visible{outline:2px solid var(--us-color-accent-ink);outline-offset:5px;}
 /* Canonical sheet, content scrolls including the action when the keyboard opens. */
@@ -120,32 +167,24 @@
 .us-countdown-status button{min-height:44px;flex-shrink:0;}
 @media(max-height:700px){
   #home #homeHero .us-countdown-display{top:12%}
-  #home .us-countdown-art:not([data-countdown-style="aurora"],[data-countdown-style="orbit"],[data-countdown-style="chrome"]) .us-countdown-number{font-size:72px;}
-  #home [data-countdown-style="signal"] .us-countdown-number{font-size:44px}
-  #home [data-countdown-style="signal"] .us-countdown-digit{width:38px;height:54px}
-  #home [data-countdown-style="glass"]{width:148px;height:148px}
-  #home [data-countdown-style="glass"] .us-countdown-number{font-size:52px}
-  #home .us-countdown-art:not([data-countdown-style="aurora"],[data-countdown-style="orbit"],[data-countdown-style="chrome"])[data-countdown-clock="true"] .us-countdown-number{font-size:34px;}
+  #home #homeHero .us-countdown-display{--cd-zoom:.8}
 }
 /* Very short phones (≤600 px): the time sits right under the top bar and shrinks,
    so the photo, the invitation and the Daily card keep their bands. */
 @media(max-height:600px) and (orientation:portrait){
   #home #homeHero .us-countdown-display{top:70px}
-  #home .us-countdown-art:not([data-countdown-style="aurora"],[data-countdown-style="orbit"],[data-countdown-style="chrome"]) .us-countdown-number{font-size:60px;}
-  #home [data-countdown-style="glass"]{width:120px;height:120px}
-  #home [data-countdown-style="glass"] .us-countdown-number{font-size:42px}
-  #home [data-countdown-style="glass"] .us-countdown-unit{font-size:15px}
-  #home [data-countdown-style="signal"] .us-countdown-number{font-size:36px}
-  #home [data-countdown-style="signal"] .us-countdown-digit{width:32px;height:46px}
+  #home #homeHero .us-countdown-display{--cd-zoom:.6}
+  #home #homeHero .us-cd[data-countdown-style="chrome"]{--cd-tall:.85}
+  #home #homeHero .us-cd[data-countdown-style="glass"]{padding:2px 0}
 }
+/* The keyboard up, or a very short window: the drawing stays small, clear of the bottom column. */
+@media(max-height:480px) and (orientation:portrait){#home #homeHero .us-countdown-display{--cd-zoom:.4;top:70px}}
 @media(orientation:landscape) and (max-height:560px){
   #home #homeHero:not([data-us-countdown]) .us-oggi-stack{right:72px;}
   #home #homeHero.is-empty .home-empty-state{right:72px;}
   #home #homeHero .us-countdown-display{top:50%;left:25%;transform:translate(-50%,-50%)}
+  #home #homeHero .us-countdown-display{--cd-zoom:.6}
   .us-countdown-entry{right:15px;}
-  #home .us-countdown-art:not([data-countdown-style="aurora"],[data-countdown-style="orbit"],[data-countdown-style="chrome"]) .us-countdown-number{font-size:64px;}
-  #home [data-countdown-style="glass"]{width:130px;height:130px;}
-  #home .us-countdown-art:not([data-countdown-style="aurora"],[data-countdown-style="orbit"],[data-countdown-style="chrome"])[data-countdown-clock="true"] .us-countdown-number{font-size:30px;}
   .us-countdown-sheet{max-height:calc(var(--us-viewport-height) - 8px);padding-top:15px;}
 }
 @media(prefers-reduced-motion:reduce){.us-countdown-art *,.us-countdown-art::after{animation:none!important;transition:none!important;}.us-countdown-display{transition:none;}}

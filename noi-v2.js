@@ -29,7 +29,12 @@ const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce
 const icon = name => `<span class="us-icon" data-us-icon="${name}" aria-hidden="true"></span>`;
 let [year,month] = currentMonth();
 let selected = today();
-let mode = 'calendar'; // calendar | list | week — one calendar in Noi
+let mode = 'calendar'; // calendar | list | week | year — one calendar in Noi
+// Il pizzico (1.7.0): the Anno, its own read of the twelve months.
+let yearView = null;
+let yearSeq = 0;
+let pinch = null;
+let pinchClickUntil = 0;
 let ideaPick = null;
 let snapshot = null;
 let requestSeq = 0;
@@ -152,6 +157,14 @@ function itemsByDate(data=snapshot,span=nearMonths()) {
     const time=e.is_all_day?'':new Date(e.starts_at).toLocaleTimeString((globalThis.UsI18n?.tag||'it-IT'),{hour:'2-digit',minute:'2-digit'});
     for(const date of e.dates||[])push(date,{kind:'calendar',id:e.id,title:e.title||'Impegno',entryType:e.entry_type,ownerId:e.owner_id,meet:Boolean(e.ci_vediamo),time:time||'Tutto il giorno',sort:time||'00:02'});
   }
+  // Calendario del telefono (07/12/2026): what each of you brought from the
+  // phone, read only, beside the commitments of Noi. No title: «Impegno».
+  for(const e of data?.phone||[]){
+    const clock=value=>new Date(value).toLocaleTimeString(tag,{hour:'2-digit',minute:'2-digit'});
+    const time=e.is_all_day?'':clock(e.starts_at);
+    const span=e.is_all_day?'Tutto il giorno':`${time}–${clock(e.ends_at||e.starts_at)}`;
+    for(const date of e.dates||[])push(date,{kind:'phone',id:e.id,title:e.title||'Impegno',busy:!e.title,ownerId:e.owner_id,time:time||'Tutto il giorno',span,sort:time||'00:03'});
+  }
   for(const list of map.values())list.sort((a,b)=>a.sort.localeCompare(b.sort));
   return map;
 }
@@ -170,14 +183,20 @@ function upcomingDayLabel(day){
 // shared entries, couple Events and Il nostro giorno --us-noi. Presentation
 // only: derived from the same entry_type/owner_id the calendar already reads.
 function ownerOf(item){
-  if(item.kind!=='calendar'||item.entryType==='shared'||!item.ownerId)return 'noi';
+  if((item.kind!=='calendar'&&item.kind!=='phone')||item.entryType==='shared'||!item.ownerId)return 'noi';
   const viewer=typeof window==='undefined'?null:window.usProfile;
   return item.ownerId===viewer?.id?'tu':'partner';
 }
 // Two people, one overlap: the couple mark from the design, not an icon.
 const VENN='<svg class="us-noi-v2-venn" viewBox="0 0 58 36" width="58" height="36" aria-hidden="true" focusable="false"><circle cx="20" cy="18" r="15" style="fill:var(--us-rosa)"/><circle cx="38" cy="18" r="15" style="fill:var(--us-lilla)"/><path d="M29 6a15 15 0 0 1 0 24 15 15 0 0 1 0-24z" style="fill:var(--us-noi)"/></svg>';
 const clockOf=value=>/^\d{2}:\d{2}$/.test(String(value||''))?String(value):'';
-function itemAction(item){return item.kind==='calendar'?'entry':item.kind==='event'?'event':'anniversary';}
+function itemAction(item){return item.kind==='calendar'?'entry':item.kind==='phone'?'phone':item.kind==='event'?'event':'anniversary';}
+// A commitment from the phone: whose calendar it comes from, never editable in US.
+function phoneLine(item){
+  return item.ownerId&&item.ownerId===window.usProfile?.id?'dal tuo calendario':`dal calendario di ${personName(item.ownerId)}`;
+}
+// Your own opens in the phone's calendar app; your person's only shows.
+const phoneOpenable=item=>Boolean(item.ownerId&&item.ownerId===window.usProfile?.id&&window.UsPhoneCalendar?.available?.());
 // Whose it is, at the end of an agenda row: the name in that person's colour.
 function whoChip(item){
   const owner=ownerOf(item);
@@ -191,6 +210,12 @@ function itemMarkup(day,item) {
     const since=ago>1?`${ago} giorni fa`:ago===1?'Ieri':'';
     return `<button type="button" class="us-noi-v2-item us-noi-v2-ourday" data-noi-item="${action}" data-day="${esc(day)}" data-id="" data-months="${item.months}" data-owner="noi">
     ${VENN}<span class="us-noi-v2-item-copy"><b>${esc(item.title)}</b><small class="us-noi-v2-item-meta"><span>${esc(item.time)}</span>${since?`<span>${esc(since)}</span>`:''}<span class="us-noi-v2-owner" data-owner-type="relationship" hidden>${esc(ownerLabel(item))}</span></small></span>
+  </button>`;
+  }
+  if(item.kind==='phone'){
+    const clock=clockOf(item.time),own=phoneOpenable(item);
+    return `<button type="button" class="us-noi-v2-item is-phone${item.busy?' is-busy':''}" data-noi-item="phone" data-day="${esc(day)}" data-id="${esc(item.id||'')}" data-own="${own?'1':'0'}" data-owner="${ownerOf(item)}"${own?'':' aria-disabled="true"'}>
+    <span class="us-noi-v2-item-time${clock?'':' is-mark'}"${clock?'':' aria-hidden="true"'}>${clock||icon('device-mobile')}</span><span class="us-noi-v2-item-copy"><b${item.busy?'':' translate="no"'}>${esc(item.title)}</b><small class="us-noi-v2-item-meta"><span class="us-noi-v2-phone-from">${icon('device-mobile')}<span>${esc(phoneLine(item))}</span></span><span>${esc(item.span)}</span></small></span>${whoChip(item)}
   </button>`;
   }
   const clock=clockOf(item.time);
@@ -207,7 +232,7 @@ function itemMarkup(day,item) {
 // La nostra settimana: one chip per commitment, in the colour of whose it is.
 function chipMarkup(day,item){
   const label=item.kind==='relationship'?esc(item.title):`<span translate="no">${esc(item.title)} · </span>${esc(item.time)}`;
-  return `<button type="button" class="us-noi-v2-chip" data-noi-item="${itemAction(item)}" data-day="${esc(day)}" data-id="${esc(item.id||'')}"${item.kind==='relationship'?` data-months="${item.months}"`:''} data-owner="${ownerOf(item)}" aria-label="${esc(item.title)}, ${esc(ownerLabel(item))}, ${esc(item.time)}">${label}</button>`;
+  return `<button type="button" class="us-noi-v2-chip${item.kind==='phone'?' is-phone':''}" data-noi-item="${itemAction(item)}"${item.kind==='phone'?` data-own="${phoneOpenable(item)?'1':'0'}"`:''} data-day="${esc(day)}" data-id="${esc(item.id||'')}"${item.kind==='relationship'?` data-months="${item.months}"`:''} data-owner="${ownerOf(item)}" aria-label="${esc(item.title)}, ${esc(ownerLabel(item))}, ${esc(item.time)}">${label}</button>`;
 }
 // The Ricordi of the month (calendar.js readNoiMonth), by day.
 function ricordiByDay(data=snapshot){
@@ -226,6 +251,8 @@ function cellLabel(item){
   if(item.days)return `${item.days} giorni`;
   if(item.months===0)return 'Inizio';
   if(item.months%12===0){const years=item.months/12;return years===1?'1 anno':`${years} anni`;}
+  // Giro 02/12: «54 months» does not fit a 360 px square; English says «54 mo.».
+  if(typeof window!=='undefined'&&window.UsI18n?.locale==='en'&&item.months>1)return `${item.months} mo.`;
   return item.months===1?'1 mese':`${item.months} mesi`;
 }
 // Only the weeks this month actually spans: 4–6 rows, never an empty sixth row.
@@ -244,7 +271,7 @@ function calendarMarkup(index) {
     const day=iso(year,month,n),todayFlag=day===now,active=day===selected;
     const items=index.get(day)||[];
     const photo=(ricordi.get(day)||[]).find(m=>m.thumb);
-    const bars=items.slice(0,BAR_MAX).map(item=>`<span class="us-noi-v2-bar${item.kind==='relationship'?' is-milestone':''}" data-owner="${ownerOf(item)}"${item.kind==='relationship'?'':' translate="no"'}>${esc(cellLabel(item))}</span>`).join('');
+    const bars=items.slice(0,BAR_MAX).map(item=>`<span class="us-noi-v2-bar${item.kind==='relationship'?' is-milestone':item.kind==='phone'?' is-phone':''}" data-owner="${ownerOf(item)}"${item.kind==='relationship'?'':' translate="no"'}>${esc(cellLabel(item))}</span>`).join('');
     const more=items.length>BAR_MAX?`<span class="us-noi-v2-more">+${items.length-BAR_MAX}</span>`:'';
     const plans=items.length===1?'1 impegno':items.length?`${items.length} impegni`:'niente in programma';
     return `<button type="button" class="us-noi-v2-day${active?' is-selected':''}${photo?' has-photo':''}${todayFlag?' is-today':''}${day<now?' is-past':''}" data-noi-day="${day}" aria-pressed="${active}" ${todayFlag?'aria-current="date"':''} aria-label="${esc(dayLabel(day))}${todayFlag?', oggi':''}${photo?', con un Ricordo':''}, ${plans}">
@@ -401,6 +428,150 @@ function syncStatus(){
 // after the other. The chosen day is framed in place (no moving disc).
 const EASE_OUT='cubic-bezier(.2,.8,.2,1)',EASE_IN='cubic-bezier(.4,0,1,1)';
 let entering=null,leaving=null;
+// ===== Il pizzico (1.7.0, tavola 3kGWj1mkGVp9LCfQ8YQ6fZ «Il calendario di Noi») =====
+// Two fingers closing on the month show the Anno, twelve small months: the
+// days with a Ricordo full of its colour, the commitments with a dot, today
+// ringed. A month opens it again; two fingers opening on a day of the month
+// open its week (the lavagna). Ctrl − / Ctrl + and a hidden button do the same.
+function yearSpan(y){return Array.from({length:12},(_,m)=>[y,m]);}
+function yearKey(){const key=identityKey();return key?`${key}:${year}`:'';}
+async function loadYear({force=false}={}){
+  const want=yearKey();
+  if(!want)return;
+  if(!force&&yearView?.key===want&&(yearView.data||yearView.pending))return;
+  const source=window.USNoiCalendarRead?.readYear;
+  if(typeof source!=='function')return;
+  const token=++yearSeq;
+  yearView={key:want,data:yearView?.key===want?yearView.data:null,pending:true,error:''};
+  try{
+    const data=await source(year);
+    if(token!==yearSeq)return;
+    yearView={key:want,data:data||null,pending:false,error:data?'':'Non disponibile'};
+  }catch(e){
+    if(token!==yearSeq)return;
+    console.warn('[US Noi V2] year read',e);
+    yearView={key:want,data:null,pending:false,error:'Non disponibile'};
+  }
+  if(mode==='year')render();
+}
+function yearMarkup(){
+  const data=yearView?.key===yearKey()?yearView.data:null;
+  const index=data?itemsByDate(data,yearSpan(year)):new Map();
+  const memories=new Set(Array.isArray(data?.momentDays)?data.momentDays:[]);
+  const now=today(),[nowYear,nowMonth]=currentMonth();
+  const cards=months.map((name,m)=>{
+    const offset=(new Date(year,m,1,12).getDay()+6)%7,count=new Date(year,m+1,0).getDate();
+    const cells=Array.from({length:offset},()=>'<i class="us-noi-v2-mini-blank"></i>');
+    let withMemory=0,withPlans=0;
+    for(let d=1;d<=count;d+=1){
+      const day=iso(year,m,d);
+      const memory=memories.has(day);
+      // Mesiversari come back every month: the dot is for what you planned.
+      const busy=(index.get(day)||[]).some(item=>item.kind!=='relationship');
+      if(memory)withMemory+=1;
+      if(busy)withPlans+=1;
+      cells.push(`<i class="us-noi-v2-mini-day${memory?' is-memory':''}${busy?' is-busy':''}${day===now?' is-today':''}${day<now?' is-past':''}">${d}</i>`);
+    }
+    const title=name[0].toUpperCase()+name.slice(1);
+    const parts=[withMemory===1?'1 giorno con un Ricordo':withMemory?`${withMemory} giorni con un Ricordo`:'',withPlans===1?'1 giorno con impegni':withPlans?`${withPlans} giorni con impegni`:''].filter(Boolean).map(part=>globalThis.usT?.(part)??part).join(', ');
+    return `<button type="button" class="us-noi-v2-mini${year===nowYear&&m===nowMonth?' is-current':''}" data-noi-month="${m}" aria-label="${esc(title)} ${year}${parts?`: ${esc(parts)}`:''}"><b>${esc(title)}</b><span class="us-noi-v2-mini-grid" aria-hidden="true">${cells.join('')}</span></button>`;
+  }).join('');
+  const notice=yearView?.error&&!data?`<p class="us-noi-v2-notice" role="alert">${icon('arrows-clockwise')}<span>Calendario non raggiungibile.</span><button type="button" data-noi-retry>Riprova</button></p>`:'';
+  return `${notice}<div class="us-noi-v2-year" role="group" aria-label="L’anno ${year}"${yearView?.pending&&!data?' aria-busy="true"':''}><div class="us-noi-v2-year-legend" aria-hidden="true"><span><i class="is-memory"></i>un Ricordo</span><span><i class="is-busy"></i>un impegno</span><span><i class="is-today"></i>oggi</span></div><div class="us-noi-v2-year-grid">${cards}</div><p class="us-noi-v2-year-hint">Tocca un mese per aprirlo.</p></div>`;
+}
+function zoomArea(){return $('usNoiV2Content')?.querySelector('.us-noi-v2-calendar,.us-noi-v2-year')||null;}
+function landZoom(outward){
+  const area=zoomArea();
+  if(!area||reducedMotion()||typeof area.animate!=='function')return;
+  area.animate([{opacity:.4,transform:`scale(${outward?1.12:.9})`},{opacity:1,transform:'none'}],{duration:260,easing:EASE_OUT});
+}
+function openYear(){
+  if(mode!=='calendar')return false;
+  flushLeaving();
+  mode='year';enterDirection=0;
+  render();loadYear();landZoom(true);
+  window.UsFeedback?.selection?.();
+  return true;
+}
+function openMonthOfYear(m){
+  if(mode!=='year')return;
+  mode='calendar';
+  const [nowYear,nowMonth]=currentMonth();
+  goToMonth(year,m,year===nowYear&&m===nowMonth?today():'',0);
+  landZoom(false);
+  window.UsFeedback?.selection?.();
+}
+// Leaving the Anno without a month: back to the month you came from (in the
+// year now on screen if the arrows moved it).
+function closeYear(){
+  if(mode!=='year')return;
+  mode='calendar';
+  if(!monthMatch(selected)||!snapshot)goToMonth(year,month,'',0);else render();
+}
+function openWeekOf(day){
+  if(mode!=='calendar'||!/^\d{4}-\d{2}-\d{2}$/.test(String(day||''))||!monthMatch(day))return;
+  selected=day;mode='week';render();
+  window.UsFeedback?.selection?.();
+}
+function toggleYear(){if(mode==='year')openMonthOfYear(month);else openYear();}
+function pinchPoint(touch){return {x:touch.clientX,y:touch.clientY};}
+function clearPinch(){
+  const area=zoomArea();
+  pinch=null;
+  if(area){area.style.removeProperty('transform');area.style.removeProperty('transform-origin');}
+}
+function onPinchStart(e){
+  if(e.touches.length!==2){if(pinch&&e.touches.length>2)clearPinch();return;}
+  const math=window.UsUiFoundation?.pinch;
+  if(!math||(mode!=='calendar'&&mode!=='year')||!$('bond')?.classList.contains('active'))return;
+  const a=pinchPoint(e.touches[0]),b=pinchPoint(e.touches[1]);
+  pinch={start:math.distance(a,b),mid:{x:(a.x+b.x)/2,y:(a.y+b.y)/2},ratio:1};
+}
+function onPinchMove(e){
+  if(!pinch||e.touches.length!==2)return;
+  const math=window.UsUiFoundation.pinch;
+  if(e.cancelable)e.preventDefault();
+  const a=pinchPoint(e.touches[0]),b=pinchPoint(e.touches[1]);
+  pinch.ratio=math.ratio(pinch.start,math.distance(a,b));
+  const area=zoomArea();
+  if(!area||reducedMotion())return;
+  const box=area.getBoundingClientRect();
+  area.style.setProperty('transform-origin',`${Math.round(pinch.mid.x-box.left)}px ${Math.round(pinch.mid.y-box.top)}px`);
+  area.style.setProperty('transform',`scale(${pinch.ratio.toFixed(3)})`);
+}
+function onPinchEnd(e){
+  if(!pinch||e.touches.length>=2)return;
+  const {ratio,mid}=pinch;
+  const step=window.UsUiFoundation.pinch.step(ratio);
+  clearPinch();
+  pinchClickUntil=Date.now()+450;
+  if(!step)return;
+  const hit=document.elementFromPoint(mid.x,mid.y);
+  if(mode==='calendar'){
+    if(step>0)openYear();
+    else openWeekOf(hit?.closest?.('[data-noi-day]')?.dataset.noiDay);
+    return;
+  }
+  if(step<0){
+    const card=hit?.closest?.('[data-noi-month]');
+    if(card)openMonthOfYear(Number(card.dataset.noiMonth));else closeYear();
+  }
+}
+function onZoomKey(e){
+  if(!(e.ctrlKey||e.metaKey)||e.altKey||!$('bond')?.classList.contains('active'))return;
+  const step=e.key==='+'||e.key==='='?-1:e.key==='-'||e.key==='_'?1:0;
+  if(!step||e.target?.closest?.('input,textarea,select,[contenteditable]:not([contenteditable="false"]),[data-us-modal]'))return;
+  if(step>0&&mode==='calendar'){e.preventDefault();openYear();}
+  else if(step<0&&mode==='year'){e.preventDefault();openMonthOfYear(month);}
+}
+function installYearToggle(){
+  const bar=document.querySelector('#bond .us-noi-v2-monthbar');
+  if(!bar||$('usNoiV2YearToggle'))return;
+  const button=document.createElement('button');
+  button.type='button';button.id='usNoiV2YearToggle';button.className='us-noi-v2-year-toggle';
+  button.addEventListener('click',toggleYear);
+  bar.appendChild(button);
+}
 function playEnter(container,direction){
   if(!direction||reducedMotion())return;
   entering={direction,start:performance.now()};
@@ -412,7 +583,7 @@ function continueEnter(container){
   if(!entering)return;
   const elapsed=performance.now()-entering.start;
   if(elapsed>=320||reducedMotion()){entering=null;return;}
-  const area=container.querySelector('.us-noi-v2-calendar,.us-noi-v2-month-list,.us-noi-v2-empty-month');
+  const area=container.querySelector('.us-noi-v2-calendar,.us-noi-v2-month-list,.us-noi-v2-empty-month,.us-noi-v2-year');
   area?.animate?.([{opacity:0,translate:`${entering.direction*30}px 0`},{opacity:1,translate:'0 0'}],{duration:320,delay:-elapsed,easing:EASE_OUT});
 }
 function flushLeaving(){
@@ -455,6 +626,8 @@ function onDayAction(e){
     return true;
   }
   const item=e.target.closest('[data-noi-item]');
+  // A commitment from the phone opens outside US (or nothing): the day stays.
+  if(item?.dataset.noiItem==='phone'){openItem(item);return true;}
   if(item){closeDay();openItem(item);return true;}
   return false;
 }
@@ -514,7 +687,11 @@ function render(){
   if(!root)return;
   root.dataset.mode=mode;
   const label=$('usNoiV2Month');
-  if(label)label.innerHTML=`${months[month][0].toUpperCase()+months[month].slice(1)} <span class="us-noi-v2-year">${year}</span>`;
+  if(label)label.innerHTML=mode==='year'?`${year}`:`${months[month][0].toUpperCase()+months[month].slice(1)} <span class="us-noi-v2-year">${year}</span>`;
+  $('usNoiV2Prev')?.setAttribute('aria-label',mode==='year'?'Anno precedente':'Mese precedente');
+  $('usNoiV2Next')?.setAttribute('aria-label',mode==='year'?'Anno successivo':'Mese successivo');
+  const yearToggle=$('usNoiV2YearToggle');
+  if(yearToggle){yearToggle.textContent=mode==='year'?'Torna al mese':'Vedi l’anno';yearToggle.hidden=mode!=='year'&&mode!=='calendar';}
   const weekBack=$('usNoiV2WeekBack');if(weekBack)weekBack.hidden=mode!=='week';
   $('usNoiV2AddTop')?.setAttribute('aria-label',`Aggiungi un impegno il ${dayLabel(selected)}`);
   const pick=$('usNoiV2IdeaPick');
@@ -527,14 +704,17 @@ function render(){
   const [nowYear,nowMonth]=currentMonth();
   const thisMonth=year===nowYear&&month===nowMonth;
   const todayButton=$('usNoiV2Today');
-  if(todayButton)todayButton.hidden=thisMonth||mode==='list';
+  if(todayButton)todayButton.hidden=mode==='year'?year===nowYear:thisMonth||mode==='list';
   syncStatus();
   const container=$('usNoiV2Content'),detail=$('usNoiV2Detail');
   if(!container||!detail)return;
   const index=itemsByDate();
   const direction=enterDirection;
   enterDirection=0;
-  if(mode==='list'){
+  if(mode==='year'){
+    container.dataset.state='ready';
+    container.innerHTML=yearMarkup();
+  }else if(mode==='list'){
     container.dataset.state=upcoming?'ready':upcomingError?'error':'loading';
     container.innerHTML=upcomingMarkup();
   }else{
@@ -544,8 +724,8 @@ function render(){
   }
   if(direction&&mode!=='week')playEnter(container,direction);else continueEnter(container);
   renderWeekSheet(index);
-  detail.hidden=mode==='list';
-  detail.innerHTML=mode==='list'?'':detailMarkup(index);
+  detail.hidden=mode==='list'||mode==='year';
+  detail.innerHTML=mode==='list'||mode==='year'?'':detailMarkup(index);
   renderMeet();
 }
 // «Prossimi» reads a year from today (calendar.js readNoiRange), once a
@@ -576,6 +756,7 @@ async function refresh({force=false}={}){
   if(key!==identity){snapshot=null;refreshedAt=0;identity=key;}
   // The year ahead feeds «Vi rivedete tra» for couples apart.
   if(mode==='list'||window.UsDistance?.current?.()==='far')refreshUpcoming({force});
+  if(mode==='year')loadYear({force});
   if(pending&&!force)return;
   if(!force&&snapshot&&Date.now()-refreshedAt<60000){render();return;}
   const source=window.USNoiCalendarRead?.readMonth;
@@ -611,6 +792,12 @@ function goToMonth(y,m,day,direction){
 }
 function shiftMonth(delta){
   flushLeaving();
+  if(mode==='year'){
+    year+=delta;enterDirection=delta;
+    render();loadYear();
+    window.UsFeedback?.selection?.();
+    return;
+  }
   if(mode==='week'){
     const now=dateOf(selected);
     const next=new Date(now.getFullYear(),now.getMonth(),now.getDate()+7*delta,12);
@@ -676,6 +863,7 @@ function addSpecialDate({date,title='',time=''}={}){
 }
 function openItem(item){
   const kind=item.dataset.noiItem;
+  if(kind==='phone'){if(item.dataset.own==='1'&&item.dataset.id)window.UsPhoneCalendar?.openEvent?.(item.dataset.id);return;}
   if(kind==='entry'&&item.dataset.id){window.UsCalendarLinks?.openEntry?.(item.dataset.id,{inPlace:true});return;}
   // An Eventi date opens that event, on the occurrence that was tapped.
   if(kind==='event'&&item.dataset.id){window.openEventEditor?.(item.dataset.id,item.dataset.day,{from:'calendar'});return;}
@@ -692,15 +880,26 @@ function boot(){
   $('usNoiV2Next')?.addEventListener('click',()=>shiftMonth(1));
   $('usNoiV2Today')?.addEventListener('click',()=>{
     const [y,m]=currentMonth();
+    if(mode==='year'){const direction=Math.sign(y-year);year=y;enterDirection=direction;render();loadYear();return;}
     const direction=y*12+m-(year*12+month);
     if(direction===0){selected=today();render();riseDetail();return;}
     goToMonth(y,m,today(),Math.sign(direction));
   });
   daySheet()?.addEventListener('click',onDayAction);
   daySheet()?.addEventListener('keydown',e=>{if(e.key==='Escape'&&!e.defaultPrevented&&dayOpen()){e.preventDefault();closeDay();}});
+  installYearToggle();
+  const content=$('usNoiV2Content');
+  content?.addEventListener('touchstart',onPinchStart,{passive:true});
+  content?.addEventListener('touchmove',onPinchMove,{passive:false});
+  content?.addEventListener('touchend',onPinchEnd,{passive:true});
+  content?.addEventListener('touchcancel',clearPinch,{passive:true});
+  document.addEventListener('keydown',onZoomKey);
+  // A pinch never opens the day or the month it ended on.
+  document.addEventListener('click',e=>{if(Date.now()<pinchClickUntil&&content?.contains(e.target)){e.preventDefault();e.stopImmediatePropagation();}},true);
   $('usNoiV2')?.addEventListener('click',e=>{
+    const monthCard=e.target.closest('[data-noi-month]');if(monthCard){openMonthOfYear(Number(monthCard.dataset.noiMonth));return;}
     const day=e.target.closest('[data-noi-day]');if(day){chooseDay(day.dataset.noiDay,{fromList:day.hasAttribute('data-noi-focus-list')});return;}
-    if(e.target.closest('[data-noi-retry]')){refresh({force:true});return;}
+    if(e.target.closest('[data-noi-retry]')){if(mode==='year')loadYear({force:true});else refresh({force:true});return;}
     if(e.target.closest('[data-noi-year]')){window.UsYearRecap?.open?.();return;}
     // A Ricordo of the day opens in its album, like a card of Ricordi.
     const ricordo=e.target.closest('[data-noi-ricordo]');
@@ -740,18 +939,19 @@ function boot(){
     // starts at once, under the colour; a month already read (same content)
     // only re-renders once the page is fully open.
     const observer=new MutationObserver(()=>{
-      if(!bond.classList.contains('active')){closeWeek();return;}
+      if(!bond.classList.contains('active')){closeWeek();closeYear();return;}
       if(!snapshot)refresh();else afterMotion(()=>{if(bond.classList.contains('active'))refresh();});
     });
     observer.observe(bond,{attributes:true,attributeFilter:['class']});
   }
   // A tap on the Noi tab while already in Noi also returns to the month.
-  document.querySelector('.nav button[data-page="bond"]')?.addEventListener('click',()=>{if($('bond')?.classList.contains('active'))closeWeek();},true);
+  document.querySelector('.nav button[data-page="bond"]')?.addEventListener('click',()=>{if($('bond')?.classList.contains('active')){closeWeek();closeYear();}},true);
   const events=$('usEventsOverlay');
   if(events)new MutationObserver(()=>{if(events.getAttribute('aria-hidden')==='true'&&$('bond')?.classList.contains('active'))refresh({force:true});}).observe(events,{attributes:true,attributeFilter:['aria-hidden']});
   window.addEventListener('us-identity-change',()=>{
     requestSeq++;pending=false;identity=null;snapshot=null;refreshedAt=0;error='';
     upcomingSeq++;upcomingPending=false;upcoming=null;upcomingAt=0;upcomingKey='';upcomingError='';
+    yearSeq++;yearView=null;if(mode==='year')mode='calendar';
     [year,month]=currentMonth();selected=today();ideaPick=null;
     if($('bond')?.classList.contains('active'))refresh();else render();
   });
@@ -772,6 +972,7 @@ function openMainCalendar(dateISO,requestedMode='calendar'){
   mode=requestedMode==='week'?'week':'calendar';
   render();refresh();
 }
+window.UsPinch=Object.assign(window.UsPinch||{},{noi:Object.freeze({openYear,closeYear})});
 window.USNoiV2=Object.freeze({
   openDay,closeDay,
   openCalendar:({date,mode:requestedMode}={})=>openMainCalendar(date,requestedMode),
@@ -779,6 +980,11 @@ window.USNoiV2=Object.freeze({
   clearIdeaPick:()=>{ideaPick=null;render();},
   getSelectedDate:()=>selected,
   closeWeek,
+  isYear:()=>mode==='year',
+  // Scorri tra le schede (1.7.0): a sideways swipe on the month moves the month.
+  shiftMonth:delta=>{if(mode==='calendar'&&(delta===1||delta===-1))shiftMonth(delta);},
+  openYear,
+  closeYear,
   addSpecialDate,
   openGames:()=>window.openQuizHub?.({nav:true}),
   // Il vostro angolo (redesign definitivo, D3), over the page you are on.

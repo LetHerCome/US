@@ -387,12 +387,13 @@
     const pack = state.pack, per = period(pack), me = myRole(), other = otherRole();
     const total = pack.cards.length;
     const whoLine = pack.partner ? `<span class="pk-who">${w.UsPersonaggi?.character?.(other, { size: 22 }) || ''}<span>${pack.partner_opened ? `<span translate="no">${esc(partnerName())}</span> l’ha già aperto` : `<span translate="no">${esc(partnerName())}</span> non l’ha ancora aperto`}</span></span>` : '';
-    l.innerHTML = `<button type="button" class="um-close" data-um="close" aria-label="Chiudi">×</button>
+    l.innerHTML = `<button type="button" class="um-close" data-um="close" aria-label="Chiudi"><span class="us-icon" data-us-icon="x" aria-hidden="true"></span></button>
       <div class="um-stage">
         <div data-um-part="pack">
           <div class="pk-head"><small>${per.gold ? 'Il vostro anno' : 'Il vostro mese'}</small><b>${per.titleHTML}</b>${whoLine}</div>
           <div class="pack${per.gold ? ' gold' : ''}">
             <div class="body"><div class="crest"><div class="medal"><svg class="ring" viewBox="0 0 100 100" aria-hidden="true"><defs><path id="umPackRing" d="M50 50 m-41 0 a41 41 0 1 1 82 0 a41 41 0 1 1 -82 0"/></defs><circle cx="50" cy="50" r="47" fill="none" stroke="currentColor" stroke-width=".8"/><circle cx="50" cy="50" r="35" fill="none" stroke="currentColor" stroke-width=".5"/><text font-family="Figtree, sans-serif" font-size="7" font-weight="800" fill="currentColor"><textPath href="#umPackRing" textLength="252" lengthAdjust="spacing">${esc(per.ring)}</textPath></text></svg><span class="logo"></span><span class="peek-l">${w.UsPersonaggi?.character?.(me, { size: 40 }) || ''}</span><span class="peek-r">${w.UsPersonaggi?.character?.(other, { size: 40 }) || ''}</span></div><b class="month-t" style="font-size:${fit(per.short, 36, 9, 24)}px">${esc(per.short)}</b><span class="meta-t">${per.gold ? `Le ${esc(total)} carte più belle` : `${cardsHTML(total)} · 1 rara`}</span></div></div>
+            <div class="lid" aria-hidden="true"><span class="lid-rest"><i></i></span><span class="lid-flap"><i></i></span></div>
             <div class="strip" data-um="strip" role="slider" tabindex="0" aria-label="Strappa per aprire" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div><span class="cut"></span>
           </div>
           <p class="hint-swipe"><span class="finger"></span>Trascina il dito lungo la linea</p>
@@ -446,7 +447,9 @@
     rpc('apri_pacchetto_v1', { p_pack: state.pack.id }).then(() => { state.pack.opened = true; }).catch((e) => console.warn('[US Mese] open', e));
     const calm = reduced();
     for (const sel of ['.hint-swipe', '.pk-open', '.cut']) { const x = l.querySelector(sel); if (x) x.style.opacity = '0'; }
-    const a = strip.animate?.([{ transform: 'translateY(-5px) rotate(-5deg)' }, { transform: 'translate(150px, -140px) rotate(30deg)', opacity: 0 }], { duration: calm ? 1 : 520, easing: 'cubic-bezier(.3,.6,.2,1)', fill: 'forwards' });
+    // The whole strip, torn off, flies away (the lid: the flap and the last bit on the right).
+    const a = pack.querySelector('.lid')?.animate?.([{ transform: 'none' }, { transform: 'translate(150px, -140px) rotate(30deg)', opacity: 0 }], { duration: calm ? 1 : 520, easing: 'cubic-bezier(.3,.6,.2,1)', fill: 'forwards' });
+    strip.style.pointerEvents = 'none';
     await a?.finished?.catch?.(() => {});
     const b = pack.querySelector('.body').animate?.([{ transform: 'none' }, { transform: 'translateY(60px) scale(.96)', opacity: 0 }], { duration: calm ? 1 : 420, easing: 'cubic-bezier(.5,0,.75,0)', fill: 'forwards' });
     l.querySelector('[data-um-part="pile"]').hidden = false;
@@ -592,7 +595,7 @@
     const per = period(pack);
     const sub = !pack.partner ? T('Le vostre carte') : pack.partner_opened ? T('Aperto da tutti e due') : T('Tu l’hai aperto · {name} non ancora', { name: partnerName() });
     const gone = pack.cards.some((c) => c.gone);
-    l.innerHTML = `<button type="button" class="um-close" data-um="close" aria-label="Chiudi">×</button><header><b>${per.titleHTML}</b><p>${esc(sub)}${gone ? ` · ${esc(T('una carta è di un ricordo che non c’è più'))}` : ''}</p></header>
+    l.innerHTML = `<button type="button" class="um-close" data-um="close" aria-label="Chiudi"><span class="us-icon" data-us-icon="x" aria-hidden="true"></span></button><header><b>${per.titleHTML}</b><p>${esc(sub)}${gone ? ` · ${esc(T('una carta è di un ricordo che non c’è più'))}` : ''}</p></header>
       <div class="um-stage"><div class="fan" data-um="fan" style="top:220px"></div><p class="fan-hint" style="top:428px">Tocca una carta</p><div class="actions"><button class="um-btn main" type="button" data-um="share">Condividi il mese</button></div></div>`;
     l.querySelector('[data-um="close"]').onclick = () => back();
     l.querySelector('[data-um="share"]').onclick = () => openShare();
@@ -603,7 +606,7 @@
   function openViewer(index) {
     const l = push('viewer');
     state.idx = Math.max(0, Math.min(index, state.pack.cards.length - 1));
-    l.innerHTML = `<div class="um-vtop"><span data-um="vcount" aria-live="polite"></span></div><button type="button" class="um-close" data-um="close" aria-label="Chiudi">×</button>
+    l.innerHTML = `<div class="um-vtop"><span data-um="vcount" aria-live="polite"></span></div><button type="button" class="um-close" data-um="close" aria-label="Chiudi"><span class="us-icon" data-us-icon="x" aria-hidden="true"></span></button>
       <div class="um-vstage" data-um="vstage"><button type="button" class="um-vnav prev" data-um="prev" aria-label="Carta precedente">‹</button><div class="um-vbox" data-um="vbox"></div><button type="button" class="um-vnav next" data-um="next" aria-label="Carta successiva">›</button></div>
       <div class="um-vacts" data-um="vacts"></div>`;
     l.querySelector('[data-um="close"]').onclick = () => back();
@@ -633,7 +636,7 @@
     const pin = pinOf(card);
     const acts = l.querySelector('[data-um="vacts"]');
     acts.innerHTML = card.gone ? '<p class="share-note">Questo ricordo non c’è più</p>'
-      : `${pin ? `<button class="um-btn main" type="button" data-um="pin"${card.pinned ? ' disabled' : ''}>${card.pinned ? 'Già in bacheca' : 'Metti in bacheca'}</button>` : ''}<button class="um-btn ${pin ? 'soft' : 'main'}" type="button" data-um="save">Salva come immagine</button>`;
+      : `${pin ? `<button class="um-btn main" type="button" data-um="pin"${card.pinned ? ' disabled' : ''}>${card.pinned ? 'Già tra i preferiti' : 'Metti tra i preferiti'}</button>` : ''}<button class="um-btn ${pin ? 'soft' : 'main'}" type="button" data-um="save">Salva come immagine</button>`;
     const pinBtn = acts.querySelector('[data-um="pin"]');
     if (pinBtn) pinBtn.onclick = () => pinCard(card, pinBtn);
     const save = acts.querySelector('[data-um="save"]');
@@ -687,12 +690,11 @@
       if (w.UsBacheca?.pinThing) res = await w.UsBacheca.pinThing({ source: pin.source, id: pin.id, title: card.caption || TAGS[card.k] });
       else {
         res = await rpc('bacheca_pin_v1', { p_source: pin.source, p_source_id: pin.id });
-        toast(res === 'pinned' ? 'Appesa in bacheca ♡' : res === 'already' ? 'È già in bacheca' : res === 'full' ? 'La bacheca è piena: fai spazio dalla bacheca' : 'Non riesco ad appenderla. Riprova.');
+        toast(res === 'pinned' ? 'Tra i vostri preferiti ♡' : res === 'already' ? 'È già tra i vostri preferiti' : res === 'full' ? 'Ne avete già 12: togline uno o passa a Plus' : 'Non riesco a cambiare i preferiti. Riprova.');
       }
-    } catch (e) { console.warn('[US Mese] pin', e); toast('Non riesco ad appenderla. Riprova.'); }
-    if (res === 'pinned' || res === 'already') { card.pinned = true; btn.textContent = T('Già in bacheca'); return; }
-    // A full board: the board opens to make room (bacheca.js), over here.
-    if (res === 'full' && w.UsBacheca?.pinThing) { close(); return; }
+    } catch (e) { console.warn('[US Mese] pin', e); toast('Non riesco a cambiare i preferiti. Riprova.'); }
+    if (res === 'pinned' || res === 'already') { card.pinned = true; btn.textContent = T('Già tra i preferiti'); return; }
+    // I vostri preferiti (07/12/2026): when they are 12 the toast says so (bacheca.js), the card stays.
     btn.disabled = false;
   }
 
@@ -706,7 +708,7 @@
     const rw = Math.max(180, Math.min(300, vw - 64, (vh - 330) * 9 / 16));
     l.style.setProperty('--rw', `${Math.round(rw)}px`);
     const me = myRole(), other = otherRole();
-    l.innerHTML = `<button type="button" class="um-close" data-um="close" aria-label="Chiudi">×</button><h2>Condividi il mese</h2>
+    l.innerHTML = `<button type="button" class="um-close" data-um="close" aria-label="Chiudi"><span class="us-icon" data-us-icon="x" aria-hidden="true"></span></button><h2>Condividi il mese</h2>
       <div class="reel" data-um="reel" aria-hidden="true"><div class="dots" data-um="dots"></div><div class="slide on cover"><div class="cover"><span class="lg${per.gold ? ' gold' : ''}"></span><span class="duo">${who(me, 56)}${who(other, 56)}</span><b>${per.gold ? `Il nostro ${esc(per.year)}` : `Il nostro<br>${esc(per.lower)}`}</b><span class="cnt">${cardsHTML(cards.length)} · 1 rara</span></div></div>${cards.map((c) => `<div class="slide">${cardHTML(c, pack, { up: true })}</div>`).join('')}<span class="wm" translate="no">US · uscouple.app</span></div>
       <div class="share-ctl">
         <label class="sw"><span>Mostra le foto</span><input type="checkbox" data-um="photos"></label>
@@ -756,7 +758,8 @@
     if (!w.UsPersonaggi?.character) return Promise.resolve(null);
     const color = cssVar(role === 'beatrice' ? '--us-lilla' : '--us-rosa', role === 'beatrice' ? '#a98bff' : '#ff7c96');
     let svg = w.UsPersonaggi.character(role, { size: 216, color, ...o });
-    svg = svg.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ').replace(/currentColor/g, '#2c2030');
+    svg = w.UsPersonaggi.wideBox ? w.UsPersonaggi.wideBox(svg) : svg;
+    svg = svg.replace(/^<svg (?![^>]*xmlns=)/, '<svg xmlns="http://www.w3.org/2000/svg" ').replace(/currentColor/g, '#2c2030');
     return loadImg(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`);
   }
   // A private photo for the canvas: fetched by its signed URL into a blob

@@ -7,21 +7,24 @@
 <meta name="color-scheme" content="dark"/>
 <!-- Aspetto (24/11/2026): Giorno or Notte before the first paint (aspetto.js keeps it in step). -->
 <script>(function(){try{var c=localStorage.getItem("us:aspetto:v1");var d=window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches;var l=c==="giorno"||c==="notte"?c:(d?"notte":"giorno");document.documentElement.dataset.usLuce=l;if(l==="giorno"){document.querySelector('meta[name="theme-color"]').setAttribute("content","#f3ece1");document.querySelector('meta[name="color-scheme"]').setAttribute("content","light");}}catch(e){document.documentElement.dataset.usLuce="notte";}})();</script>
-<meta name="us-build" content="us-rilascio-20261128-110"/>
+<script>/* Giro 02/12: Android WebView older than 92-93 (minSdk 26) has no Array/String .at, crypto.randomUUID, Object.hasOwn (seen in client_errors). */(function(){function at(n){n=Math.trunc(n)||0;if(n<0)n+=this.length;return n<0||n>=this.length?undefined:this[n];}[Array.prototype,String.prototype].forEach(function(p){if(!p.at)Object.defineProperty(p,"at",{value:at,writable:true,configurable:true});});if(!Object.hasOwn)Object.defineProperty(Object,"hasOwn",{value:function(o,k){return Object.prototype.hasOwnProperty.call(o,k);},writable:true,configurable:true});var c=window.crypto;if(c&&c.getRandomValues&&typeof c.randomUUID!=="function"){try{c.randomUUID=function(){var b=c.getRandomValues(new Uint8Array(16)),h=[],i;b[6]=b[6]&15|64;b[8]=b[8]&63|128;for(i=0;i<16;i++)h.push((b[i]+256).toString(16).slice(1));h=h.join("");return h.slice(0,8)+"-"+h.slice(8,12)+"-"+h.slice(12,16)+"-"+h.slice(16,20)+"-"+h.slice(20);};}catch(e){}}})();</script>
+<meta name="us-build" content="us-rilascio-20261215-111"/>
 <!-- Game V2 production rollout -->
-<link rel="manifest" href="/manifest.webmanifest?v=us-rilascio-20261128-110"/>
-<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=us-rilascio-20261128-110"/>
-<link rel="icon" type="image/png" sizes="256x256" href="/assets/derived/runtime/us-symbol-256-v1.png?v=us-rilascio-20261128-110"/>
+<link rel="manifest" href="/manifest.webmanifest?v=us-rilascio-20261215-111"/>
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=us-rilascio-20261215-111"/>
+<link rel="icon" type="image/png" sizes="256x256" href="/assets/derived/runtime/us-symbol-256-v1.png?v=us-rilascio-20261215-111"/>
 <meta name="application-name" content="US"/>
 <meta name="apple-mobile-web-app-title" content="US"/>
 <meta name="mobile-web-app-capable" content="yes"/>
 <meta name="apple-mobile-web-app-capable" content="yes"/>
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
 <!-- Avvio più veloce (27/11/2026): i18n.js writes the English dictionary in only for English. -->
-<script src="/i18n.js?v=us-rilascio-20261128-110" data-us-en="/i18n-en.js?v=us-rilascio-20261128-110"></script>
+<script src="/i18n.js?v=us-rilascio-20261215-111" data-us-en="/i18n-en.js?v=us-rilascio-20261215-111"></script>
 <title>US — Il vostro spazio</title>
 <meta name="description" content="US è per due persone e basta: la domanda di oggi, i vostri Ricordi, i giochi e i piccoli gesti. Quello che condividete resta tra voi."/>
 <link rel="canonical" href="https://www.uscouple.app/"/>
+<!-- La web app su app.uscouple.app (02/12/2026) resta fuori dalle ricerche: chi cerca US trova il sito su www. -->
+<meta name="robots" content="noindex"/>
 <!-- Link previews (audit 05/11): WhatsApp, Telegram and TikTok show a card, not a bare address. -->
 <meta property="og:type" content="website"/>
 <meta property="og:site_name" content="US"/>
@@ -38,54 +41,59 @@
 <link rel="preload" href="/assets/fonts/Fraunces-Soft-Roman.woff2" as="font" type="font/woff2" crossorigin/>
 <link rel="preload" href="/assets/fonts/Fraunces-Soft-Italic.woff2" as="font" type="font/woff2" crossorigin/>
 <link rel="preload" href="/assets/fonts/Figtree-Latin.woff2" as="font" type="font/woff2" crossorigin/>
-<link rel="stylesheet" href="/styles.css?v=us-rilascio-20261128-110"/>
-<link rel="stylesheet" href="/ui-foundation.css?v=us-rilascio-20261128-110"/>
-<link rel="stylesheet" href="/fix4.css?v=us-rilascio-20261128-110"/>
-<link rel="stylesheet" href="/events.css?v=us-rilascio-20261128-110" media="print" onload="this.media='all'"/>
-<link rel="stylesheet" href="/moments-albums.css?v=us-rilascio-20261128-110" media="print" onload="this.media='all'"/>
-<link rel="stylesheet" href="/ricordi-place.css?v=us-rilascio-20261128-110" media="print" onload="this.media='all'"/>
-<link rel="stylesheet" href="/games.css?v=us-rilascio-20261128-110" media="print" onload="this.media='all'"/>
-<link rel="stylesheet" href="/progression.css?v=us-rilascio-20261128-110"/>
-<link rel="stylesheet" href="/countdown.css?v=us-rilascio-20261128-110"/>
-<link rel="stylesheet" href="/year-recap.css?v=us-rilascio-20261128-110"/>
-<link rel="stylesheet" href="/couple-notes.css?v=us-rilascio-20261128-110"/>
-<link rel="stylesheet" href="/lavagna.css?v=us-rilascio-20261128-110"/>
-<link rel="stylesheet" href="/distance.css?v=us-rilascio-20261128-110"/>
-<link rel="stylesheet" href="/member-status.css?v=us-rilascio-20261128-110"/>
-<link rel="stylesheet" href="/settings.css?v=us-rilascio-20261128-110"/>
-<link rel="stylesheet" href="/identity.css?v=us-rilascio-20261128-110"/>
-<link rel="stylesheet" href="/settings2.css?v=us-rilascio-20261128-110" media="print" onload="this.media='all'"/>
-<link rel="stylesheet" href="/widget-hub.css?v=us-rilascio-20261128-110" media="print" onload="this.media='all'"/>
-<link rel="stylesheet" href="/left-for-you.css?v=us-rilascio-20261128-110"/>
-<link rel="stylesheet" href="/calendar.css?v=us-rilascio-20261128-110"/>
-<link rel="stylesheet" href="/state-system.css?v=us-rilascio-20261128-110"/>
-<link rel="stylesheet" href="/auth-first-run.css?v=us-rilascio-20261128-110"/>
-<link rel="stylesheet" href="/public-auth.css?v=us-rilascio-20261128-110"/>
-<link rel="stylesheet" href="/onboarding.css?v=us-rilascio-20261128-110"/>
-<link rel="stylesheet" href="/app-lock.css?v=us-rilascio-20261128-110"/>
-<link rel="stylesheet" href="/top-chrome.css?v=us-rilascio-20261128-110"/>
-<link rel="stylesheet" href="/modal-center.css?v=us-rilascio-20261128-110"/>
-<link rel="stylesheet" href="/ricordi-carousel.css?v=us-rilascio-20261128-110"/>
-<link rel="stylesheet" href="/ricordi-inline-carousel.css?v=us-rilascio-20261128-110"/>
-<link rel="stylesheet" href="/noi-v2.css?v=us-rilascio-20261128-110"/>
-<link rel="stylesheet" href="/oggi-look.css?v=us-rilascio-20261128-110"/>
-<link rel="stylesheet" href="/due-colori.css?v=us-rilascio-20261128-110"/>
-<link rel="stylesheet" href="/dc-oggi.css?v=us-rilascio-20261128-110"/>
-<link rel="stylesheet" href="/dc-noi.css?v=us-rilascio-20261128-110"/>
-<link rel="stylesheet" href="/dc-ricordi.css?v=us-rilascio-20261128-110"/>
-<link rel="stylesheet" href="/dc-gioca.css?v=us-rilascio-20261128-110"/>
-<link rel="stylesheet" href="/play-us.css?v=us-rilascio-20261128-110" media="print" onload="this.media='all'"/>
-<link rel="stylesheet" href="/dc-popup.css?v=us-rilascio-20261128-110"/>
-<link rel="stylesheet" href="/dc-primo.css?v=us-rilascio-20261128-110"/>
-<link rel="stylesheet" href="/dc-settings.css?v=us-rilascio-20261128-110"/>
-<link rel="stylesheet" href="/struttura.css?v=us-rilascio-20261128-110"/>
-<link rel="stylesheet" href="/colori.css?v=us-rilascio-20261128-110"/>
-<link rel="stylesheet" href="/giorno.css?v=us-rilascio-20261128-110"/>
+<link rel="stylesheet" href="/styles.css?v=us-rilascio-20261215-111"/>
+<link rel="stylesheet" href="/ui-foundation.css?v=us-rilascio-20261215-111"/>
+<link rel="stylesheet" href="/fix4.css?v=us-rilascio-20261215-111"/>
+<link rel="stylesheet" href="/events.css?v=us-rilascio-20261215-111" media="print" onload="this.media='all'"/>
+<link rel="stylesheet" href="/moments-albums.css?v=us-rilascio-20261215-111" media="print" onload="this.media='all'"/>
+<link rel="stylesheet" href="/ricordi-place.css?v=us-rilascio-20261215-111" media="print" onload="this.media='all'"/>
+<link rel="stylesheet" href="/games.css?v=us-rilascio-20261215-111" media="print" onload="this.media='all'"/>
+<link rel="stylesheet" href="/progression.css?v=us-rilascio-20261215-111"/>
+<link rel="stylesheet" href="/countdown.css?v=us-rilascio-20261215-111"/>
+<link rel="stylesheet" href="/year-recap.css?v=us-rilascio-20261215-111"/>
+<link rel="stylesheet" href="/couple-notes.css?v=us-rilascio-20261215-111"/>
+<link rel="stylesheet" href="/lavagna.css?v=us-rilascio-20261215-111"/>
+<link rel="stylesheet" href="/distance.css?v=us-rilascio-20261215-111"/>
+<link rel="stylesheet" href="/member-status.css?v=us-rilascio-20261215-111"/>
+<link rel="stylesheet" href="/settings.css?v=us-rilascio-20261215-111"/>
+<link rel="stylesheet" href="/identity.css?v=us-rilascio-20261215-111"/>
+<link rel="stylesheet" href="/settings2.css?v=us-rilascio-20261215-111" media="print" onload="this.media='all'"/>
+<link rel="stylesheet" href="/widget-hub.css?v=us-rilascio-20261215-111" media="print" onload="this.media='all'"/>
+<link rel="stylesheet" href="/left-for-you.css?v=us-rilascio-20261215-111"/>
+<link rel="stylesheet" href="/calendar.css?v=us-rilascio-20261215-111"/>
+<link rel="stylesheet" href="/state-system.css?v=us-rilascio-20261215-111"/>
+<link rel="stylesheet" href="/auth-first-run.css?v=us-rilascio-20261215-111"/>
+<link rel="stylesheet" href="/public-auth.css?v=us-rilascio-20261215-111"/>
+<link rel="stylesheet" href="/onboarding.css?v=us-rilascio-20261215-111"/>
+<link rel="stylesheet" href="/app-lock.css?v=us-rilascio-20261215-111"/>
+<link rel="stylesheet" href="/top-chrome.css?v=us-rilascio-20261215-111"/>
+<link rel="stylesheet" href="/modal-center.css?v=us-rilascio-20261215-111"/>
+<link rel="stylesheet" href="/ricordi-carousel.css?v=us-rilascio-20261215-111"/>
+<link rel="stylesheet" href="/ricordi-inline-carousel.css?v=us-rilascio-20261215-111"/>
+<link rel="stylesheet" href="/noi-v2.css?v=us-rilascio-20261215-111"/>
+<link rel="stylesheet" href="/oggi-look.css?v=us-rilascio-20261215-111"/>
+<link rel="stylesheet" href="/due-colori.css?v=us-rilascio-20261215-111"/>
+<link rel="stylesheet" href="/dc-oggi.css?v=us-rilascio-20261215-111"/>
+<link rel="stylesheet" href="/dc-noi.css?v=us-rilascio-20261215-111"/>
+<link rel="stylesheet" href="/dc-ricordi.css?v=us-rilascio-20261215-111"/>
+<link rel="stylesheet" href="/dc-gioca.css?v=us-rilascio-20261215-111"/>
+<link rel="stylesheet" href="/play-us.css?v=us-rilascio-20261215-111" media="print" onload="this.media='all'"/>
+<link rel="stylesheet" href="/toccatevi.css?v=us-rilascio-20261215-111" media="print" onload="this.media='all'"/>
+<link rel="stylesheet" href="/plus.css?v=us-rilascio-20261215-111" media="print" onload="this.media='all'"/>
+<link rel="stylesheet" href="/dc-popup.css?v=us-rilascio-20261215-111"/>
+<link rel="stylesheet" href="/dc-primo.css?v=us-rilascio-20261215-111"/>
+<link rel="stylesheet" href="/dc-settings.css?v=us-rilascio-20261215-111"/>
+<link rel="stylesheet" href="/struttura.css?v=us-rilascio-20261215-111"/>
+<link rel="stylesheet" href="/avatar-editor.css?v=us-rilascio-20261215-111"/>
+<link rel="stylesheet" href="/colori.css?v=us-rilascio-20261215-111"/>
+<link rel="stylesheet" href="/phone-calendar.css?v=us-rilascio-20261215-111"/>
+<link rel="stylesheet" href="/giorno.css?v=us-rilascio-20261215-111"/>
+<link rel="stylesheet" href="/vetro.css?v=us-rilascio-20261215-111"/>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="preconnect" href="https://iiakdfsxpywdkxravqjh.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="//cdn.jsdelivr.net">
 <link rel="dns-prefetch" href="//iiakdfsxpywdkxravqjh.supabase.co">
-<link rel="preload" href="/app.js?v=us-rilascio-20261128-110" as="script">
+<link rel="preload" href="/app.js?v=us-rilascio-20261215-111" as="script">
 <script>
 (() => {
   document.documentElement.classList.add('us-auth-pending');
@@ -113,18 +121,59 @@
 //    event us:app-ready, once per launch: the hook for the entry animation.
 (() => {
   const w = window, d = document;
+  // 3. Rientro (13/12/2026, founder: «l'animazione solo all'apertura»): Android
+  //    and iOS may close US while it is away; it then loads from zero. Going to
+  //    the background keeps the tab and the scroll; a load within 30 minutes is
+  //    a return (UsForeground.resumed): no entry animation, the same tab (app.js).
+  const RESUME_KEY = 'us:resume:v1', RESUME_MS = 30 * 60 * 1000;
+  const TABS = ['home', 'bond', 'moments', 'quiz', 'settings'];
+  const keep = () => {
+    try {
+      const page = d.querySelector('.page.active')?.id || '';
+      w.localStorage.setItem(RESUME_KEY, JSON.stringify({ at: Date.now(), page, y: Math.round(Number(w.scrollY) || 0) }));
+    } catch (_) {}
+  };
+  const forget = () => { try { w.localStorage.removeItem(RESUME_KEY); } catch (_) {} };
+  // 4. Chiusa o ancora in background (15/12/2026, founder: «se l'applicazione è ancora in
+  //    background si riapre e basta, se l'applicazione viene chiusa invece si deve rifare lo
+  //    splash screen»). On Android the native side says it before this line runs
+  //    (UsSplashThemePlugin, window.UsLaunchKind): 'restored' = the phone closed US while it
+  //    was in the background and gave its screen back (still among the recent apps): a return,
+  //    whatever the time; 'fresh' = started anew (swiped away from the recent apps, closed
+  //    with Back): an opening, whatever the time. Only the first page of the screen: a reload
+  //    inside the app keeps the 30 minutes, and so do the iPhone and the browser.
+  let launch = '';
+  try {
+    const seen = w.sessionStorage.getItem('us:launch-seen:v1');
+    w.sessionStorage.setItem('us:launch-seen:v1', '1');
+    if (!seen && (w.UsLaunchKind === 'fresh' || w.UsLaunchKind === 'restored')) launch = w.UsLaunchKind;
+  } catch (_) { launch = ''; }
+  let resumed = null;
+  try {
+    const kept = launch === 'fresh' ? null : JSON.parse(w.localStorage.getItem(RESUME_KEY) || 'null');
+    const age = Date.now() - Number(kept?.at);
+    if (kept && age >= 0 && (age < RESUME_MS || launch === 'restored')) {
+      resumed = Object.freeze({ page: TABS.includes(kept.page) ? kept.page : '', y: Math.max(0, Math.round(Number(kept.y) || 0)), awayMs: age });
+    } else if (launch === 'restored') {
+      resumed = Object.freeze({ page: '', y: 0, awayMs: 0 });
+    }
+  } catch (_) { resumed = null; }
+  if (launch === 'fresh') forget();
   let hiddenAt = 0, away = Infinity;
   const onVisibility = () => {
-    if (d.hidden) { hiddenAt = Date.now(); return; }
+    if (d.hidden) { hiddenAt = Date.now(); keep(); return; }
+    // Back on screen without a reload: a crash later on is a real opening.
+    forget();
     if (!hiddenAt) return;
     const ms = Date.now() - hiddenAt;
     away = ms >= 0 ? ms : Infinity;
     hiddenAt = 0;
   };
   d.addEventListener('visibilitychange', onVisibility);
+  w.addEventListener('pagehide', keep);
   const SHORT_AWAY_MS = 30000;
   const awayMs = () => { if (!d.hidden && hiddenAt) onVisibility(); return away; };
-  w.UsForeground = Object.freeze({ SHORT_AWAY_MS, awayMs, shortAway: (limit = SHORT_AWAY_MS) => awayMs() < limit });
+  w.UsForeground = Object.freeze({ SHORT_AWAY_MS, awayMs, shortAway: (limit = SHORT_AWAY_MS) => awayMs() < limit, resumed, launch });
 
   let ready = null, open;
   const whenReady = new Promise((resolve) => { open = resolve; });
@@ -140,11 +189,111 @@
     };
     if (w.requestAnimationFrame) w.requestAnimationFrame(() => w.requestAnimationFrame(done)); else setTimeout(done, 0);
   };
-  w.UsAppReady = Object.freeze({ mark, whenReady, get ready() { return Boolean(ready?.at); }, get detail() { return ready ? { ...ready } : null; } });
+  // The opening gone too (#usLaunchIntro, us:launch-done): work that can wait (Play Us, the
+  // pictures of the opening) starts after it, never while the two fly (15/12/2026).
+  const whenShown = whenReady.then(() => new Promise((resolve) => {
+    if (!d.getElementById?.('usLaunchIntro')?.isConnected) { resolve(); return; }
+    const timer = setTimeout(resolve, 6000);
+    w.addEventListener('us:launch-done', () => { clearTimeout(timer); resolve(); }, { once: true });
+  }));
+  w.UsAppReady = Object.freeze({ mark, whenReady, whenShown, get ready() { return Boolean(ready?.at); }, get detail() { return ready ? { ...ready } : null; } });
   // Not signed in or not paired: the login is the first screen. Locked: the lock is.
   w.addEventListener('us-auth-resolved', (event) => { if (!event.detail?.paired) mark('auth'); });
   w.addEventListener('us-app-lock-change', (event) => { if (event.detail?.locked) mark('lock'); });
   setTimeout(() => mark('timeout'), 8000);
+})();
+</script>
+<script>
+// Misure d'avvio (13/12/2026, piano D): how long this opening took, kept on the phone.
+// Steps in ms since the page started (performance.now): page = HTML read, script = every
+// deferred script run, session = Supabase session back, couple = profile and couple
+// checked by the server, oggi = first screen painted (UsAppReady), shown = the opening
+// gone and the screen in view. Long tasks = main thread busy over 50 ms, until shown.
+// Only numbers, the kind of opening and the build: never a personal datum. The last 10
+// stay here for the hidden page of the Profile (seven taps on the version); on Android
+// the native side calls reportFullyDrawn() and writes one «UsBoot» line in logcat
+// (UsSplashTheme.bootDone), read by scripts/misura-avvio.mjs.
+(() => {
+  const w = window, d = document;
+  const KEY = 'us:boot-times:v1', KEEP = 10;
+  const now = () => Math.round(w.performance?.now?.() || 0);
+  const steps = {};
+  const long = { n: 0, ms: 0, max: 0 };
+  let counting = true;
+  try {
+    const observer = new w.PerformanceObserver((list) => {
+      if (!counting) return;
+      for (const entry of list.getEntries()) {
+        long.n += 1; long.ms += entry.duration;
+        if (entry.duration > long.max) long.max = entry.duration;
+      }
+    });
+    observer.observe({ type: 'longtask', buffered: true });
+  } catch (_) {}
+  const step = (name) => { if (typeof name === 'string' && /^[a-z]{1,12}$/.test(name) && !(name in steps)) steps[name] = now(); };
+  d.addEventListener('readystatechange', () => { if (d.readyState === 'interactive') step('page'); });
+  d.addEventListener('DOMContentLoaded', () => step('script'));
+  const list = () => {
+    try {
+      const saved = JSON.parse(w.localStorage.getItem(KEY) || '[]');
+      return Array.isArray(saved) ? saved.filter((r) => r && typeof r === 'object' && Number.isFinite(r.shown)) : [];
+    } catch (_) { return []; }
+  };
+  const keep = (record) => { try { w.localStorage.setItem(KEY, JSON.stringify([record, ...list()].slice(0, KEEP))); } catch (_) {} };
+  // Median and p90 (nearest rank) of the numbers given.
+  const stats = (values) => {
+    const v = values.filter(Number.isFinite).sort((a, b) => a - b);
+    if (!v.length) return null;
+    const mid = v.length >> 1;
+    return { n: v.length, median: Math.round(v.length % 2 ? v[mid] : (v[mid - 1] + v[mid]) / 2), p90: Math.round(v[Math.ceil(v.length * 0.9) - 1]) };
+  };
+  const frame = () => new Promise((resolve) => { if (w.requestAnimationFrame) w.requestAnimationFrame(() => w.requestAnimationFrame(resolve)); else setTimeout(resolve, 0); });
+  // How the opening went (us:launch-done): the way out, the longest wait between two frames
+  // while the two flew, and whether the safety net closed it.
+  const introGone = () => new Promise((resolve) => {
+    if (!d.getElementById('usLaunchIntro')?.isConnected) { resolve(w.UsLaunchDone || null); return; }
+    const timer = setTimeout(() => resolve(null), 6000);
+    w.addEventListener('us:launch-done', (event) => { clearTimeout(timer); resolve(event?.detail || null); }, { once: true });
+  });
+  async function finish(ready) {
+    const opening = await introGone();
+    await frame();
+    step('shown');
+    counting = false;
+    const resumed = Boolean(w.UsForeground?.resumed);
+    const record = {
+      at: Date.now(), kind: resumed ? 'rientro' : 'freddo', reason: String(ready?.reason || '').slice(0, 12),
+      page: steps.page, script: steps.script, session: steps.session, couple: steps.couple,
+      oggi: Number(ready?.at) || undefined, shown: steps.shown,
+      lt: { n: long.n, ms: Math.round(long.ms), max: Math.round(long.max) },
+      launch: String(w.UsForeground?.launch || '').slice(0, 10) || undefined,
+      op: typeof opening?.how === 'string' ? opening.how.slice(0, 12) : undefined,
+      gap: Number.isFinite(opening?.gap) ? Math.round(opening.gap) : undefined,
+      late: opening?.late === true ? true : undefined,
+      build: String(d.querySelector('meta[name="us-build"]')?.content || '').slice(0, 40)
+    };
+    const fields = ['page', 'script', 'session', 'couple', 'oggi', 'shown'].filter((k) => Number.isFinite(record[k])).map((k) => `${k}=${record[k]}`);
+    const line = `resumed=${resumed ? 1 : 0} reason=${record.reason || '-'} ${fields.join(' ')} long=${long.n}/${record.lt.ms}/${record.lt.max}`;
+    const cap = w.Capacitor;
+    if (cap?.isNativePlatform?.() && cap.getPlatform?.() === 'android' && cap.isPluginAvailable?.('UsSplashTheme')) {
+      try {
+        // process = ms since Android started the process, activity = since this screen was created.
+        const native = await cap.Plugins.UsSplashTheme.bootDone({ line });
+        const process = Number(native?.process), activity = Number(native?.activity);
+        if (Number.isFinite(process) && Number.isFinite(activity)) {
+          record.process = process; record.activity = activity;
+          // The process was there before this screen (Indietro, then US again): a warm
+          // start, even when the page reads it as a return (UsForeground.resumed).
+          if (process - activity > 1500) record.kind = 'tiepido';
+        }
+        if (native?.versionCode) record.versionCode = String(native.versionCode).slice(0, 20);
+      } catch (_) {}
+    }
+    keep(record);
+    try { w.dispatchEvent(new CustomEvent('us:boot-measured', { detail: { ...record } })); } catch (_) {}
+  }
+  Promise.resolve(w.UsAppReady?.whenReady).then((ready) => (ready ? finish(ready) : null)).catch(() => {});
+  w.UsBoot = Object.freeze({ step, list, stats, KEY });
 })();
 </script>
 <script>
@@ -212,19 +361,27 @@ html.us-returning-device .auth-overlay{
   display:none!important;
 }
 </style>
-<script defer src="/client-errors.js?v=us-rilascio-20261128-110"></script>
-<script defer src="/platform.js?v=us-rilascio-20261128-110"></script>
-<script defer src="/app-update.js?v=us-rilascio-20261128-110"></script>
-<script defer src="/person-colors.js?v=us-rilascio-20261128-110"></script>
-<script defer src="/aspetto.js?v=us-rilascio-20261128-110"></script>
-<script defer src="/personaggi.js?v=us-rilascio-20261128-110"></script>
-<script defer src="/us-ricorda.js?v=us-rilascio-20261128-110"></script>
-<script defer src="/bacheca.js?v=us-rilascio-20261128-110"></script>
-<script defer src="/app-lock.js?v=us-rilascio-20261128-110"></script>
-<script defer src="/notifications.js?v=us-rilascio-20261128-110"></script>
-<script defer src="/auth-first-run.js?v=us-rilascio-20261128-110"></script>
-<script defer src="/widgets.js?v=us-rilascio-20261128-110"></script>
-<script defer src="/fastboot2.js?v=us-rilascio-20261128-110"></script>
+<script defer src="/client-errors.js?v=us-rilascio-20261215-111"></script>
+<script defer src="/platform.js?v=us-rilascio-20261215-111"></script>
+<script defer src="/app-update.js?v=us-rilascio-20261215-111"></script>
+<script defer src="/person-colors.js?v=us-rilascio-20261215-111"></script>
+<script defer src="/aspetto.js?v=us-rilascio-20261215-111"></script>
+<script defer src="/avatar-capelli.js?v=us-rilascio-20261215-111"></script>
+<script defer src="/avatar-oggetti.js?v=us-rilascio-20261215-111"></script>
+<script defer src="/avatar.js?v=us-rilascio-20261215-111"></script>
+<script defer src="/personaggi.js?v=us-rilascio-20261215-111"></script>
+<script defer src="/avatar-editor.js?v=us-rilascio-20261215-111"></script>
+<script defer src="/bot-avatar.js?v=us-rilascio-20261215-111"></script>
+<script defer src="/bot-avatar-maker.js?v=us-rilascio-20261215-111"></script>
+<script defer src="/bot-avatar-layers.js?v=us-rilascio-20261215-111"></script>
+<script defer src="/avatar-vivo.js?v=us-rilascio-20261215-111"></script>
+<script defer src="/us-ricorda.js?v=us-rilascio-20261215-111"></script>
+<script defer src="/bacheca.js?v=us-rilascio-20261215-111"></script>
+<script defer src="/app-lock.js?v=us-rilascio-20261215-111"></script>
+<script defer src="/notifications.js?v=us-rilascio-20261215-111"></script>
+<script defer src="/auth-first-run.js?v=us-rilascio-20261215-111"></script>
+<script defer src="/widgets.js?v=us-rilascio-20261215-111"></script>
+<script defer src="/fastboot2.js?v=us-rilascio-20261215-111"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.112.4/dist/umd/supabase.js" integrity="sha384-ysv13JVP3fufiEXfjML9OdCa/rRbMJvUBOWyor82wfuK8INNZAvmbxHgKIHi+oqz" crossorigin="anonymous"></script>
 <script>window.__US_LEFT_FOR_YOU_ACTIVE__ = true;</script>
 <style id="usLaunchIntroStyle">
@@ -234,26 +391,37 @@ html.us-returning-device .auth-overlay{
    characters lean out from behind the logo, turn to each other, a heart is born and
    US says hello by name. It waits for the app (UsAppReady: 1.4 s at least, 3.2 s at
    most), then the two fly into the island at the top and the app opens from behind.
-   The script below moves it: only transform and opacity, never a filter. */
+   The script below moves it: only transform and opacity, never a filter.
+   Il logo nuovo (founder 14/12/2026, prototipo «L'apertura di US col logo nuovo»):
+   the splash shows the white letters alone; here they bounce, then the colour of
+   the logo grows out of them as a circle with a soft edge, a few stars drift out
+   slowly, your two and the hello come as before, and at the end the colour closes
+   back into the middle, soft too, while the two fly into the island. The soft
+   circle is drawn once (the colours of the logo in a circle that fades at its edge)
+   and only scaled: on Android a mask redrawn every frame lagged while the app was
+   loading and, started by a timer, sometimes never showed (founder, 14/12/2026). */
 .us-launch-intro{position:fixed;inset:0;z-index:2147483000;display:none;pointer-events:none;contain:strict}
 html.us-launch-play .us-launch-intro{display:block}
 .us-launch-intro .bg{position:absolute;inset:0;background:var(--us-launch-bg,#26142E)}
-.us-launch-intro .bg::after{content:"";position:absolute;inset:0;background:radial-gradient(55% 32% at 50% 50%,rgba(225,125,213,.26),rgba(225,125,213,0));opacity:0;transition:opacity .6s}
-.us-launch-intro.is-halo .bg::after{opacity:1}
-.us-launch-intro .logo{position:absolute;left:50%;top:50%;width:112px;height:112px;margin:-56px 0 0 -56px;background:url("/icon-512.png") center/contain no-repeat}
+.us-launch-intro .paint{position:absolute;inset:0}
+.us-launch-intro .wash{position:absolute;left:50%;top:50%;width:0;height:0;max-width:none;max-height:none;transform:scale(.01);opacity:0;will-change:transform}
+.us-launch-intro .spark{position:absolute;left:50%;top:50%;opacity:0;fill:#fff6fb}
+.us-launch-intro .logo{position:absolute;left:50%;top:50%;width:120px;height:120px;margin:-60px 0 0 -60px;background:url("/assets/derived/brand/us-launch-letters-v3.png") center/contain no-repeat}
 .us-launch-intro .duo{position:absolute;left:50%;top:50%;width:0;height:0;transform-origin:0 0;will-change:transform}
-.us-launch-intro .duo>span{position:absolute;bottom:-54px;width:62px;margin-left:-31px;opacity:0;transform-origin:50% 100%;will-change:transform,opacity}
-.us-launch-intro .duo>span svg{display:block;width:62px;height:auto;overflow:visible}
-.us-launch-intro .heart{position:absolute;left:-12px;top:-86px;width:24px;height:24px;fill:#ff7c96;opacity:0}
+/* 12/12/2026 (founder: «nella splash non si vedeva bene»): the two of you under the logo, big and whole, the heart between. */
+.us-launch-intro .duo>span{position:absolute;bottom:-158px;width:96px;margin-left:-48px;opacity:0;transform-origin:50% 100%;will-change:transform,opacity}
+.us-launch-intro .duo>span img{display:block;width:96px;height:auto}
+.us-launch-intro .heart{position:absolute;left:-11px;top:92px;width:22px;height:22px;fill:#ffffff;opacity:0}
 .us-launch-intro .hello{position:absolute;left:16px;right:16px;top:calc(50% + 92px);display:flex;flex-direction:column;gap:6px;text-align:center}
-.us-launch-intro .hello b{font:italic 400 26px/1.15 var(--us-font-display,Georgia,serif);color:#f6dcf0;opacity:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.us-launch-intro .hello span{min-height:1.3em;font:600 14px/1.3 var(--us-font-ui,system-ui,sans-serif);color:rgba(240,179,232,.8);opacity:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.us-launch-intro .hello b{font:italic 400 26px/1.15 var(--us-font-display,Georgia,serif);color:#ffffff;opacity:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.us-launch-intro .hello span{min-height:1.3em;font:600 14px/1.3 var(--us-font-ui,system-ui,sans-serif);color:rgba(255,255,255,.88);opacity:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .us-launch-intro .hello span:empty{visibility:hidden}
+.us-launch-intro.has-duo .hello{top:calc(50% + 204px)}
 </style>
 </head>
 <body>
 <!-- L'apertura che accoglie (27/11/2026): cold start of the installed app only. -->
-<div class="us-launch-intro" id="usLaunchIntro" aria-hidden="true"><span class="bg"></span><span class="duo"><span class="me"></span><span class="them"></span><svg class="heart" viewBox="0 0 256 256" focusable="false"><path d="M240,102c0,70-103.79,126.66-108.21,129a8,8,0,0,1-7.58,0C119.79,228.66,16,172,16,102A62.07,62.07,0,0,1,78,40c20.65,0,38.73,8.88,50,23.89C139.27,48.88,157.35,40,178,40A62.07,62.07,0,0,1,240,102Z"/></svg></span><span class="logo"></span><span class="hello" translate="no"><b></b><span></span></span></div>
+<div class="us-launch-intro" id="usLaunchIntro" aria-hidden="true"><span class="paint"><span class="bg"></span><canvas class="wash" width="256" height="256"></canvas></span><span class="duo"><span class="me"></span><span class="them"></span><svg class="heart" viewBox="0 0 256 256" focusable="false"><path d="M240,102c0,70-103.79,126.66-108.21,129a8,8,0,0,1-7.58,0C119.79,228.66,16,172,16,102A62.07,62.07,0,0,1,78,40c20.65,0,38.73,8.88,50,23.89C139.27,48.88,157.35,40,178,40A62.07,62.07,0,0,1,240,102Z"/></svg></span><span class="logo"></span><span class="hello" translate="no"><b></b><span></span></span></div>
 <script>
 (() => {
   // Only the installed app (native shell or home-screen PWA), never a browser tab.
@@ -262,11 +430,14 @@ html.us-launch-play .us-launch-intro{display:block}
   const native = Boolean(w.Capacitor?.isNativePlatform?.());
   const standalone = w.matchMedia?.('(display-mode: standalone)')?.matches || w.navigator.standalone === true;
   if (!intro || (!native && !standalone)) { intro?.remove(); return; }
-  // Tempi del prototipo approvato (playNew): at least 1.4 s, at most 3.2 s; 0.9 s with Riduci movimento.
-  const MIN_MS = 1400, MAX_MS = 3200, CALM_MIN_MS = 900, FLY_MS = 600;
+  // Back from the background after the phone closed US (UsForeground.resumed): no animation.
+  // Closed by hand and opened again: always the opening (UsForeground.launch, 15/12/2026).
+  if (w.UsForeground?.resumed) { intro.remove(); return; }
+  // Tempi del prototipo approvato (14/12/2026, the colour first): at least 2.3 s, at most 3.2 s; 0.9 s with Riduci movimento.
+  const MIN_MS = 2300, MAX_MS = 3200, CALM_MIN_MS = 900, FLY_MS = 600;
   const SPRING = 'cubic-bezier(.22,1.45,.36,1)', OUT = 'cubic-bezier(.16,1,.3,1)';
   const timers = [];
-  let over = false, landing = null;
+  let over = false, landing = null, how = '', gap = 0, late = false;
   // The one way out: the opening goes, the island's own two come back.
   function done() {
     if (over) return;
@@ -275,9 +446,14 @@ html.us-launch-play .us-launch-intro{display:block}
     try { landing?.land?.(false); } catch (_) {}
     root.classList.remove('us-launch-play');
     intro.remove();
+    // Misure d'avvio: the screen is in view now (UsBoot «shown»), and how the opening went
+    // (volo, dissolvenza, calmo), for the hidden page of the Profile.
+    const detail = Object.freeze({ how: how || 'errore', gap: Math.round(gap), late });
+    try { w.UsLaunchDone = detail; } catch (_) {}
+    try { w.dispatchEvent(new CustomEvent('us:launch-done', { detail })); } catch (_) {}
   }
   // Safety net: whatever throws or never resolves, the opening always goes away.
-  setTimeout(done, MAX_MS + 1600);
+  setTimeout(() => { if (!over) late = true; done(); }, MAX_MS + 1600);
   const later = (fn, ms) => { timers.push(setTimeout(() => { if (!over) { try { fn(); } catch (_) {} } }, ms)); };
   const wait = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
   const settle = (a, ms) => Promise.race([a?.finished?.catch?.(() => {}) || wait(ms), wait(ms + 150)]);
@@ -313,11 +489,56 @@ html.us-launch-play .us-launch-intro{display:block}
     // Your two characters as they were last time (personaggi.js keeps them); none yet: the logo alone.
     let saved = null;
     try { saved = JSON.parse(localStorage.getItem('us:launch-duo:v1') || 'null'); } catch (_) { saved = null; }
-    const safe = (svg) => typeof svg === 'string' && svg.length < 20000 && svg.startsWith('<svg class="us-char') && !/<script|<foreignObject|<image|\son[a-z]+\s*=|javascript:|href\s*=/i.test(svg);
-    const bg = intro.querySelector('.bg'), logo = intro.querySelector('.logo'), duo = intro.querySelector('.duo');
+    // A pair kept before 12/12/2026 had all its ids renamed to one (grey faces): the logo alone, once.
+    const safe = (svg) => typeof svg === 'string' && svg.length < 240000 && svg.startsWith('<svg class="us-char') && !/<script|<foreignObject|<image|\son[a-z]+\s*=|javascript:|href\s*=/i.test(svg) && !/ id="uavl[12]"/.test(svg);
+    const paint = intro.querySelector('.paint'), wash = intro.querySelector('.wash'), logo = intro.querySelector('.logo'), duo = intro.querySelector('.duo');
+    // The circle of colour: big enough that, whole, its soft edge (130 px) is past the corners
+    // of the screen; the colours of the logo across it, placed so that, whole, the screen shows
+    // them from corner to corner (coral bottom left, violet top right).
+    const vw = w.innerWidth || d.documentElement.clientWidth || 390, vh = w.innerHeight || d.documentElement.clientHeight || 844;
+    const R = Math.ceil(Math.hypot(vw, vh) / 2 + 140), f = (vw + vh) / (4 * R);
+    // Drawn once, small (256 px, the soft edge in its own pixels), and only scaled up: the phone
+    // moves a little picture instead of painting a screen-wide circle while the app loads.
+    const STOPS = [[0, '#fe8c83'], [22, '#f55c85'], [48, '#de4896'], [80, '#9841ca'], [100, '#7f43e4']];
+    wash.style.cssText = `width:${2 * R}px;height:${2 * R}px;margin:-${R}px 0 0 -${R}px`;
+    const g = typeof wash.getContext === 'function' ? wash.getContext('2d') : null;
+    if (g) {
+      const S = wash.width, lin = g.createLinearGradient(0, S, S, 0), rad = g.createRadialGradient(S / 2, S / 2, 0, S / 2, S / 2, S / 2);
+      for (const [p, c] of STOPS) lin.addColorStop(Math.min(1, Math.max(0, 0.5 + (p / 100 - 0.5) * f)), c);
+      g.fillStyle = lin;
+      g.fillRect(0, 0, S, S);
+      g.globalCompositeOperation = 'destination-in';
+      rad.addColorStop(0, '#000');
+      rad.addColorStop(Math.max(0, (R - 130) / R), '#000');
+      rad.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = rad;
+      g.fillRect(0, 0, S, S);
+    } else {
+      wash.style.borderRadius = '50%';
+      wash.style.background = `linear-gradient(45deg,${STOPS.map(([p, c]) => `${c} ${(50 + (p - 50) * f).toFixed(1)}%`).join(',')})`;
+    }
     const me = duo.querySelector('.me'), them = duo.querySelector('.them'), heart = duo.querySelector('.heart');
     const two = Boolean(saved && safe(saved.me) && safe(saved.them));
-    if (two) { me.innerHTML = saved.me; them.innerHTML = saved.them; } else duo.remove();
+    // The two as pictures (founder, 14/12/2026: on Android the opening lagged): an avatar is a
+    // heavy drawing, redrawn by the phone every time it changed size while the app was loading;
+    // a picture is drawn once and then only moved. As a picture an SVG runs nothing either.
+    // Better still, the PNGs personaggi.js prepares when the app is quiet: a drawing is still
+    // painted by the phone at the start, a PNG is decoded aside (founder: «non è ancora
+    // fluidissima proprio nell'inizio»).
+    let pngs = null;
+    try { pngs = JSON.parse(localStorage.getItem('us:launch-duo-png:v1') || 'null'); } catch (_) { pngs = null; }
+    const png = (s) => typeof s === 'string' && s.length < 400000 && /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(s);
+    const picture = (el, svg, ready) => {
+      const img = new Image();
+      img.alt = '';
+      img.decoding = 'async';
+      img.src = png(ready) ? ready : `data:image/svg+xml;charset=utf-8,${encodeURIComponent(/\sxmlns=/.test(svg.slice(0, 400)) ? svg : svg.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" '))}`;
+      el.appendChild(img);
+    };
+    if (two) { picture(me, saved.me, pngs?.me); picture(them, saved.them, pngs?.them); } else duo.remove();
+    // With the two of you under the logo the hello goes below them (not with Riduci movimento: they stay out).
+    const calm = typeof intro.animate !== 'function' || Boolean(w.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
+    if (two && !calm) intro.classList.add('has-duo');
     const hello = intro.querySelector('.hello'), line = hello.querySelector('b'), sub = hello.querySelector('span');
     const words = greeting(new Date());
     if (words) { line.textContent = words.hello; sub.textContent = words.sub; } else hello.remove();
@@ -336,6 +557,7 @@ html.us-launch-play .us-launch-intro{display:block}
 
     // Riduci movimento: the logo and the hello, then a fade when the app is ready.
     if (!can || w.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches) {
+      how = 'calmo';
       if (!can) { line.style.opacity = '1'; sub.style.opacity = '1'; }
       A(line, [{ opacity: 0 }, { opacity: 1 }], { duration: 300, delay: 150 });
       A(sub, [{ opacity: 0 }, { opacity: 1 }], { duration: 300, delay: 250 });
@@ -343,31 +565,39 @@ html.us-launch-play .us-launch-intro{display:block}
       return until(CALM_MIN_MS).then(() => settle(A(intro, [{ opacity: 1 }, { opacity: 0 }], { duration: 300, easing: 'ease-out' }), 300)).then(done, done);
     }
 
-    // 1. The logo breathes where the splash left it, the glow opens.
-    A(logo, [{ transform: 'scale(1)' }, { transform: 'scale(1.07)', offset: 0.45 }, { transform: 'scale(1.03)' }], { duration: 760, easing: OUT });
-    (w.requestAnimationFrame || setTimeout)(() => intro.classList.add('is-halo'));
-    if (two) {
-      // 2. The two of you lean out from behind the logo, with a spring.
-      A(me, [{ opacity: 0, transform: 'translate(0, -6px) scale(.45) rotate(0)' }, { opacity: 1, transform: 'translate(-76px, 0) scale(1) rotate(-7deg)' }], { duration: 640, delay: 220, easing: SPRING });
-      A(them, [{ opacity: 0, transform: 'translate(0, -6px) scale(.45) rotate(0)' }, { opacity: 1, transform: 'translate(76px, 0) scale(1) rotate(7deg)' }], { duration: 640, delay: 290, easing: SPRING });
-      // 3. They turn to each other and a heart is born between them; the eyes blink.
-      A(me, [{ transform: 'translate(-76px, 0) scale(1) rotate(-7deg)' }, { transform: 'translate(-70px, -2px) scale(1) rotate(5deg)' }], { duration: 420, delay: 880, easing: OUT, fill: 'forwards' });
-      A(them, [{ transform: 'translate(76px, 0) scale(1) rotate(7deg)' }, { transform: 'translate(70px, -2px) scale(1) rotate(-5deg)' }], { duration: 420, delay: 920, easing: OUT, fill: 'forwards' });
-      A(heart, [{ opacity: 0, transform: 'translateY(16px) scale(.2)' }, { opacity: 1, transform: 'translateY(-4px) scale(1.25)', offset: 0.6 }, { opacity: 1, transform: 'translateY(0) scale(1)' }], { duration: 520, delay: 1000, easing: OUT });
-      for (const [el, delay] of [[me, 1250], [them, 1310]]) {
-        const eyes = el.querySelector('.us-char-eyes');
-        if (!eyes) continue;
-        eyes.style.transformBox = 'fill-box';
-        eyes.style.transformOrigin = '50% 50%';
-        A(eyes, [{ transform: 'scaleY(1)' }, { transform: 'scaleY(.1)', offset: 0.5 }, { transform: 'scaleY(1)' }], { duration: 180, delay, fill: 'none' });
-      }
-      // On the phone, a light tap when the heart is born (UsFeedback: the haptics setting decides).
-      later(() => { if (native) w.UsFeedback?.landing?.(); }, 1000);
+    // 1. The white letters where the splash left them: a bounce.
+    A(logo, [{ transform: 'scale(1)' }, { transform: 'scale(.9)', offset: 0.25 }, { transform: 'scale(1.12)', offset: 0.65 }, { transform: 'scale(1)' }], { duration: 600, easing: 'ease-out' });
+    // 2. The colour of the logo grows out of them: the soft circle, scaled up (no timer: the
+    // animation itself waits, and runs even while the app is busy loading).
+    A(wash, [{ transform: 'scale(.01)', opacity: 0 }, { opacity: 1, offset: 0.12 }, { transform: 'scale(1)', opacity: 1 }], { duration: 800, delay: 550, easing: 'cubic-bezier(.45,0,.2,1)' });
+    // 3. A few stars drift out of the middle, slowly.
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2 + (i % 2 ? 0.25 : -0.1), r = 95 + (i % 3) * 40, size = 8 + (i % 3) * 4;
+      const star = d.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      star.setAttribute('viewBox', '0 0 24 24');
+      star.setAttribute('class', 'spark');
+      star.style.cssText = `width:${size}px;height:${size}px;margin:-${size / 2}px 0 0 -${size / 2}px`;
+      const p = d.createElementNS('http://www.w3.org/2000/svg', 'path');
+      p.setAttribute('d', 'M12 0C12.9 7.4 16.6 11.1 24 12C16.6 12.9 12.9 16.6 12 24C11.1 16.6 7.4 12.9 0 12C7.4 11.1 11.1 7.4 12 0Z');
+      star.appendChild(p);
+      paint.appendChild(star);
+      A(star, [{ opacity: 0, transform: 'translate(0, 0) scale(.6)' }, { opacity: 0.95, offset: 0.35 }, { opacity: 0, transform: `translate(${Math.round(Math.cos(a) * r)}px, ${Math.round(Math.sin(a) * r)}px) scale(1)` }], { duration: 1500, delay: 700 + (i % 3) * 140, easing: 'ease-out' });
     }
-    // 4. The hello.
-    A(line, [{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 520, delay: 560, easing: OUT });
-    A(sub, [{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 520, delay: 720, easing: OUT });
-    // 5. If the app takes longer: they breathe in turn, the heart beats, a kind word.
+    if (two) {
+      // 4. The two of you come down from behind the logo, with a spring, once the colour is there.
+      A(me, [{ opacity: 0, transform: 'translate(0, -104px) scale(.45) rotate(0)' }, { opacity: 1, transform: 'translate(-58px, 0) scale(1) rotate(-7deg)' }], { duration: 640, delay: 1150, easing: SPRING });
+      A(them, [{ opacity: 0, transform: 'translate(0, -104px) scale(.45) rotate(0)' }, { opacity: 1, transform: 'translate(58px, 0) scale(1) rotate(7deg)' }], { duration: 640, delay: 1220, easing: SPRING });
+      // 5. They turn to each other and a heart is born between them; the eyes blink.
+      A(me, [{ transform: 'translate(-58px, 0) scale(1) rotate(-7deg)' }, { transform: 'translate(-52px, -2px) scale(1) rotate(4deg)' }], { duration: 420, delay: 1810, easing: OUT, fill: 'forwards' });
+      A(them, [{ transform: 'translate(58px, 0) scale(1) rotate(7deg)' }, { transform: 'translate(52px, -2px) scale(1) rotate(-4deg)' }], { duration: 420, delay: 1850, easing: OUT, fill: 'forwards' });
+      A(heart, [{ opacity: 0, transform: 'translateY(16px) scale(.2)' }, { opacity: 1, transform: 'translateY(-4px) scale(1.25)', offset: 0.6 }, { opacity: 1, transform: 'translateY(0) scale(1)' }], { duration: 520, delay: 1650, easing: OUT });
+      // On the phone, a light tap when the heart is born (UsFeedback: the haptics setting decides).
+      later(() => { if (native) w.UsFeedback?.landing?.(); }, 1650);
+    }
+    // 6. The hello.
+    A(line, [{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 520, delay: 1750, easing: OUT });
+    A(sub, [{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 520, delay: 1900, easing: OUT });
+    // 7. If the app takes longer: they breathe in turn, the heart beats, a kind word.
     let idle = [];
     later(() => {
       if (!two) return;
@@ -377,19 +607,47 @@ html.us-launch-play .us-launch-intro{display:block}
         A(heart, [{ scale: '1' }, { scale: '1.14' }, { scale: '1' }], { duration: 820, iterations: Infinity, easing: 'ease-in-out', fill: 'none' })
       ];
     }, MIN_MS);
-    later(() => kind(true), 2100);
+    later(() => kind(true), 2700);
 
-    return until(MIN_MS).then(() => {
+    // Before they fly, a quiet moment (founder, 15/12/2026: «l'uscita degli omini non è
+    // fluida»): the app has only just drawn its first screen and the phone is still busy with
+    // it. They go on breathing until three frames in a row come on time, at most 600 ms more.
+    const quiet = (limit) => new Promise((resolve) => {
+      const raf = w.requestAnimationFrame;
+      if (!limit || typeof raf !== 'function') { resolve(); return; }
+      let last = 0, good = 0, gone = false;
+      const end = () => { if (!gone) { gone = true; resolve(); } };
+      setTimeout(end, limit);
+      const tick = (now) => {
+        if (gone || over) { end(); return; }
+        good = last && now - last < 36 ? good + 1 : 0;
+        last = now;
+        if (good >= 3) end(); else raf.call(w, tick);
+      };
+      raf.call(w, tick);
+    });
+
+    return until(MIN_MS).then(() => quiet(two ? 600 : 0)).then(() => {
       timers.forEach(clearTimeout);
       timers.length = 0;
-      idle.forEach((a) => a?.cancel());
-      // 6. They fly into the island (personaggi.js opens it under the opening, its own two out of sight).
-      if (two) { try { landing = w.UsAngolo?.accogli?.({ ms: 3000 }) || null; } catch (_) { landing = null; } }
+      // Their breathing goes on under the flight: stopping it made a small jump (15/12/2026).
+      // 8. They fly into the lunetta, closed, smaller and smaller into its middle (founder,
+      // 14/12/2026: «devono andare dentro la lunetta»). It no longer opens for them: one
+      // measure, nothing else for the phone to work out while the app is still loading.
+      landing = two ? lunetta() : null;
       const path = landing && flight(landing);
       if (!path) {
         // No island to fly to: the plain way out, a fade and a slight scale.
+        how = 'dissolvenza';
         landing?.land?.(false);
         return settle(A(intro, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(1.05)' }], { duration: 400, easing: 'cubic-bezier(.4,0,.2,1)' }), 400);
+      }
+      how = 'volo';
+      // The longest wait between two frames while they fly (Tempi d'apertura).
+      if (typeof w.requestAnimationFrame === 'function') {
+        let last = 0;
+        const tick = (now) => { if (last) gap = Math.max(gap, now - last); last = now; if (!over) w.requestAnimationFrame(tick); };
+        w.requestAnimationFrame(tick);
       }
       A(logo, [{ opacity: 1, transform: 'scale(1.03)' }, { opacity: 0, transform: 'scale(.86)' }], { duration: 240, easing: 'ease-in' });
       A(line, [{ opacity: 1 }, { opacity: 0, transform: 'translateY(-8px)' }], { duration: 200, easing: 'ease-in' });
@@ -398,25 +656,44 @@ html.us-launch-play .us-launch-intro{display:block}
       A(me, path.me, { duration: FLY_MS, easing: 'linear' });
       A(them, path.them, { duration: FLY_MS, easing: 'linear' });
       const fly = A(duo, path.duo, { duration: FLY_MS, easing: 'linear' });
-      A(bg, [{ opacity: 1 }, { opacity: 1, offset: 0.15 }, { opacity: 0 }], { duration: 500, easing: 'ease-out' });
-      // The app opens from behind.
-      const app = d.querySelector('body > .app');
-      if (app?.animate) {
-        app.style.transformOrigin = `50% ${Math.round((w.innerHeight || 800) * 0.4)}px`;
-        const opening = app.animate([{ transform: 'scale(.96) translateY(12px)' }, { transform: 'none' }], { duration: 640, easing: OUT });
-        opening.onfinish = opening.oncancel = () => app.style.removeProperty('transform-origin');
-      }
-      // 7. Landing: the island takes them, with a little squash.
+      // Into the lunetta: at the very end they are gone inside it.
+      A(duo, [{ opacity: 1 }, { opacity: 1, offset: 0.7 }, { opacity: 0 }], { duration: FLY_MS, easing: 'linear' });
+      // The colour closes into the lunetta with them (founder, 14/12/2026: «se gli avatar vanno
+      // nella lunetta, il cerchio si deve chiudere nella lunetta»): the dark ground under it goes
+      // at once (the circle covers the whole screen), the circle shrinks and slides to the lunetta.
+      const tx = Math.round((landing.me.x + landing.them.x) / 2 - vw / 2), ty = Math.round((landing.me.y + landing.them.y) / 2 - vh / 2);
+      A(intro.querySelector('.bg'), [{ opacity: 0 }, { opacity: 0 }], { duration: FLY_MS });
+      A(wash, [{ transform: 'translate(0px, 0px) scale(1)', opacity: 1 }, { opacity: 1, offset: 0.85 }, { transform: `translate(${tx}px, ${ty}px) scale(.02)`, opacity: 0 }], { duration: FLY_MS, easing: 'cubic-bezier(.55,0,.35,1)' });
+      // 9. Landing: the lunetta takes them, with a little squash.
       return settle(fly, FLY_MS).then(() => landing?.land?.(true));
     }).then(done, done);
+
+    // The closed lunetta (the island at the top, struttura.css): its middle, the two side by
+    // side and small; landing, a little squash of the island (the scale property, so its own
+    // centring transform stays).
+    function lunetta() {
+      const b = d.getElementById('usIsola');
+      // Not shown yet (the profiles still on the way, a slow start): its place, the middle of
+      // the bar at the top (struttura.css), 56 × 44. Without it they used to fade away instead
+      // of flying: the opening changed from one time to the next (founder, 15/12/2026).
+      const bar = b?.hidden ? b.closest('.top') : null;
+      const r = b ? (bar || b).getBoundingClientRect() : null;
+      const vw = w.innerWidth || 0, vh = w.innerHeight || 0;
+      if (!r || !r.width || !r.height || r.bottom < 0 || r.right < 0 || (vh && r.top > vh) || (vw && r.left > vw)) return null;
+      const x = r.left + r.width / 2, y = r.top + r.height / 2, k = bar ? 22 : Math.min(r.width, r.height) / 2;
+      return {
+        me: { x: x - k * 0.3, y }, them: { x: x + k * 0.3, y }, width: k,
+        land(squash) { if (squash && !bar && !calm && typeof b.animate === 'function') b.animate([{ scale: '1' }, { scale: '1.1 0.9', offset: 0.35 }, { scale: '1' }], { duration: 380, easing: SPRING }); }
+      };
+    }
 
     // One quadratic curve, sampled (30 samples, easeInOutCubic, linear in between), the
     // same for the group and the two: scale and spacing end on the island's own two.
     function flight(to) {
       const from = duo.getBoundingClientRect();
-      const W = me.offsetWidth || 62, H = me.offsetHeight || 57;
-      const S = to.width / W, SEP = 70, SEP_END = (to.them.x - to.me.x) / 2 / S;
-      const cy = 54 - H / 2; // a character's centre, below the point of the group
+      const W = me.offsetWidth || 96, H = me.offsetHeight || 90;
+      const S = to.width / W, SEP = 52, SEP_END = (to.them.x - to.me.x) / 2 / S;
+      const cy = 158 - H / 2; // a character's centre, below the point of the group
       const dx = (to.me.x + to.them.x) / 2 - from.left, dy = (to.me.y + to.them.y) / 2 - (from.top + S * cy);
       if (![S, SEP_END, dx, dy].every(Number.isFinite) || S <= 0.1 || S > 2) return null;
       const ease = (k) => (k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2);
@@ -426,8 +703,8 @@ html.us-launch-play .us-launch-intro{display:block}
         const x = 2 * u * e * ctrl.x + e * e * dx, y = 2 * u * e * ctrl.y + e * e * dy;
         const k = 1 - (1 - S) * e, sep = SEP - (SEP - SEP_END) * e;
         out.duo.push({ transform: `translate(${x.toFixed(2)}px, ${y.toFixed(2)}px) scale(${k.toFixed(4)})` });
-        out.me.push({ opacity: 1, transform: `translate(${(-sep).toFixed(2)}px, ${(-2 * u).toFixed(2)}px) rotate(${(5 * u).toFixed(2)}deg)` });
-        out.them.push({ opacity: 1, transform: `translate(${sep.toFixed(2)}px, ${(-2 * u).toFixed(2)}px) rotate(${(-5 * u).toFixed(2)}deg)` });
+        out.me.push({ opacity: 1, transform: `translate(${(-sep).toFixed(2)}px, ${(-2 * u).toFixed(2)}px) rotate(${(4 * u).toFixed(2)}deg)` });
+        out.them.push({ opacity: 1, transform: `translate(${sep.toFixed(2)}px, ${(-2 * u).toFixed(2)}px) rotate(${(-4 * u).toFixed(2)}deg)` });
       }
       return out;
     }
@@ -453,7 +730,7 @@ html.us-launch-play .us-launch-intro{display:block}
 
 <div class="auth-overlay" id="authOverlay">
   <div class="auth-card" role="region" aria-label="Accesso a US">
-    <div class="us-auth-brand" aria-hidden="true"><svg class="us-duo-mark" viewBox="0 0 58 36" focusable="false"><circle class="us-duo-a" cx="20" cy="18" r="15"/><circle class="us-duo-b" cx="38" cy="18" r="15"/><path class="us-duo-n" d="M29 6a15 15 0 0 1 0 24 15 15 0 0 1 0-24z"/></svg></div>
+    <div class="us-auth-brand" aria-hidden="true"><img class="us-auth-symbol" src="/assets/derived/runtime/us-symbol-256-v1.png" alt="" width="40" height="40" decoding="async"></div>
     <div class="auth-logo us-brand-symbol" aria-label="US"><img class="us-brand-symbol-art" src="/assets/derived/runtime/us-symbol-256-v1.png" alt="" aria-hidden="true"></div>
     <div class="us-auth-context" aria-label="Il vostro spazio privato"><span>Voi</span><span aria-hidden="true">♡</span><span>due</span></div>
 
@@ -463,9 +740,9 @@ html.us-launch-play .us-launch-intro{display:block}
       <div class="us-tour-view" role="region" aria-roledescription="carosello" aria-label="Come funziona US">
         <div class="us-tour-track" id="usTourTrack" tabindex="0">
           <section class="us-tour-slide" role="group" aria-roledescription="scheda" aria-label="1 di 3">
-            <div class="us-tour-vis us-tour-duo" aria-hidden="true"><svg viewBox="0 0 240 180" focusable="false"><circle class="t1-w" cx="120" cy="96" r="70"/><path class="t1-h" transform="translate(111.4 18) scale(1)" d="M8.6 14.4S0 9.8 0 4.6C0 1.9 2 0 4.4 0c1.8 0 3.4 1 4.2 2.6C9.4 1 11 0 12.8 0c2.4 0 4.4 1.9 4.4 4.6 0 5.2-8.6 9.8-8.6 9.8z"/></svg><span class="us-tour-char" data-tour-char="a" data-size="84" style="left:31%;top:60%"></span><span class="us-tour-char" data-tour-char="b" data-size="84" style="left:69%;top:60%"></span></div>
+            <div class="us-tour-vis us-tour-duo" aria-hidden="true"><svg viewBox="0 0 240 180" focusable="false"><circle class="t1-w" cx="120" cy="96" r="70"/><path class="t1-h" transform="translate(111.4 18) scale(1)" d="M8.6 14.4S0 9.8 0 4.6C0 1.9 2 0 4.4 0c1.8 0 3.4 1 4.2 2.6C9.4 1 11 0 12.8 0c2.4 0 4.4 1.9 4.4 4.6 0 5.2-8.6 9.8-8.6 9.8z"/></svg><span class="us-tour-char" data-tour-char="a" data-size="112" style="left:25%;top:62%"></span><span class="us-tour-char" data-tour-char="b" data-size="112" style="left:75%;top:62%"></span></div>
             <h2>Un posto solo <em>per voi due</em></h2>
-            <p class="us-auth-lede">La domanda di oggi, i vostri Ricordi, qualche gioco. E un Ti penso quando l’altra persona ti manca.</p>
+            <p class="us-auth-lede">La domanda di oggi, i vostri Ricordi, il calendario e qualche gioco. Nessun altro li vede.</p>
           </section>
           <section class="us-tour-slide" role="group" aria-roledescription="scheda" aria-label="2 di 3">
             <div class="us-tour-vis" aria-hidden="true"><svg viewBox="0 0 240 170" focusable="false"><path class="t2-arc" d="M70 46Q120 2 170 46"/><path class="t2-h" transform="translate(108.4 14.3) scale(1.35)" d="M8.6 14.4S0 9.8 0 4.6C0 1.9 2 0 4.4 0c1.8 0 3.4 1 4.2 2.6C9.4 1 11 0 12.8 0c2.4 0 4.4 1.9 4.4 4.6 0 5.2-8.6 9.8-8.6 9.8z"/><rect class="t2-bl" x="8" y="100" width="108" height="62" rx="18"/><rect class="t2-br" x="124" y="100" width="108" height="62" rx="18"/><rect class="t2-l" x="22" y="117" width="74" height="8" rx="4"/><rect class="t2-l" x="22" y="133" width="50" height="8" rx="4"/><rect class="t2-l" x="138" y="117" width="78" height="8" rx="4"/><rect class="t2-l" x="138" y="133" width="56" height="8" rx="4"/><circle class="t2-d" cx="50" cy="131" r="3.5"/><circle class="t2-d" cx="62" cy="131" r="3.5"/><circle class="t2-d" cx="74" cy="131" r="3.5"/><circle class="t2-d" cx="166" cy="131" r="3.5"/><circle class="t2-d" cx="178" cy="131" r="3.5"/><circle class="t2-d" cx="190" cy="131" r="3.5"/></svg><span class="us-tour-char" data-tour-char="a" data-size="58" style="left:19%;top:30%"></span><span class="us-tour-char" data-tour-char="b" data-size="58" style="left:81%;top:30%"></span></div>
@@ -492,6 +769,7 @@ html.us-launch-play .us-launch-intro{display:block}
 
     <div class="auth-step active" id="authLogin">
       <div class="tiny">US · SPAZIO PRIVATO</div>
+      <span class="us-auth-chars" data-us-auth-chars="duo" aria-hidden="true"></span>
       <h2>Eccoti <em>di nuovo</em></h2>
       <p class="us-auth-lede">Accedi con la tua email e password.</p>
 
@@ -511,6 +789,7 @@ html.us-launch-play .us-launch-intro{display:block}
     </div>
     <form class="auth-step us-public-auth-form" id="usSignup" aria-labelledby="usSignupHeading">
       <div class="tiny">US · INIZIA DA QUI</div>
+      <span class="us-auth-chars" data-us-auth-chars="saluta" aria-hidden="true"></span>
       <h2 id="usSignupHeading">Crea il tuo <em>account</em></h2>
       <p class="us-auth-lede">Un account a testa. Dopo la verifica potrai creare il vostro spazio o accettare un invito.</p>
       <label class="us-auth-field" for="usSignupEmail"><span>Email</span><input id="usSignupEmail" type="email" inputmode="email" autocomplete="email" maxlength="254" placeholder="tua@email.com" required></label>
@@ -569,6 +848,7 @@ html.us-launch-play .us-launch-intro{display:block}
       <h2 id="mc3Title" tabindex="-1">Il vostro US, da qui</h2>
       <p class="us-auth-lede" id="mc3Copy"></p>
       <form id="mc3Me" hidden novalidate>
+        <div class="us-ob-me" aria-hidden="true"><span class="us-ob-me-char" id="mc3MeChar"></span><span class="us-ob-me-name" id="mc3MeName">Tu</span></div>
         <label class="us-auth-field" for="mc3Name"><span>Il tuo nome</span><input id="mc3Name" autocomplete="given-name" autocapitalize="words" required></label>
         <fieldset class="us-ob-bday" aria-describedby="mc3BirthHelp">
           <legend>Il tuo compleanno · facoltativo</legend>
@@ -581,8 +861,8 @@ html.us-launch-play .us-launch-intro{display:block}
         <button type="submit" class="primary us-auth-primary" id="mc3MeNext">Continua</button>
       </form>
       <div id="mc3Choice" class="mc3-actions us-ob-pick">
-        <button type="button" id="mc3ChooseCreate" class="us-ob-pick-card"><svg class="us-duo-mark" viewBox="0 0 58 36" aria-hidden="true" focusable="false"><circle class="us-duo-a" cx="20" cy="18" r="15"/><circle class="us-duo-b" cx="38" cy="18" r="15"/><path class="us-duo-n" d="M29 6a15 15 0 0 1 0 24 15 15 0 0 1 0-24z"/></svg><span class="us-ob-pick-copy"><b>Crea il nostro spazio</b><small>Inizi tu, poi inviti la tua persona</small></span></button>
-        <button type="button" id="mc3ChooseJoin" class="us-ob-pick-card" data-us-enter="with-prev"><span class="us-ob-pick-icon" aria-hidden="true"></span><span class="us-ob-pick-copy"><b>Ho un codice d’invito</b><small>La tua persona ha già creato lo spazio</small></span></button>
+        <button type="button" id="mc3ChooseCreate" class="us-ob-pick-card"><span class="us-ob-pick-vis" data-us-pick="create" aria-hidden="true"></span><span class="us-ob-pick-row"><span class="us-ob-pick-copy"><b>Crea il nostro spazio</b><small>Inizi tu, poi inviti la tua persona</small></span><span class="us-ob-pick-go" aria-hidden="true"></span></span></button>
+        <button type="button" id="mc3ChooseJoin" class="us-ob-pick-card" data-us-enter="with-prev"><span class="us-ob-pick-vis" data-us-pick="join" aria-hidden="true"><span class="us-ob-pick-icon"></span></span><span class="us-ob-pick-row"><span class="us-ob-pick-copy"><b>Ho un codice d’invito</b><small>La tua persona ha già creato lo spazio</small></span><span class="us-ob-pick-go" aria-hidden="true"></span></span></button>
         <button type="button" id="mc3BackMe" class="mc3-back us-auth-link us-auth-foot">Indietro</button>
       </div>
       <form id="mc3Create" hidden>
@@ -609,7 +889,7 @@ html.us-launch-play .us-launch-intro{display:block}
       </form>
       <div id="mc3Color" class="us-ob-color" hidden>
         <div class="us-ob-venn" id="mc3Venn" aria-hidden="true"></div>
-        <div class="us-ob-shapes" id="mc3Shapes" role="group" aria-label="La forma" hidden></div>
+        <div class="us-ob-shapes" id="mc3Shapes" role="group" aria-label="Il tuo avatar" hidden></div>
         <div class="us-ob-colors" id="mc3Colors" role="group" aria-label="Il tuo colore" hidden></div>
         <p class="us-auth-lede" id="mc3ColorCopy"></p>
         <button type="button" id="mc3ColorNext" class="primary us-auth-primary">Invita la tua persona</button>
@@ -661,13 +941,13 @@ html.us-launch-play .us-launch-intro{display:block}
      an email and password sign-in on a new phone). Opens only once US is unlocked and paired. -->
 <div class="us-setup" id="usDeviceSetup" role="dialog" aria-modal="true" aria-labelledby="usSetupTitle" hidden>
   <div class="us-setup-card">
-    <div class="us-auth-brand" aria-hidden="true"><svg class="us-duo-mark" viewBox="0 0 58 36" focusable="false"><circle class="us-duo-a" cx="20" cy="18" r="15"/><circle class="us-duo-b" cx="38" cy="18" r="15"/><path class="us-duo-n" d="M29 6a15 15 0 0 1 0 24 15 15 0 0 1 0-24z"/></svg></div>
+    <div class="us-auth-brand" aria-hidden="true"><img class="us-auth-symbol" src="/assets/derived/runtime/us-symbol-256-v1.png" alt="" width="40" height="40" decoding="async"></div>
     <p class="tiny" id="usSetupKicker"></p>
     <div class="us-ob-progress" id="usSetupProgress" aria-hidden="true"><i></i></div>
     <div class="us-setup-body" id="usSetupBody">
       <h2 id="usSetupTitle" tabindex="-1"></h2>
       <div class="us-ob-venn" id="usSetupVenn" aria-hidden="true" hidden></div>
-      <div class="us-ob-shapes" id="usSetupShapes" role="group" aria-label="La forma" hidden></div>
+      <div class="us-ob-shapes" id="usSetupShapes" role="group" aria-label="Il tuo avatar" hidden></div>
       <div class="us-ob-colors" id="usSetupColors" role="group" aria-label="Il tuo colore" hidden></div>
       <div class="us-setup-push" id="usSetupPushVis" aria-hidden="true" hidden>
         <div class="us-setup-note"><span class="us-setup-note-icon"></span><span><small>US · adesso</small><b id="usSetupPushPartner">La tua persona ti pensa ♡</b>Tocca per rispondere.</span></div>
@@ -693,7 +973,7 @@ html.us-launch-play .us-launch-intro{display:block}
 
 <div class="app">
 
-  <div class="top us-premium-top"><span class="us-aurora" aria-hidden="true"></span><div class="us-top-left"><button type="button" class="us-envelope-control us-important-control us-attention-orbit is-loading" id="leftForYouPartnerEntry" onclick="usEnvelopeTap()" aria-label="Lasciato per te" aria-busy="true" data-us-envelope data-us-attention="off"><span class="us-envelope-mark" aria-hidden="true"><span class="us-envelope-icon" data-us-attention-icon><span class="us-envelope-face us-envelope-face--closed" data-icon="/assets/icons/phosphor/envelope-simple-regular.svg"></span><span class="us-envelope-face us-envelope-face--open" data-icon="/assets/icons/phosphor/envelope-open-regular.svg"></span></span></span><span class="beat" aria-hidden="true"><i></i><i></i></span></button></div><div class="us-top-brand" role="img" aria-label="US"><img class="us-top-brand-art" src="/assets/derived/runtime/us-symbol-256-v1.png" alt="" aria-hidden="true" decoding="async" draggable="false"></div><button type="button" class="us-isola" id="usIsola" aria-expanded="false" aria-label="US: tocca per Il vostro angolo" data-us-isola hidden><span class="us-isola-window" aria-hidden="true" data-us-isola-duo></span><span class="us-isola-words" aria-hidden="true"><b>Il vostro angolo</b><span data-us-isola-level>Tocca qui</span></span></button><div class="us-fumetto" id="usFumetto" data-speaker="me" hidden><button type="button" class="us-fumetto-body" data-us-fumetto><span class="us-fumetto-text" data-us-fumetto-text></span><span class="us-fumetto-cta" data-us-fumetto-cta hidden></span></button></div><div class="top-actions"><button type="button" class="us-me" data-us-self onclick="go('settings',{nav:true})" aria-label="Il tuo profilo e le Impostazioni" hidden></button><div class="online-badge warn" id="onlineBadge" role="status" aria-live="polite">● connessione…</div><input id="profileAvatarFile" type="file" accept="image/jpeg,image/png,image/webp" hidden></div></div>
+  <div class="top us-premium-top"><span class="us-aurora" aria-hidden="true"></span><div class="us-top-left"><button type="button" class="us-envelope-control us-important-control us-attention-orbit is-loading" id="leftForYouPartnerEntry" onclick="usEnvelopeTap()" aria-label="Lasciato per te" aria-busy="true" data-us-envelope data-us-attention="off"><span class="us-envelope-mark" aria-hidden="true"><span class="us-envelope-icon" data-us-attention-icon><span class="us-envelope-face us-envelope-face--closed" data-icon="/assets/icons/phosphor/envelope-simple-regular.svg"></span><span class="us-envelope-face us-envelope-face--open" data-icon="/assets/icons/phosphor/envelope-open-regular.svg"></span></span></span><span class="beat" aria-hidden="true"><i></i><i></i></span></button></div><div class="us-top-brand" role="img" aria-label="US"><img class="us-top-brand-art" src="/assets/derived/runtime/us-symbol-256-v1.png" alt="" aria-hidden="true" decoding="async" draggable="false"></div><button type="button" class="us-isola" id="usIsola" aria-expanded="false" aria-label="US: tocca per il vostro angolo" data-us-isola hidden><span class="us-isola-window" aria-hidden="true" data-us-isola-duo></span><span class="us-isola-words" aria-hidden="true"><b>Il vostro angolo</b><span data-us-isola-level>Tocca qui</span></span></button><div class="us-fumetto" id="usFumetto" data-speaker="me" hidden><button type="button" class="us-fumetto-body" data-us-fumetto><span class="us-fumetto-text" data-us-fumetto-text></span><span class="us-fumetto-cta" data-us-fumetto-cta hidden></span></button></div><div class="top-actions"><button type="button" class="us-me" data-us-self onclick="go('settings',{nav:true})" aria-label="Il tuo profilo e le Impostazioni" hidden></button><div class="online-badge warn" id="onlineBadge" role="status" aria-live="polite">● connessione…</div><input id="profileAvatarFile" type="file" accept="image/jpeg,image/png,image/webp" hidden></div></div>
 
   <main id="home" class="page active">
     <section class="hero home-hero-only" id="homeHero" aria-label="Un vostro ricordo">
@@ -782,7 +1062,7 @@ html.us-launch-play .us-launch-intro{display:block}
   <div id="usAngolo" class="us-angolo-overlay" aria-hidden="true" data-us-modal data-us-motion-surface>
     <div class="us-modal-backdrop" data-angolo-close></div>
     <section class="us-sheet is-bottom us-angolo-sheet" role="dialog" aria-modal="true" aria-labelledby="usAngoloHeading" data-us-modal-panel>
-      <header class="us-angolo-head"><h2 id="usAngoloHeading">Il vostro angolo</h2><button type="button" class="us-modal-close" data-us-modal-close data-angolo-close aria-label="Chiudi Il vostro angolo"><span class="us-icon" data-us-icon="x" aria-hidden="true"></span></button></header>
+      <header class="us-angolo-head"><h2 id="usAngoloHeading">Il vostro angolo</h2><button type="button" class="us-modal-close" data-us-modal-close data-angolo-close aria-label="Chiudi il vostro angolo"><span class="us-icon" data-us-icon="x" aria-hidden="true"></span></button></header>
       <div class="us-angolo-duo" data-us-duo="big"></div>
       <!-- Tavola «US · Oggi e il vostro angolo» (founder, 25/11/2026): the level on top, then Voi, Guardaroba, Premi.
            noi-v2.js moves the Sintonia blocks into their slots; the tabs are personaggi.js. -->
@@ -803,6 +1083,8 @@ html.us-launch-play .us-launch-intro{display:block}
             <button type="button" data-sintonia-go="memory" data-tone="noi"><span class="us-angolo-cresci-mark" aria-hidden="true"><span class="us-icon" data-us-icon="camera"></span></span><span><b>Ricordi e Ti penso</b><small>Conta il primo gesto di ogni giorno</small></span><em>Un ricordo</em></button>
             <button type="button" data-sintonia-go="ideas" data-tone="carta"><span class="us-angolo-cresci-mark" aria-hidden="true"><span class="us-icon" data-us-icon="list-bullets"></span></span><span><b>Le vostre idee</b><small>Contano quelle che fate davvero</small></span><em>Apri</em></button>
           </section>
+          <!-- Le feste (02/12/2026): the crests with the year, kept for ever (feste.js). -->
+          <section class="us-angolo-stemmi" id="usAngoloStemmi" aria-labelledby="usAngoloStemmiTitle" hidden></section>
         </div>
         <section class="us-angolo-look us-angolo-panel" id="usAngoloLook" role="tabpanel" aria-labelledby="usAngoloTabLook" aria-label="Il tuo guardaroba" data-angolo-panel="look" hidden></section>
         <div class="us-angolo-panel" id="usAngoloPremi" role="tabpanel" aria-labelledby="usAngoloTabPremi" data-angolo-panel="premi" data-angolo-slot="premi" hidden></div>
@@ -813,7 +1095,7 @@ html.us-launch-play .us-launch-intro{display:block}
   <div id="usStatusSheet" class="us-status-overlay" aria-hidden="true" data-us-modal data-us-motion-surface>
     <div class="us-modal-backdrop" data-status-close></div>
     <section class="us-sheet is-bottom us-status-sheet" role="dialog" aria-modal="true" aria-labelledby="usStatusHeading" data-us-modal-panel>
-      <header class="us-status-head"><div><span class="tiny">COME STAI</span><h2 id="usStatusHeading">Come stai?</h2></div><button type="button" class="us-modal-close" data-us-modal-close data-status-close aria-label="Chiudi come stai"><span class="us-icon" data-us-icon="x" aria-hidden="true"></span></button></header>
+      <header class="us-status-head"><div><span class="tiny">COME STAI</span><h2 id="usStatusHeading">Come stai?</h2></div><button type="button" class="us-modal-close" data-us-modal-close data-status-close aria-label="Chiudi Come stai"><span class="us-icon" data-us-icon="x" aria-hidden="true"></span></button></header>
       <div data-status-panel="status">
         <p class="us-status-note" id="usStatusNote">La tua persona lo vede subito, anche nel widget. Dura 12 ore.</p>
         <div class="us-status-grid" role="group" aria-label="Come stai">
@@ -871,7 +1153,7 @@ html.us-launch-play .us-launch-intro{display:block}
     <div class="us-modal-backdrop" data-distance-close></div>
     <section class="us-sheet is-bottom us-distance-sheet" role="dialog" aria-modal="true" aria-labelledby="usDistanceHeading" data-us-modal-panel>
       <header class="us-distance-head"><div><span class="tiny">UNA DOMANDA PER VOI</span><h2 id="usDistanceHeading">Vi vedete spesso?</h2></div><button type="button" class="us-modal-close" data-us-modal-close data-distance-close aria-label="Chiudi la domanda"><span class="us-icon" data-us-icon="x" aria-hidden="true"></span></button></header>
-      <p class="us-distance-lead">Ci serve solo per scegliere la sfida giusta per voi.</p>
+      <p class="us-distance-lead">Ci serve solo per mostrarvi in Noi il prossimo incontro.</p>
       <div class="us-distance-choices" role="group" aria-label="Vi vedete spesso?">
         <button type="button" class="us-distance-choice" data-distance="near" aria-pressed="false"><b>Ci vediamo spesso</b><small>Stessa casa o stessa città</small></button>
         <button type="button" class="us-distance-choice" data-distance="far" aria-pressed="false"><b>Viviamo a distanza</b><small>Città diverse</small></button>
@@ -916,6 +1198,8 @@ html.us-launch-play .us-launch-intro{display:block}
         <div id="todayReveal" class="hidden"></div>
         <div id="todayKeep" class="today-keep" data-us-daily-keepsake aria-live="polite" hidden></div>
       </div>
+      <!-- US Plus (02/12/2026): the questions of the days before (plus.js, get_question_archive_v1). -->
+      <button type="button" class="us-plus-archive-entry" data-us-plus-archive><span><b>Le domande dei giorni passati</b><small>Le risposte, e quelle perse, con US Plus</small></span><i>PLUS</i></button>
       <p id="todaySyncStatus" class="today-sync-status" role="status" hidden></p>
       <button type="button" id="todayRetryBtn" onclick="hydrateToday()" hidden>Riprova</button>
       <div class="push-settings-row" id="pushSettingsRow" hidden>
@@ -949,7 +1233,7 @@ html.us-launch-play .us-launch-intro{display:block}
         <div class="think-reaction-grid" role="group" aria-label="Rispondi con">
           <button type="button" class="think-reaction-button" data-think-reaction="heart" aria-label="Rispondi con un cuore" aria-pressed="false"><span class="think-reaction-glyph think-reaction-heart" aria-hidden="true"><svg viewBox="0 0 256 256" fill="currentColor" focusable="false"><path class="think-heart-fill" d="M240,102c0,70-103.79,126.66-108.21,129a8,8,0,0,1-7.58,0C119.79,228.66,16,172,16,102A62.07,62.07,0,0,1,78,40c20.65,0,38.73,8.88,50,23.89C139.27,48.88,157.35,40,178,40A62.07,62.07,0,0,1,240,102Z"/><path d="M178,40c-20.65,0-38.73,8.88-50,23.89C116.73,48.88,98.65,40,78,40a62.07,62.07,0,0,0-62,62c0,70,103.79,126.66,108.21,129a8,8,0,0,0,7.58,0C136.21,228.66,240,172,240,102A62.07,62.07,0,0,0,178,40ZM128,214.8C109.74,204.16,32,155.69,32,102A46.06,46.06,0,0,1,78,56c19.45,0,35.78,10.36,42.6,27a8,8,0,0,0,14.8,0c6.82-16.67,23.15-27,42.6-27a46.06,46.06,0,0,1,46,46C224,155.61,146.24,204.15,128,214.8Z"/></svg></span><span class="think-reaction-label" aria-hidden="true">Un cuore</span></button>
           <button type="button" class="think-reaction-button" data-think-reaction="hug" aria-label="Rispondi con un abbraccio" aria-pressed="false"><span class="think-reaction-glyph think-reaction-hug" aria-hidden="true"><svg class="think-hug-fallback" viewBox="0 0 56 42" focusable="false"><circle cx="19" cy="28" r="13" style="fill:var(--us-tu)"/><rect x="27" y="15" width="25" height="26" rx="8" style="fill:var(--us-partner)"/><path d="M13.5 28q2.5-3 5 0M20.5 28q2.5-3 5 0M33 26q2.5-3 5 0M41 26q2.5-3 5 0" fill="none" stroke="#1a1020" stroke-width="1.8" stroke-linecap="round"/><g transform="translate(21 -1) scale(.055)"><path d="M128,224S24,168,24,102A54,54,0,0,1,78,48c22.59,0,41.94,12.31,50,32Z" style="fill:var(--us-tu)"/><path d="M128,80c8.06-19.69,27.41-32,50-32a54,54,0,0,1,54,54C232,168,128,224,128,224Z" style="fill:var(--us-partner)"/></g></svg></span><span class="think-reaction-label" aria-hidden="true">Un abbraccio</span></button>
-          <button type="button" class="think-reaction-button" data-think-reaction="miss_you" aria-label="Rispondi: anch'io ti penso" aria-pressed="false"><span class="think-reaction-glyph think-reaction-miss" aria-hidden="true"><svg viewBox="0 0 256 256" fill="currentColor" focusable="false"><path d="M160,40A88.09,88.09,0,0,0,81.29,88.67,64,64,0,1,0,72,216h88a88,88,0,0,0,0-176Zm0,160H72a48,48,0,0,1,0-96c1.1,0,2.2,0,3.29.11A88,88,0,0,0,72,128a8,8,0,0,0,16,0,72,72,0,1,1,72,72Z"/></svg></span><span class="think-reaction-label" aria-hidden="true">Anch'io</span></button>
+          <button type="button" class="think-reaction-button" data-think-reaction="miss_you" aria-label="Rispondi: anch’io ti penso" aria-pressed="false"><span class="think-reaction-glyph think-reaction-miss" aria-hidden="true"><svg viewBox="0 0 256 256" fill="currentColor" focusable="false"><path d="M160,40A88.09,88.09,0,0,0,81.29,88.67,64,64,0,1,0,72,216h88a88,88,0,0,0,0-176Zm0,160H72a48,48,0,0,1,0-96c1.1,0,2.2,0,3.29.11A88,88,0,0,0,72,128a8,8,0,0,0,16,0,72,72,0,1,1,72,72Z"/></svg></span><span class="think-reaction-label" aria-hidden="true">Anch’io</span></button>
         </div>
       </div>
       <p id="thinkArrivalStatus" class="think-arrival-status" role="status" aria-live="polite"></p>
@@ -967,6 +1251,7 @@ html.us-launch-play .us-launch-intro{display:block}
           <span class="moment-picker-empty"><span class="moment-add-icon"><span class="us-icon" data-us-icon="plus" aria-hidden="true"></span></span><span class="moment-picker-copy"><b>Aggiungi un ricordo</b></span></span>
           <span id="momentPreview" class="moment-preview"><img id="momentPreviewImg" alt="Anteprima ricordo"><span class="moment-change-chip">Cambia foto</span></span>
         </button>
+        <div class="ricordi-plus" id="ricordiPlusLine" hidden></div>
         <div class="moment-extra" id="momentExtra" hidden><div class="moment-extra-row" id="momentExtraRow"></div><p class="moment-extra-count" id="momentExtraCount"></p></div>
         <div class="moment-details">
           <label class="moment-field-label" for="momentCaption">Nota · facoltativa</label>
@@ -977,9 +1262,9 @@ html.us-launch-play .us-launch-intro{display:block}
           <div class="moment-compose-footer"><button id="momentUploadBtn" type="button" class="primary moment-save" onclick="uploadMoment()">Salva ricordo</button></div>
         </div>
       </div>
-      <div class="ricordi-section-head ricordi-story-head"><h3 id="ricordiStoryTitle" class="noi-sr">Mese per mese</h3><div class="ricordi-views" role="tablist" aria-label="Come vedere i Ricordi"><button type="button" role="tab" data-ricordi-view="story" aria-selected="true">Raccolta</button><button type="button" role="tab" data-ricordi-view="board" aria-selected="false">Bacheca</button><button type="button" role="tab" data-ricordi-view="map" aria-selected="false">Mappa</button><button type="button" role="tab" data-ricordi-view="carte" aria-selected="false" hidden>Carte</button></div><button type="button" class="ricordi-lens" data-ricordi-cerca aria-label="Cerca nei ricordi" aria-haspopup="dialog"><span class="us-icon" data-us-icon="magnifying-glass" aria-hidden="true"></span></button></div>
+      <div class="ricordi-section-head ricordi-story-head"><h3 id="ricordiStoryTitle" class="noi-sr">Mese per mese</h3><div class="ricordi-views" role="tablist" aria-label="Come vedere i Ricordi"><button type="button" role="tab" data-ricordi-view="story" aria-selected="true">Raccolta</button><button type="button" role="tab" data-ricordi-view="board" aria-selected="false">Preferiti</button><button type="button" role="tab" data-ricordi-view="map" aria-selected="false">Mappa</button><button type="button" role="tab" data-ricordi-view="carte" aria-selected="false" hidden>Carte</button></div><button type="button" class="ricordi-lens" data-ricordi-cerca aria-label="Cerca nei ricordi" aria-haspopup="dialog"><span class="us-icon" data-us-icon="magnifying-glass" aria-hidden="true"></span></button></div>
       <div class="ricordi-map" id="ricordiMap" aria-label="Mappa dei Ricordi" hidden></div>
-      <div class="ricordi-bacheca" id="ricordiBacheca" aria-label="La vostra bacheca, tenuta da US" hidden></div>
+      <div class="ricordi-bacheca ricordi-preferiti" id="ricordiBacheca" aria-label="I vostri preferiti" hidden></div>
       <!-- Il vostro mese (27/11/2026): Le vostre carte, an album a year (mese.js, loaded when tapped). -->
       <div class="ricordi-carte" id="ricordiCarte" aria-label="Le vostre carte" hidden></div>
       <div id="momentsGrid" class="moment-grid ricordi-story" aria-live="polite"><div class="empty-state moment-loading" aria-busy="true"><div class="emoji"><span class="us-icon" data-us-icon="arrows-clockwise" aria-hidden="true"></span></div><b>Carico…</b></div></div>
@@ -1021,6 +1306,8 @@ html.us-launch-play .us-launch-intro{display:block}
         <header class="us-noi-v2-top">
           <h2>Noi</h2>
           <div class="us-noi-v2-tools">
+            <!-- Calendario del telefono (07/12/2026): only in the app, where the plugin is (phone-calendar.js). -->
+            <button type="button" class="us-noi-v2-phone" id="usNoiV2PhoneCal" aria-label="Calendario del telefono" aria-haspopup="dialog" hidden><span class="us-icon" data-us-icon="calendar-dots" aria-hidden="true"></span></button>
             <button type="button" class="us-noi-v2-add" id="usNoiV2AddTop" data-noi-add aria-label="Aggiungi un impegno nel giorno selezionato" title="Aggiungi impegno"><span class="us-icon" data-us-icon="plus" aria-hidden="true"></span></button>
             <button type="button" class="us-me us-noi-v2-me" data-us-self onclick="go('settings',{nav:true})" aria-label="Il tuo profilo e le Impostazioni" hidden></button>
           </div>
@@ -1184,13 +1471,13 @@ html.us-launch-play .us-launch-intro{display:block}
         <div class="us-settings2-bar" data-s><button type="button" class="us-settings2-back" onclick="usSettingsReturn()"><span class="us-icon" data-us-icon="caret-left" aria-hidden="true"></span><span id="usSettingsFromLabel">Oggi</span></button>
         <div class="us-settings2-device-dot" id="usSettingsDeviceDot" role="status" aria-label="Stato sincronizzazione"><i aria-hidden="true"></i><span id="usSettingsSyncLabel">Sincronizzato</span></div></div>
         <h2 data-s>Profilo</h2>
-        <!-- Profilo (redesign definitivo, 23/11/2026, D6): your character, name, shape, colour and Come stai (personaggi.js). -->
+        <!-- Profilo (redesign definitivo, 23/11/2026, D6): your avatar, name, colour and Come stai (personaggi.js); «Cambia avatar» opens the editor (avatar-editor.js). -->
         <div class="us-profile-card" data-s>
           <span class="us-profile-char" id="usProfileChar"></span>
           <span class="us-profile-who">
             <b id="usProfileName" translate="no">Tu</b>
-            <span class="us-profile-chips"><span id="usProfileShape">Tondo</span><span class="us-profile-color"><i aria-hidden="true"></i><span id="usProfileColor">Rosa</span></span><span id="usProfileMood" hidden></span></span>
-            <button type="button" class="us-profile-look" data-us-angolo="look">Cambia look</button>
+            <span class="us-profile-chips"><span class="us-profile-color"><i aria-hidden="true"></i><span id="usProfileColor">Rosa</span></span><span id="usProfileMood" hidden></span></span>
+            <button type="button" class="us-profile-look" data-us-avatar-editor>Cambia avatar</button>
           </span>
         </div>
       </div>
@@ -1216,12 +1503,12 @@ html.us-launch-play .us-launch-intro{display:block}
           <span class="us-setting-value" id="usStatusFormValue">…</span><i class="us-setting-chevron" aria-hidden="true"><span class="us-icon" data-us-icon="caret-right" aria-hidden="true"></span></i>
         </button>
         </div>
-        <!-- US Plus, in arrivo (13/11/2026): what it will unlock and «Avvisami»; nothing to buy yet (settings.js). -->
+        <!-- US Plus (02/12/2026): the one fixed entry; plus.js paints the line and opens its screen. -->
         <div class="us-settings2-label" data-s>US PLUS</div>
         <div class="us-settings2-group" data-s>
         <button type="button" class="us-setting-row us-settings2-row" data-us-setting="plus">
           <span class="us-settings2-icon" aria-hidden="true"><span class="us-icon" data-us-icon="sparkle"></span></span>
-          <span class="us-setting-main"><b>US Plus</b><small>Partite illimitate e altro, per tutti e due</small></span>
+          <span class="us-setting-main"><b>US Plus</b><small>In arrivo · avvisatemi</small></span>
           <span class="us-setting-value">In arrivo</span><i class="us-setting-chevron" aria-hidden="true"><span class="us-icon" data-us-icon="caret-right" aria-hidden="true"></span></i>
         </button>
         </div>
@@ -1325,7 +1612,7 @@ html.us-launch-play .us-launch-intro{display:block}
         </button>
         <button type="button" class="us-setting-row us-settings2-row" data-us-setting="together-mode">
           <span class="us-settings2-icon" aria-hidden="true"><span class="us-icon" data-us-icon="map-pin"></span></span>
-          <span class="us-setting-main"><b>Vi vedete spesso?</b><small>Serve per la sfida della settimana</small></span>
+          <span class="us-setting-main"><b>Vi vedete spesso?</b><small>Serve per il prossimo incontro in Noi</small></span>
           <span class="us-setting-value" id="usDistanceValue">…</span><i class="us-setting-chevron" aria-hidden="true"><span class="us-icon" data-us-icon="caret-right" aria-hidden="true"></span></i>
         </button>
         <button type="button" class="us-setting-row us-settings2-row" data-us-setting="story-archive">
@@ -1505,6 +1792,7 @@ html.us-launch-play .us-launch-intro{display:block}
     </header>
     <div class="left-for-you-body left-for-you-composer-body">
       <p class="left-for-you-last" id="leftForYouComposerLast" hidden></p>
+      <div class="left-for-you-capsules" id="leftForYouCapsules" hidden></div>
       <div class="left-for-you-composer-panel" data-us-composer-panel="text">
         <label class="left-for-you-composer-label" for="leftForYouComposerText">Il tuo messaggio</label><textarea id="leftForYouComposerText" class="left-for-you-composer-text" maxlength="1000" rows="4" placeholder="Scrivi qualcosa per la tua persona…"></textarea><span class="left-for-you-composer-count" id="leftForYouComposerCount">0 / 1000</span>
         <span class="left-for-you-sign" id="leftForYouComposerSign" translate="no"></span>
@@ -1568,7 +1856,15 @@ html.us-launch-play .us-launch-intro{display:block}
           <input type="url" id="leftForYouComposerMusic" class="left-for-you-composer-url" maxlength="512" placeholder="https://open.spotify.com/track/…" spellcheck="false">
         </details>
       </div>
+      <div class="left-for-you-capsule-pick" id="leftForYouCapsulePick">
+        <button type="button" class="left-for-you-capsule-toggle" id="leftForYouCapsuleToggle" aria-pressed="false" aria-controls="leftForYouCapsuleDayWrap"><span class="us-icon" data-us-icon="calendar-heart" aria-hidden="true"></span><span>Da aprire il…</span></button>
+        <div class="left-for-you-capsule-day" id="leftForYouCapsuleDayWrap" hidden>
+          <input type="date" id="leftForYouCapsuleDay" class="left-for-you-capsule-input" aria-label="Il giorno in cui si apre">
+          <p class="left-for-you-capsule-hint" id="leftForYouCapsuleHint">Si apre alle 9 di quel giorno. Fino ad allora la tua persona vede solo una busta chiusa.</p>
+        </div>
+      </div>
       <div class="left-for-you-actions left-for-you-composer-actions"><button type="button" id="leftForYouComposerSend" disabled>Lascia per la tua persona</button></div>
+      <p class="us-plus-counter" id="leftForYouPlusCounter" hidden></p>
       <div class="left-for-you-status" id="leftForYouComposerStatus" role="status" aria-live="polite"></div><button type="button" class="ghost left-for-you-composer-settings" id="leftForYouComposerSettings" hidden>Apri le impostazioni</button>
       <button type="button" class="us-conservati-entry left-for-you-kept" data-conservati-entry aria-label="Apri Conservati" hidden>
         <span class="us-conservati-entry-mark" aria-hidden="true"><span class="us-icon" data-us-icon="sparkle" aria-hidden="true"></span></span>
@@ -1684,7 +1980,7 @@ html.us-launch-play .us-launch-intro{display:block}
   </section>
 </div>
 
-<!-- La vostra bacheca (founder, 25/11/2026): what to do with a thing on the board (bacheca.js). -->
+<!-- I vostri preferiti (founder, 07/12/2026; prima la bacheca del 25/11/2026): a favourite's sheet, open it, take it away, your lines (bacheca.js). -->
 <div class="us-cal-sheet-overlay us-bacheca-sheet" id="usBachecaSheet" aria-hidden="true" data-us-modal data-us-motion-surface>
   <div class="us-cal-sheet-backdrop us-modal-backdrop" data-ub-act="close"></div>
   <section class="us-cal-sheet us-sheet is-bottom" role="dialog" aria-modal="true" aria-labelledby="usBachecaSheetTitle" data-us-modal-panel>
@@ -1692,11 +1988,9 @@ html.us-launch-play .us-launch-intro{display:block}
     <p class="ub-sheet-why" id="usBachecaSheetWhy"></p>
     <div class="ub-sheet-actions">
       <button type="button" data-ub-act="open">Apri il ricordo</button>
-      <button type="button" data-ub-act="fix">Fissa: US non la toglie più</button>
-      <button type="button" data-ub-act="unpin">Stacca: torna al suo posto</button>
-      <button type="button" class="is-never" data-ub-act="ban">Non appenderla più</button>
+      <button type="button" class="is-never" data-ub-act="unfav">Togli dai preferiti</button>
     </div>
-    <!-- Fase 2 (27/11/2026): the post-its of the thing, and yours. -->
+    <!-- Fase 2 (27/11/2026): the lines of the two of you (once post-its), and yours. -->
     <div class="ub-notes-sec" id="usBachecaNotes"></div>
   </section>
 </div>
@@ -1707,6 +2001,35 @@ html.us-launch-play .us-launch-intro{display:block}
   <div class="us-cal-sheet-backdrop us-modal-backdrop" data-noi-day-close></div>
   <section class="us-cal-sheet us-sheet is-bottom us-noi-day-sheet" role="dialog" aria-modal="true" aria-labelledby="usNoiDayTitle" data-us-modal-panel>
     <section id="usNoiV2Detail" class="us-noi-v2-detail" aria-label="Giorno selezionato" aria-live="polite"></section>
+  </section>
+</div>
+
+<!-- Noi, calendario del telefono (founder, 07/12/2026, opzione A): the first offer and the settings (phone-calendar.js). -->
+<div class="us-cal-sheet-overlay us-phone-cal us-phone-cal-intro" id="usPhoneCalIntro" aria-hidden="true" data-us-modal data-us-motion-surface>
+  <div class="us-cal-sheet-backdrop us-modal-backdrop" data-phone-cal-intro="later"></div>
+  <section class="us-cal-sheet us-sheet is-bottom us-phone-cal-intro-sheet" role="dialog" aria-modal="true" aria-labelledby="usPhoneCalIntroTitle" aria-describedby="usPhoneCalIntroText" data-us-modal-panel>
+    <span class="us-phone-cal-mark" aria-hidden="true"><span class="us-icon" data-us-icon="calendar-dots"></span></span>
+    <h3 id="usPhoneCalIntroTitle">Porta i tuoi impegni in Noi</h3>
+    <p class="us-phone-cal-lead" id="usPhoneCalIntroText">Così la tua persona vede quando sei al lavoro o in palestra, senza chiedertelo. Scegli tu quali calendari, e se mostrare il titolo o solo «Impegno».</p>
+    <ul class="us-phone-cal-points">
+      <li><span class="us-icon" data-us-icon="check" aria-hidden="true"></span><span>US legge, non cambia né cancella niente</span></li>
+      <li><span class="us-icon" data-us-icon="check" aria-hidden="true"></span><span>Solo i prossimi 60 giorni</span></li>
+      <li><span class="us-icon" data-us-icon="check" aria-hidden="true"></span><span>Lo cambi quando vuoi da Noi, in alto a destra</span></li>
+    </ul>
+    <div class="us-phone-cal-actions">
+      <button type="button" class="primary" data-phone-cal-intro="connect">Collega il calendario</button>
+      <button type="button" class="ghost" data-phone-cal-intro="later" data-us-modal-close>Non ora</button>
+    </div>
+  </section>
+</div>
+<div class="us-cal-sheet-overlay us-phone-cal" id="usPhoneCalSheet" aria-hidden="true" data-us-modal data-us-motion-surface>
+  <div class="us-cal-sheet-backdrop us-modal-backdrop" data-phone-cal-close></div>
+  <section class="us-cal-sheet us-sheet is-bottom us-phone-cal-sheet" role="dialog" aria-modal="true" aria-labelledby="usPhoneCalTitle" data-us-modal-panel>
+    <header class="us-cal-sheet-head">
+      <div class="us-cal-sheet-titles"><small class="tiny us-cal-sheet-kicker">Noi</small><h3 id="usPhoneCalTitle">Calendario del telefono</h3></div>
+      <button type="button" class="us-cal-sheet-close us-modal-close us-icon-center" data-phone-cal-close data-us-modal-close aria-label="Chiudi"><span class="us-icon" data-us-icon="x" aria-hidden="true"></span></button>
+    </header>
+    <div class="us-phone-cal-body" id="usPhoneCalBody" aria-live="polite"></div>
   </section>
 </div>
 
@@ -1768,42 +2091,48 @@ html.us-launch-play .us-launch-intro{display:block}
 </div>
 
 
-<script defer src="/auth-storage.js?v=us-rilascio-20261128-110"></script>
-<script defer src="/onboarding.js?v=us-rilascio-20261128-110"></script>
-<script defer src="/public-auth.js?v=us-rilascio-20261128-110"></script>
-<script defer src="/google-auth.js?v=us-rilascio-20261128-110"></script>
-<script defer src="/app.js?v=us-rilascio-20261128-110"></script>
-<script defer src="/progression.js?v=us-rilascio-20261128-110"></script>
-<script defer src="/fix4.js?v=us-rilascio-20261128-110"></script>
-<script defer src="/left-for-you.js?v=us-rilascio-20261128-110"></script>
-<script defer src="/events.js?v=us-rilascio-20261128-110"></script>
-<script defer src="/gioca-insieme.js?v=us-rilascio-20261128-110"></script>
-<script defer src="/games.js?v=us-rilascio-20261128-110"></script>
-<script defer src="/play-us-maze.js?v=us-rilascio-20261128-110"></script>
-<script defer src="/play-us.js?v=us-rilascio-20261128-110"></script>
-<script defer src="/settings.js?v=us-rilascio-20261128-110"></script>
-<script defer src="/widget-hub.js?v=us-rilascio-20261128-110"></script>
-<script defer src="/identity.js?v=us-rilascio-20261128-110"></script>
-<script defer src="/moments-albums.js?v=us-rilascio-20261128-110"></script>
-<script defer src="/ricordi-place.js?v=us-rilascio-20261128-110"></script>
-<script defer src="/partner-battery.js?v=us-rilascio-20261128-110"></script>
-<script defer src="/member-status.js?v=us-rilascio-20261128-110"></script>
-<script defer src="/weekly-challenge.js?v=us-rilascio-20261128-110"></script>
-<script defer src="/cosa-di-oggi.js?v=us-rilascio-20261128-110"></script>
-<script defer src="/ricordi-inline-carousel.js?v=us-rilascio-20261128-110"></script>
-<script defer src="/calendar-domain.js?v=us-rilascio-20261128-110"></script>
-<script defer src="/calendar.js?v=us-rilascio-20261128-110"></script>
-<script defer src="/noi-v2.js?v=us-rilascio-20261128-110"></script>
-<script defer src="/oggi-fx.js?v=us-rilascio-20261128-110"></script>
-<script defer src="/intro.js?v=us-rilascio-20261128-110"></script>
-<script defer src="/think-reward.js?v=us-rilascio-20261128-110"></script>
-<script defer src="/oggi-look.js?v=us-rilascio-20261128-110"></script>
-<script defer src="/navigation.js?v=us-rilascio-20261128-110"></script>
-<script defer src="/ui-foundation.js?v=us-rilascio-20261128-110"></script>
-<script defer src="/countdown.js?v=us-rilascio-20261128-110"></script>
-<script defer src="/year-recap.js?v=us-rilascio-20261128-110"></script>
-<script defer src="/couple-notes.js?v=us-rilascio-20261128-110"></script>
-<script defer src="/lavagna.js?v=us-rilascio-20261128-110"></script>
-<script defer src="/distance.js?v=us-rilascio-20261128-110"></script>
-<script defer src="/due-colori.js?v=us-rilascio-20261128-110"></script>
+<script defer src="/auth-storage.js?v=us-rilascio-20261215-111"></script>
+<script defer src="/onboarding.js?v=us-rilascio-20261215-111"></script>
+<script defer src="/public-auth.js?v=us-rilascio-20261215-111"></script>
+<script defer src="/google-auth.js?v=us-rilascio-20261215-111"></script>
+<script defer src="/app.js?v=us-rilascio-20261215-111"></script>
+<script defer src="/progression.js?v=us-rilascio-20261215-111"></script>
+<script defer src="/fix4.js?v=us-rilascio-20261215-111"></script>
+<script defer src="/left-for-you.js?v=us-rilascio-20261215-111"></script>
+<script defer src="/events.js?v=us-rilascio-20261215-111"></script>
+<script defer src="/gioca-scene.js?v=us-rilascio-20261215-111"></script>
+<script defer src="/gioca-insieme.js?v=us-rilascio-20261215-111"></script>
+<script defer src="/games.js?v=us-rilascio-20261215-111"></script>
+<script defer src="/play-us-maze.js?v=us-rilascio-20261215-111"></script>
+<script defer src="/play-us.js?v=us-rilascio-20261215-111"></script>
+<script defer src="/toccatevi.js?v=us-rilascio-20261215-111"></script>
+<script defer src="/settings.js?v=us-rilascio-20261215-111"></script>
+<script defer src="/widget-hub.js?v=us-rilascio-20261215-111"></script>
+<script defer src="/identity.js?v=us-rilascio-20261215-111"></script>
+<script defer src="/moments-albums.js?v=us-rilascio-20261215-111"></script>
+<script defer src="/ricordi-place.js?v=us-rilascio-20261215-111"></script>
+<script defer src="/partner-battery.js?v=us-rilascio-20261215-111"></script>
+<script defer src="/member-status.js?v=us-rilascio-20261215-111"></script>
+<script defer src="/weekly-challenge.js?v=us-rilascio-20261215-111"></script>
+<script defer src="/cosa-di-oggi.js?v=us-rilascio-20261215-111"></script>
+<script defer src="/ricordi-inline-carousel.js?v=us-rilascio-20261215-111"></script>
+<script defer src="/calendar-domain.js?v=us-rilascio-20261215-111"></script>
+<script defer src="/calendar.js?v=us-rilascio-20261215-111"></script>
+<script defer src="/phone-calendar.js?v=us-rilascio-20261215-111"></script>
+<script defer src="/noi-v2.js?v=us-rilascio-20261215-111"></script>
+<script defer src="/oggi-fx.js?v=us-rilascio-20261215-111"></script>
+<script defer src="/feste.js?v=us-rilascio-20261215-111"></script>
+<script defer src="/intro.js?v=us-rilascio-20261215-111"></script>
+<script defer src="/plus.js?v=us-rilascio-20261215-111"></script>
+<script defer src="/plus-purchase.js?v=us-rilascio-20261215-111"></script>
+<script defer src="/think-reward.js?v=us-rilascio-20261215-111"></script>
+<script defer src="/oggi-look.js?v=us-rilascio-20261215-111"></script>
+<script defer src="/navigation.js?v=us-rilascio-20261215-111"></script>
+<script defer src="/ui-foundation.js?v=us-rilascio-20261215-111"></script>
+<script defer src="/countdown.js?v=us-rilascio-20261215-111"></script>
+<script defer src="/year-recap.js?v=us-rilascio-20261215-111"></script>
+<script defer src="/couple-notes.js?v=us-rilascio-20261215-111"></script>
+<script defer src="/lavagna.js?v=us-rilascio-20261215-111"></script>
+<script defer src="/distance.js?v=us-rilascio-20261215-111"></script>
+<script defer src="/due-colori.js?v=us-rilascio-20261215-111"></script>
 </body></html>

@@ -12,6 +12,7 @@
 @keyframes us-play-ping{0%{box-shadow:0 0 0 0 rgba(127,214,162,.6)}70%{box-shadow:0 0 0 8px rgba(127,214,162,0)}100%{box-shadow:0 0 0 0 rgba(127,214,162,0)}}
 .us-play-duo{display:flex;justify-content:center;align-items:flex-end;gap:6px}
 .us-play-duo svg{display:block;overflow:visible}
+.us-play-duo.is-end{margin:4px 0 22px;gap:14px}
 .us-play-plus{display:block;text-align:center;color:#bba6b4;font:600 12.5px var(--us-font-ui,'Figtree',sans-serif)}
 .us-play-btn{display:grid;place-items:center;min-height:52px;width:100%;margin:0;padding:0 20px;border:0;border-radius:999px;background:#ff7c96;color:#2a1220;font:900 16px var(--us-font-ui,'Figtree',sans-serif);cursor:pointer;-webkit-tap-highlight-color:transparent}
 .us-play-btn.is-ghost{background:transparent;border:1.5px solid #433041;color:#f7efe9}
@@ -22,7 +23,8 @@
 .us-play-invite{position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top,0px) + 10px);z-index:9000;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:6px 10px;padding:12px 14px;border-radius:22px;background:#2b1a29;border:1px solid #5b3b56;color:#f7efe9;box-shadow:0 18px 40px rgba(0,0,0,.45);animation:us-play-drop .4s cubic-bezier(.2,.9,.3,1.2)}
 .us-play-invite b{font:800 15px/1.25 var(--us-font-ui,'Figtree',sans-serif)}
 .us-play-invite .us-play-btn{width:auto;min-height:44px;font-size:14px}
-.us-play-invite .us-play-link{grid-column:2/4;justify-self:end;min-height:32px}
+.us-play-invite-text{display:grid;justify-items:start;min-width:0}
+.us-play-invite .us-play-link{min-height:28px;padding:0;font-size:12.5px}
 .us-play-invite-char svg{display:block}
 @keyframes us-play-drop{from{transform:translateY(-30px);opacity:0}}
 
@@ -48,6 +50,14 @@ html.us-play-open,html.us-play-open body{overflow:hidden}
 .us-play-ring circle.is-left{stroke:#ff7c96;stroke-linecap:round;stroke-dasharray:119.4;stroke-dashoffset:0}
 .us-play-ring b{position:absolute;inset:0;display:grid;place-items:center;font:900 14px var(--us-font-ui,'Figtree',sans-serif)}
 .us-play-close{flex:none;width:40px;height:40px;border-radius:50%;border:1px solid #433041;background:#261924;color:#f7efe9;font:400 24px/1 var(--us-font-ui,'Figtree',sans-serif);cursor:pointer}
+/* 1.6.0, seen on the Play shots (28/11/2026): the «×» was a letter in the circle, pushed down
+   and right by the button's own padding. Now the one-tone X icon, in the middle (the «×» stays
+   in the markup for screen readers, with its aria-label). */
+.us-play-close{display:flex;align-items:center;justify-content:center;padding:0;font-size:0;line-height:0}
+.us-play-close::before{content:"";width:18px;height:18px;background:currentColor;-webkit-mask:url("/assets/icons/phosphor/x-regular.svg") center/contain no-repeat;mask:url("/assets/icons/phosphor/x-regular.svg") center/contain no-repeat}
+/* …and on short screens (640 px) «Avanti» was cut at the bottom until you scrolled: it stays
+   at the bottom of the scrolling part, over a little shade. */
+.us-play-body>.us-play-btn[data-play="ready"]{position:sticky;bottom:0;z-index:1;flex:none;box-shadow:0 -12px 16px 6px #1a1018}
 .us-play-center{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;flex:1;text-align:center}
 .us-play-center h2,.us-play-center h3{margin:0;font:600 24px/1.15 var(--us-font-display,'Fraunces',Georgia,serif);color:#f7efe9;text-wrap:balance}
 .us-play-center p{margin:0;color:#bba6b4}
@@ -71,7 +81,7 @@ html.us-play-open,html.us-play-open body{overflow:hidden}
 .us-play-opt.is-mine.is-hers em{color:#3a2410}
 .us-play-her{display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:16px;background:#261924;border:1px solid #433041;color:#bba6b4;font:700 13.5px var(--us-font-ui,'Figtree',sans-serif)}
 .us-play-her svg{flex:none}
-.us-play-photo{display:grid;place-items:center;gap:8px;aspect-ratio:1;border-radius:22px;background:#120c11;border:1px solid #433041;color:#bba6b4;overflow:hidden;text-align:center}
+.us-play-photo{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;aspect-ratio:1;border-radius:22px;background:#120c11;border:1px solid #433041;color:#bba6b4;overflow:hidden;text-align:center}
 .us-play-photo img{width:100%;height:100%;object-fit:cover}
 .us-play-canvas{border-radius:22px;overflow:hidden;border:1px solid #433041;background:#000;touch-action:none}
 .us-play-canvas canvas{display:block;width:100%;height:auto;touch-action:none}
@@ -91,10 +101,14 @@ html.us-play-open,html.us-play-open body{overflow:hidden}
 .us-play-mic.is-rec{animation:us-play-rec 1s infinite}
 @keyframes us-play-rec{50%{box-shadow:0 0 0 18px rgba(255,124,150,.15)}}
 .us-play-wave{display:flex;justify-content:center;align-items:center;gap:3px;height:36px}
-.us-play-wave i{width:4px;height:6px;border-radius:2px;background:#ff7c96;transition:height .1s}
+.us-play-wave i{width:4px;height:6px;border-radius:2px;background:#ff7c96;opacity:0;transition:height .1s,opacity .2s}
+.us-play-mic.is-rec+.us-play-wave i{opacity:1}
 .us-play-gest{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .us-play-gest button{min-height:64px;border-radius:18px;border:1.5px solid #433041;background:#261924;color:#f7efe9;font:800 13px var(--us-font-ui,'Figtree',sans-serif);cursor:pointer}
-.us-play-gest span{display:block;font-size:24px}
+.us-play-gest button{display:grid;justify-items:center;gap:4px;min-height:84px;padding:10px 4px}
+.us-play-gest span svg{display:block;overflow:visible}
+.us-play-gest-mini{display:inline-flex;vertical-align:middle;margin-right:6px}
+.us-play-gest-mini svg{display:block;overflow:visible}
 .us-play-scores{display:flex;gap:10px}
 .us-play-scores div{flex:1;display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:16px;background:#261924;border:1px solid #433041;min-width:0}
 .us-play-scores span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -125,3 +139,43 @@ html.us-play-open,html.us-play-open body{overflow:hidden}
 .us-play-missing{position:absolute;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);padding:12px 14px;border-radius:16px;background:#f7efe9;color:#2a1724;font:700 14px var(--us-font-ui,'Figtree',sans-serif);text-align:center;box-shadow:0 12px 30px rgba(0,0,0,.4)}
 @media (prefers-reduced-motion:reduce){.us-play *,.us-play-card *,.us-play-invite{animation:none!important;transition:none!important}}
 :root[data-us-motion="reduced"] :is(.us-play *,.us-play-card *,.us-play-invite){animation:none!important;transition:none!important}
+
+/* Founder 06/12/2026, «esteticamente non va benissimo»: the review of the shots.
+   The sheet has the card's glow, not a flat background. */
+.us-play{background:radial-gradient(120% 55% at 50% -8%,#3e2039 0%,#1a1018 62%)}
+.us-play-body>.us-play-btn[data-play="ready"]{box-shadow:0 -12px 16px 6px #1a1018}
+/* Short answers side by side: «Quanto mi conosci» was two lists of four, one under the other. */
+.us-play-opts.is-short{grid-template-columns:1fr 1fr}
+.us-play-opts.is-short .us-play-opt{padding:8px 12px;line-height:1.2}
+/* «E lei, secondo te?» waits for your own answer, and it shows. */
+.us-play-opt:disabled:not(.is-mine):not(.is-hers){opacity:.42}
+.us-play-sub.is-later{opacity:.55}
+/* The last step: the memory, the forfeit and the points were touching or on top of each other. */
+[data-play-end]{display:grid;gap:16px;padding-top:6px}
+[data-play-end] .us-play-pegni{margin-top:-8px}
+[data-play-end] .us-play-postit{margin:4px 6px 0}
+/* The maze legend, in place of the long sentence and of the unreadable «TI PENSO». */
+.us-play-legend{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 14px;margin:0;padding:0;list-style:none;color:#e6d6df;font:700 12.5px var(--us-font-ui,'Figtree',sans-serif)}
+.us-play-legend li{display:inline-flex;align-items:center;gap:6px}
+.us-play-legend i{width:12px;height:12px;flex:none;border-radius:50%}
+.us-play-legend i.is-heart{background:#ff7c96}
+.us-play-legend i.is-gold{background:#f3d27a;box-shadow:0 0 0 3px rgba(243,210,122,.22)}
+.us-play-legend i.is-cloud{background:#8f8496}
+
+/* Gioca con una gerarchia (founder, 07/12/2026: «togli lo sfondo nero da Play
+   Us e scrivi Play Us proprio il nome»; tavola approvata). The card is light:
+   a rose wash of the page's own surface, day and night, the name big, the two
+   characters beside it, the rose key under. After today's game it leaves the
+   top and Play Us is the first tile of «Tutti i giochi» (.us-play-tile). */
+.us-play-card{grid-template-columns:minmax(0,1fr) auto;column-gap:12px;row-gap:8px;background:color-mix(in srgb,#ff7c96 14%,var(--us-color-surface,#221a22));border:1.5px solid color-mix(in srgb,#ff7c96 42%,transparent);color:var(--us-color-text,#f7efe9)}
+.us-play-card-top{grid-column:1/-1}
+.us-play-card h3{grid-column:1;font-size:34px;line-height:1;color:var(--us-color-text,#f7efe9)}
+.us-play-card p{grid-column:1;align-self:start;color:var(--us-color-text-2,#e6d6df)}
+.us-play-card .us-play-duo{grid-column:2;grid-row:2/4;align-self:end}
+.us-play-card>:last-child:not(.us-play-duo){grid-column:1/-1;margin-top:4px}
+.us-play-day{padding:5px 10px;border-radius:12px;background:var(--us-color-surface,#221a22);color:var(--us-color-text,#f7efe9)}
+.us-play-card .us-play-btn.is-ghost{border-color:color-mix(in srgb,#ff7c96 55%,transparent);color:var(--us-color-text,#f7efe9)}
+:root[data-us-luce="giorno"] .us-play-online{color:#2c6e47}
+:root[data-us-luce="giorno"] .us-play-online i{background:#3a9a63}
+:root[data-us-luce="giorno"] .us-play-online.is-off{color:var(--us-color-text-2,#5e4643)}
+.us-play-tile-slot{display:contents}

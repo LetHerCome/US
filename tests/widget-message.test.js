@@ -51,13 +51,16 @@ test('provider: the envelope opens itself; 2x2 and 4x2; who and when under the l
   assert.match(provider, /state\.needsUpdateAt\(message\.nextChange\)/);
   assert.match(provider, /UsWidgets\.open\(context, message\.destination, 4601\)/);
   assert.doesNotMatch(provider, /readNoiPortrait|us_message_photo|us_message_seal/);
-  assert.match(provider, /views\.setTextViewText\(R\.id\.us_message_when, who\);/);
+  // The names rule (14/12/2026): their name on a line of its own, the sentence under it, then only the time.
+  assert.ok(provider.includes('UsWidgetArt.serif(small, context, R.id.us_message_name, named ? partner : ""'));
+  assert.match(provider, /views\.setTextViewText\(R\.id\.us_message_when, message\.when\);/);
+  assert.ok(provider.includes('UsWidgetCharacter.put(views, context, R.id.us_message_from, them, UsWidgetCharacter.face(state, false), "", 48);'), 'who left it, by the envelope');
   assert.match(provider, /return UsWidgets\.sized\(options, small, medium\);/);
   assert.doesNotMatch(provider, /HttpURLConnection|supabase|fetch\(/i);
   const models = read(`${JAVA}/UsWidgetModels.java`);
   // Only the envelope: the Ti penso has its own widget.
   assert.match(models, /out\.destination = "message\/left";/);
-  assert.match(models, /out\.hint = \(noun\.startsWith\("una "\) \? "la" : "lo"\) \+ " scopri solo dentro US";/);
+  assert.match(models, /out\.hint = t\(\(noun\.startsWith\("una "\) \? "la" : "lo"\) \+ " scopri solo dentro US", "you’ll only see it inside US"\);/);
   const widgets = read(`${JAVA}/UsWidgets.java`);
   assert.match(widgets, /static final String\[\] KINDS = \{[^}]*\bMESSAGE\b[^}]*\};/);
   assert.match(widgets, /case MESSAGE: return UsMessageWidgetProvider\.render\(context, state, options\);/);
@@ -83,7 +86,8 @@ test('hub and strings: «Lasciato per te», with an English copy', () => {
   const en = read('i18n-en.js');
   assert.match(en, /'Lasciato per te': 'Left for you'/);
   assert.match(en, /'Il Lasciato per te ancora chiuso: solo che cosa è e quando\.'/);
-  const strings = res('values/strings.xml');
+  const strings = res('values-it/strings.xml');
+  assert.match(res('values/strings.xml'), /<string name="us_widget_message_name">Left for you<\/string>/);
   assert.match(strings, /<string name="us_widget_message_name">Lasciato per te<\/string>/);
   assert.match(strings, /<string name="us_widget_preview_message">Ti ha lasciato una foto<\/string>/);
 });

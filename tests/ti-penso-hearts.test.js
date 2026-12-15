@@ -63,7 +63,9 @@ test('the Ti penso rewards play when the Ti penso is opened, once, after the sce
   assert.match(reward, /if \(!root \|\| \(kind !== 'hearts' && kind !== 'letter'\) \|\| reduced\(\)\) return false;/);
   assert.match(reward, /if \(key && played\.has\(key\)\) return false;/);
   assert.match(reward, /\}, 900\);/, 'after the scene (the sheet floods in 700 ms)');
-  assert.match(reward, /const eye = \(x\) =>/, 'the hearts leave the heart eyes');
+  // The hearts leave the heart eyes: the avatar's (box 10 22 180 168, eyes at ~78/122) or the shapes'.
+  assert.match(reward, /const av = face\.classList\.contains\('us-avatar'\);/, 'the hearts leave the heart eyes');
+  assert.match(reward, /const eyes = av \? \[eye\(78\), eye\(122\)\] : \[eye\(40\), eye\(60\)\];/);
   assert.match(reward, /sheet\.addEventListener\('pointerdown', onDown\);/, 'a touch pops a heart; the reply buttons keep theirs');
   assert.match(reward, /Tocca il sigillo/);
   for (const step of ['o1', 'o2', 'o3', 'o4']) assert.ok(reward.includes(`['${step}', `), step);

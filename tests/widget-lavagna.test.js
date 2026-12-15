@@ -34,7 +34,7 @@ test('app: two pictures and who drew last reach native, the link opens the board
   const lavagna = read('lavagna.js');
   assert.match(lavagna, /widgets\.syncLavagna\(\{state,by:/);
   // Noi, Fase B.2 (D12): the couple's colours, deeper on the light Home.
-  assert.ok(lavagna.includes('const pal=palette();[light,dark]=await Promise.all([picture(saved,pastelOf(pal)),picture(saved,pal)]);'), 'Pastello and Midnight inks');
+  assert.ok(lavagna.includes('const pal=palette();[paper,night]=await Promise.all([picture(saved,pastelOf(pal),true),picture(saved,pal)]);'), 'Pastello and Midnight inks (the wheel colours deeper on the light one)');
   assert.match(lavagna, /c\.toBlob\(resolve,'image\/webp',0\.92\)/, 'transparent: the paper is the widget\'s');
 });
 
@@ -85,7 +85,8 @@ test('layout: paper and blackboard by resource, no Space, nothing under 11sp, no
   assert.doesNotMatch(preview, /android:text="[^@]/);
   assert.match(preview, /@drawable\/us_widget_preview_lavagna"/);
   const strings = res('values/strings.xml');
-  assert.match(strings, /<string name="us_widget_lavagna_name">Lavagna<\/string>/);
+  assert.match(res('values-it/strings.xml'), /<string name="us_widget_lavagna_name">Lavagna<\/string>/);
+  assert.match(strings, /<string name="us_widget_lavagna_name">Board<\/string>/);
   assert.match(strings, /<string name="us_widget_lavagna_description">[^<]+<\/string>/);
   assert.match(strings, /<string name="us_widget_lavagna_empty">[^<]+<\/string>/);
 });

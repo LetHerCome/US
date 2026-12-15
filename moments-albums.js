@@ -34,7 +34,7 @@ function esc(value){
 function ensureUi(){
   if(document.getElementById('usAlbumOverlay'))return;
   document.body.insertAdjacentHTML('beforeend',`
-    <div class="us-album-overlay" id="usAlbumOverlay" aria-hidden="true" data-us-modal data-us-motion-surface data-us-galleria>
+    <div class="us-album-overlay" id="usAlbumOverlay" aria-hidden="true" data-us-modal data-us-motion-surface data-us-galleria data-us-sheet-drag="own-exit">
       <div class="us-album-shell" role="dialog" aria-modal="true" aria-label="Album del ricordo" data-us-modal-panel>
         <button type="button" class="us-album-close us-modal-close is-on-media" id="usAlbumClose" aria-label="Chiudi album" data-us-modal-close><span class="us-icon" data-us-icon="x" aria-hidden="true"></span></button>
         <div class="us-album-scroll" id="usAlbumScroll">
@@ -50,6 +50,7 @@ function ensureUi(){
             <div class="us-album-caption-postit" id="usAlbumCoverNote" hidden><p id="usAlbumCoverCaption" translate="no"></p><small id="usAlbumCoverAuthor"></small></div>
             <div class="us-album-photo-actions">
               <button type="button" class="us-album-solo" id="usAlbumSolo" aria-pressed="false" aria-label="Solo la foto"><span class="us-icon" data-us-icon="eye-slash" aria-hidden="true"></span></button>
+              <button type="button" class="us-album-fav" id="usAlbumFav" aria-pressed="false" hidden><span class="us-icon" data-us-icon="heart" aria-hidden="true"></span><span class="us-album-fav-label">Preferito</span></button>
               <button type="button" class="us-album-save-photo" id="usAlbumSavePhoto"><span class="us-icon" data-us-icon="download-simple" aria-hidden="true"></span><span>Salva sul telefono</span></button>
             </div>
             <p class="us-album-carousel-status" id="usAlbumCarouselStatus" role="status" aria-live="polite" hidden></p>
@@ -87,11 +88,10 @@ function ensureUi(){
             </div>
             <div class="us-album-grid" id="usAlbumGrid"></div>
           </section>
-          <section class="us-album-bacheca" id="usAlbumBacheca" hidden></section>
         </div>
       </div>
     </div>
-    <div class="us-album-lightbox" id="usAlbumLightbox" aria-hidden="true" role="dialog" aria-modal="true" aria-label="Foto del ricordo" data-us-modal data-us-motion-surface>
+    <div class="us-album-lightbox" id="usAlbumLightbox" aria-hidden="true" role="dialog" aria-modal="true" aria-label="Foto del ricordo" data-us-modal data-us-motion-surface data-us-sheet-drag>
       <div class="us-album-lightbox-stage" data-us-modal-panel>
         <button type="button" class="us-album-lightbox-close us-modal-close is-on-media" id="usAlbumLightboxClose" aria-label="Chiudi foto" data-us-modal-close><span class="us-icon" data-us-icon="x" aria-hidden="true"></span></button>
         <div class="us-album-lightbox-count" id="usAlbumLightboxCount"></div>
@@ -147,8 +147,10 @@ function ensureUi(){
   carousel?.addEventListener('touchend',event=>{
     if(!albumCarouselTouch)return;
     const touch=event.changedTouches?.[0],start=albumCarouselTouch;
+    if(event.touches?.length)return;
     albumCarouselTouch=null;
-    if(!touch)return;
+    // A zoom (two fingers, a double tap, a move of the zoomed photo) is not a swipe.
+    if(!touch||coverZoom()?.claimed())return;
     const dx=touch.clientX-start.x,dy=touch.clientY-start.y;
     if(Math.abs(dx)>=45&&Math.abs(dx)>Math.abs(dy)*1.3){
       albumCarouselSuppressClickUntil=Date.now()+450;
@@ -156,7 +158,7 @@ function ensureUi(){
     }
   },{passive:true});
   carousel?.addEventListener('keydown',event=>{
-    if(lightboxItems.length<2)return;
+    if(lightboxItems.length<2||coverZoom()?.zoomed())return;
     if(event.key==='ArrowRight'||event.key==='ArrowLeft'){
       event.preventDefault();
       const step=event.key==='ArrowRight'?1:-1;
@@ -172,11 +174,11 @@ function ensureUi(){
     lightboxTouch={x:t.clientX,y:t.clientY};
   },{passive:true});
   lb?.addEventListener('touchend',e=>{
-    if(!lightboxTouch)return;
-    const t=e.changedTouches?.[0];if(!t){lightboxTouch=null;return;}
+    if(!lightboxTouch||e.touches?.length)return;
+    const t=e.changedTouches?.[0];if(!t||lightboxZoom()?.claimed()){lightboxTouch=null;return;}
     const dx=t.clientX-lightboxTouch.x,dy=t.clientY-lightboxTouch.y;
     lightboxTouch=null;
-    if(dy>70&&Math.abs(dy)>Math.abs(dx)){closeLightbox();return;}
+    // Down closes through the sheet drag (the photo follows the finger).
     if(Math.abs(dx)>48&&Math.abs(dx)>Math.abs(dy)){
       if(dx<0)showLightbox(lightboxIndex+1,1);
       else showLightbox(lightboxIndex-1,-1);
@@ -187,7 +189,7 @@ function ensureUi(){
     if(e.key==='Escape'){
       if(document.getElementById('usAlbumLightbox')?.classList.contains('show'))closeLightbox();
       else if(document.getElementById('usAlbumOverlay')?.classList.contains('show'))closeAlbum();
-    }else if(document.getElementById('usAlbumLightbox')?.classList.contains('show')){
+    }else if(document.getElementById('usAlbumLightbox')?.classList.contains('show')&&!lightboxZoom()?.zoomed()){
       if(e.key==='ArrowRight')showLightbox(lightboxIndex+1,1);
       if(e.key==='ArrowLeft')showLightbox(lightboxIndex-1,-1);
     }
@@ -281,17 +283,21 @@ async function saveAlbumPhoto(){
   if(albumUploadBusy||!pendingFile||!currentAlbum||!window.usProfile)return;
   const save=document.getElementById('usAlbumSave');
   const caption=document.getElementById('usAlbumCaption')?.value.trim()||'';
+  // US Plus (02/12/2026): 40 photos per couple once Plus is on sale.
+  if(window.UsPlus?.atLimit?.('foto')){if(!window.UsPlus.offer?.('foto'))toast('Avete 40 foto: con US Plus non c’è limite');return;}
   albumUploadBusy=true;if(save){save.disabled=true;save.textContent='Ottimizzo…';}
   try{
     const maxPosition=albumRows.reduce((max,row)=>Math.max(max,Number(row.position)||0),0);
     await uploadAlbumPhoto(currentAlbum.id,pendingFile,{caption,position:maxPosition+1,onStage:()=>{if(save)save.textContent='Carico…';}});
     resetComposer();
+    window.UsPlus?.refresh?.();
     toast('Foto aggiunta al ricordo');
     selectNewestAlbumPhoto=true;
     await loadAlbum(currentAlbum.id);
     await decorateMomentCards();
   }catch(error){
     console.warn('[US Albums] upload',error);
+    if(window.UsPlus?.handleError?.(error,{reason:'foto'}))return;
     toast(error?.message==='SOURCE_TOO_LARGE'?'Foto troppo grande: massimo 20 MB':'Non riesco ad aggiungere la foto');
   }finally{
     albumUploadBusy=false;if(save){save.disabled=false;save.textContent='Aggiungi al ricordo';}
@@ -509,8 +515,25 @@ function albumPhotoFade(cover,previousSrc){
 }
 // Single-image viewer is unchanged; multi-photo Memories rotate inside the
 // existing album hero. Only this image and a lazy adjacent peek need decoding.
+// La foto aperta (1.7.0): zoom on the album photo and on the full-screen one
+// (UsUiFoundation.photoZoom). Attached on first use: ui-foundation.js loads after this file.
+function photoZoomOn(stage,target,onChange){
+  if(!stage)return null;
+  return window.UsUiFoundation?.photoZoom?.(stage,{target,onChange,reduced:()=>Boolean(window.UsUiFoundation?.isReducedMotion?.())})||null;
+}
+function coverZoom(){
+  return photoZoomOn(document.getElementById('usAlbumCarousel'),()=>document.getElementById('usAlbumCover'),zoomed=>{
+    document.getElementById('usAlbumOverlay')?.classList.toggle('is-photo-zoomed',zoomed);
+  });
+}
+function lightboxZoom(){
+  return photoZoomOn(document.querySelector('#usAlbumLightbox .us-album-lightbox-stage'),()=>document.getElementById(`usAlbumLightboxImg${lightboxActiveLayer}`),zoomed=>{
+    document.getElementById('usAlbumLightbox')?.classList.toggle('is-photo-zoomed',zoomed);
+  });
+}
 function showAlbumPhoto(index,direction=0){
   if(!lightboxItems.length)return;
+  coverZoom()?.reset();
   albumCarouselIndex=(index+lightboxItems.length)%lightboxItems.length;
   const item=lightboxItems[albumCarouselIndex];
   const cover=document.getElementById('usAlbumCover');
@@ -605,7 +628,7 @@ async function startMomentDelete(){
   confirmingDelete=true;
   let confirmed=false;
   try{
-    confirmed=await usConfirm({title:'Eliminare questo ricordo?',body:'Sparisce per tutti e due, con tutte le foto del suo album.',confirmLabel:'Elimina',tone:'danger',icon:'trash'});
+    confirmed=await usConfirm({title:'Eliminare questo ricordo?',body:'Sparisce per tutti e due, con tutte le foto del suo album.',confirmLabel:'Elimina',tone:'danger',icon:'trash',slide:true,slideLabel:'Scorri per eliminare'});
   }finally{confirmingDelete=false;}
   if(!confirmed||currentAlbum?.id!==id||!canDeleteCurrentAlbum()||pendingDelete?.id===id)return;
   // A second Moment deleted inside another's grace commits the first now.
@@ -816,7 +839,10 @@ function galleriaLeave(overlay,finalize){
   const flying=overlay.querySelector(':scope>.us-galleria-ghost img');
   const target=reduced?null:galleriaRect(galleriaThumb(galleriaSource));
   // The landing box read at open (no style read here unless the screen turned).
-  const from=galleriaBox&&galleriaBox.width===(window.innerWidth||0)?galleriaBox:galleriaStageBox();
+  const landed=galleriaBox&&galleriaBox.width===(window.innerWidth||0)?galleriaBox:galleriaStageBox();
+  // Pulled down with the finger: the photo flies back from where it was let go.
+  const pulled=Number(overlay.getAttribute('data-us-sheet-offset'))||0;
+  const from=pulled>0?{...landed,top:landed.top+pulled}:landed;
   // Still landing (or the full photo not ready yet): the copy that flew in flies back.
   const src=landing?(flying?.currentSrc||flying?.getAttribute('src')||''):(cover?.currentSrc||cover?.getAttribute('src')||'');
   const natural=landing?galleriaNatural(flying):galleriaNatural(cover);
@@ -944,9 +970,9 @@ async function openAlbum(card,{focusDelete=false}={}){
   if(author)author.textContent=currentAlbum.caption?`Aggiunto da ${currentAlbum.author}`:currentAlbum.author;
   if(note)note.hidden=!currentAlbum.caption;
   renderAlbumStory();
-  // La bacheca, fase 2 (27/11/2026): US's post-it and yours, also when it is not pinned.
-  const board=document.getElementById('usAlbumBacheca');
-  if(board){board.hidden=true;board.innerHTML='';window.UsBacheca?.memoryRow?.(board,{ref:`moment:${id}`,title:currentAlbum.caption||currentAlbum.date||'Un ricordo',mini:true});}
+  // I vostri preferiti (07/12/2026): the heart «Preferito», top left on the photo (bacheca.js).
+  const fav=document.getElementById('usAlbumFav');
+  if(fav){fav.hidden=true;window.UsBacheca?.favButton?.(fav,{ref:`moment:${id}`,title:currentAlbum.caption||currentAlbum.date||'Un ricordo'});}
   setSoloFoto(false);
   overlay?.classList.add('show');
   // The modal bookkeeping (background inert, focus, page scroll lock) restyles
@@ -973,7 +999,7 @@ async function openAlbum(card,{focusDelete=false}={}){
     }
   }
 }
-// La bacheca: «Vedilo in bacheca» and «fai spazio» close the open memory first.
+// I vostri preferiti: «Vedilo nei preferiti» closes the open memory first.
 window.closeMomentAlbum=function(){if(document.getElementById('usAlbumOverlay')?.classList.contains('show'))closeAlbum();};
 window.refreshOpenMomentAlbum=function(){
   if(currentAlbum?.id&&document.getElementById('usAlbumOverlay')?.classList.contains('show'))return loadAlbum(currentAlbum.id);
@@ -995,6 +1021,7 @@ function setSoloFoto(on){
 function closeAlbum(){
   const overlay=document.getElementById('usAlbumOverlay');
   if(!overlay)return;
+  coverZoom()?.reset();
   const finalize=()=>{
     ++albumLoadSeq;resetComposer();
     overlay.classList.remove('show');overlay.setAttribute('aria-hidden','true');
@@ -1013,6 +1040,7 @@ function openLightbox(index=0){
   const lb=document.getElementById('usAlbumLightbox');
   window.UsUiFoundation?.cancelSurfaceExit?.(lb);
   lb?.classList.add('show');lb?.setAttribute('aria-hidden','false');
+  lightboxZoom();
   showLightbox(index);
 }
 function loadDecodedPhoto(url){
@@ -1048,6 +1076,7 @@ async function showLightbox(index,direction=0){
   const nextIndex=(index+lightboxItems.length)%lightboxItems.length;
   const item=lightboxItems[nextIndex];
   const token=++lightboxRenderToken;
+  lightboxZoom()?.reset();
   cancelLightboxSettle();normalizeLightboxFrames();
   const url=await loadDecodedPhoto(item.url||'');
   const lb=document.getElementById('usAlbumLightbox');
@@ -1099,6 +1128,7 @@ function closeLightbox(){
   const lb=document.getElementById('usAlbumLightbox');
   if(!lb?.classList.contains('show'))return;
   ++lightboxRenderToken;
+  lightboxZoom()?.reset();
   cancelLightboxSettle();
   const finalize=()=>{
     lb.classList.remove('show');lb.setAttribute('aria-hidden','true');
@@ -1187,7 +1217,6 @@ console.info('[US] Moments Albums attivo');
   let pageReady = false;
   let albumReady = false;
   let composeWasPhoto = false;
-  let albumSwipeStart = null;
 
   function initials(name) {
     const value = String(name || 'Noi').trim();
@@ -1382,24 +1411,8 @@ console.info('[US] Moments Albums attivo');
     });
     gridObserver.observe(grid, { childList: true, subtree: true });
 
-    // Natural "pull down to go back" when the album is already at the top.
-    scroll.addEventListener('touchstart', event => {
-      const t = event.touches?.[0];
-      if (!t || scroll.scrollTop > 2) { albumSwipeStart = null; return; }
-      albumSwipeStart = { x: t.clientX, y: t.clientY };
-    }, { passive: true });
-
-    scroll.addEventListener('touchend', event => {
-      if (!albumSwipeStart || scroll.scrollTop > 2) { albumSwipeStart = null; return; }
-      const t = event.changedTouches?.[0];
-      if (!t) { albumSwipeStart = null; return; }
-      const dx = t.clientX - albumSwipeStart.x;
-      const dy = t.clientY - albumSwipeStart.y;
-      albumSwipeStart = null;
-      if (dy > 88 && Math.abs(dy) > Math.abs(dx) * 1.25) {
-        document.getElementById('usAlbumClose')?.click();
-      }
-    }, { passive: true });
+    // Pull down to go back: the album follows the finger (UsUiFoundation's
+    // sheet drag, data-us-sheet-drag on the overlay), Gesti fluidi 1.7.0.
 
     albumReady = true;
   }
@@ -1677,4 +1690,207 @@ console.info('[US] Moments Albums attivo');
   window.openConservati = openConservati;
   window.closeConservati = closeConservati;
   window.UsConservati = Object.freeze({ refreshEntry: refreshConservatiEntry });
+})();
+
+// ===== Il pizzico in Ricordi (1.7.0, tavola «Ricordi col pizzico» 3kGWj1mkGVp9LCfQ8YQ6fZ) =====
+// Two fingers on the Raccolta change how many photos a row: the polaroids of
+// today (2), then 3, 5 with the places of the month, 9 with the year alone.
+// The grid follows the fingers, then lands on the next level keeping the photo
+// under them in place. The level stays on this phone. Ctrl + / Ctrl − and the
+// two hidden buttons do the same without a touch screen.
+(() => {
+'use strict';
+if(window.__usRicordiPinchInstalled)return;
+window.__usRicordiPinchInstalled=true;
+
+const LEVELS=['polaroid','mese','fitto','anno'];
+const LEVEL_KEY='us:ricordi-livello';
+const HINT_KEY='us:ricordi-pizzico-visto';
+const HINT_MIN_PHOTOS=30;
+const NAMES={polaroid:'Polaroid · 2 per riga',mese:'Mese · 3 per riga',fitto:'Mese fitto · 5 per riga',anno:'Anno · 9 per riga'};
+const pinchMath=()=>window.UsUiFoundation?.pinch||null;
+let pinch=null;
+let suppressClickUntil=0;
+let wheelSum=0;
+let wheelTimer=null;
+
+function readLevel(){
+  try{const value=localStorage.getItem(LEVEL_KEY);return LEVELS.includes(value)?value:'polaroid';}catch(_e){return 'polaroid';}
+}
+function grid(){return document.getElementById('momentsGrid');}
+function reduced(){return Boolean(window.UsUiFoundation?.isReducedMotion?.());}
+function paintLevel(level){
+  const el=grid();
+  if(!el)return;
+  if(level==='polaroid')el.removeAttribute('data-ricordi-level');
+  else el.setAttribute('data-ricordi-level',level);
+  const at=LEVELS.indexOf(level);
+  const keys=document.getElementById('ricordiZoomKeys');
+  keys?.querySelector('[data-ricordi-zoom="out"]')?.setAttribute('aria-disabled',String(at>=LEVELS.length-1));
+  keys?.querySelector('[data-ricordi-zoom="in"]')?.setAttribute('aria-disabled',String(at<=0));
+}
+function raccoltaShown(){
+  const page=document.getElementById('moments');
+  const el=grid();
+  if(!page?.classList.contains('active')||page.classList.contains('ricordi-map-on')||!el)return false;
+  if(!el.querySelector('.moment-card[data-moment-id]'))return false;
+  return el.getClientRects().length>0;
+}
+function scrollerOf(el){
+  for(let node=el?.parentElement;node&&node!==document.body;node=node.parentElement){
+    const overflow=getComputedStyle(node).overflowY;
+    if((overflow==='auto'||overflow==='scroll')&&node.scrollHeight>node.clientHeight)return node;
+  }
+  return document.scrollingElement||document.documentElement;
+}
+// The photo the eye is on: the one under the fingers, else the first one in view.
+function anchorCard(point){
+  const el=grid();
+  if(!el)return null;
+  if(point){
+    const hit=document.elementFromPoint(point.x,point.y)?.closest?.('.moment-card[data-moment-id]');
+    if(hit&&el.contains(hit))return hit;
+  }
+  const top=Math.max(0,el.getBoundingClientRect().top);
+  return [...el.querySelectorAll('.moment-card[data-moment-id]')].find(card=>card.getBoundingClientRect().bottom>top)||null;
+}
+function setLevel(step,point){
+  const math=pinchMath();
+  const current=readLevel();
+  const next=math?math.levelStep(LEVELS,current,step):LEVELS[Math.max(0,Math.min(LEVELS.length-1,LEVELS.indexOf(current)+step))];
+  if(!next||next===current)return false;
+  const el=grid();
+  const anchor=anchorCard(point);
+  const before=anchor?.getBoundingClientRect().top;
+  try{localStorage.setItem(LEVEL_KEY,next);}catch(_e){}
+  paintLevel(next);
+  if(anchor&&Number.isFinite(before)){
+    const scroller=scrollerOf(el);
+    scroller.scrollTop+=anchor.getBoundingClientRect().top-before;
+  }
+  if(el&&!reduced()&&typeof el.animate==='function'){
+    el.animate([{opacity:.55,transform:`scale(${step<0?.94:1.06})`},{opacity:1,transform:'none'}],{duration:240,easing:'cubic-bezier(.2,.8,.2,1)'});
+  }
+  window.UsFeedback?.selection?.();
+  if(typeof window.toast==='function')window.toast(NAMES[next]);
+  return true;
+}
+function touchPoint(touch){return {x:touch.clientX,y:touch.clientY};}
+function clearPinch(settle){
+  const el=grid();
+  pinch=null;
+  if(!el)return;
+  el.classList.remove('is-pinching');
+  if(settle&&!reduced()&&el.style.transform){
+    el.classList.add('is-pinch-settling');
+    el.style.transform='';
+    setTimeout(()=>{el.classList.remove('is-pinch-settling');el.style.transformOrigin='';},300);
+  }else{
+    el.style.transform='';el.style.transformOrigin='';
+  }
+}
+function onTouchStart(event){
+  if(event.touches.length!==2){if(pinch&&event.touches.length>2)clearPinch(true);return;}
+  if(!raccoltaShown())return;
+  const math=pinchMath();
+  if(!math)return;
+  const a=touchPoint(event.touches[0]),b=touchPoint(event.touches[1]);
+  pinch={start:math.distance(a,b),mid:{x:(a.x+b.x)/2,y:(a.y+b.y)/2},ratio:1};
+  markHintSeen();
+}
+function onTouchMove(event){
+  if(!pinch)return;
+  if(event.touches.length!==2)return;
+  const math=pinchMath();
+  if(event.cancelable)event.preventDefault();
+  const a=touchPoint(event.touches[0]),b=touchPoint(event.touches[1]);
+  pinch.ratio=math.ratio(pinch.start,math.distance(a,b));
+  if(reduced())return;
+  const el=grid();
+  const box=el.getBoundingClientRect();
+  el.classList.add('is-pinching');
+  el.style.transformOrigin=`${Math.round(pinch.mid.x-box.left)}px ${Math.round(pinch.mid.y-box.top)}px`;
+  el.style.transform=`scale(${pinch.ratio.toFixed(3)})`;
+}
+function onTouchEnd(event){
+  if(!pinch||event.touches.length>=2)return;
+  const math=pinchMath();
+  const {ratio,mid}=pinch;
+  const step=math.step(ratio);
+  suppressClickUntil=Date.now()+450;
+  if(!step){clearPinch(true);return;}
+  clearPinch(false);
+  setLevel(step,mid);
+}
+function onWheel(event){
+  if(!event.ctrlKey||!raccoltaShown())return;
+  event.preventDefault();
+  wheelSum+=event.deltaY;
+  clearTimeout(wheelTimer);
+  wheelTimer=setTimeout(()=>{wheelSum=0;},220);
+  if(Math.abs(wheelSum)<60)return;
+  const step=wheelSum>0?1:-1;
+  wheelSum=0;
+  setLevel(step,{x:event.clientX,y:event.clientY});
+}
+function onKey(event){
+  if(!(event.ctrlKey||event.metaKey)||event.altKey)return;
+  const step=event.key==='+'||event.key==='='?-1:event.key==='-'||event.key==='_'?1:0;
+  if(!step||!raccoltaShown())return;
+  const target=event.target;
+  if(target?.closest?.('input,textarea,select,[contenteditable]:not([contenteditable="false"])'))return;
+  if(target?.closest?.('[data-us-modal]'))return;
+  event.preventDefault();
+  setLevel(step,null);
+}
+function markHintSeen(){try{localStorage.setItem(HINT_KEY,'1');}catch(_e){}}
+// Once, on a touch phone, when the Raccolta holds enough photos to want it.
+function maybeHint(){
+  let seen=false;
+  try{seen=localStorage.getItem(HINT_KEY)==='1';}catch(_e){seen=true;}
+  if(seen||!raccoltaShown())return;
+  if(!window.matchMedia?.('(pointer: coarse)').matches)return;
+  if(grid().querySelectorAll('.moment-card[data-moment-id]').length<HINT_MIN_PHOTOS)return;
+  markHintSeen();
+  if(typeof window.toast==='function')window.toast('Pizzica le foto per vederne di più');
+}
+function installKeys(el){
+  if(document.getElementById('ricordiZoomKeys')||!el.parentNode)return;
+  const keys=document.createElement('div');
+  keys.className='ricordi-zoom-keys';
+  keys.id='ricordiZoomKeys';
+  keys.setAttribute('role','group');
+  keys.setAttribute('aria-label','Grandezza delle foto');
+  keys.innerHTML='<button type="button" data-ricordi-zoom="out">− Più piccole</button><button type="button" data-ricordi-zoom="in">+ Più grandi</button>';
+  keys.addEventListener('click',event=>{
+    const button=event.target.closest('[data-ricordi-zoom]');
+    if(!button||button.getAttribute('aria-disabled')==='true')return;
+    setLevel(button.dataset.ricordiZoom==='out'?1:-1,null);
+  });
+  el.parentNode.insertBefore(keys,el);
+}
+function install(){
+  const el=grid();
+  if(!el)return;
+  installKeys(el);
+  paintLevel(readLevel());
+  // The whole Ricordi page listens: at 9 a row the grid can be shorter than the screen.
+  const page=document.getElementById('moments')||el;
+  page.addEventListener('touchstart',onTouchStart,{passive:true});
+  page.addEventListener('touchmove',onTouchMove,{passive:false});
+  page.addEventListener('touchend',onTouchEnd,{passive:true});
+  page.addEventListener('touchcancel',()=>{if(pinch)clearPinch(true);},{passive:true});
+  page.addEventListener('wheel',onWheel,{passive:false});
+  // A pinch never opens the photo it ended on.
+  document.addEventListener('click',event=>{
+    if(Date.now()<suppressClickUntil&&el.contains(event.target)){event.preventDefault();event.stopImmediatePropagation();}
+  },true);
+  document.addEventListener('keydown',onKey);
+  window.addEventListener('us:moments-updated',()=>setTimeout(maybeHint,600));
+}
+window.UsRicordiPinch=Object.freeze({levels:LEVELS,level:readLevel,setLevel});
+// The intro shows «Scorri e pizzica» only where the pinch is (window.UsPinch).
+window.UsPinch=Object.assign(window.UsPinch||{},{ricordi:window.UsRicordiPinch});
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',install,{once:true});
+else install();
 })();

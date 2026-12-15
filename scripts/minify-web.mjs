@@ -58,7 +58,8 @@ export async function minifyWebBundle(directory) {
     const { code } = await esbuild.transform(source, {
       loader: name.endsWith('.css') ? 'css' : 'js',
       minify: true,
-      legalComments: 'none',
+      // only /*! … */ notices survive: the MIT licence of bot-avatar (avatar vivi, 12/12/2026)
+      legalComments: 'inline',
       charset: 'utf8',
       sourcefile: name,
       logLevel: 'silent'

@@ -41,6 +41,14 @@ import java.util.UUID;
  * class already rounded to three decimals (about 100 m). Any failure means
  * "no place", never "no photo". The photos are copied to the app cache, which
  * the next pick empties, and the web layer reads them from there.
+ *
+ * Gallery first (founder, 07/12/2026: «quando vado ad aggiungere un ricordo da
+ * Ricordi + non apre la galleria»): where the system photo picker exists
+ * (Android 13+) "+" opens it, and asks it
+ * for the photos' location (EXTRA_REQUEST_LOCATION_METADATA_ACCESS) only when
+ * the web layer had the couple's yes. The picker may show its own choice to
+ * the user, which is final; without it the location is redacted and the
+ * memory simply has no place. Older phones keep the document picker above.
  */
 @CapacitorPlugin(
     name = "UsPhotoPlace",
@@ -51,6 +59,17 @@ public class UsPhotoPlacePlugin extends Plugin {
     static final int MAX_PHOTOS = 10;
     static final long MAX_BYTES = 20L * 1024 * 1024;
     static final String CACHE_DIR = "us-photo-place";
+    /** MediaStore.EXTRA_REQUEST_LOCATION_METADATA_ACCESS, by name: older SDKs ignore it. */
+    static final String EXTRA_LOCATION = "android.provider.extra.REQUEST_LOCATION_METADATA_ACCESS";
+
+    /** How the photos of the pick in progress were chosen, and whether their place may be read. */
+    private boolean viaPhotoPicker;
+    private boolean placeRequested;
+
+    /** The system photo picker (MediaStore.ACTION_PICK_IMAGES) is on this phone. */
+    static boolean hasPhotoPicker() {
+        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU;
+    }
 
     static double round3(double value) {
         return Math.round(value * 1000d) / 1000d;
@@ -64,12 +83,30 @@ public class UsPhotoPlacePlugin extends Plugin {
 
     @PluginMethod
     public void pick(PluginCall call) {
-        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
-        intent.addCategory(Intent.CATEGORY_OPENABLE);
-        intent.setType("image/*");
-        intent.putExtra(Intent.EXTRA_MIME_TYPES, TYPES);
-        intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, call.getBoolean("multiple", true));
+        boolean multiple = call.getBoolean("multiple", true);
+        placeRequested = call.getBoolean("place", true);
+        Intent intent;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            viaPhotoPicker = true;
+            intent = new Intent(MediaStore.ACTION_PICK_IMAGES);
+            intent.setType("image/*");
+            if (multiple) intent.putExtra(MediaStore.EXTRA_PICK_IMAGES_MAX, Math.min(MAX_PHOTOS, MediaStore.getPickImagesMaxLimit()));
+            if (placeRequested) intent.putExtra(EXTRA_LOCATION, true);
+        } else {
+            viaPhotoPicker = false;
+            intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+            intent.addCategory(Intent.CATEGORY_OPENABLE);
+            intent.setType("image/*");
+            intent.putExtra(Intent.EXTRA_MIME_TYPES, TYPES);
+            intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, multiple);
+        }
         startActivityForResult(call, intent, "picked");
+    }
+
+    /** Whether "+" opens the system photo picker here (the web layer then skips ACCESS_MEDIA_LOCATION). */
+    @PluginMethod
+    public void info(PluginCall call) {
+        call.resolve(new JSObject().put("photoPicker", hasPhotoPicker()));
     }
 
     @ActivityCallback
@@ -87,7 +124,11 @@ public class UsPhotoPlacePlugin extends Plugin {
         } else if (data.getData() != null) {
             uris.add(data.getData());
         }
-        boolean withPlace = Build.VERSION.SDK_INT < Build.VERSION_CODES.Q || getPermissionState("mediaLocation") == PermissionState.GRANTED;
+        // The photo picker decides the place itself (asked above, redacted if
+        // the user said no); the document picker needs ACCESS_MEDIA_LOCATION.
+        boolean withPlace = viaPhotoPicker
+            ? placeRequested
+            : Build.VERSION.SDK_INT < Build.VERSION_CODES.Q || getPermissionState("mediaLocation") == PermissionState.GRANTED;
         new Thread(() -> {
             try {
                 call.resolve(read(uris, withPlace));

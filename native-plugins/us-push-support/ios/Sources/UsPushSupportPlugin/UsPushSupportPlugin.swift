@@ -25,6 +25,10 @@ public class UsPushSupportPlugin: CAPPlugin, CAPBridgedPlugin {
 
     static let thinkCategory = "US_THINK"
     static let ricambiaAction = "ricambia"
+    // L'invito di Play Us sulla schermata di blocco (13/12/2026): «Accetta»
+    // opens US and accepts the partner's live invite (notifications.js).
+    static let playCategory = "US_PLAY"
+    static let accettaAction = "accetta"
 
     override public func load() {
         let ricambia = UNNotificationAction(identifier: UsPushSupportPlugin.ricambiaAction,
@@ -34,7 +38,16 @@ public class UsPushSupportPlugin: CAPPlugin, CAPBridgedPlugin {
                                            actions: [ricambia],
                                            intentIdentifiers: [],
                                            options: [])
-        UNUserNotificationCenter.current().setNotificationCategories([think])
+        let english = Locale.preferredLanguages.first?.hasPrefix("en") == true
+        let accetta = UNNotificationAction(identifier: UsPushSupportPlugin.accettaAction,
+                                           title: english ? "Accept" : "Accetta",
+                                           options: [.foreground])
+        let play = UNNotificationCategory(identifier: UsPushSupportPlugin.playCategory,
+                                          actions: [accetta],
+                                          intentIdentifiers: [],
+                                          options: [])
+        // One call for every category: setNotificationCategories replaces the whole set.
+        UNUserNotificationCenter.current().setNotificationCategories([think, play])
     }
 
     private func environment() -> String {

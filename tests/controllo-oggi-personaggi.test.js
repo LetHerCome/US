@@ -44,7 +44,7 @@ test('Profilo › Notifiche reads the voices from the server before showing the 
 
 test('the intro closing tries again what it held back', () => {
   assert.match(intro, /w\.dispatchEvent\?\.\(new CustomEvent\('us:intro-done'\)\)/);
-  assert.match(ricordaSrc, /w\.addEventListener\('us:intro-done', \(\) => maybeSay\(\)\);/);
+  assert.match(ricordaSrc, /w\.addEventListener\('us:intro-done', \(\) => \{ if \(me\(\) && !scopriNow\(\)\) store\(SCOPRI\(\), JSON\.stringify\(\{ n: 0, day: romeNow\(\)\.day \}\)\); maybeSay\(\); \}\);/);
   assert.match(personaggi, /w\.addEventListener\('us:intro-done', \(\) => maybePeek\(\)\);/);
 });
 
@@ -57,15 +57,15 @@ test('words: neutral, and a name at the start of a sentence takes a capital', ()
     assert.match(line, /^[^a-z]/, `starts with a capital: ${line}`);
   }
   assert.ok(R.lines('ti_aspetta', { what: 'daily' }, 'la tua persona').includes('La tua persona ha già risposto alla domanda di oggi. Tocca a te.'));
-  assert.ok(R.lines('ti_aspetta', { what: 'daily' }, 'Bea').includes('La risposta di Bea c\'è già: manca la tua.'));
+  assert.ok(R.lines('ti_aspetta', { what: 'daily' }, 'Bea').includes('La risposta di Bea c’è già: manca la tua.'));
   assert.doesNotMatch(intro, /tutti e due/);
   assert.doesNotMatch(settings.slice(settings.indexOf('function personColorLockedModal'), settings.indexOf('async function plusSoonModal') + 2000), /tutti e due|ognuno di voi/);
 });
 
-test('the intro waits a moment for what it lights, and the last stop always says «Fine»', () => {
+test('the intro waits a moment for what it lights, and the last stop says «Entra in US» (from the Profilo «Fine»)', () => {
   assert.doesNotMatch(intro, /steps\(\{ force \}\)\.filter\(/, 'no stop is dropped once, at the start');
   assert.match(intro, /const TARGET_WAIT = 1500;/);
-  assert.match(intro, /nextBtn\.textContent = last \? 'Fine' : step\.cta \|\| 'Avanti';/);
+  assert.match(intro, /nextBtn\.textContent = last \? \(forced \? 'Fine' : step\.cta \|\| 'Fine'\) : step\.cta \|\| 'Avanti';/);
   assert.match(intro, /if \(waitTimer\) return; \/\/ the next stop is still being waited for/);
 });
 
@@ -197,8 +197,9 @@ test('real app: the intro waits for a stop that comes late and says «Fine» on 
     await page.click('[data-intro-next]');
     await page.waitForTimeout(120);
   }
-  // Without the island, the angolo and US stops are left out; US Plus closes with «Fine».
-  assert.deepEqual(seen.map((s) => s[0]), ['crea', 'ciao', 'domanda', 'comestai', 'tipenso', 'noi', 'ricordi', 'gioca', 'playus', 'profilo', 'mese', 'plus']);
+  // The intro redone with the avatars (13/12/2026): without the island the angolo stop is left
+  // out; the widgets stop is only in the app; the Profilo closes with «Fine».
+  assert.deepEqual(seen.map((s) => s[0]), ['crea', 'ciao', 'domanda', 'tipenso', 'trovami', 'lasciato', 'gesti', 'comestai', 'profilo']);
   assert.equal(seen[seen.length - 1][1], 'Fine');
   assert.ok(seen.slice(0, -1).every((s) => s[1] !== 'Fine'));
   // A stop that is not on screen yet when the intro starts is waited for, not dropped.

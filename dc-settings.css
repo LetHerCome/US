@@ -782,8 +782,10 @@
 #usWidgetHub .us-wp-duo{display:flex;align-items:flex-end;justify-content:center}
 #usWidgetHub .us-wp-duo .us-char+.us-char{margin-left:-6px}
 #usWidgetHub .us-wp-think{display:grid;place-items:center}
-#usWidgetHub .us-wp-think i{display:grid;place-items:center;width:36px;height:36px}
-#usWidgetHub .us-wp-think svg{width:36px;height:36px}
+#usWidgetHub .us-wp-think{position:relative}
+#usWidgetHub .us-wp-think>.us-wp-who{display:block}
+#usWidgetHub .us-wp-think i{position:absolute;top:5px;right:5px;display:grid;place-items:center;width:15px;height:15px}
+#usWidgetHub .us-wp-think svg{width:15px;height:15px}
 #usWidgetHub .us-widget-hub-preview>.us-wp-noi{display:flex!important;flex-direction:column;align-items:center!important;justify-content:center!important;gap:3px;background:transparent!important;color:var(--us-color-text)!important}
 #usWidgetHub .us-wp-noi>b{display:block;margin:0;font:400 13px/1 var(--us-font-display);letter-spacing:-.01em;color:var(--us-color-text)}
 #usWidgetHub .us-wp-daily,#usWidgetHub .us-wp-status{display:flex;align-items:center;justify-content:center}

@@ -2,8 +2,8 @@ package com.usapp.widget;
 
 import android.content.Context;
 import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
-import android.graphics.DashPathEffect;
 import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.Path;
@@ -13,7 +13,6 @@ import android.graphics.Typeface;
 import android.graphics.drawable.Icon;
 import android.os.Build;
 import android.widget.RemoteViews;
-import java.util.List;
 import org.json.JSONObject;
 
 /**
@@ -22,6 +21,13 @@ import org.json.JSONObject;
  * in a night and a paper form; from Android 12 the launcher switches them with
  * the phone's theme by itself (setIcon with two icons), before it the form of
  * the theme at render time.
+ *
+ * Gli avatar (11/12/2026): when US has painted the person's avatar for this
+ * phone (avatar_me_<face>, avatar_partner_<face>), that picture takes the
+ * place of the shape, in the same box, the same by day and by night; it
+ * already wears their hat and glasses. Since 14/12/2026 («ormai solamente
+ * avatar») the shapes are never drawn: without the person's own picture, the
+ * app's starting avatar with the same face (starting).
  */
 final class UsWidgetCharacter {
     /** The app's viewBox with room for hats, hands and confetti: x -10..114, y -14..106. */
@@ -38,6 +44,8 @@ final class UsWidgetCharacter {
         int day;
         String head = "";
         String face = "";
+        /** This phone's person (avatar_me_*) or the other one (avatar_partner_*). */
+        boolean me;
     }
 
     static final int ROSA = 0xFFFF7C96, LILLA = 0xFFA98BFF, ROSA_DAY = 0xFFE7A1AB, LILLA_DAY = 0xFFAB9DDB;
@@ -51,6 +59,7 @@ final class UsWidgetCharacter {
         p.day = color(in.optString("day", ""), me ? ROSA_DAY : LILLA_DAY);
         p.head = in.optString("head", "");
         p.face = in.optString("face", "");
+        p.me = me;
         return p;
     }
 
@@ -58,7 +67,8 @@ final class UsWidgetCharacter {
      * The mood of the moment, as the app's (personaggi.js reactionOf, FACE and
      * THING): asleep from 22 to 6 on the phone's clock, otherwise their Come
      * stai while its twelve hours last (its face and what they hold, D8 of
-     * 27/11/2026), otherwise happy. Not feeling well never falls asleep.
+     * 27/11/2026), otherwise "" (nothing said): the shape smiles, the avatar
+     * keeps its calm face (11/12/2026). Not feeling well never falls asleep.
      * UsCharacterShapes.draw turns a Come stai key into its face and thing.
      * Asks the next refresh for the moment it changes.
      */
@@ -74,7 +84,7 @@ final class UsWidgetCharacter {
         if (person.shown) state.needsUpdateAt(person.nextChange);
         String key = person.shown ? status.optString("status", "") : "";
         if (hour >= 22 || hour < 6) return "malato".equals(key) ? key : "dorme";
-        return key.isEmpty() ? "felice" : key;
+        return key;
     }
 
     private static int color(String hex, int fallback) {
@@ -88,9 +98,9 @@ final class UsWidgetCharacter {
      */
     static void put(RemoteViews views, Context context, int id, Person p, String face, String reaction, float widthDp) {
         float density = UsWidgets.density(context);
-        Bitmap night = paint(context, p, p.night, face, reaction, widthDp * density, 0xFFF7EFE9);
-        Bitmap day = paint(context, p, p.day, face, reaction, widthDp * density, 0xFF231B1D);
-        themed(views, context, id, day, night);
+        Bitmap avatar = avatar(context, p, face, reaction, widthDp * density);
+        // One picture for both themes: the avatar has its own colours.
+        if (avatar != null) views.setImageViewBitmap(id, avatar);
     }
 
     /** A picture per theme on an ImageView (Android 12+: the launcher switches them). */
@@ -103,57 +113,58 @@ final class UsWidgetCharacter {
         }
     }
 
-    static Bitmap paint(Context context, Person p, int color, String face, String reaction, float unitsWidthPx, int zz) {
+    /**
+     * Gli avatar (11/12/2026): the person's picture for this face (or their
+     * calm one), fitted and centred in the box the shape would fill, so the
+     * layouts stay as they are. Without one, the app's starting avatar.
+     */
+    static Bitmap avatar(Context context, Person p, String face, String reaction, float unitsWidthPx) {
         try {
-            List<UsCharacterShapes.Op> ops = UsCharacterShapes.draw(p.shape, color, face, reaction, p.head, p.face, zz);
+            UsWidgetStore store = new UsWidgetStore(context);
+            String shown = UsCharacterShapes.avatarFace(face, reaction);
+            byte[] bytes = store.readNoiPortrait(UsWidgetStore.avatarSlot(p.me, shown));
+            if (bytes == null) bytes = store.readNoiPortrait(UsWidgetStore.avatarSlot(p.me, "normale"));
+            Bitmap picture = bytes == null ? starting(context, p, shown) : BitmapFactory.decodeByteArray(bytes, 0, bytes.length);
+            if (picture == null || picture.getWidth() < 1 || picture.getHeight() < 1) return null;
             float scale = Math.max(0.2f, unitsWidthPx / 108f);
             int w = Math.max(1, Math.round(BOX_W * scale)), h = Math.max(1, Math.round(BOX_H * scale));
             Bitmap out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
-            Canvas canvas = new Canvas(out);
-            canvas.scale(scale, scale);
-            canvas.translate(-BOX_X, -BOX_Y);
-            Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-            for (UsCharacterShapes.Op op : ops) draw(context, canvas, paint, op);
+            float fit = Math.min(w / (float) picture.getWidth(), h / (float) picture.getHeight());
+            float dw = picture.getWidth() * fit, dh = picture.getHeight() * fit;
+            RectF into = new RectF((w - dw) / 2f, (h - dh) / 2f, (w + dw) / 2f, (h + dh) / 2f);
+            new Canvas(out).drawBitmap(picture, null, into, new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG));
+            picture.recycle();
             return out;
         } catch (Throwable ignored) {
             return null;
         }
     }
 
-    private static void draw(Context context, Canvas canvas, Paint paint, UsCharacterShapes.Op op) {
-        int save = canvas.save();
-        if (op.rotate != 0f) canvas.rotate(op.rotate, op.rx, op.ry);
-        if (op.clip != null) canvas.clipPath(path(op.clip));
-        paint.reset();
-        paint.setAntiAlias(true);
-        if (op.text != null) {
-            paint.setStyle(Paint.Style.FILL);
-            paint.setColor(op.fill);
-            paint.setTextSize(op.textSize);
-            paint.setTypeface(Typeface.create(figtree(context), Typeface.BOLD));
-            paint.setTextAlign(op.centered ? Paint.Align.CENTER : Paint.Align.LEFT);
-            canvas.drawText(op.text, op.tx, op.ty, paint);
-            canvas.restoreToCount(save);
-            return;
+    /**
+     * Only avatars (founder, 14/12/2026: «ormai solamente avatar»): until the
+     * app has painted this person's own, the app's starting avatar with the
+     * same face (personaggi.js AVATAR_START: Lei for the square and the drop,
+     * Lui for the others), bundled as us_widget_avatar_<lui|lei>_<face>.
+     */
+    static Bitmap starting(Context context, Person p, String face) {
+        boolean lei = "quadrato".equals(p.shape) || "goccia".equals(p.shape);
+        return BitmapFactory.decodeResource(context.getResources(), starting(lei, face));
+    }
+
+    /** Named one by one: a resource looked up by its name would be shrunk away from the release build. */
+    static int starting(boolean lei, String face) {
+        switch (face == null ? "" : face) {
+            case "felice": return lei ? R.drawable.us_widget_avatar_lei_felice : R.drawable.us_widget_avatar_lui_felice;
+            case "dorme": return lei ? R.drawable.us_widget_avatar_lei_dorme : R.drawable.us_widget_avatar_lui_dorme;
+            case "innamorato": return lei ? R.drawable.us_widget_avatar_lei_innamorato : R.drawable.us_widget_avatar_lui_innamorato;
+            case "giu": return lei ? R.drawable.us_widget_avatar_lei_giu : R.drawable.us_widget_avatar_lui_giu;
+            case "malato": return lei ? R.drawable.us_widget_avatar_lei_malato : R.drawable.us_widget_avatar_lui_malato;
+            case "stanco": return lei ? R.drawable.us_widget_avatar_lei_stanco : R.drawable.us_widget_avatar_lui_stanco;
+            case "teso": return lei ? R.drawable.us_widget_avatar_lei_teso : R.drawable.us_widget_avatar_lui_teso;
+            case "festa": return lei ? R.drawable.us_widget_avatar_lei_festa : R.drawable.us_widget_avatar_lui_festa;
+            case "occhiolino": return lei ? R.drawable.us_widget_avatar_lei_occhiolino : R.drawable.us_widget_avatar_lui_occhiolino;
+            default: return lei ? R.drawable.us_widget_avatar_lei_normale : R.drawable.us_widget_avatar_lui_normale;
         }
-        Path path = path(op.d);
-        if (op.fill != 0) {
-            paint.setStyle(Paint.Style.FILL);
-            paint.setColor(op.fill);
-            if (op.alpha < 1f) paint.setAlpha(Math.round(((op.fill >>> 24) & 255) * op.alpha));
-            canvas.drawPath(path, paint);
-        }
-        if (op.stroke != 0 && op.width > 0f) {
-            paint.setStyle(Paint.Style.STROKE);
-            paint.setColor(op.stroke);
-            if (op.alpha < 1f) paint.setAlpha(Math.round(((op.stroke >>> 24) & 255) * op.alpha));
-            paint.setStrokeWidth(op.width);
-            paint.setStrokeJoin(op.round ? Paint.Join.ROUND : Paint.Join.MITER);
-            paint.setStrokeCap(op.round ? Paint.Cap.ROUND : Paint.Cap.BUTT);
-            paint.setPathEffect(op.dash == null ? null : new DashPathEffect(op.dash, 0f));
-            canvas.drawPath(path, paint);
-        }
-        canvas.restoreToCount(save);
     }
 
     static Path path(String d) {
@@ -208,10 +219,99 @@ final class UsWidgetCharacter {
         }
     }
 
-    /** The main button's pill: the two of you blended at night, ceralacca on paper (colori.css, giorno.css). */
+    /**
+     * The heart of Ti penso B (14/12/2026) in its states: plain, counting
+     * («×7» inside it), sent (a tick), and quieter when the send failed or US
+     * must be opened first.
+     * @param kind UsWidgetModels.ThinkFace.heart
+     */
+    static void thinkHeart(RemoteViews views, Context context, int id, Person me, Person partner, float sizeDp, String kind, int count) {
+        float px = sizeDp * UsWidgets.density(context);
+        Typeface bold = bold(context);
+        String inside = "count".equals(kind) ? "×" + Math.max(1, count) : "";
+        boolean tick = "sent".equals(kind);
+        Bitmap night = thinkHeart(px, me.night, partner.night, inside, tick, bold);
+        Bitmap day = thinkHeart(px, me.day, partner.day, inside, tick, bold);
+        themed(views, context, id, day, night);
+        views.setInt(id, "setImageAlpha", "retry".equals(kind) || "open".equals(kind) ? 120 : 255);
+    }
+
+    /** Figtree bold, the font of the numbers inside the heart. */
+    static Typeface bold(Context context) {
+        return Typeface.create(figtree(context), Typeface.BOLD);
+    }
+
+    static Bitmap thinkHeart(float px, int from, int to, String inside, boolean tick, Typeface bold) {
+        Bitmap out = heart(px, from, to);
+        if (out == null || (inside.isEmpty() && !tick)) return out;
+        try {
+            Canvas canvas = new Canvas(out);
+            float side = out.getWidth();
+            Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+            paint.setColor(0xFFFFFFFF);
+            if (tick) {
+                paint.setStyle(Paint.Style.STROKE);
+                paint.setStrokeWidth(side * 0.07f);
+                paint.setStrokeCap(Paint.Cap.ROUND);
+                paint.setStrokeJoin(Paint.Join.ROUND);
+                Path path = new Path();
+                path.moveTo(side * 0.36f, side * 0.50f);
+                path.lineTo(side * 0.46f, side * 0.60f);
+                path.lineTo(side * 0.65f, side * 0.40f);
+                canvas.drawPath(path, paint);
+                return out;
+            }
+            paint.setTypeface(bold);
+            paint.setTextAlign(Paint.Align.CENTER);
+            // «×7» wide, «×99» a little smaller, both inside the heart's lobes.
+            paint.setTextSize(side * (inside.length() > 2 ? 0.27f : 0.32f));
+            canvas.drawText(inside, side / 2f, side * 0.54f, paint);
+        } catch (Throwable ignored) {}
+        return out;
+    }
+
+    /**
+     * A thread of the couple's colours instead of a flat card (ritocco,
+     * 14/12/2026): a faint light of each colour, from where its person is.
+     * Stretched over the card (fitXY).
+     * @param where CORNERS (mine top start, theirs bottom end), BOTTOM (the two bottom corners), TOP (above each half; one alone, above the middle)
+     */
+    static final int CORNERS = 0, BOTTOM = 1, TOP = 2;
+
+    static void glow(RemoteViews views, Context context, int id, Person mine, Person theirs, int where) {
+        float[] at = where == BOTTOM ? new float[] { 0f, 1f, 1f, 1f }
+            : where == TOP ? (mine == null || theirs == null ? new float[] { 0.5f, 0f, 0.5f, 0f } : new float[] { 0.22f, 0f, 0.78f, 0f })
+            : new float[] { 0f, 0.1f, 1f, 0.9f };
+        float reach = where == TOP ? 0.62f : 0.95f;
+        Bitmap night = glow(mine == null ? 0 : mine.night, theirs == null ? 0 : theirs.night, 0x30, at, reach);
+        Bitmap day = glow(mine == null ? 0 : mine.day, theirs == null ? 0 : theirs.day, 0x42, at, reach);
+        themed(views, context, id, day, night);
+    }
+
+    static Bitmap glow(int start, int end, int alpha, float[] at, float reach) {
+        try {
+            int side = 96;
+            Bitmap out = Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888);
+            Canvas canvas = new Canvas(out);
+            Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.DITHER_FLAG);
+            int[] colors = { start, end };
+            for (int i = 0; i < 2; i++) {
+                if (colors[i] == 0) continue;
+                int rgb = colors[i] & 0x00FFFFFF;
+                paint.setShader(new android.graphics.RadialGradient(side * at[i * 2], side * at[i * 2 + 1], side * reach,
+                    rgb | (alpha << 24), rgb, Shader.TileMode.CLAMP));
+                canvas.drawRect(0, 0, side, side, paint);
+            }
+            return out;
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    /** The main button's pill: my colour at night (plain since 14/12/2026: the blend is the Ti penso heart's alone), ceralacca on paper. */
     static void pill(RemoteViews views, Context context, int id, Person me, Person partner, float widthDp, float heightDp) {
         float density = UsWidgets.density(context);
-        Bitmap night = pill(widthDp * density, heightDp * density, me.night, partner.night);
+        Bitmap night = pill(widthDp * density, heightDp * density, me.night, me.night);
         Bitmap day = pill(widthDp * density, heightDp * density, 0xFFB8452F, 0xFFB8452F);
         themed(views, context, id, day, night);
     }

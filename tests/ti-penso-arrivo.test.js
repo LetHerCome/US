@@ -16,7 +16,7 @@ test('markup: the stage with the two characters, the bubble, three named replies
   assert.match(arrival, /aria-labelledby="thinkArrivalTitle" data-us-modal-panel data-think-state="ask"/);
   for (const hook of ['data-think-me', 'data-think-them', 'data-think-hug']) assert.match(arrival, new RegExp(hook), hook);
   assert.match(arrival, /<span class="think-arrival-bubble">Ti penso!<\/span>/);
-  for (const [reaction, label] of [['heart', 'Un cuore'], ['hug', 'Un abbraccio'], ['miss_you', 'Anch\'io']]) {
+  for (const [reaction, label] of [['heart', 'Un cuore'], ['hug', 'Un abbraccio'], ['miss_you', 'Anch’io']]) {
     assert.match(arrival, new RegExp(`data-think-reaction="${reaction}"[^>]*>.*?<span class="think-reaction-label" aria-hidden="true">${label}</span>`), label);
   }
   // L'abbraccio (27/11/2026): the app draws your two real characters there (app.js

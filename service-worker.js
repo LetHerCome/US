@@ -1,8 +1,10 @@
-const BUILD_ID = "us-rilascio-20261128-110";
+const BUILD_ID = "us-rilascio-20261215-111";
 const SHELL_CACHE_PREFIX = "us-shell-";
 const LEGACY_SHELL_CACHE_PREFIX = "us-shell-static-runtime-";
 const CACHE_NAME = `${SHELL_CACHE_PREFIX}${BUILD_ID}`;
 const MEDIA_CACHE_NAME = "us-private-media-v1";
+const VENDOR_CACHE_NAME = "us-vendor-v1";
+const US_VENDOR_SUPABASE = /^\/npm\/@supabase\/supabase-js@\d+\.\d+\.\d+\/dist\/umd\/supabase(?:\.min)?\.js$/;
 const versioned = (path) => `${path}?v=${encodeURIComponent(BUILD_ID)}`;
 
 const APP_SHELL = [
@@ -32,11 +34,16 @@ const APP_SHELL = [
   versioned("/auth-first-run.js"),
   versioned("/calendar.js"),
   versioned("/noi-v2.css"),
+  versioned("/phone-calendar.js"),
   versioned("/noi-v2.js"),
   versioned("/oggi-look.css"),
   versioned("/oggi-look.js"),
   versioned("/oggi-fx.js"),
+  versioned("/feste.js"),
   versioned("/intro.js"),
+  versioned("/plus.js"),
+  versioned("/plus-purchase.js"),
+  versioned("/plus.css"),
   versioned("/think-reward.js"),
   "/assets/third-party/spotify/spotify-full-logo-white.svg",
   versioned("/styles.css"),
@@ -57,10 +64,13 @@ const APP_SHELL = [
   versioned("/cosa-di-oggi.js"),
   versioned("/navigation.js"),
   versioned("/games.css"),
+  versioned("/gioca-scene.js"),
   versioned("/games.js"),
   versioned("/play-us.css"),
   versioned("/play-us-maze.js"),
   versioned("/play-us.js"),
+  versioned("/toccatevi.css"),
+  versioned("/toccatevi.js"),
   versioned("/gioca-insieme.js"),
   versioned("/progression.css"),
   versioned("/progression.js"),
@@ -78,7 +88,15 @@ const APP_SHELL = [
   versioned("/app-update.js"),
   versioned("/person-colors.js"),
   versioned("/aspetto.js"),
+  versioned("/avatar-capelli.js"),
+  versioned("/avatar-oggetti.js"),
+  versioned("/avatar.js"),
   versioned("/personaggi.js"),
+  versioned("/avatar-editor.js"),
+  versioned("/bot-avatar.js"),
+  versioned("/bot-avatar-maker.js"),
+  versioned("/bot-avatar-layers.js"),
+  versioned("/avatar-vivo.js"),
   versioned("/us-ricorda.js"),
   versioned("/bacheca.js"),
   versioned("/settings.css"),
@@ -100,8 +118,11 @@ const APP_SHELL = [
   versioned("/dc-primo.css"),
   versioned("/dc-settings.css"),
   versioned("/struttura.css"),
+  versioned("/avatar-editor.css"),
   versioned("/colori.css"),
+  versioned("/phone-calendar.css"),
   versioned("/giorno.css"),
+  versioned("/vetro.css"),
   versioned("/due-colori.js"),
   versioned("/i18n.js"),
   versioned("/i18n-en.js"),
@@ -221,6 +242,7 @@ const APP_SHELL = [
   versioned("/manifest.webmanifest"),
   versioned("/icon-192.png"),
   versioned("/icon-512.png"),
+  versioned("/assets/derived/brand/us-launch-letters-v3.png"),
   versioned("/apple-touch-icon.png")
 ];
 
@@ -572,6 +594,33 @@ self.addEventListener("fetch", (event) => {
       const cache = await caches.open(MEDIA_CACHE_NAME);
       return (await cache.match(usMediaCacheRequest(path))) ||
         new Response("", { status: 404, headers: { "Cache-Control": "no-store" } });
+    })());
+    return;
+  }
+
+  // Giro 02/12: supabase-js comes from jsDelivr with a pinned version and SRI.
+  // Without a copy here, a cleared browser cache (iOS does it to PWAs) plus no
+  // network meant no app at all. The exact pinned file is kept in its own cache
+  // (it survives new builds); the bytes are the same, so SRI still holds.
+  if (url.origin === "https://cdn.jsdelivr.net" && US_VENDOR_SUPABASE.test(url.pathname)) {
+    event.respondWith((async () => {
+      let cache = null;
+      try {
+        cache = await caches.open(VENDOR_CACHE_NAME);
+        const hit = await cache.match(request.url, { ignoreVary: true });
+        if (hit) return hit;
+      } catch (_) { cache = null; }
+      const response = await fetch(request);
+      if (cache && response.ok && response.type === "cors") {
+        const copy = response.clone();
+        event.waitUntil((async () => {
+          try {
+            await cache.put(request.url, copy);
+            for (const old of await cache.keys()) if (old.url !== request.url) await cache.delete(old);
+          } catch (_) { /* only an optimization */ }
+        })());
+      }
+      return response;
     })());
     return;
   }

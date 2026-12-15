@@ -1,0 +1,68 @@
+/* Noi, calendario del telefono (founder, 07/12/2026, opzione A;
+   phone-calendar.js). The button in Noi top right, the first sheet
+   («Porta i tuoi impegni in Noi»), the settings sheet and the commitments
+   from the phone in the calendar: lighter than those of Noi, with a small
+   phone. Colours from the shared tokens, so Giorno and Notte both work;
+   the few Giorno-only lines are at the end. */
+
+/* ---------- The button in Noi, top right ---------- */
+#bond .us-noi-v2 .us-noi-v2-phone{position:relative;flex:0 0 auto;width:44px;height:44px;display:grid;place-items:center;padding:0;border-radius:50%;background:var(--us-color-surface);border:1px solid var(--us-color-line);color:var(--us-color-text)}
+#bond .us-noi-v2 .us-noi-v2-phone[hidden]{display:none}
+#bond .us-noi-v2 .us-noi-v2-phone .us-icon{--us-icon-size:22px}
+#bond .us-noi-v2 .us-noi-v2-phone:active{transform:scale(.94)}
+#bond .us-noi-v2 .us-noi-v2-phone:focus-visible{outline:2px solid var(--us-noi);outline-offset:2px}
+
+/* ---------- The first sheet ---------- */
+.us-phone-cal-intro-sheet{display:grid;justify-items:center;gap:10px;padding:24px 20px calc(22px + var(--us-safe-bottom));text-align:center;background:var(--us-color-surface)}
+.us-phone-cal-mark{width:56px;height:56px;display:grid;place-items:center;border-radius:50%;background:color-mix(in srgb,var(--us-noi) 16%,var(--us-color-surface-2));color:var(--us-noi)}
+.us-phone-cal-mark .us-icon{--us-icon-size:28px}
+.us-phone-cal-intro-sheet h3{margin:4px 0 0;font-family:var(--us-font-display);font-size:26px;font-weight:400;line-height:1.12;letter-spacing:-.01em;color:var(--us-color-text);text-wrap:balance}
+.us-phone-cal-lead{margin:0;max-width:34ch;color:var(--us-color-text-2);font-size:15px;line-height:1.5}
+.us-phone-cal-points{width:100%;max-width:360px;margin:6px 0 0;padding:12px 14px;display:grid;gap:9px;list-style:none;border-radius:16px;background:var(--us-color-surface-2);text-align:left}
+.us-phone-cal-points li{display:flex;align-items:flex-start;gap:10px;color:var(--us-color-text);font-size:14px;line-height:1.4}
+.us-phone-cal-points .us-icon{flex:none;--us-icon-size:18px;margin-top:1px;color:var(--us-noi)}
+.us-phone-cal-actions{width:100%;max-width:360px;display:grid;gap:8px;margin-top:6px}
+.us-phone-cal-actions button{width:100%;min-height:48px;padding:0 18px;border-radius:var(--us-radius-pill,999px);font-size:15px}
+.us-phone-cal-actions .primary{min-height:52px;font-size:16px;font-weight:700}
+.us-phone-cal-actions .ghost{font-weight:600}
+
+/* ---------- The settings sheet ---------- */
+.us-phone-cal-body{display:flex;flex-direction:column;gap:14px;padding:14px 18px 6px}
+.us-phone-cal-group{margin:0;padding:0;border:0;min-width:0}
+.us-phone-cal-group legend{margin:0 0 8px;padding:0;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--us-color-text-2)}
+.us-phone-cal-list,.us-phone-cal-choices{display:flex;flex-direction:column;gap:6px}
+.us-phone-cal-row,.us-phone-cal-choice{display:flex;align-items:center;gap:12px;min-height:52px;padding:6px 14px;border-radius:14px;background:var(--us-color-surface-2);color:var(--us-color-text);cursor:pointer}
+.us-phone-cal-dot{flex:none;width:12px;height:12px;border-radius:50%;background:var(--us-phone-cal-dot,var(--us-color-text-3));box-shadow:0 0 0 2px color-mix(in srgb,var(--us-phone-cal-dot,var(--us-color-text-3)) 25%,transparent)}
+.us-phone-cal-row-copy{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:1px}
+.us-phone-cal-row-copy b{font-size:15px;font-weight:600;line-height:1.3;overflow-wrap:anywhere}
+.us-phone-cal-row-copy small{font-size:12.5px;color:var(--us-color-text-2);overflow-wrap:anywhere}
+.us-phone-cal-row input,.us-phone-cal-choice input{flex:none;width:22px;height:22px;margin:0;accent-color:var(--us-noi);cursor:pointer}
+.us-phone-cal-choice{gap:10px}
+.us-phone-cal-choice input{order:-1}
+.us-phone-cal-choice span{font-size:15px;font-weight:600}
+.us-phone-cal-row:has(input:focus-visible),.us-phone-cal-choice:has(input:focus-visible){outline:2px solid var(--us-noi);outline-offset:2px}
+.us-phone-cal-empty{margin:0;font-size:14px;line-height:1.45;color:var(--us-color-text-2)}
+.us-phone-cal-note{display:flex;align-items:flex-start;gap:8px;margin:0;font-size:13px;line-height:1.45;color:var(--us-color-text-2)}
+.us-phone-cal-note .us-icon{flex:none;--us-icon-size:16px;margin-top:2px;color:var(--us-color-text-3)}
+.us-phone-cal-unlink{align-self:flex-start;min-height:44px;padding:0 4px;border:0;background:transparent;color:var(--us-color-danger-ink,var(--us-rosso,#e5484d));font-size:14px;font-weight:700;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+
+/* ---------- In the calendar: lighter than Noi's, with a small phone ---------- */
+#bond .us-noi-v2-bar.is-phone{background:color-mix(in srgb,var(--dc-who) 20%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--dc-who) 55%,transparent);color:var(--us-color-text)}
+:is(#bond .us-noi-v2,#usNoiDay) .us-noi-v2-item.is-phone{background:transparent;box-shadow:inset 0 0 0 1px var(--us-color-line-strong)}
+:is(#bond .us-noi-v2,#usNoiDay) .us-noi-v2-item.is-phone[data-own="0"]{cursor:default}
+:is(#bond .us-noi-v2,#usNoiDay) .us-noi-v2-item.is-phone[data-own="0"]:active{background:transparent}
+:is(#bond,#usNoiDay) .us-noi-v2-item.is-phone .us-noi-v2-item-time{color:var(--us-color-text-2)}
+:is(#bond,#usNoiDay) .us-noi-v2-item.is-busy .us-noi-v2-item-copy b{font-weight:500;color:var(--us-color-text-2)}
+:is(#bond,#usNoiDay) .us-noi-v2-phone-from{display:inline-flex;align-items:center;gap:4px}
+:is(#bond,#usNoiDay) .us-noi-v2-phone-from .us-icon{--us-icon-size:13px}
+:is(#bond,#usNoiDay) .us-noi-v2-item.is-phone .us-noi-v2-who{background:color-mix(in srgb,var(--dc-who) 22%,transparent);color:var(--us-color-text)}
+#usNoiLavagna .us-noi-v2-chip.is-phone{background:color-mix(in srgb,var(--dc-who) 20%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--dc-who) 55%,transparent);color:var(--us-color-text)}
+#usNoiLavagna .us-noi-v2-chip.is-phone[data-own="0"]{cursor:default}
+
+@media (prefers-reduced-motion:reduce){#bond .us-noi-v2 .us-noi-v2-phone:active{transform:none}}
+
+/* ---------- Giorno: the actions in ceralacca, as every other sheet ---------- */
+:root[data-us-luce="giorno"] .us-phone-cal .primary{background:var(--us-ceralacca)!important;color:var(--us-foglio)!important}
+:root[data-us-luce="giorno"] .us-phone-cal-mark,:root[data-us-luce="giorno"] .us-phone-cal-points .us-icon{color:var(--us-ceralacca)}
+:root[data-us-luce="giorno"] .us-phone-cal-row input,:root[data-us-luce="giorno"] .us-phone-cal-choice input{accent-color:var(--us-ceralacca)}
+:root[data-us-luce="giorno"] .us-phone-cal .us-cal-switch input:checked{background:var(--us-ceralacca)!important}

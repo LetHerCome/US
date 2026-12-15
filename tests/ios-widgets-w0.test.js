@@ -77,7 +77,10 @@ test('W0 modelli: stessi tempi di Ti penso e della foto di Android', () => {
     return expr.replace(/[_ ]/g, '').split('*').reduce((a, b) => a * Number(b), 1);
   };
   assert.equal(sec('sentVisible') * 1000, ms('SENT_VISIBLE_MS'));
-  assert.equal(sec('sendCooldown') * 1000, ms('SEND_COOLDOWN_MS'));
+  // 03/12/2026: no cooldown any more; the burst and the server's spacing match Android.
+  assert.equal(sec('burst') * 1000, ms('BURST_MS'));
+  assert.equal(sec('serverSpacing') * 1000, ms('SERVER_SPACING_MS'));
+  assert.doesNotMatch(java + swift, /SEND_COOLDOWN_MS|sendCooldown/);
   assert.equal(sec('failedVisible') * 1000, ms('FAILED_VISIBLE_MS'));
   assert.equal(sec('sendingStale') * 1000, ms('SENDING_STALE_MS'));
   assert.equal(sec('retrySameAction') * 1000, ms('RETRY_SAME_ACTION_MS'));
@@ -139,7 +142,18 @@ test('Estensione widget: nessuna immagine spedita senza che lo Swift la usi', ()
   });
   const swift = [EXT, CORE].flatMap((dir) => fs.readdirSync(path.join(ROOT, dir)).filter((f) => f.endsWith('.swift')).map((f) => read(`${dir}/${f}`))).join('\n');
   const used = (name) => new RegExp(`"${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(\\.\\w+)?"`).test(swift);
-  for (const file of walk(EXT)) {
+  // «Ormai solamente avatar» (founder, 14/12/2026): the app's starting avatars travel with the
+  // extension in one folder (Avatars), for when US has not painted the person's own yet and for the
+  // widget gallery of iOS. The Swift builds their names (<lui|lei>_<face>.webp); the same files as
+  // Android's, byte for byte.
+  const AVATARS = `${EXT}/Resources/Avatars`;
+  const faces = ['normale', 'felice', 'dorme', 'innamorato', 'giu', 'malato', 'stanco', 'teso', 'festa', 'occhiolino'];
+  assert.deepEqual(fs.readdirSync(path.join(ROOT, AVATARS)).sort(), ['lui', 'lei'].flatMap((who) => faces.map((face) => `${who}_${face}.webp`)).sort());
+  for (const who of ['lui', 'lei']) for (const face of faces) {
+    assert.equal(sha(`${AVATARS}/${who}_${face}.webp`), sha(`${ANDROID}/res/drawable-nodpi/us_widget_avatar_${who}_${face}.webp`), `${who} ${face}`);
+  }
+  assert.ok(swift.includes('folder.appendingPathComponent("\\(who)_\\(name).webp")') && swift.includes('appendingPathComponent("Avatars", isDirectory: true)'));
+  for (const file of walk(EXT).filter((f) => !f.startsWith(`${AVATARS}/`))) {
     const name = path.basename(file).replace(/\.(imageset|\w+)$/, '');
     assert.ok(used(name), `${file}: immagine non usata dallo Swift dei widget`);
   }
@@ -149,6 +163,8 @@ test('Estensione widget: nessuna immagine spedita senza che lo Swift la usi', ()
   assert.ok(phase, 'fase Resources dell\'estensione');
   const shipped = [...phase[0].matchAll(/\/\* (.+?) in Resources \*\//g)].map((m) => m[1]);
   assert.ok(shipped.includes('Fraunces.ttf') && shipped.includes('Figtree.ttf'), 'i caratteri restano');
+  assert.ok(shipped.includes('Avatars'), 'gli avatar di partenza, in una cartella');
+  assert.match(pbx, /\/\* Avatars \*\/ = \{isa = PBXFileReference; lastKnownFileType = folder; path = Avatars; sourceTree = "<group>"; \};/);
   // Images, also those of an asset catalog (walked above), only when the Swift names them.
   for (const file of shipped.filter((f) => IMAGE.test(f))) {
     assert.ok(used(file.replace(IMAGE, '')), `${file}: spedita ma non usata`);
@@ -194,13 +210,20 @@ test('Personaggi su iPhone: gli stessi corpi e accessori di personaggi.js e di A
     assert.ok(swift.includes(`body: "${body}"`), `${name} su iPhone`);
     assert.ok(java.includes(`"${body}"`), `${name} su Android`);
   }
-  for (const item of ['cappello', 'fiocco', 'cuffie', 'corona', 'coroncina', 'festa', 'cento', 'occhiali', 'sole', 'sciarpina', 'gala', 'macchinetta']) {
+  for (const item of ['cappello', 'fiocco', 'cuffie', 'corona', 'coroncina', 'festa', 'cento', 'occhiali', 'sole', 'sciarpina', 'gala', 'macchinetta', 'natale', 'sciarpa_natale']) {
     assert.match(swift, new RegExp(`case "${item}":`), item);
   }
   assert.match(swift, /static let ink: UInt32 = 0xFF14_120E/);
   assert.match(swift, /static func edge\(_ color: UInt32\) -> UInt32 \{ mix\(color, 0\.42, 0xFF1A_1020\) \}/);
   const view = read(`${EXT}/UsCharacterView.swift`);
-  assert.match(view, /let oneTint = mono \|\| renderingMode != \.fullColor/, 'blocca schermo e Home colorata: in una tinta');
+  // «Ormai solamente avatar» (founder, 14/12/2026): the widgets show the person's avatar, or the app's
+  // starting one, and never draw the shapes; grey on the lock screen and in the tinted Home.
+  assert.doesNotMatch(view, /UsCharacterShapes\.draw\(|Canvas \{/);
+  assert.match(view, /if let own = UsArt\.downsampled\(data, maxPixels: 320\) \{ return own \}\s*\}\s*return starting\(person, face: face\)/);
+  assert.match(view, /let who = person\.shape == "quadrato" \|\| person\.shape == "goccia" \? "lei" : "lui"/, 'Lei e Lui come su Android');
+  assert.match(view, /image\.widgetAccentedRenderingMode\(\.desaturated\)/, 'Home colorata: in grigio');
+  assert.match(view, /\.saturation\(mono \? 0 : 1\)/, 'blocca schermo: in grigio');
+  assert.doesNotMatch(read(`${EXT}/UsCardWidgets.swift`), /"head": "fiocco"|"face": "occhiali"/, 'la coppia di esempio non ha più i vecchi accessori');
   // The new files are in the extension's build (project.pbxproj).
   const project = read('ios/App/App.xcodeproj/project.pbxproj');
   for (const file of ['UsCharacterView.swift', 'UsCardWidgets.swift', 'UsCharacterShapes.swift']) {
@@ -226,6 +249,21 @@ test('W1 Foto & Noi e Ti penso: taglie, tocchi e link uguali ad Android', () => 
   assert.match(think, /content\.widgetURL\(UsWidgetShared\.openURL\("think"\)\)/, 'iOS 16 e non collegato: apre US');
   assert.match(think, /static var openAppWhenRun = false/);
   assert.match(think, /ControlWidgetButton\(action: UsThinkIntent\(\)\)/, 'il Controllo «Ti penso» di iOS 18');
+  // Ti penso B (founder, 14/12/2026; tavola L2zSBMXUVhYHJ6FEbdPQTh): their avatar is the widget, the
+  // name on a line of its own, the heart in the corner counts the taps. The same words as Android.
+  assert.match(think, /private var face: UsWidgetModels\.ThinkFace \{ UsWidgetModels\.thinkFace\(model, partner: partner, theirStatus: theirStatus\) \}/);
+  assert.match(think, /UsCharacterView\(person: them, face: got \? "innamorato" : theirFace, size: 76\)/);
+  assert.match(think, /UsThinkHeart\(me: me, them: them, state: said\.heart, count: said\.count\)\s*\.frame\(width: counting \? 52 : 28, height: counting \? 52 : 28\)/);
+  assert.match(think, /Text\(verbatim: said\.name\)\.font\(name\)\.foregroundColor\(UsPalette\.ink\(scheme\)\)\.lineLimit\(1\)\.minimumScaleFactor\(0\.75\)/, 'il nome su una riga sua, mai accorciato a mano');
+  assert.match(think, /UsWidgetModels\.thinkToday\(today\)/, '«oggi 12 tra voi» sul largo');
+  assert.match(think, /UsCharacterView\(person: them, face: "innamorato", size: 46, mono: true\)/, 'blocca schermo: il suo avatar quando ti pensa');
+  const models = read(`${CORE}/UsWidgetModels.swift`);
+  const javaModels = read(`${ANDROID}/java/com/usapp/widget/UsWidgetModels.java`);
+  for (const [it, en] of [['Tocca ancora', 'Tap again'], ['parte quando ti fermi', 'it leaves when you stop'], ['tocca per riprovare', 'tap to try again'], ['Pensa a', 'Think of'], ['ti ha pensato', 'thought of you']]) {
+    assert.ok(models.includes(`UsWidgetText.t("${it}", "${en}")`), `${it} su iPhone`);
+    assert.ok(javaModels.includes(`t("${it}", "${en}")`), `${it} su Android`);
+  }
+  assert.match(models, /out\.retry = true/);
   const cards = read(`${EXT}/UsCardWidgets.swift`);
   for (const kind of ['daily', 'status', 'noi', 'message', 'memories', 'lavagna', 'postit']) {
     assert.match(cards, new RegExp(`widgetKind\\("${kind}"\\), provider: UsCardProvider\\(kind: "${kind}"\\)`), kind);
@@ -235,11 +273,23 @@ test('W1 Foto & Noi e Ti penso: taglie, tocchi e link uguali ad Android', () => 
   assert.match(cards, /\.supportedFamilies\(\[\.systemSmall, \.systemMedium, \.accessoryRectangular\]\)/);
   assert.match(cards, /\.supportedFamilies\(\[\.systemSmall, \.systemMedium, \.accessoryCircular, \.accessoryRectangular, \.accessoryInline\]\)/);
   assert.doesNotMatch(cards, /answer"\]|"text"\]\)\.font|latitude|longitude/);
+  // Ritocco (14/12/2026): the thread of the two colours on every card that has one on Android, the
+  // names rule (the name on its own line), and the lock screen with the avatar in grey.
+  for (const kind of ['daily', 'status', 'noi', 'message', 'memories', 'postit']) {
+    assert.ok(cards.includes(`.usCard(family, glow: UsCards.glow("${kind}", family, entry.snapshot))`), `${kind}: il filo dei due colori`);
+  }
+  assert.ok(think.includes('.usCard(family, glow: UsCards.glow("think", family, entry.snapshot))'));
+  assert.match(read(`${EXT}/UsWidgetTheme.swift`), /EllipticalGradient\(colors: \[color\.opacity\(scheme == \.dark \? 0\.19 : 0\.26\), color\.opacity\(0\)\]/);
+  assert.match(cards, /Text\(verbatim: partner\)\.font\(UsFonts\.fraunces\(partner\.count > 12 \? name - 3 : name\)\)/, 'Lasciato per te: il nome su una riga sua');
+  assert.match(models, /named \? UsWidgetText\.t\("\\\(who\) ha risposto\.", "\\\(who\) answered\."\) : UsWidgetText\.t\("Ha risposto\.", "They answered\."\)/);
+  assert.equal((cards.match(/UsCharacterView\(person: them, face: theirFace, size: 40, mono: true\)/g) || []).length, 2, 'Come stai e Distanza sul blocca schermo: il suo avatar in grigio');
+  assert.match(photo, /if family != \.systemSmall \|\| entry\.days >= 0 \{\s*UsDuo\(/, 'Foto e noi: voi due anche sul piccolo');
   const sender = read(`${EXT}/UsThinkSender.swift`);
   assert.match(sender, /X-US-Widget-Token/);
   assert.match(sender, /willPerformHTTPRedirection[\s\S]*completionHandler\(nil\)/, 'mai seguire un redirect col token');
-  // Ti penso ×N (27/11/2026): a tap of a burst being counted is never held back by the cooldown.
-  assert.match(sender, /guard model\.canSend, !model\.busy, !cooldown \|\| model\.counting else \{ return \}/);
+  // 03/12/2026 («non mi fa cliccare più volte»): no tap is held back; the burst waits instead.
+  assert.match(sender, /guard model\.canSend else \{ return \}/);
+  assert.match(sender, /let wait = store\.waitBeforeSend\(\)/);
   assert.match(sender, /guard store\.owner\(\) == owner else \{ return \}/);
   // Links: the kinds widgets.js already reads (us://widget/<kind>), Giorni insieme not ported.
   const kinds = read('widgets.js').match(/const KINDS = Object\.freeze\(\[([^\]]+)\]\)|const KINDS = \[([^\]]+)\]/);

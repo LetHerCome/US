@@ -15,7 +15,8 @@ const PLUGIN = 'native-plugins/us-widget-bridge/ios/Sources/UsWidgetBridgePlugin
 test('AppDelegate hands background pushes to the widget bridge and answers iOS every time', () => {
   const app = read('ios/App/App/AppDelegate.swift');
   assert.match(app, /^import UsWidgetBridgePlugin$/m);
-  assert.match(app, /didReceiveRemoteNotification userInfo: \[AnyHashable: Any\],\s*fetchCompletionHandler completionHandler: @escaping \(UIBackgroundFetchResult\) -> Void\) \{\s*completionHandler\(UsWidgetSignals\.apply\(userInfo\) \? \.newData : \.noData\)\s*\}/);
+  // Widget in tempo reale (03/12/2026): a board signal is fetched first (pullBoard); every path answers iOS once.
+  assert.match(app, /didReceiveRemoteNotification userInfo: \[AnyHashable: Any\],\s*fetchCompletionHandler completionHandler: @escaping \(UIBackgroundFetchResult\) -> Void\) \{[\s\S]*?if UsWidgetSignals\.isBoard\(userInfo\) \{\s*Task \{ completionHandler\(await UsWidgetSignals\.pullBoard\(userInfo\) \? \.newData : \.noData\) \}\s*return\s*\}\s*completionHandler\(UsWidgetSignals\.apply\(userInfo\) \? \.newData : \.noData\)\s*\}/);
   // The push registration of @capacitor/push-notifications stays as it was.
   assert.match(app, /NotificationCenter\.default\.post\(name: \.capacitorDidRegisterForRemoteNotifications, object: deviceToken\)/);
 });

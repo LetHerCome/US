@@ -52,9 +52,14 @@ public final class UsPhotoWidgetProvider extends AppWidgetProvider {
         views.setOnClickPendingIntent(R.id.us_photo_root, UsWidgets.open(context, "photo", 4501));
         boolean days = couple.days >= 0;
         if (days) state.needsUpdateAt(couple.nextChange);
-        // "195 giorni insieme" in Fraunces, the unit in italic on two lines beside the number.
-        UsWidgetArt.serif(views, context, R.id.us_photo_days, days ? Long.toString(couple.days) : "", 40f, 160, 1, false, Layout.Alignment.ALIGN_NORMAL);
-        UsWidgetArt.serif(views, context, R.id.us_photo_unit, days ? (couple.days == 1 ? "giorno\ninsieme" : "giorni\ninsieme") : "", 14f, 90, 2, true, Layout.Alignment.ALIGN_NORMAL);
+        // "195 giorni insieme" in Fraunces: on the 4x2 the unit in italic on two lines beside the number,
+        // on the 2x2 under it on one line, so you two fit beside it (ritocco, 14/12/2026).
+        int widthNow = options == null ? 0 : options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, 0);
+        boolean wide = widthNow >= UsWidgets.MEDIUM_MIN_WIDTH_DP;
+        String unit = context.getString(couple.days == 1 ? R.string.us_widget_photo_unit_one : R.string.us_widget_photo_unit_many);
+        UsWidgetArt.serif(views, context, R.id.us_photo_days, days ? Long.toString(couple.days) : "", wide ? 40f : 34f, wide ? 160 : 110, 1, false, Layout.Alignment.ALIGN_NORMAL);
+        UsWidgetArt.serif(views, context, R.id.us_photo_unit, days && wide ? unit : "", 14f, 90, 2, true, Layout.Alignment.ALIGN_NORMAL);
+        UsWidgetArt.serif(views, context, R.id.us_photo_unit_under, days && !wide ? unit.replace('\n', ' ') : "", 12f, 96, 1, true, Layout.Alignment.ALIGN_NORMAL);
 
         byte[] bytes = slot.ready() ? state.store.readPhoto(slot.key) : null;
         Bitmap photo = null;
@@ -72,17 +77,21 @@ public final class UsPhotoWidgetProvider extends AppWidgetProvider {
         views.setViewVisibility(R.id.us_photo_scrim, shown ? View.VISIBLE : View.GONE);
         views.setViewVisibility(R.id.us_photo_placeholder, shown ? View.GONE : View.VISIBLE);
         // From 4x2, you two peek in the corner, small like a signature (widget del redesign, 26/11/2026).
-        int widthNow = options == null ? 0 : options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, 0);
-        boolean duo = widthNow >= UsWidgets.MEDIUM_MIN_WIDTH_DP;
-        views.setViewVisibility(R.id.us_photo_duo, duo ? View.VISIBLE : View.GONE);
-        if (duo) {
-            UsWidgetCharacter.put(views, context, R.id.us_photo_me, UsWidgetCharacter.person(state.snapshot, true), UsWidgetCharacter.face(state, true), "", 40);
-            UsWidgetCharacter.put(views, context, R.id.us_photo_partner, UsWidgetCharacter.person(state.snapshot, false), UsWidgetCharacter.face(state, false), "", 36);
+        // Since 14/12/2026 on the 2x2 too, smaller.
+        views.setViewVisibility(R.id.us_photo_duo, wide ? View.VISIBLE : View.GONE);
+        views.setViewVisibility(R.id.us_photo_duo_small, !wide && days ? View.VISIBLE : View.GONE);
+        UsWidgetCharacter.Person me = UsWidgetCharacter.person(state.snapshot, true), them = UsWidgetCharacter.person(state.snapshot, false);
+        if (wide) {
+            UsWidgetCharacter.put(views, context, R.id.us_photo_me, me, UsWidgetCharacter.face(state, true), "", 40);
+            UsWidgetCharacter.put(views, context, R.id.us_photo_partner, them, UsWidgetCharacter.face(state, false), "", 36);
+        } else if (days) {
+            UsWidgetCharacter.put(views, context, R.id.us_photo_me_small, me, UsWidgetCharacter.face(state, true), "", 29);
+            UsWidgetCharacter.put(views, context, R.id.us_photo_partner_small, them, UsWidgetCharacter.face(state, false), "", 29);
         }
         views.setTextViewText(R.id.us_photo_placeholder, context.getString(state.snapshot == null ? R.string.us_widget_connect : R.string.us_widget_photo_empty));
         String place = slot.label.isEmpty() ? "" : ", " + slot.label;
-        views.setContentDescription(R.id.us_photo_root, (shown ? "La vostra foto di Oggi" + place : context.getString(R.string.us_widget_photo_name))
-            + (days ? ", " + couple.days + (couple.days == 1 ? " giorno insieme" : " giorni insieme") : ""));
+        views.setContentDescription(R.id.us_photo_root, (shown ? context.getString(R.string.us_widget_photo_spoken) + place : context.getString(R.string.us_widget_photo_name))
+            + (days ? ", " + context.getString(couple.days == 1 ? R.string.us_widget_photo_day_together : R.string.us_widget_photo_days_together, couple.days) : ""));
         return views;
     }
 

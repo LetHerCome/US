@@ -26,7 +26,8 @@ test('layouts: the card, the question in Fraunces as a picture, then «Rispondi�
   }
   assert.doesNotMatch(res('layout/us_widget_daily.xml'), /us_daily_partner/, 'the 2x2 is only the question');
   assert.match(res('layout/us_widget_daily_medium.xml'), /@\+id\/us_daily_partner"[\s\S]*@\+id\/us_daily_status"/);
-  assert.match(res('values/strings.xml'), /<string name="us_widget_daily_answer">Rispondi<\/string>/);
+  assert.match(res('values-it/strings.xml'), /<string name="us_widget_daily_answer">Rispondi<\/string>/);
+  assert.match(res('values/strings.xml'), /<string name="us_widget_daily_answer">Answer<\/string>/);
 });
 
 test('provider: the question big, «Rispondi» opens it, never an answer; 2x2 and 4x2', () => {
@@ -36,8 +37,10 @@ test('provider: the question big, «Rispondi» opens it, never an answer; 2x2 an
   assert.ok(provider.includes('UsWidgetCharacter.pill(views, context, R.id.us_daily_pill, me, them, 104, 36);'));
   assert.ok(provider.includes('daily.state.equals("your_turn") ? "saluta" : ""'), 'they wave once they answered');
   assert.ok(provider.includes('views.setOnClickPendingIntent(R.id.us_daily_answer, UsWidgets.open(context, "daily", 4502));'));
-  assert.match(provider, /case "todo": case "your_turn": return "Rispondi";/);
-  assert.match(provider, /case "your_turn": plain = who \+ " ha risposto · "; bold = "tocca a te"; break;/);
+  assert.match(provider, /case "todo": case "your_turn": return context\.getString\(R\.string\.us_widget_daily_answer\);/);
+  // Ritocco (14/12/2026): «Bea ha risposto. / Tocca a te» on two lines, so a long name never cuts what follows.
+  assert.match(provider, /case "your_turn": plain = \(named \? context\.getString\(R\.string\.us_widget_daily_answered, who\) : context\.getString\(R\.string\.us_widget_daily_answered_nameless\)\) \+ "\.\\n"; bold = capital\(context\.getString\(R\.string\.us_widget_daily_turn\)\); break;/);
+  assert.match(res('values-it/strings.xml'), /<string name="us_widget_daily_answered_nameless">Ha risposto<\/string>/);
   assert.match(provider, /return UsWidgets\.sized\(options, small, medium\);/);
   assert.doesNotMatch(provider, /optString\("(?:answer|partnerAnswer)|HttpURLConnection/);
   assert.match(read(`${JAVA}/UsWidgets.java`), /case DAILY: return UsDailyWidgetProvider\.render\(context, state, options\);/);

@@ -10,12 +10,12 @@
   "derivatives": [
     {
       "path": "ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png",
-      "sha256": "c16b5eb78fa25add7b963232e31c5a2a1579c874a1ce5a073c00e9855f0f77bc",
+      "sha256": "d879ce0b55b05ffddb05559add1abd74ffe95274a60675d47dc76f215bb85b1e",
       "operation": "ANDROID_ADAPTIVE_VISIBLE_1024_OPAQUE",
       "sources": {
-        "assets/source/brand/app-icon/us-launcher-symbol-v2.png": "a75c69e23a4e5cf94a6ad06f4b2ae126d8499b281e0a7010f511077427715e4a"
-      },
-      "background": "#FFFFFF"
+        "assets/source/brand/app-icon/us-launcher-symbol-v3.png": "2b04b176f64f09e6f87c2363b9c29f2545d8265115034250832c2fe97bed296e",
+        "assets/source/brand/app-icon/us-launcher-background-v3.png": "90c54f1b46e0118b5e3b9f842f702401b33eed7e19d59c68faf42eec3ac0aaa4"
+      }
     },
     {
       "path": "ios/App/App/Assets.xcassets/AppIcon-Night.appiconset/AppIcon-Night-1024.png",
@@ -46,10 +46,10 @@
     },
     {
       "path": "ios/App/App/Assets.xcassets/Splash.imageset/us-launch-symbol@3x.png",
-      "sha256": "27131207364a0641df614e62d15c5648edb5016c023d525ddd80408eaff0449b",
+      "sha256": "6d8046a33798408d2b8763e8003b3f0eabdef9290385a9734b771ba4a964c160",
       "operation": "BYTE_COPY_ANDROID_SPLASH_SYMBOL",
       "sources": {
-        "android/app/src/main/res/drawable-nodpi/us_splash_symbol.png": "27131207364a0641df614e62d15c5648edb5016c023d525ddd80408eaff0449b"
+        "android/app/src/main/res/drawable-nodpi/us_splash_symbol.png": "6d8046a33798408d2b8763e8003b3f0eabdef9290385a9734b771ba4a964c160"
       }
     }
   ]

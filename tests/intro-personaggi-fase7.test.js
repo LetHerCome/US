@@ -25,7 +25,8 @@ test('the tour: three scenes with the two characters, no circles', () => {
   assert.doesNotMatch(tour, /class="t1-a"|class="t1-b"|class="t2-a"|class="t2-b"|class="us-duo-a"/, 'no circles left');
   assert.match(slides[0], /<h2>Un posto solo <em>per voi due<\/em><\/h2>/);
   assert.match(ob, /const TOUR_CHAR=\{a:\{shape:'palla',color:'var\(--us-rosa\)'\},b:\{shape:'quadrato',color:'var\(--us-lilla\)'\}\};/);
-  assert.match(ob, /const TOUR_REACTION=\[\['',''\],\['','cuore'\],\['festa','festa'\]\];/, 'side by side, a Ti penso, festa');
+  // Tavola del primo accesso (02/12): on the first card yours waves and the other one has the heart.
+  assert.match(ob, /const TOUR_REACTION=\[\['saluta','cuore'\],\['','cuore'\],\['festa','festa'\]\];/, 'a wave and a heart, a Ti penso, festa');
   assert.match(ob, /paintTourPhotos\(root\);paintTourDuos\(root\);/);
 });
 
@@ -48,8 +49,13 @@ test('the step that had the circles: my character and the other one\'s place, or
 });
 
 test('«Chi sei in US?»: shape and colour, saved with the guardaroba\'s rule', () => {
-  assert.match(html, /<div class="us-ob-shapes" id="mc3Shapes" role="group" aria-label="La forma" hidden><\/div>/);
-  assert.match(html, /<div class="us-ob-shapes" id="usSetupShapes" role="group" aria-label="La forma" hidden><\/div>/);
+  // Gli avatar (11/12/2026): the same places hold the avatar button, which opens the editor.
+  assert.match(html, /<div class="us-ob-shapes" id="mc3Shapes" role="group" aria-label="Il tuo avatar" hidden><\/div>/);
+  assert.match(html, /<div class="us-ob-shapes" id="usSetupShapes" role="group" aria-label="Il tuo avatar" hidden><\/div>/);
+  assert.match(ob, /if\(globalThis\.UsAvatarEditor&&globalThis\.UsAvatar\)return mountAvatarMaker\(host,\{profile,redraw\}\);/);
+  assert.match(ob, /<button type="button" class="us-ob-avatar" data-ob-avatar>\$\{P\.character\(role,\{size:48,reaction:'',thing:''\}\)\}<span><b>\$\{done\?'Il tuo avatar':'Componi il tuo avatar'\}<\/b>/);
+  assert.match(ob, /globalThis\.UsAvatarEditor\.open\(\{mode:P\.hasAvatar\?\.\(role\)\?'edit':'first'/);
+  assert.match(ob, /'Componi il tuo avatar e scegli il tuo colore: sarai così in tutta l’app\.'/);
   assert.match(html, /<div id="mc3Waiting" data-us-enter="flat" hidden>\n\s*<div class="us-ob-venn" id="mc3WaitDuo" aria-hidden="true"><\/div>/);
   assert.match(ob, /color:\['Chi sei in ','US\?'\]/, 'who creates the couple');
   assert.match(ob, /if\(step==='color'\)\{setTitle\(title,'Chi sei in ','US\?'\);/, 'who joins');
@@ -58,5 +64,5 @@ test('«Chi sei in US?»: shape and colour, saved with the guardaroba\'s rule', 
   assert.match(ob, /drawVenn\(node\('mc3WaitDuo'\),\{kind:'wait'/);
   assert.match(read('app.js'), /select\('id,display_name,role,couple_id,avatar_path,character_shape'\)/);
   assert.match(read('app.js'), /select\('id,role,person_color,character_shape'\)/);
-  for (const it of ['Chi sei in', 'Un posto solo', 'per voi due', 'Scegli forma e colore: sarà il tuo personaggio, in tutta l’app.', 'in due']) assert.ok(read('i18n-en.js').includes(`'${it}'`), it);
+  for (const it of ['Chi sei in', 'Un posto solo', 'per voi due', 'Componi il tuo avatar e scegli il tuo colore: sarai così in tutta l’app.', 'Componi il tuo avatar', 'in due']) assert.ok(read('i18n-en.js').includes(`'${it}'`), it);
 });

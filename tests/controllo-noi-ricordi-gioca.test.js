@@ -135,7 +135,8 @@ test('lavagna: a stroke drawn without network stays, waits with the next ones, a
 test('lavagna: the full board still says so; a waiting stroke is drawn lighter', () => {
   const src = read('lavagna.js');
   assert.ok(src.includes("say(outcome==='full'?'La lavagna è piena: puliscila per continuare':'Tratto non salvato. Riprova tra poco.');"));
-  assert.ok(src.includes("ctx.globalAlpha=s.waiting&&s.tool!=='eraser'?.45:1;"));
+  // Lavagna con le penne (03/12/2026): the same fade, kept for every pen.
+  assert.ok(src.includes("const fade=s.waiting&&s.tool!=='eraser'?.45:1;") && src.includes('ctx.globalAlpha=fade;'));
   assert.ok(src.includes("w.addEventListener('online',()=>{if(outbox.length)flush();});"));
 });
 
@@ -150,7 +151,7 @@ test('bacheca: a kept answer shows both answers, each with who wrote it, never a
   assert.deepEqual(B.noteAnswers({ question: 'x', francesco: '', beatrice: 'Solo io' }, 'francesco'), [{ who: 'you', text: 'Solo io' }]);
   assert.deepEqual(B.noteAnswers({ question: 'x' }, 'francesco'), []);
   assert.deepEqual(B.noteAnswers(c, '').map((a) => a.who), ['', ''], 'no role known: no colours');
-  assert.match(read('dc-ricordi.css'), /#moments \.ub-ans\[data-who="me"\]\{border-left-color:var\(--us-tu\)\}/);
+  assert.match(read('dc-ricordi.css'), /#moments \.up-ans\[data-who="me"\]\{border-left-color:var\(--us-tu\)\}/);
 });
 
 test('bacheca in the app: an error is an error with «Riprova»; Enter opens a thing; a kept answer shows both', async (t) => {
@@ -169,18 +170,18 @@ test('bacheca in the app: an error is an error with «Riprova»; Enter opens a t
     });
     await page.click('#moments [data-ricordi-view="board"]');
     await page.waitForSelector('#ricordiBacheca [data-ub-retry]');
-    assert.match(await page.locator('#ricordiBacheca').innerText(), /La bacheca non risponde/);
+    assert.match(await page.locator('#ricordiBacheca').innerText(), /I preferiti non rispondono/);
     assert.doesNotMatch(await page.locator('#ricordiBacheca').innerText(), /appena mettete un ricordo/, 'not the empty board');
     await page.evaluate(() => {
       const pin = (id, extra) => ({ id, source: 'moment', source_id: `s${id}`, reason: 'storia', vars: {}, item_date: '2024-05-10', by_us: true, mine: false, fixed: false, x: null, y: null, created_at: '2026-11-20T10:00:00Z', content: { caption: `Ricordo ${id}` }, ...extra });
       window.__QA.rpc.get_bacheca_v1 = async () => ({ data: { limit: 12, plus: false, pins: [pin('p1'), pin('k1', { source: 'keepsake', content: { question: 'Il posto più bello?', francesco: 'Il lago', beatrice: 'Venezia' } })] }, error: null });
     });
     await page.click('#ricordiBacheca [data-ub-retry]');
-    await page.waitForSelector('#ricordiBacheca [data-ub-pin="k1"]');
-    const note = page.locator('#ricordiBacheca [data-ub-pin="k1"] .ub-note');
-    assert.deepEqual(await note.locator('.ub-ans').allInnerTexts(), ['Il lago', 'Venezia']);
-    assert.deepEqual(await note.locator('.ub-ans').evaluateAll((els) => els.map((e) => e.dataset.who)), ['me', 'you']);
-    await page.focus('#ricordiBacheca [data-ub-pin="p1"]');
+    await page.waitForSelector('#ricordiBacheca [data-up-pin="k1"]');
+    const note = page.locator('#ricordiBacheca [data-up-pin="k1"] .up-photo.is-note');
+    assert.deepEqual(await note.locator('.up-ans').allInnerTexts(), ['Il lago', 'Venezia']);
+    assert.deepEqual(await note.locator('.up-ans').evaluateAll((els) => els.map((e) => e.dataset.who)), ['me', 'you']);
+    await page.focus('#ricordiBacheca [data-up-open="p1"]');
     await page.keyboard.press('Enter');
     await page.waitForSelector('#usBachecaSheet.open');
     assert.equal(await page.locator('#usBachecaSheetTitle').innerText(), 'Ricordo p1');
@@ -191,11 +192,11 @@ test('bacheca in the app: an error is an error with «Riprova»; Enter opens a t
   }
 });
 
-test('bacheca: the keyboard click opens the sheet, a finger keeps tap, double tap and drag', () => {
+test('preferiti: a favourite is a real button (finger, Enter, screen reader) that opens its sheet', () => {
   const src = read('bacheca.js');
-  // La bacheca, fase 3 (27/11/2026): in «fai spazio» the same click picks the thing instead.
-  assert.ok(src.includes("if (Date.now() - pointerAt > 800) { const n = nodes[Number(item.dataset.ubI)]; if (n) { if (room) pick(n.pin); else openSheet(n.pin); } }"));
-  assert.ok(src.includes('setTimeout(() => { if (lastTap.id === g.n.pin.id && lastTap.t === t) openSheet(g.n.pin); }, 330);'), 'the tap of a finger as before');
+  // I vostri preferiti (07/12/2026): the corkboard and its gestures are gone; one click opens the sheet.
+  assert.ok(src.includes('<button type="button" class="up-card" data-up-open="${esc(p.id)}"'));
+  assert.ok(src.includes("const card = t.closest('[data-up-open]');"));
   assert.ok(src.includes("if (!data && failed) {"));
 });
 
@@ -217,7 +218,7 @@ test('«L\'avete fatto?»: the server tells a proposal from a lived idea; only a
   assert.ok(notes.includes('<h2 class="us-fatto-title" translate="no">Ora manca ${esc(partnerName())}</h2>'));
   const waiting = notes.slice(notes.indexOf("if(f.step==='waiting')"), notes.indexOf("if(f.step==='photo')"));
   assert.doesNotMatch(waiting, /data-fatto-photo|foto/, 'no photo while the other yes is missing');
-  assert.ok(notes.includes("${f.partnerSaid?'Con il tuo sì l’idea diventa fatta e vi propone una foto in Ricordi.':`Dopo il tuo sì manca quello di ${esc(partnerName())}: con tutti e due l’idea diventa fatta.`} Ve lo chiede una volta sola."));
+  assert.ok(notes.includes("${f.partnerSaid?'Con il tuo sì l’idea è fatta e US vi propone una foto in Ricordi.':`Dopo il tuo sì manca quello di ${esc(partnerName())}: con tutti e due l’idea è fatta.`} Ve lo chiede una volta sola."));
   assert.doesNotMatch(notes, /Con un sì l’idea diventa fatta/);
 });
 
@@ -338,7 +339,7 @@ test('US vi ricorda: the bubble of the Bacheca can be muted with a long press to
 test('English: the new sentences have their translation', () => {
   const en = read('i18n-en.js');
   for (const it of ['Senza rete: il tratto resta qui e parte appena torna la connessione.', 'La bacheca non risponde.', 'Ora manca {name}', 'Quando dice di sì anche {name}, «{title}» va tra le idee fatte.', 'Va bene',
-    'Con il tuo sì l’idea diventa fatta e vi propone una foto in Ricordi. Ve lo chiede una volta sola.', 'Dopo il tuo sì manca quello di {name}: con tutti e due l’idea diventa fatta. Ve lo chiede una volta sola.',
+    'Con il tuo sì l’idea è fatta e US vi propone una foto in Ricordi. Ve lo chiede una volta sola.', 'Dopo il tuo sì manca quello di {name}: con tutti e due l’idea è fatta. Ve lo chiede una volta sola.',
     'Aggiungi la prima foto', 'Le cose che ancora non sapete di voi due, una domanda alla volta.']) {
     assert.ok(en.includes(`'${it}':`), it);
   }

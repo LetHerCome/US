@@ -46,9 +46,13 @@ function playHearts(root) {
   const box = sheet.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1);
   canvas.width = Math.round(box.width * dpr); canvas.height = Math.round(box.height * dpr); c.setTransform(dpr, 0, 0, dpr, 0, 0);
   const fr = face.getBoundingClientRect();
-  // The eyes in the character's own drawing (viewBox -4 6 108 100, eyes at 40/60, ~57).
-  const eye = (x) => [fr.left - box.left + (x + 4) / 108 * fr.width, fr.top - box.top + (57 - 6) / 100 * fr.height];
-  const eyes = [eye(40), eye(60)];
+  // The eyes in the character's own drawing: the avatar (viewBox 10 22 180 168, eyes at
+  // ~78/122, ~135) or the old shapes (viewBox -4 6 108 100, eyes at 40/60, ~57).
+  const av = face.classList.contains('us-avatar');
+  const eye = av
+    ? (x) => [fr.left - box.left + (x - 10) / 180 * fr.width, fr.top - box.top + (135 - 22) / 168 * fr.height]
+    : (x) => [fr.left - box.left + (x + 4) / 108 * fr.width, fr.top - box.top + (57 - 6) / 100 * fr.height];
+  const eyes = av ? [eye(78), eye(122)] : [eye(40), eye(60)];
   const col = colors();
   let hs = [], bits = [], made = 0, last = performance.now(), alive = true;
   const spawn = () => { const [x, y] = eyes[made % 2]; hs.push({ x, y, vx: (made % 2 ? 1 : -1) * rnd(14, 46), vy: -rnd(60, 110), s: rnd(9, 15), col: made % 2 ? 'pa' : 'tu', t: 0, ph: rnd(0, TAU), pop: 0 }); made += 1; };

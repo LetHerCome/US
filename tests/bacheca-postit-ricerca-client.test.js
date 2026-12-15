@@ -1,7 +1,8 @@
-// La bacheca, fasi 2 e 3 (founder, grill 27/11/2026 D1–D16, tavola approvata):
-// your post-its in the thing's sheet and on the board, «Sulla bacheca» in the
-// memory, the lens of Ricordi with its results, «Appendi», «fai spazio». Pure
-// helpers, the wiring, and the real app with the fake Supabase.
+// La bacheca, fasi 2 e 3 (founder, grill 27/11/2026 D1–D16, tavola approvata),
+// then I vostri preferiti (07/12/2026): your lines (the old post-its) in a
+// favourite's sheet and under its photo, the lens of Ricordi with its results
+// and their heart. Pure helpers, the wiring, and the real app with the fake
+// Supabase.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -45,11 +46,10 @@ test('wiring: the lens in the head of Ricordi, the sheets, Back, caches, builds,
   assert.match(read('bacheca.js'), /const LENS = 'ricordi-cerca';[\s\S]*script\.src = `\/\$\{LENS\}\.js\$\{version\}`/);
   assert.match(read('bacheca.js'), /link\.href = `\/\$\{LENS\}\.css\$\{version\}`/);
   assert.match(html, /data-ricordi-view="map" aria-selected="false">Mappa<\/button><button type="button" role="tab" data-ricordi-view="carte" aria-selected="false" hidden>Carte<\/button><\/div><button type="button" class="ricordi-lens" data-ricordi-cerca aria-label="Cerca nei ricordi"/);
-  assert.ok(html.indexOf('id="usRicordiCerca"') < html.indexOf('id="usBachecaSheet"'), 'the board\'s sheet opens over the search');
+  assert.ok(html.indexOf('id="usRicordiCerca"') < html.indexOf('id="usBachecaSheet"'), 'the favourites\' sheet opens over the search');
   assert.match(html, /<div class="ub-notes-sec" id="usBachecaNotes"><\/div>/);
   const nav = read('navigation.js');
   assert.match(nav, /name:'ricordi-cerca',\s*find:\(\)=>document\.getElementById\('usRicordiCerca'\)/);
-  assert.match(nav, /name:'bacheca-spazio'[\s\S]{0,200}window\.UsBacheca\?\.cancelRoom\?\.\(\)/);
   const sw = read('service-worker.js');
   assert.ok(!sw.includes('ricordi-cerca'), 'out of the offline shell');
   assert.ok(sw.includes('"/assets/icons/phosphor/magnifying-glass-regular.svg"'));
@@ -57,27 +57,25 @@ test('wiring: the lens in the head of Ricordi, the sheets, Back, caches, builds,
   assert.ok(read('ui-foundation.css').includes('.us-icon[data-us-icon="magnifying-glass"]{--us-icon-src:url("/assets/icons/phosphor/magnifying-glass-regular.svg")}'));
   assert.match(read('assets/icons/phosphor/magnifying-glass-regular.svg'), /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" viewBox="0 0 256 256" fill="currentColor"><path d="/);
   assert.ok(JSON.parse(read('assets/ICON_REGISTRY.json')).icons.some((i) => i.id === 'search' && i.phosphorName === 'MagnifyingGlass'));
-  const album = read('moments-albums.js');
-  assert.match(album, /<section class="us-album-bacheca" id="usAlbumBacheca" hidden><\/section>/);
-  assert.match(album, /window\.UsBacheca\?\.memoryRow\?\.\(board,\{ref:`moment:\$\{id\}`/);
   assert.match(read('tests/i18n-coverage.test.js'), /'bacheca\.js', 'ricordi-cerca\.js'/);
   const cerca = read('ricordi-cerca.js');
   assert.match(cerca, /db\(\)\.rpc\('search_ricordi_v1'/);
+  assert.match(cerca, /w\.UsBacheca\?\.memoryRow\?\.\(\$\('usRicordiCercaRow'\)/, 'a result still opens with its favourites row');
   assert.doesNotMatch(cerca, /localStorage|sessionStorage/, 'the words typed are never kept on the phone');
   const css = read('dc-ricordi.css') + read('ricordi-cerca.css');
-  for (const sel of ['.ub-row .ub-row-write{min-height:44px', '#usRicordiCerca .rc-chip{display:inline-flex;align-items:center;gap:6px;min-height:44px', '#moments .ricordi-lens{grid-column:2;grid-row:1;display:grid;place-items:center;width:52px;height:52px']) assert.ok(css.includes(sel), sel);
+  for (const sel of ['.ub-row .ub-row-write{justify-self:start;min-height:44px', '#usRicordiCerca .rc-chip{display:inline-flex;align-items:center;gap:6px;min-height:44px', '#moments .ricordi-lens{grid-column:2;grid-row:1;display:grid;place-items:center;width:52px;height:52px']) assert.ok(css.includes(sel), sel);
   assert.doesNotMatch(read('dc-ricordi.css'), /#usRicordiCerca \.rc-/, 'the search styles come with the lens');
 });
 
-const mk = (i, extra = {}) => ({ id: `p${i}`, ref_key: `moment:s${i}`, source: 'moment', source_id: `s${i}`, reason: 'storia', vars: {}, item_date: `2024-0${i}-10`, by_us: true, mine: false, fixed: false, x: null, y: null, created_at: '2026-11-20T10:00:00Z', why: { reason: 'storia', vars: {} }, notes: [], content: { path: 'x', caption: `Ricordo ${i}` }, ...extra });
-// The couple of the fixture, the board given, every call and toast written down.
+const mk = (i, extra = {}) => ({ id: `p${i}`, ref_key: `moment:s${i}`, source: 'moment', source_id: `s${i}`, reason: 'storia', vars: {}, item_date: `2024-0${i}-10`, by_us: true, mine: false, fixed: false, x: null, y: null, created_at: `2026-11-2${i}T10:00:00Z`, why: { reason: 'storia', vars: {} }, notes: [], content: { path: 'x', caption: `Ricordo ${i}` }, ...extra });
+// The couple of the fixture, the favourites given, every call and toast written down.
 function prepare(board) {
   window.UsAngolo?.isola?.(false);
   window.__QA.calls = [];
   window.__QA.pushes = [];
   window.__toasts = [];
   const toast = window.toast;
-  window.toast = (m) => { window.__toasts.push(m); return toast?.(m); };
+  window.toast = (m, o) => { window.__toasts.push(m); return toast?.(m, o); };
   window.sendWebPushEvent = async (type, id) => { window.__QA.pushes.push([type, id]); return {}; };
   window.usGetSignedUrl = async () => '/icon-512.png';
   window.__QA.board = board;
@@ -89,12 +87,8 @@ async function app(h, board) {
   await page.evaluate(prepare, board);
   return { page, ctx, errors };
 }
-async function tap(page, selector) {
-  const box = await page.locator(selector).boundingBox();
-  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
-}
 
-test('in the app: the sheet shows US\'s post-it and the other one\'s; yours is counted, attached, pushed and drawn', async (t) => {
+test('in the app: a favourite\'s sheet shows US\'s why and the other one\'s line; yours is counted, written, pushed and shown under the photo', async (t) => {
   const h = await start();
   if (!h) return t.skip('Playwright unavailable');
   try {
@@ -104,21 +98,20 @@ test('in the app: the sheet shows US\'s post-it and the other one\'s; yours is c
       window.__QA.rpc.bacheca_postit_v1 = async (args) => {
         window.__QA.calls.push(args);
         window.__QA.board.pins[0].notes.push({ id: 'n-me', by: 'f1', mine: true, body: args.p_body, at: new Date().toISOString() });
-        window.__QA.board.pins[0].by_us = false;
         return { data: { status: 'saved', id: 'n-me', created: true }, error: null };
       };
       window.go('moments', { nav: true });
     });
     await page.click('#moments [data-ricordi-view="board"]');
-    await page.waitForSelector('#ricordiBacheca [data-ub-pin="p1"] .ub-pn');
-    assert.equal(await page.locator('[data-ub-pin="p1"] .ub-pn[data-who="you"] .ub-pn-text').innerText(), 'Torniamo a giugno?');
-    // Keyboard: the thing opens its sheet with Enter.
-    await page.focus('[data-ub-pin="p1"]');
+    await page.waitForSelector('#ricordiBacheca [data-up-pin="p1"] .up-cap');
+    assert.equal(await page.locator('[data-up-pin="p1"] .up-cap').innerText(), 'Torniamo a giugno?');
+    // Keyboard: the favourite opens its sheet with Enter.
+    await page.focus('[data-up-open="p1"]');
     await page.keyboard.press('Enter');
     await page.waitForSelector('#usBachecaSheet.open #usBachecaNoteInput');
     const list = await page.locator('#usBachecaSheet .ub-notes-list .ub-pn').allInnerTexts();
     assert.deepEqual(list.map((x) => x.replace(/\s+/g, ' ').trim()), ['Il vostro primo ricordo US', 'Torniamo a giugno? Beatrice · 3 ottobre']);
-    assert.equal(await page.locator('#usBachecaSheet [data-ub-note="remove"]').isHidden(), true, 'nothing of yours to take down yet');
+    assert.equal(await page.locator('#usBachecaSheet [data-ub-note="remove"]').isHidden(), true, 'nothing of yours to take away yet');
     await page.fill('#usBachecaNoteInput', 'Il giorno che hai perso le ciabatte nell\'acqua');
     assert.equal(await page.locator('#usBachecaNoteCount').innerText(), '46/80');
     assert.equal(await page.getAttribute('#usBachecaNoteInput', 'maxlength'), '80');
@@ -128,63 +121,39 @@ test('in the app: the sheet shows US\'s post-it and the other one\'s; yours is c
     await page.waitForFunction(() => window.__QA.pushes.length === 1);
     assert.deepEqual(await page.evaluate(() => window.__QA.calls[0]), { p_ref: 'moment:s1', p_body: 'Il giorno che hai perso le ciabatte nell\'acqua' });
     assert.deepEqual(await page.evaluate(() => window.__QA.pushes[0]), ['bacheca_postit', 'n-me']);
-    await page.waitForSelector('[data-ub-pin="p1"] .ub-pn[data-who="me"]');
-    assert.equal(await page.locator('[data-ub-pin="p1"] .ub-postit').innerText(), 'Il vostro primo ricordo', 'US\'s why stays next to yours');
-    assert.ok((await page.evaluate(() => window.__toasts)).includes('Attaccato ♡'));
+    await page.waitForFunction(() => document.querySelector('[data-up-pin="p1"] .up-cap')?.textContent.startsWith('Il giorno che hai perso'));
+    assert.ok((await page.evaluate(() => window.__toasts)).includes('Scritta ♡'));
     assert.deepEqual(errors, []);
     await ctx.close();
   } finally { await h.close(); }
 });
 
-test('in the app: the open photo has one small post-it top left, «Riappendi ›» pins it, and «Solo la foto» hides the rest', async (t) => {
+test('in the app: «Solo la foto» hides the heart with the rest, and brings it back', async (t) => {
   const h = await start();
   if (!h) return t.skip('Playwright unavailable');
   try {
     const { page, ctx, errors } = await app(h, { limit: 12, plus: false, pins: [mk(1)] });
-    await page.evaluate(() => {
-      window.__QA.thing = { ref_key: 'moment:m1', source: 'moment', source_id: 'm1', pin: null, why: { reason: 'primo', vars: {} }, notes: [{ id: 'n-bea', by: 'b1', mine: false, body: 'Torniamo a giugno?', at: '2026-11-26T09:00:00Z' }], count: 1, limit: 12 };
-      window.__QA.rpc.get_bacheca_thing_v1 = async (args) => { window.__QA.calls.push(['thing', args]); return { data: structuredClone(window.__QA.thing), error: null }; };
-      window.__QA.rpc.bacheca_pin_v1 = async (args) => { window.__QA.calls.push(['pin', args]); window.__QA.thing.pin = { id: 'p9', fixed: true, by_us: false }; window.__QA.board.pins.push({ id: 'p9' }); return { data: 'pinned', error: null }; };
-      window.go('moments', { nav: true });
-    });
+    await page.evaluate(() => window.go('moments', { nav: true }));
     await page.waitForSelector('#momentsGrid .moment-card[data-moment-id="m1"]');
     await page.evaluate(() => document.querySelector('#momentsGrid .moment-card[data-moment-id="m1"]').click());
-    await page.waitForSelector('#usAlbumBacheca.ub-row.is-mini:not([hidden])');
-    // Founder, 28/11/2026: the photo first. One post-it (US's), «+1» for Bea's, top left.
-    assert.deepEqual(await page.locator('#usAlbumBacheca .ub-pn p').allInnerTexts(), ['Il vostro primo ricordo']);
-    assert.equal(await page.locator('#usAlbumBacheca .ub-mini-more').innerText(), '+1');
-    assert.equal(await page.getAttribute('#usAlbumBacheca [data-ub-row="write"]', 'aria-label'), 'Sulla bacheca: 2 post-it. Tocca per leggerli e scrivere il tuo');
-    const note = await page.locator('#usAlbumBacheca').boundingBox();
-    const save = await page.locator('#usAlbumSavePhoto').boundingBox();
-    assert.ok(note.x < 40 && note.y < save.y + save.height, 'top left, at the height of the buttons');
-    assert.ok(note.x + note.width < (await page.locator('#usAlbumSolo').boundingBox()).x, 'never under the buttons');
-    if (process.env.FOTO_SHOTS) await page.screenshot({ path: require('node:path').join(process.env.FOTO_SHOTS, 'foto-postit.png') });
-    assert.equal(await page.locator('#usAlbumBacheca [data-ub-row="pin"]').innerText(), 'Appendi ›');
-    await page.click('#usAlbumBacheca [data-ub-row="pin"]');
-    await page.waitForSelector('#usAlbumBacheca [data-ub-row="see"]');
-    assert.equal(await page.locator('#usAlbumBacheca [data-ub-row="see"]').innerText(), 'In bacheca ›');
-    assert.deepEqual(await page.evaluate(() => window.__QA.calls.find((c) => c[0] === 'pin')[1]), { p_source: 'moment', p_source_id: 'm1' });
-    assert.ok((await page.evaluate(() => window.__toasts)).includes('Appesa in bacheca ♡ · 2 di 12'));
-    // Solo la foto: the date, the post-it and the rest go; the close and the eye stay; a tap on the photo brings it all back.
+    await page.waitForSelector('#usAlbumFav:not([hidden])');
+    const fav = await page.locator('#usAlbumFav').boundingBox();
+    const solo = await page.locator('#usAlbumSolo').boundingBox();
+    assert.ok(fav.x < 40, 'top left, where the post-it was');
+    assert.ok(Math.abs(fav.y - solo.y) < 4, `at the height of the buttons (${fav.y} vs ${solo.y})`);
     await page.click('#usAlbumSolo');
     assert.equal(await page.getAttribute('#usAlbumSolo', 'aria-pressed'), 'true');
-    assert.equal(await page.getAttribute('#usAlbumSolo', 'aria-label'), 'Mostra tutto');
-    for (const sel of ['#usAlbumBacheca', '#usAlbumTitle', '#usAlbumSavePhoto', '#usAlbumPlace']) assert.equal(await page.locator(sel).evaluate((el) => getComputedStyle(el).visibility), 'hidden', sel);
+    for (const sel of ['#usAlbumFav', '#usAlbumTitle', '#usAlbumSavePhoto', '#usAlbumPlace']) assert.equal(await page.locator(sel).evaluate((el) => getComputedStyle(el).visibility), 'hidden', sel);
     for (const sel of ['#usAlbumSolo', '#usAlbumClose', '#usAlbumCarousel']) assert.equal(await page.locator(sel).evaluate((el) => getComputedStyle(el).visibility), 'visible', sel);
-    if (process.env.FOTO_SHOTS) await page.screenshot({ path: require('node:path').join(process.env.FOTO_SHOTS, 'foto-solo.png') });
     await page.click('#usAlbumCarousel', { position: { x: 120, y: 300 } });
     assert.equal(await page.getAttribute('#usAlbumSolo', 'aria-pressed'), 'false');
-    assert.equal(await page.locator('#usAlbumBacheca').evaluate((el) => getComputedStyle(el).visibility), 'visible');
-    // The post-it opens the post-it sheet over the memory.
-    await page.click('#usAlbumBacheca [data-ub-row="write"]');
-    await page.waitForSelector('#usBachecaSheet.open #usBachecaNoteInput');
-    assert.equal(await page.locator('#usBachecaSheet .ub-sheet-actions').isHidden(), true, 'only the post-its, from the memory');
+    assert.equal(await page.locator('#usAlbumFav').evaluate((el) => getComputedStyle(el).visibility), 'visible');
     assert.deepEqual(errors, []);
     await ctx.close();
   } finally { await h.close(); }
 });
 
-test('in the app: the lens searches on the server, shows months and the pin badge; a result opens with «Vedilo in bacheca»', async (t) => {
+test('in the app: the lens searches on the server, shows months and the favourite badge; a result has its heart and «Vedilo nei preferiti»', async (t) => {
   const h = await start();
   if (!h) return t.skip('Playwright unavailable');
   try {
@@ -198,7 +167,14 @@ test('in the app: the lens searches on the server, shows months and the pin badg
         { kind: 'keepsake', id: 'k1', ref_key: 'keepsake:k1', date: '2025-06-20', by: 'f1', mine: true, content: { question: 'Dove vorresti tornare?', francesco: 'Il mare, sempre il mare', beatrice: 'Vasto' }, pin: null },
       ];
       window.__QA.rpc.search_ricordi_v1 = async (args) => { window.__QA.searches.push(args); const any = args.p_query || args.p_year || args.p_place || args.p_who; return { data: { results: any ? results : [], hints }, error: null }; };
-      window.__QA.rpc.get_bacheca_thing_v1 = async ({ p_ref }) => ({ data: { ref_key: p_ref, source: p_ref.split(':')[0], source_id: p_ref.split(':')[1], pin: p_ref === 'moment:sea' ? { id: 'p-sea', fixed: false, by_us: true } : null, why: null, notes: [], count: 2, limit: 12 }, error: null });
+      window.__QA.rpc.get_bacheca_thing_v1 = async ({ p_ref }) => ({ data: { ref_key: p_ref, source: p_ref.split(':')[0], source_id: p_ref.split(':')[1], pin: window.__QA.board.pins.some((p) => p.ref_key === p_ref) ? { id: 'x', fixed: true, by_us: false } : null, why: null, notes: [], count: window.__QA.board.pins.length, limit: 12 }, error: null });
+      window.__QA.rpc.bacheca_preferito_v1 = async (args) => {
+        window.__QA.calls.push(args);
+        const b = window.__QA.board;
+        if (args.p_on) b.pins.push({ ...b.pins[0], id: 'p-new', ref_key: args.p_ref, source: args.p_ref.split(':')[0], source_id: args.p_ref.split(':')[1] });
+        else b.pins = b.pins.filter((p) => p.ref_key !== args.p_ref);
+        return { data: { status: args.p_on ? 'added' : 'removed', count: b.pins.length, limit: 12, plus: false }, error: null };
+      };
       window.go('moments', { nav: true });
     });
     await page.waitForSelector('#moments [data-ricordi-cerca]', { state: 'visible' });
@@ -212,65 +188,25 @@ test('in the app: the lens searches on the server, shows months and the pin badg
     assert.deepEqual(await page.evaluate(() => window.__QA.searches.at(-1)), { p_query: 'mare', p_year: null, p_place: null, p_who: null, p_month: null });
     assert.deepEqual(await page.locator('#usRicordiCerca .rc-month-title').allInnerTexts(), ['Agosto 2025', 'Giugno 2025']);
     assert.equal(await page.locator('#usRicordiCerca .rc-count').innerText(), '3 ricordi');
-    assert.equal(await page.locator('#usRicordiCerca .rc-pol .rc-pinned').count(), 1, 'the one on the board has its pin');
+    assert.equal(await page.getAttribute('#usRicordiCerca .rc-pol .rc-pinned', 'aria-label'), 'Tra i preferiti', 'the favourite has its badge');
     assert.equal(await page.locator('#usRicordiCerca .rc-letter').count(), 1);
     assert.equal(await page.locator('#usRicordiCerca .rc-note').count(), 1);
-    // A filter: «Le mie».
-    await page.click('#usRicordiCerca [data-rc-who="me"]');
-    await page.waitForFunction(() => window.__QA.searches.at(-1).p_who === 'me');
-    // The result on the board: «Vedilo in bacheca» opens the board on it.
+    // A kept letter: its heart puts it among the favourites.
+    await page.click('#usRicordiCerca [data-rc-open="1"]');
+    await page.waitForSelector('#usRicordiCercaRow [data-ub-row="fav"][aria-pressed="false"]');
+    await page.click('#usRicordiCercaRow [data-ub-row="fav"]');
+    await page.waitForSelector('#usRicordiCercaRow [data-ub-row="fav"][aria-pressed="true"]');
+    assert.deepEqual(await page.evaluate(() => window.__QA.calls.at(-1)), { p_ref: 'conserva:cc1', p_on: true });
+    assert.ok((await page.evaluate(() => window.__toasts)).includes('Tra i vostri preferiti · 3 su 12'));
+    // The result among the favourites: «Vedilo nei preferiti» opens them on it.
+    await page.click('#usRicordiCerca [data-rc-back]');
     await page.click('#usRicordiCerca [data-rc-open="0"]');
     await page.waitForSelector('#usRicordiCercaRow [data-ub-row="see"]');
     assert.equal(await page.locator('#usRicordiCerca .rc-detail-count').innerText(), '«mare» · 1 di 3');
     await page.click('#usRicordiCercaRow [data-ub-row="see"]');
-    await page.waitForSelector('#ricordiBacheca:not([hidden]) [data-ub-pin="p-sea"].is-focus');
+    await page.waitForSelector('#ricordiBacheca:not([hidden]) [data-up-pin="p-sea"].is-focus');
     await page.waitForSelector('#usRicordiCerca[aria-hidden="true"]', { state: 'attached' });
     assert.equal(await page.inputValue('#usRicordiCercaInput'), '', 'nothing typed stays behind');
-    assert.deepEqual(errors, []);
-    await ctx.close();
-  } finally { await h.close(); }
-});
-
-test('in the app: a full board asks what to take down; fixed things cannot be picked; «Stacca e appendi» swaps them', async (t) => {
-  const h = await start();
-  if (!h) return t.skip('Playwright unavailable');
-  try {
-    const pins = Array.from({ length: 12 }, (_, i) => mk(i + 1, { fixed: i < 4, content: { path: 'x', caption: `Ricordo ${i + 1}` } }));
-    const { page, ctx, errors } = await app(h, { limit: 12, plus: false, pins });
-    await page.evaluate(() => {
-      window.__QA.rpc.bacheca_pin_v1 = async (args) => {
-        window.__QA.calls.push(args);
-        if (!args.p_replace) return { data: 'full', error: null };
-        const b = window.__QA.board;
-        b.pins = b.pins.filter((p) => p.id !== args.p_replace);
-        b.pins.push({ id: 'p-new', ref_key: 'moment:vasto', source: 'moment', source_id: 'vasto', reason: 'scelta', vars: {}, item_date: '2025-06-14', by_us: false, mine: true, fixed: true, x: null, y: null, created_at: new Date().toISOString(), why: null, notes: [], content: { path: 'x', caption: 'Vasto, tramonto' } });
-        return { data: 'replaced', error: null };
-      };
-      window.go('moments', { nav: true });
-      window.UsBacheca.pinThing({ source: 'moment', id: 'vasto', title: 'Vasto, tramonto' });
-    });
-    await page.waitForSelector('#ricordiBacheca.is-room .ub-room-head');
-    assert.match(await page.locator('.ub-room-head').innerText(), /La bacheca è piena · 12 di 12[\s\S]*Tocca cosa staccare per appendere «Vasto, tramonto»/);
-    assert.equal(await page.getAttribute('[data-ub-pin="p1"]', 'aria-disabled'), 'true', 'a fixed thing is not selectable');
-    assert.equal(await page.locator('[data-ub-room="go"]').isDisabled(), true);
-    await page.focus('[data-ub-pin="p1"]');
-    await page.keyboard.press('Enter');
-    assert.equal(await page.getAttribute('[data-ub-pin="p1"]', 'aria-disabled'), 'true');
-    assert.equal(await page.locator('#usBachecaSheet.open').count(), 0, 'in fai spazio a thing never opens its sheet');
-    await page.focus('[data-ub-pin="p7"]');
-    await page.keyboard.press('Enter');
-    await page.waitForSelector('[data-ub-pin="p7"][aria-pressed="true"] .ub-check');
-    assert.match(await page.locator('.ub-room-say').innerText(), /Al posto di «Ricordo 7» va «Vasto, tramonto»/);
-    await page.click('[data-ub-room="go"]');
-    await page.waitForSelector('#ricordiBacheca:not(.is-room) [data-ub-pin="p-new"]');
-    assert.deepEqual(await page.evaluate(() => window.__QA.calls.at(-1)), { p_source: 'moment', p_source_id: 'vasto', p_replace: 'p7' });
-    assert.equal(await page.locator('[data-ub-pin="p7"]').count(), 0);
-    assert.ok((await page.evaluate(() => window.__toasts)).includes('Appesa in bacheca ♡ · 12 di 12'));
-    // «Annulla» leaves everything as it was.
-    await page.evaluate(() => window.UsBacheca.pinThing({ source: 'moment', id: 'altro', title: 'Un altro' }));
-    await page.waitForSelector('#ricordiBacheca.is-room');
-    await page.click('[data-ub-room="cancel"]');
-    await page.waitForSelector('#ricordiBacheca:not(.is-room) .ub-controls');
     assert.deepEqual(errors, []);
     await ctx.close();
   } finally { await h.close(); }
