@@ -13,6 +13,8 @@
         <item name="windowActionBar">false</item>
         <item name="windowNoTitle">true</item>
         <item name="android:background">@null</item>
+        <!-- 1.7.1: behind the WebView until it paints, the splash's own dark, never black. -->
+        <item name="android:windowBackground">@color/us_splash_background</item>
     </style>
 
 
