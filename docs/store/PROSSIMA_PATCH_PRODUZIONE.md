@@ -16,7 +16,7 @@ Characters become avatars: tap yours at the top to change face, hair and colours
 
 ### Novità in app (id `1.7.0`)
 
-Titolo «US si è aggiornata». Voci già in `app.js` (`US_WHATS_NEW`), inglese in `i18n-en.js`:
+Titolo «US si è aggiornata». Escono dopo l'apertura e solo quando davanti non c'è altro: accesso, primo avvio del telefono, giro, intro, editor dell'avatar o un altro foglio. Correzione del 15/12 notte: la CI aveva trovato le Novità sopra «Entra in US» su un telefono nuovo, e chi rientra con la 1.7.0 vede prima l'editor dell'avatar. Voci già in `app.js` (`US_WHATS_NEW`), inglese in `i18n-en.js`:
 - I personaggi sono diventati avatar: tocca il tuo in alto per cambiare faccia, capelli e colori.
 - Trovami: tieni premuto il cuore e il telefono della tua persona vibra finché le vostre dita non si trovano.
 - In Lasciato per te c'è «Da aprire il…»: una capsula che si apre alle 9 del giorno che scegli.

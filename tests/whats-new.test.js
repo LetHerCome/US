@@ -35,8 +35,13 @@ test('wired: after sign-in on a phone that knew US, the list of what is new', ()
   const app = read('app.js');
   assert.match(app, /const usReturningDevice=Boolean\(localStorage\.getItem\('us:fix4:last-profile'\)\);/);
   assert.match(app, /usShowWhatsNew\(usReturningDevice\);/);
-  const body = app.slice(app.indexOf('const US_WHATS_NEW='), app.indexOf('function usShowWhatsNew(') + 600);
-  assert.match(body, /releaseNotesDue\?\.\(US_WHATS_NEW\.id,\{returning\}\)/);
+  const body = app.slice(app.indexOf('const US_WHATS_NEW='), app.indexOf('function usShowWhatsNew(') + 1200);
+  assert.match(body, /releaseNotesDue\(US_WHATS_NEW\.id,\{returning\}\)/);
+  // 1.7.0 (15/12/2026): after the opening (whenShown), and never over the sign-in, the phone setup, the tour,
+  // the intro, the avatar editor or another sheet (in CI it covered «Entra in US» on a new phone).
+  assert.match(body, /UsAppReady\?\.whenShown/);
+  for (const blocker of ['authOverlay', 'usDeviceSetup', 'usTour', 'UsIntro?.isOpen', 'us-ave-open', ".us-confirm.open", "getElementById('home')"]) assert.ok(body.includes(blocker), blocker);
+  assert.match(body, /if\(usWhatsNewBlocked\(\)&&Date\.now\(\)-started<10\*60000\)\{setTimeout\(show,800\);return;\}/);
   assert.match(body, /notice\?\.\(\{kicker:'Novità',title:US_WHATS_NEW\.title,items:US_WHATS_NEW\.items,confirmLabel:'Ho capito',icon:'sparkle'\}\)/);
   // 1.7.0 (13/12/2026): gli avatar, Trovami, la capsula di Lasciato per te, i gesti. Niente gattino: le mascotte non ci sono più.
   assert.match(body, /id:'1.7.0'/);

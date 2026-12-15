@@ -3344,10 +3344,30 @@ const US_WHATS_NEW=Object.freeze({
     'Scorri di lato tra Oggi, Noi, Ricordi e Gioca; in Ricordi pizzica le foto per vederle mese per mese.'
   ]
 });
+// Something in front that the Novità must not cover (1.7.0, 15/12/2026): the
+// sign-in, the phone setup, the tour, the intro, the avatar editor or another
+// sheet (the opening is waited for with UsAppReady.whenShown). In CI the Novità
+// opened over «Entra in US» on a new phone.
+function usWhatsNewBlocked(){
+  const d=document,open=id=>{const el=d.getElementById(id);return Boolean(el&&!el.hidden);};
+  const auth=d.getElementById('authOverlay');if(auth&&!auth.classList.contains('hidden'))return true;
+  if(open('usDeviceSetup')||open('usTour'))return true;
+  if(window.UsIntro?.isOpen?.()||d.documentElement.classList.contains('us-intro-open')||d.documentElement.classList.contains('us-ave-open'))return true;
+  if(d.querySelector('.us-confirm.open'))return true;
+  return !d.getElementById('home')?.classList.contains('active');
+}
 function usShowWhatsNew(returning){
-  if(!window.UsUiFoundation?.releaseNotesDue?.(US_WHATS_NEW.id,{returning}))return;
-  // After the first paint of Oggi, not over it.
-  setTimeout(()=>{window.UsUiFoundation?.notice?.({kicker:'Novità',title:US_WHATS_NEW.title,items:US_WHATS_NEW.items,confirmLabel:'Ho capito',icon:'sparkle'});},1400);
+  // The foundation loads after app.js: ask it once it is there.
+  const foundation=window.UsUiFoundation;
+  if(!foundation?.releaseNotesDue){setTimeout(()=>usShowWhatsNew(returning),300);return;}
+  if(!foundation.releaseNotesDue(US_WHATS_NEW.id,{returning}))return;
+  // After the first paint of Oggi, not over it, and never over something else in front.
+  const started=Date.now();
+  const show=()=>{
+    if(usWhatsNewBlocked()&&Date.now()-started<10*60000){setTimeout(show,800);return;}
+    window.UsUiFoundation?.notice?.({kicker:'Novità',title:US_WHATS_NEW.title,items:US_WHATS_NEW.items,confirmLabel:'Ho capito',icon:'sparkle'});
+  };
+  Promise.resolve(window.UsAppReady?.whenShown).catch(()=>{}).then(()=>setTimeout(show,1400));
 }
 // One tap = my reaction. The heart («Resta e cresce», founder 27/11/2026)
 // stays: every further tap adds a burst and «×N» on it (visual only, nothing
