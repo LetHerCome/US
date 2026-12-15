@@ -13,6 +13,14 @@ Niente ancora: ogni cambio provato su staging si scrive qui, con le migrazioni e
    - **Nitidezza:** per la fascia si carica la foto grande, non la miniatura.
    - **Causa della foto sgranata, verificata in produzione il 15/12 (solo lettura):** il ricordo «gita in 🏔️» è stato caricato il 20/08 da una delle prime versioni. Ha una miniatura di **4 KB**, mentre l'originale è di 428 KB e una miniatura di oggi pesa circa 35 KB. La fascia usa la miniatura (`ricordiPreviewPath`), e il recupero delle miniature (`usMissingRicordiThumbnailCount`) rifà solo quelle che mancano, non quelle troppo piccole. Correzione: rifare le miniature sotto una certa misura, oppure usare l'originale nella fascia di Oggi.
    - La funzione per scegliere il ritaglio non c'è ancora: per ora ogni foto si taglia al centro.
+3. **Avvio a freddo su Android: 1,6 s di nero** (15/12, video del founder, misurato fotogramma per fotogramma).
+   - Tocco sull'icona, poi lo splash di sistema (simbolo US sul fondo scuro) fino a circa 2,0 s.
+   - Poi **schermo nero da 2,1 a 3,65 s**, poi l'apertura (fondo a colori e «Buongiorno, …») fino a 5,4 s, infine Oggi.
+   - Nel nero lo splash si è già chiuso ma il WebView non ha ancora disegnato niente.
+   - Pista 1: tenere lo splash (`AppTheme.NoActionBarLaunch`, `UsSplashThemePlugin` in `UsActivity`) con `setKeepOnScreenCondition` finché il web non segnala il primo disegno dell'apertura.
+   - Pista 2: dare al WebView e alla finestra lo stesso fondo dell'apertura, così il passaggio non si vede.
+   - Da misurare prima e dopo con `misura-avvio.mjs`.
+   - Nel primo fotogramma dell'apertura gli avatar mancano e compaiono un attimo dopo: da caricare prima.
 
 ## Patch 1.7.0: gli avatar, Trovami, la Capsula del tempo e il logo nuovo (15/12/2026)
 
