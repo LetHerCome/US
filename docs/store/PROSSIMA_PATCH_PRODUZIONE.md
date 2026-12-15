@@ -22,6 +22,14 @@ Niente ancora: ogni cambio provato su staging si scrive qui, con le migrazioni e
    - Da misurare prima e dopo con `misura-avvio.mjs`.
    - Nel primo fotogramma dell'apertura gli avatar mancano e compaiono un attimo dopo: da caricare prima.
 
+#### Stato delle correzioni (ramo `claude/patch-1-7-1`, 15/12, niente ancora su staging)
+
+- **Trovami su iPhone** (`c0246788`): al posto dei tic leggeri vibrazioni vere (`UsFeedback.buzz` → `Haptics.vibrate`), 60 ms al tocco, due colpi quando le dita si incontrano. Non era il database: le push partono e il token di Bea è valido. A app chiusa iOS concede un suono e una vibrazione, non la chiamata lunga di Android.
+- **Inglese** (`f1b49469`): la lingua si manda al server prima della domanda del giorno; Play Us, l'archivio delle domande e Gioca dopo un cambio di versione prendono il testo inglese. Porta la migrazione `20261216090000_inglese_play_us_archivio_gioca` (da applicare su US-STAGING).
+- **Offline** (punto 1, `a72319b2`): con l'accesso salvato compare «Sei offline» e US si riapre da solo quando torna la rete, o con «Riprova». Il login resta per chi non ha una sessione salvata.
+- **Nero all'avvio su Android** (punto 3, `d63bdcbe`): lo splash resta finché la pagina ha disegnato (al massimo 2,5 s) e la finestra dietro ha il fondo scuro dello splash. Da misurare sul telefono con `misura-avvio.mjs`.
+- **Foto di Oggi** (punto 2): da decidere. Rileggendo il codice la foto grande di Oggi usa già l'originale (`getHomeRotationPath` → `storage_path`), non la miniatura: la miniatura da 4 KB si vede solo nei Ricordi. Nello screenshot del founder sopra e sotto la fascia c'è nero pieno, anche dietro la domanda del giorno: la foto stessa ha bande nere (per esempio una storia salvata), quindi la parte vera è una striscia piccola, al centro, e ingrandita.
+
 ## Patch 1.7.0: gli avatar, Trovami, la Capsula del tempo e il logo nuovo (15/12/2026)
 
 **In produzione il 15/12/2026 notte**, col via del founder («sì, okay per tutti e sei»):
