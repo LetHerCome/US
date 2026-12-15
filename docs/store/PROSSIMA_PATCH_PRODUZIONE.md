@@ -1,8 +1,34 @@
 # Prossima patch in produzione
 
-## Dopo la 1.7.0 (in raccolta)
+## Dopo la 1.7.1 (in raccolta)
 
 Niente ancora: ogni cambio provato su staging si scrive qui, con le migrazioni e le funzioni Edge che porta.
+
+## Patch 1.7.1: Trovami su iPhone, inglese, offline, nero all'avvio e foto di Oggi (16/12/2026)
+
+Via del founder il 16/12 notte: «Vai su staging e poi diretto su prod». Le correzioni non sono state provate su un telefono prima dell'uscita (scelta del founder): solo test automatici e CI.
+
+**Staging prima:** PR #370 verso `mission/us-store-s3-1-public-auth-staging-20261011`; migrazione `20261216090000_inglese_play_us_archivio_gioca` applicata su US-STAGING (run 49675836066).
+
+### Novità per Play (1.7.1)
+
+**Italiano (it-IT):**
+Trovami vibra davvero anche su iPhone. Domande, quiz e Play Us arrivano in inglese se il telefono è in inglese. Senza connessione US non chiede più di accedere: dice che sei offline e si riapre da solo quando torna la rete. Su Android niente più schermo nero all'avvio. In Oggi le foto con le bande nere si vedono intere, su uno sfondo sfocato.
+
+**English (en-US):**
+Find me really vibrates on iPhone too. Questions, quizzes and Play Us come in English when your phone is in English. Without a connection US no longer asks you to sign in: it tells you you're offline and opens again by itself when the network is back. No more black screen at launch on Android. In Today, photos with black bands show whole, on a blurred background.
+
+Niente Novità in app: è una patch di correzioni.
+
+### Ordine in produzione
+
+1. **Build id:** `us-rilascio-20261216-112`.
+2. **Merge su `main`** di `release/1.7.1` (PR, CI verde). Cloudflare `us` pubblica da solo: non serve la pausa, perché l'app nuova funziona anche col server di prima (senza `q_en` Play Us resta in italiano, `set_my_locale` c'è già) e la migrazione non serve alle app vecchie.
+3. **1 migrazione**, workflow «Supabase SQL (manual)», target production, ref `main`, conferma PRODUZIONE: `20261216090000_inglese_play_us_archivio_gioca`. Sostituisce tre funzioni con la stessa firma: `public.play_us_answer(uuid, boolean)`, `public.get_question_archive_v1(date, integer)`, `private.game_v2_item_en(game_session_items, uuid)` (firme lette in produzione il 16/12, sola lettura).
+4. **Nessuna funzione Edge.**
+5. **Web:** `app.uscouple.app` serve `us-rilascio-20261216-112`, nessun errore in console.
+6. **AAB 1.7.1** nel test interno di Play e **TestFlight 1.7.1**, da `main`.
+7. **Staging uguale a main.**
 
 ### Da sistemare per la 1.7.1 (segnalati dal founder sul telefono, dalla 1.7.0 in produzione)
 
@@ -22,7 +48,7 @@ Niente ancora: ogni cambio provato su staging si scrive qui, con le migrazioni e
    - Da misurare prima e dopo con `misura-avvio.mjs`.
    - Nel primo fotogramma dell'apertura gli avatar mancano e compaiono un attimo dopo: da caricare prima.
 
-#### Stato delle correzioni (ramo `claude/patch-1-7-1`, 15/12, niente ancora su staging)
+#### Stato delle correzioni (ramo `claude/patch-1-7-1`, 15–16/12)
 
 - **Trovami su iPhone** (`c0246788`): al posto dei tic leggeri vibrazioni vere (`UsFeedback.buzz` → `Haptics.vibrate`), 60 ms al tocco, due colpi quando le dita si incontrano. Non era il database: le push partono e il token di Bea è valido. A app chiusa iOS concede un suono e una vibrazione, non la chiamata lunga di Android.
 - **Inglese** (`f1b49469`): la lingua si manda al server prima della domanda del giorno; Play Us, l'archivio delle domande e Gioca dopo un cambio di versione prendono il testo inglese. Porta la migrazione `20261216090000_inglese_play_us_archivio_gioca` (da applicare su US-STAGING).
