@@ -1,11 +1,22 @@
 # US — Current State
 
 **Status:** OPERATIONAL STATUS AUTHORITY
-**Verified snapshot:** 2026-11-27 (la sezione del 27/11, dal repository; le sezioni più vecchie restano alle loro date)
-**Verified main SHA:** ad778f78 (PR #265, TestFlight); ultimo rilascio del sito: PR #251, 1.5.1
-**Staging SHA:** 8ee95d29 (PR #314) sul ramo `mission/us-store-s3-1-public-auth-staging-20261011`
+**Verified snapshot:** 2026-12-15 (la sezione del 15/12; le sezioni più vecchie restano alle loro date)
+**Verified main SHA:** 1e1b11b7 (PR #364, rilascio 1.7.0); web di produzione `us-rilascio-20261215-111` su `app.uscouple.app`
+**Staging SHA:** 1e1b11b7 sul ramo `mission/us-store-s3-1-public-auth-staging-20261011` (staging = main dal 15/12)
 
 Stati: PROGETTATO / IN BRANCH / MERGED / SQL o Edge APPLICATO (staging? produzione?) / TESTATO SU DEVICE. Non confonderli. Ogni merge su `main` pubblica il web di produzione (Cloudflare Pages), ma non applica SQL né Edge. Merge, SQL di produzione, deploy Edge e pubblicazione Store richiedono ciascuno un'autorizzazione separata del founder.
+
+## Aggiornamento 15/12 — 1.7.0 in produzione, staging = main
+
+- **In produzione** (dettagli, ordine e run nella [nota della patch](store/PROSSIMA_PATCH_PRODUZIONE.md)):
+  - **1.6.0** (28/11, PR #331, merge `5c927d8e`): il redesign, i personaggi, Play Us, Noi col tempo insieme, US vi ricorda, la bacheca, i premi di Oggi, i widget nuovi. 34 migrazioni e 16 Edge; AAB e TestFlight 1.6.0 (477535); `weekly-challenge-job` cancellata.
+  - **1.7.0** (15/12, PR #364, merge `1e1b11b7`): gli avatar al posto dei personaggi, Trovami, la Capsula del tempo in Lasciato per te, i gesti tra le schede e il pizzico in Ricordi, il calendario del telefono in Noi, Preferiti, Gioca per categorie, i widget in tempo reale e la lavagna con le penne, i richiami di US all'ora di ciascuno, Natale e Capodanno (stagioni, contenuti, stemmi), il logo nuovo e l'apertura col colore. 24 migrazioni e 16 Edge applicate e controllate; web `us-rilascio-20261215-111` su `app.uscouple.app`; AAB 1.7.0 (501324) nel test interno di Play; TestFlight 1.7.0 (501329).
+- **Domini:** la web app è su `app.uscouple.app` (Cloudflare Pages, progetto `us`); `www.uscouple.app` è il sito vetrina (progetto `us-sito`, pubblicato a mano). Chi aveva le notifiche web su `www` deve riattivarle sulla web app.
+- **US Plus:** nel codice e nel database, ma spento: `plus_on_sale_android`, `plus_on_sale_ios` e `plus_quotas_on` sono false; `plus-webhook` non è pubblicata in produzione. Vendita prevista a gennaio con la 1.7.1 e le chiavi di RevenueCat. Francesco e Beatrice hanno Plus manuale.
+- **Staging:** il ramo di staging è uguale a `main` (`1e1b11b7`); US-STAGING ha le stesse 24 migrazioni.
+- **Da fare a mano:** promuovere la 1.7.0 nel test chiuso di Play e ai tester esterni di TestFlight; capacità «Time Sensitive Notifications» sull'App ID `app.uscouple` (senza, l'avviso di Trovami su iPhone non passa la modalità Full immersion).
+- **Rilasci:** Cloudflare Pages del progetto `us` va messo in pausa prima del merge su `main` e riattivato dopo SQL ed Edge; una pubblicazione saltata durante la pausa non riparte da sola (si rilancia con «Retry deployment»). I test nel browser girano in locale solo con `PLAYWRIGHT_NODE_MODULES` impostato; senza, `npm test` li salta.
 
 ## Aggiornamento 27/11 — 1.5.1 in produzione, redesign su staging
 
