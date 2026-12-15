@@ -112,6 +112,8 @@ export async function updatePage({ call, put, texts, screens, versionString = '1
     const infoAttrs = { name: t.name, subtitle: t.subtitle };
     if (infoLoc) await call('PATCH', `/v1/appInfoLocalizations/${infoLoc.id}`, { data: { type: 'appInfoLocalizations', id: infoLoc.id, attributes: infoAttrs } });
     else infoLoc = (await call('POST', '/v1/appInfoLocalizations', { data: { type: 'appInfoLocalizations', attributes: { locale, ...infoAttrs }, relationships: { appInfo: { data: { type: 'appInfos', id: info.id } } } } })).data;
+    // A new app info language makes Apple create the version language too.
+    if (!verLoc) verLoc = ((await call('GET', `/v1/appStoreVersions/${version.id}/appStoreVersionLocalizations?limit=50`)).data || []).find((l) => l.attributes?.locale === locale);
     const verAttrs = { description: t.description, keywords: t.keywords, promotionalText: t.promotionalText };
     if (verLoc) await call('PATCH', `/v1/appStoreVersionLocalizations/${verLoc.id}`, { data: { type: 'appStoreVersionLocalizations', id: verLoc.id, attributes: verAttrs } });
     else verLoc = (await call('POST', '/v1/appStoreVersionLocalizations', { data: { type: 'appStoreVersionLocalizations', attributes: { locale, ...verAttrs }, relationships: { appStoreVersion: { data: { type: 'appStoreVersions', id: version.id } } } } })).data;
