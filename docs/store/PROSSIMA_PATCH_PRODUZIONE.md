@@ -4,6 +4,14 @@
 
 Niente ancora: ogni cambio provato su staging si scrive qui, con le migrazioni e le funzioni Edge che porta.
 
+### Da sistemare per la 1.7.1 (segnalati dal founder sul telefono, dalla 1.7.0 in produzione)
+
+1. **Senza connessione si finisce sul login** (15/12). Aprendo l'app offline compare «Eccoti di nuovo» con «Accesso…» fermo, invece di Oggi coi dati in cache. Pista: `app.js`, ramo `if(!session)` del ripristino (circa riga 1187). Se il token di accesso è scaduto e offline non si può rinnovare, la sessione risulta assente e si apre il login. Offline si dovrebbe entrare comunque con i dati salvati e l'avviso «Sei offline», e rinnovare la sessione al ritorno della rete. Il login solo se la sessione è davvero revocata.
+2. **Foto di sfondo di Oggi tagliata male** (15/12). Nella fascia sotto «Insieme da» la foto è ritagliata al centro: i volti finiscono sotto il nome della coppia o fuori, e la foto sembra sgranata. Proposta:
+   - **Sposta per sistemare:** quando si sceglie la foto, la si trascina per decidere la parte che si vede. Il punto di fuoco (x, y) si salva col ricordo e diventa `object-position`.
+   - **In automatico:** se il punto non è stato scelto, lo si mette sui volti trovati sul telefono, oppure in alto invece che al centro.
+   - **Nitidezza:** per la fascia si carica la foto grande, non la miniatura.
+
 ## Patch 1.7.0: gli avatar, Trovami, la Capsula del tempo e il logo nuovo (15/12/2026)
 
 **In produzione il 15/12/2026 notte**, col via del founder («sì, okay per tutti e sei»):
