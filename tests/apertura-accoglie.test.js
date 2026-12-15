@@ -86,7 +86,9 @@ test('what the opening reads: kept by personaggi.js, forgotten at sign-out, in E
 // The real app, installed (display-mode: standalone), with the moment it is ready
 // decided by the test: a frozen UsAppReady the page cannot replace.
 async function launch(h, { readyAt = 2600, reduced = false, hideIsola = false, coverIsola = false, throwAnimate = false, rejectReady = false, saved } = {}) {
-  const { page, ctx, errors } = await pageFor(h, { width: 390, height: 844, reduced });
+  // US vi ricorda opens the lunetta at its hour of the day (on CI, around the
+  // morning in Rome): kept quiet, the lunetta is only the opening's.
+  const { page, ctx, errors } = await pageFor(h, { width: 390, height: 844, reduced, ricordaHour: 3 });
   if (!saved) {
     await page.waitForFunction(() => localStorage.getItem('us:launch-duo:v1') && localStorage.getItem('us:launch-hello:v1'), null, { timeout: 15000 });
     saved = await page.evaluate(() => ({ duo: JSON.parse(localStorage.getItem('us:launch-duo:v1')), hello: JSON.parse(localStorage.getItem('us:launch-hello:v1')) }));

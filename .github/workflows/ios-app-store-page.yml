@@ -1,0 +1,72 @@
+name: iOS App Store page
+
+# By hand: screenshots and texts of the App Store page of the version being
+# prepared, Italian and English (scripts/ios-app-store-page.mjs). Never sends
+# the app for review. The PNG files come from a release of this repository
+# (ios-it-01.png … ios-en-08.png, 1320×2868), the texts from a JSON in
+# docs/store. Environment `ios-deploy`, from main only. prova = true only
+# reads and says what it would change.
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Rilascio GitHub con le schermate (es. store-listing-1-7-0)'
+        type: string
+        required: true
+      testi:
+        description: 'File coi testi della pagina'
+        type: string
+        default: 'docs/store/app-store-1-7-0.json'
+      prova:
+        description: 'Solo leggere la pagina, senza cambiare niente'
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  page:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: ios-deploy
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Download the screenshots
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/screens"
+          gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --pattern 'ios-*.png' --dir "$RUNNER_TEMP/screens"
+          ls -l "$RUNNER_TEMP/screens"
+
+      - name: Update the App Store page
+        env:
+          US_DRY_RUN: ${{ inputs.prova }}
+          US_TEXTS: ${{ inputs.testi }}
+          ASC_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          ASC_KEY_P8_B64: ${{ secrets.APP_STORE_CONNECT_KEY_P8_B64 }}
+        run: |
+          set -euo pipefail
+          case "$US_TEXTS" in docs/store/*.json) ;; *) echo "::error::Il file dei testi deve stare in docs/store/"; exit 1;; esac
+          mkdir -p "$RUNNER_TEMP/asc" && chmod 700 "$RUNNER_TEMP/asc"
+          printf '%s' "$ASC_KEY_P8_B64" | base64 --decode > "$RUNNER_TEMP/asc/AuthKey.p8"
+          chmod 600 "$RUNNER_TEMP/asc/AuthKey.p8"
+          export ASC_KEY_PATH="$RUNNER_TEMP/asc/AuthKey.p8"
+          node scripts/ios-app-store-page.mjs "$RUNNER_TEMP/screens" "$US_TEXTS"
+
+      - name: Remove the key
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/asc"
