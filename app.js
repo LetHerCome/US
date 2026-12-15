@@ -1138,6 +1138,41 @@ function usWithDeadline(promise,ms,label='operation timeout'){
   });
 }
 
+// 1.7.1: offline with a saved session, the offline page instead of the login.
+function usIsNetworkAuthError(error){
+  if(!error)return false;
+  const text=String(error.message||error||'');
+  return error.name==='AuthRetryableFetchError'||error.status===0||/fetch|network|load failed|timed out/i.test(text);
+}
+async function usHasSavedAuthSession(){
+  try{
+    const key=sb.auth.storageKey;
+    if(!key)return false;
+    const raw=await window.usDurableAuthStorage?.getItem?.(key);
+    const saved=raw?JSON.parse(raw):null;
+    return Boolean(saved?.refresh_token||saved?.currentSession?.refresh_token);
+  }catch(_e){return false;}
+}
+let usAuthOfflineRetry=null;
+function usAuthOfflineWait(on){
+  const root=document.documentElement;
+  if(!on){
+    root.classList.remove('us-auth-offline');
+    if(usAuthOfflineRetry){window.removeEventListener('online',usAuthOfflineRetry);document.removeEventListener('visibilitychange',usAuthOfflineRetry);usAuthOfflineRetry=null;}
+    return;
+  }
+  // The overlay is hidden while us-auth-pending or us-returning-device is on.
+  root.classList.remove('us-returning-device','us-auth-pending','us-auth-ready');
+  root.classList.add('us-auth-offline');
+  setCloudBadge(false,'offline');
+  document.getElementById('authOverlay').classList.remove('hidden');
+  showAuthStep('usAuthOffline');
+  if(!usAuthOfflineRetry){
+    usAuthOfflineRetry=()=>{if(!document.hidden&&navigator.onLine!==false)initCloud();};
+    window.addEventListener('online',usAuthOfflineRetry);
+    document.addEventListener('visibilitychange',usAuthOfflineRetry);
+  }
+}
 async function initCloud(){
   // A Supabase PASSWORD_RECOVERY session is a credential-changing grant, not
   // permission to open couple-private US content. Stay inside the auth overlay.
@@ -1158,6 +1193,7 @@ async function initCloud(){
 
     let session=null;
     let authBootstrapIssue=false;
+    let authNetworkIssue=false;
     try{
       const authState=await usWithDeadline(
         sb.auth.getSession(),
@@ -1165,6 +1201,9 @@ async function initCloud(){
         'auth session restore timed out'
       );
       session=authState?.data?.session||null;
+      // An expired access token cannot be renewed without the network: the
+      // session stays saved and getSession answers null with a network error.
+      if(!session&&usIsNetworkAuthError(authState?.error))authNetworkIssue=true;
       if(window.usS31Auth?.recoveryActive){
         document.getElementById('authOverlay').classList.remove('hidden');
         showAuthStep('usRecovery');
@@ -1204,6 +1243,16 @@ async function initCloud(){
 
     usAuthUserId=session?.user?.id||'';
     if(session)usOnboarding.tour?.markSeen?.();
+    usAuthOfflineWait(false);
+    // 1.7.1 (founder, 15/12/2026): offline, a phone that was signed in ended on
+    // the login. Without the network the session cannot be checked, not lost:
+    // the saved session stays, the page says so and US comes back by itself.
+    if(!session&&cachedDeviceProfile&&(navigator.onLine===false||authNetworkIssue||authBootstrapIssue)&&await usHasSavedAuthSession()){
+      if(bootEpoch!==usAuthEpoch)return;
+      usAuthOfflineWait(true);
+      window.dispatchEvent(new CustomEvent('us-auth-resolved',{detail:{paired:false,returningDevice:true,offline:true}}));
+      return;
+    }
     if(!session){
       usOnboarding.reset();
       // No session on this phone: nothing left to protect, the login is the way in.
@@ -6110,6 +6159,7 @@ sb.auth.onAuthStateChange((event,_session)=>{
 });
 const loginBtn=document.getElementById('loginBtn');
 if(loginBtn) loginBtn.addEventListener('click', loginAccount);
+document.getElementById('usAuthOfflineRetry')?.addEventListener('click',()=>{initCloud();});
 const loginEnter=document.getElementById('loginEmail');
 const passwordEnter=document.getElementById('loginPassword');
 if(loginEnter) loginEnter.addEventListener('keydown',(e)=>{if(e.key==='Enter')loginAccount();});

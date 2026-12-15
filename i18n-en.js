@@ -32,6 +32,8 @@
     // 1.7.1 (15/12/2026): two texts the English phone still showed in Italian.
     'Una capsula della tua persona': 'A capsule from your person',
     'scade il {date} alle {time}': 'expires on {date} at {time}',
+    'Sei offline': 'You’re offline',
+    'Il tuo accesso è ancora qui. US si riapre da solo appena torna la connessione.': 'You are still signed in. US opens again by itself as soon as you are back online.',
     'Si apre {date} alle 9 · {left}': 'Opens {date} at 9 am · {left}',
     '{n}g': '{n}d',
     'Tranquillo': 'Calm',

@@ -787,6 +787,15 @@ html.us-launch-play .us-launch-intro{display:block}
         <button type="button" class="us-auth-link" id="usShowForgot">Password dimenticata?</button>
       </nav>
     </div>
+    <!-- 1.7.1: offline with a saved session. Not the login: the session is still on this
+         phone, it only cannot be checked. US comes back by itself when the network does (app.js). -->
+    <div class="auth-step" id="usAuthOffline">
+      <div class="tiny">US · SPAZIO PRIVATO</div>
+      <span class="us-auth-chars" data-us-auth-chars="duo" aria-hidden="true"></span>
+      <h2>Sei <em>offline</em></h2>
+      <p class="us-auth-lede">Il tuo accesso è ancora qui. US si riapre da solo appena torna la connessione.</p>
+      <button type="button" class="primary us-auth-primary" id="usAuthOfflineRetry">Riprova</button>
+    </div>
     <form class="auth-step us-public-auth-form" id="usSignup" aria-labelledby="usSignupHeading">
       <div class="tiny">US · INIZIA DA QUI</div>
       <span class="us-auth-chars" data-us-auth-chars="saluta" aria-hidden="true"></span>
