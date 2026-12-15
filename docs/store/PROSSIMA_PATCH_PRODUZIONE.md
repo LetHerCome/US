@@ -1,8 +1,21 @@
 # Prossima patch in produzione
 
+## Dopo la 1.7.0 (in raccolta)
+
+Niente ancora: ogni cambio provato su staging si scrive qui, con le migrazioni e le funzioni Edge che porta.
+
 ## Patch 1.7.0: gli avatar, Trovami, la Capsula del tempo e il logo nuovo (15/12/2026)
 
-**Stato:** ramo `release/1.7.0` da `claude/mappa-ricordi` (`16f87b48`), che contiene `main` (`5c927d8e`, la 1.6.0), tutto il ramo di staging (`mission/us-store-s3-1-public-auth-staging-20261011`, `5b8596e7`, PR fino alla #363) e i rami della 1.7.0 provati con gli APK di staging (`claude/costellazione`, `claude/richiami-us` e i successivi). Nessun conflitto: `main` è un antenato. Il 15/12 il founder ha detto «perfetto! siamo pronti per produzione» dopo l'APK 1797290467. Niente ancora in produzione: SQL, funzioni, sito, AAB e TestFlight aspettano il suo via, un passo alla volta.
+**In produzione il 15/12/2026 notte**, col via del founder («sì, okay per tutti e sei»):
+- **Merge su `main`:** PR #364, merge `1e1b11b7`, controlli tutti verdi al primo giro su `3e481e6f`. Prima la CI era rossa: corrette le Novità che coprivano «Entra in US» e l'editor dell'avatar (`15d95d1e`), resi stabili due test (`ac3af13d`, `3e481e6f`; vedi «Da sapere prima del via»).
+- **SQL:** le 24 migrazioni, una per run, tutte HTTP 201 (run da 49453255277 a 49454355559). Controllo dopo (query 3 di `US_CONTROLLI_1_7_0.sql`): tabelle e colonne nuove presenti, cron `us-character-season-tidy` attivo, Plus spento (`plus_on_sale_android`, `plus_on_sale_ios`, `plus_quotas_on` false), `richiami` acceso, `frame_chrome` col testo nuovo, esportazione col calendario e non eseguibile dagli utenti.
+- **Edge:** le 16 funzioni in due run (49454461652, 49454571941), tutte attive e aggiornate. `plus-webhook` non pubblicata.
+- **Web:** Cloudflare Pages del progetto `us` in pausa durante SQL ed Edge. Riattivata la spunta, la pubblicazione saltata di `1e1b11b7` non riparte da sola: rilanciata con l'API di Cloudflare (retry del deployment `8015d6af` → `bbc3e2cd`). `app.uscouple.app` serve `us-rilascio-20261215-111`, nessun errore in console.
+- **Store:** AAB 1.7.0 versionCode **501324** nel test interno di Play (run 49454690779); TestFlight 1.7.0 build **501329** (run 49454695113: il Mac è partito 5 minuti dopo, quindi i numeri di build sono diversi; la versione è la stessa).
+- **Staging:** il ramo `mission/us-store-s3-1-public-auth-staging-20261011` portato a `1e1b11b7` (avanzamento semplice): staging = main.
+- **Resta al founder:** promuovere la 1.7.0 nel test chiuso di Play e ai tester esterni di TestFlight; la capacità Time Sensitive per Trovami su iPhone.
+
+**Come è stata preparata:** ramo `release/1.7.0` da `claude/mappa-ricordi` (`16f87b48`), che contiene `main` (`5c927d8e`, la 1.6.0), tutto il ramo di staging (`mission/us-store-s3-1-public-auth-staging-20261011`, `5b8596e7`, PR fino alla #363) e i rami della 1.7.0 provati con gli APK di staging (`claude/costellazione`, `claude/richiami-us` e i successivi). Nessun conflitto: `main` è un antenato. Il 15/12 il founder ha detto «perfetto! siamo pronti per produzione» dopo l'APK 1797290467. Niente ancora in produzione: SQL, funzioni, sito, AAB e TestFlight aspettano il suo via, un passo alla volta.
 
 **Staging prima:** l'ultima migrazione, `20261214150000_controllo_1_7_0`, applicata su US-STAGING il 15/12 (run 49420895438, HTTP 201) e controllata in sola lettura: testo nuovo di `frame_chrome`, esportazione con `phone_calendar_events` e `plus_entitlements`, `s32_export_user_data` non eseguibile da `authenticated`. Le altre 23 erano già su US-STAGING.
 
