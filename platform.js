@@ -91,7 +91,7 @@
   }
 
   // Trovami (1.7.1): a real vibration of a chosen length. The impacts above are
-  // ticks, too faint on the iPhone for a beat you should feel; Haptics.vibrate
+  // ticks, too faint on iOS for a beat you should feel; Haptics.vibrate
   // plays a continuous Core Haptics event there (full intensity) and the
   // vibrator on Android. The web falls back to navigator.vibrate.
   function vibrateFor(ms) {
