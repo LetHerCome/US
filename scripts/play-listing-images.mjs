@@ -1,7 +1,8 @@
 // Replaces the graphics of the Google Play store listing (Android Publisher
 // API v3): phone screenshots, feature graphic and icon, for every listing
-// language whose code starts with "it" or "en". Text, other image types and
-// other languages are left as they are.
+// language whose code starts with "it" or "en"; with a texts file (JSON,
+// it/en: title, shortDescription, fullDescription) also the listing texts.
+// Other image types and other languages are left as they are.
 //
 // Run only by android-play-listing.yml, from main, in the GitHub environment
 // `play-deploy`. With dryRun it reads the listing and throws the edit away.
@@ -58,6 +59,20 @@ export async function loadSet(dir, read = readFile) {
   return set;
 }
 
+export const LIMITS = { title: 30, shortDescription: 80, fullDescription: 4000 };
+
+// { it: { title, shortDescription, fullDescription }, en: {...} }
+export function checkTexts(texts) {
+  for (const group of ['it', 'en']) {
+    for (const [field, max] of Object.entries(LIMITS)) {
+      const value = texts?.[group]?.[field];
+      if (typeof value !== 'string' || !value.trim()) throw new Error(`Manca ${field} (${group})`);
+      if ([...value].length > max) throw new Error(`${field} (${group}) supera ${max} caratteri`);
+    }
+  }
+  return texts;
+}
+
 async function call(fetchImpl, url, options, step) {
   const response = await fetchImpl(url, options);
   const text = await response.text();
@@ -70,7 +85,7 @@ async function call(fetchImpl, url, options, step) {
   return body;
 }
 
-export async function replaceListingImages({ account, set, dryRun = true, fetchImpl = fetch, log = console.log }) {
+export async function replaceListingImages({ account, set, texts = null, dryRun = true, fetchImpl = fetch, log = console.log }) {
   const token = await call(fetchImpl, account.tokenUri, {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
@@ -94,10 +109,20 @@ export async function replaceListingImages({ account, set, dryRun = true, fetchI
   const done = [];
   for (const language of targets) {
     const group = set[groupFor(language)];
+    const text = texts?.[groupFor(language)];
     if (dryRun) {
       const now = await call(fetchImpl, `${base}/listings/${language}/phoneScreenshots`, { headers: auth }, `Schermate ${language}`);
+      const current = listings.find((l) => l.language === language);
       log(`${language}: ora ${(now?.images || []).length} schermate, ne metterei ${group.phone.length} + primo piano + icona`);
+      if (text) log(`${language}: titolo «${current?.title || ''}» → «${text.title}»`);
       continue;
+    }
+    if (text) {
+      await call(fetchImpl, `${base}/listings/${language}`, {
+        method: 'PATCH', headers: { ...auth, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title: text.title, shortDescription: text.shortDescription, fullDescription: text.fullDescription })
+      }, `Testi ${language}`);
+      log(`${language}: titolo e descrizioni aggiornati («${text.title}»)`);
     }
     const put = async (type, bytes) => call(fetchImpl, `${upBase}/listings/${language}/${type}?uploadType=media`, {
       method: 'POST', headers: { ...auth, 'Content-Type': 'image/png' }, body: bytes
@@ -126,7 +151,8 @@ if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
   try {
     const account = parseServiceAccount(process.env.PLAY_SERVICE_ACCOUNT_JSON);
     const set = await loadSet(process.argv[2]);
-    await replaceListingImages({ account, set, dryRun: process.env.US_DRY_RUN !== 'false' });
+    const texts = process.argv[3] ? checkTexts(JSON.parse(await readFile(process.argv[3], 'utf8'))) : null;
+    await replaceListingImages({ account, set, texts, dryRun: process.env.US_DRY_RUN !== 'false' });
   } catch (error) {
     console.error(`::error::${error.message}`);
     process.exit(1);

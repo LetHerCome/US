@@ -105,6 +105,24 @@ test('play listing: replaces screenshots, feature graphic and icon, then commits
   assert.equal(calls[1].headers.Authorization, 'Bearer tok');
 });
 
+test('play listing: texts are checked against the Play limits and patched per language', async () => {
+  const { loadSet, replaceListingImages, checkTexts } = await load();
+  const texts = JSON.parse(fs.readFileSync(path.join(ROOT, 'docs/store/play-listing-1-7-0.json'), 'utf8'));
+  checkTexts(texts);
+  assert.equal(texts.it.title, 'US: il posto per voi due');
+  assert.throws(() => checkTexts({ ...texts, en: { ...texts.en, title: 'x'.repeat(31) } }), /title \(en\) supera 30/);
+  assert.throws(() => checkTexts({ it: texts.it }), /Manca title \(en\)/);
+  const set = await loadSet('/x', files());
+  const { calls, fetchImpl } = fakeFetch();
+  const bodies = [];
+  const spy = async (url, options = {}) => { if (options.method === 'PATCH') bodies.push({ url, body: JSON.parse(options.body) }); return fetchImpl(url, options); };
+  await replaceListingImages({ account, set, texts, dryRun: false, fetchImpl: spy, log: () => {} });
+  assert.deepEqual(bodies.map((b) => b.url.replace(/.*\/listings\//, '')), ['it-IT', 'en-US']);
+  assert.equal(bodies[1].body.title, texts.en.title);
+  assert.equal(bodies[0].body.fullDescription, texts.it.fullDescription);
+  assert.ok(!calls.some((c) => c.method === 'PATCH' && c.url.includes('de-DE')));
+});
+
 test('play listing: workflow runs from main, in play-deploy, dry run by default', () => {
   const yml = fs.readFileSync(path.join(ROOT, '.github/workflows/android-play-listing.yml'), 'utf8');
   assert.match(yml, /workflow_dispatch:/);

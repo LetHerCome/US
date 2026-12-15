@@ -5,7 +5,8 @@ name: Android Play listing images
 # (scripts/play-listing-images.mjs). The PNG files come from a release of
 # this repository (release_tag), with flat names: it-01.png … it-08.png,
 # it-feature.png, en-01.png … en-08.png, en-feature.png, icon.png.
-# Texts and other languages are not touched. Environment `play-deploy`,
+# With testi (a JSON in docs/store) also title, short and full description.
+# Other languages are not touched. Environment `play-deploy`,
 # from main only. prova = true reads the listing and saves nothing.
 
 on:
@@ -15,6 +16,10 @@ on:
         description: 'Rilascio GitHub con le immagini (es. store-listing-1-7-0)'
         type: string
         required: true
+      testi:
+        description: 'File coi testi della scheda (vuoto = testi invariati)'
+        type: string
+        default: 'docs/store/play-listing-1-7-0.json'
       prova:
         description: 'Solo leggere la scheda, senza cambiare niente'
         type: boolean
@@ -52,7 +57,9 @@ jobs:
         env:
           PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
           US_DRY_RUN: ${{ inputs.prova }}
+          US_TEXTS: ${{ inputs.testi }}
         run: |
           set -euo pipefail
           if [ -z "$PLAY_SERVICE_ACCOUNT_JSON" ]; then echo "::error::Manca il secret PLAY_SERVICE_ACCOUNT_JSON nell'environment play-deploy"; exit 1; fi
-          node scripts/play-listing-images.mjs "$RUNNER_TEMP/listing"
+          case "$US_TEXTS" in ''|docs/store/*.json) ;; *) echo "::error::Il file dei testi deve stare in docs/store/"; exit 1;; esac
+          node scripts/play-listing-images.mjs "$RUNNER_TEMP/listing" $US_TEXTS
