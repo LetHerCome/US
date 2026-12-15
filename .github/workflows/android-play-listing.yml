@@ -20,6 +20,10 @@ on:
         description: 'File coi testi della scheda (vuoto = testi invariati)'
         type: string
         default: 'docs/store/play-listing-1-7-0.json'
+      aggiungi_lingue:
+        description: 'Schede nuove da creare, separate da virgola (es. en-US); vuoto = nessuna'
+        type: string
+        default: ''
       prova:
         description: 'Solo leggere la scheda, senza cambiare niente'
         type: boolean
@@ -58,6 +62,7 @@ jobs:
           PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
           US_DRY_RUN: ${{ inputs.prova }}
           US_TEXTS: ${{ inputs.testi }}
+          US_ADD_LANGUAGES: ${{ inputs.aggiungi_lingue }}
         run: |
           set -euo pipefail
           if [ -z "$PLAY_SERVICE_ACCOUNT_JSON" ]; then echo "::error::Manca il secret PLAY_SERVICE_ACCOUNT_JSON nell'environment play-deploy"; exit 1; fi

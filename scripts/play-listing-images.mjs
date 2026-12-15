@@ -85,7 +85,7 @@ async function call(fetchImpl, url, options, step) {
   return body;
 }
 
-export async function replaceListingImages({ account, set, texts = null, dryRun = true, fetchImpl = fetch, log = console.log }) {
+export async function replaceListingImages({ account, set, texts = null, addLanguages = [], dryRun = true, fetchImpl = fetch, log = console.log }) {
   const token = await call(fetchImpl, account.tokenUri, {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
@@ -103,6 +103,22 @@ export async function replaceListingImages({ account, set, texts = null, dryRun 
   const languages = listings.map((l) => l.language);
   log(`Lingue della scheda: ${languages.join(', ') || 'nessuna'}`);
   const targets = languages.filter((l) => groupFor(l));
+  // New listing languages (e.g. en-US): created with their texts, then they
+  // get the images like the others.
+  for (const language of addLanguages) {
+    if (languages.includes(language)) continue;
+    const text = texts?.[groupFor(language)];
+    if (!text) throw new Error(`Per aggiungere ${language} servono i testi`);
+    if (dryRun) log(`${language}: scheda nuova, la creerei con «${text.title}»`);
+    else {
+      await call(fetchImpl, `${base}/listings/${language}`, {
+        method: 'PUT', headers: { ...auth, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ language, title: text.title, shortDescription: text.shortDescription, fullDescription: text.fullDescription })
+      }, `Nuova scheda ${language}`);
+      log(`${language}: scheda nuova creata`);
+    }
+    targets.push(language);
+  }
   if (!targets.length) throw new Error('Nessuna lingua italiana o inglese nella scheda');
   for (const l of languages.filter((x) => !groupFor(x))) log(`${l}: lasciata com'è`);
 
@@ -110,6 +126,7 @@ export async function replaceListingImages({ account, set, texts = null, dryRun 
   for (const language of targets) {
     const group = set[groupFor(language)];
     const text = texts?.[groupFor(language)];
+    if (dryRun && !languages.includes(language)) continue;
     if (dryRun) {
       const now = await call(fetchImpl, `${base}/listings/${language}/phoneScreenshots`, { headers: auth }, `Schermate ${language}`);
       const current = listings.find((l) => l.language === language);
@@ -152,7 +169,9 @@ if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
     const account = parseServiceAccount(process.env.PLAY_SERVICE_ACCOUNT_JSON);
     const set = await loadSet(process.argv[2]);
     const texts = process.argv[3] ? checkTexts(JSON.parse(await readFile(process.argv[3], 'utf8'))) : null;
-    await replaceListingImages({ account, set, texts, dryRun: process.env.US_DRY_RUN !== 'false' });
+    const addLanguages = String(process.env.US_ADD_LANGUAGES || '').split(',').map((x) => x.trim()).filter(Boolean);
+    for (const l of addLanguages) if (!groupFor(l)) throw new Error(`Lingua non gestita: ${l}`);
+    await replaceListingImages({ account, set, texts, addLanguages, dryRun: process.env.US_DRY_RUN !== 'false' });
   } catch (error) {
     console.error(`::error::${error.message}`);
     process.exit(1);

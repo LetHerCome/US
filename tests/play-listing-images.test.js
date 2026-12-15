@@ -123,6 +123,23 @@ test('play listing: texts are checked against the Play limits and patched per la
   assert.ok(!calls.some((c) => c.method === 'PATCH' && c.url.includes('de-DE')));
 });
 
+test('play listing: a new listing language is created with its texts, then gets the images', async () => {
+  const { loadSet, replaceListingImages } = await load();
+  const texts = JSON.parse(fs.readFileSync(path.join(ROOT, 'docs/store/play-listing-1-7-0.json'), 'utf8'));
+  const set = await loadSet('/x', files());
+  const { calls, fetchImpl } = fakeFetch(['it-IT']);
+  const dry = await replaceListingImages({ account, set, texts, addLanguages: ['en-US'], dryRun: true, fetchImpl, log: () => {} });
+  assert.deepEqual(dry.languages, ['it-IT', 'en-US']);
+  assert.ok(!calls.some((c) => c.method === 'PUT'));
+  const real = fakeFetch(['it-IT']);
+  const result = await replaceListingImages({ account, set, texts, addLanguages: ['en-US'], dryRun: false, fetchImpl: real.fetchImpl, log: () => {} });
+  assert.deepEqual(result, { committed: true, languages: ['it-IT', 'en-US'] });
+  const en = real.calls.map(short).filter((x) => x.includes('/en-US'));
+  assert.equal(en[0], 'PUT /edits/e1/listings/en-US');
+  assert.equal(en.filter((x) => x.includes('phoneScreenshots?uploadType=media')).length, 8);
+  await assert.rejects(replaceListingImages({ account, set, addLanguages: ['en-US'], dryRun: true, fetchImpl, log: () => {} }), /servono i testi/);
+});
+
 test('play listing: workflow runs from main, in play-deploy, dry run by default', () => {
   const yml = fs.readFileSync(path.join(ROOT, '.github/workflows/android-play-listing.yml'), 'utf8');
   assert.match(yml, /workflow_dispatch:/);
@@ -132,4 +149,5 @@ test('play listing: workflow runs from main, in play-deploy, dry run by default'
   assert.match(yml, /permissions:\s*\n\s*contents: read/);
   assert.match(yml, /secrets\.PLAY_SERVICE_ACCOUNT_JSON/);
   assert.match(yml, /node scripts\/play-listing-images\.mjs/);
+  assert.match(yml, /aggiungi_lingue:[\s\S]*?default: ''/);
 });
