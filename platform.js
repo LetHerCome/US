@@ -90,6 +90,17 @@
     return Promise.resolve(call()).catch(() => vibrateFallback(fallbackPattern));
   }
 
+  // Trovami (1.7.1): a real vibration of a chosen length. The impacts above are
+  // ticks, too faint on iOS for a beat you should feel; Haptics.vibrate
+  // plays a continuous Core Haptics event there (full intensity) and the
+  // vibrator on Android. The web falls back to navigator.vibrate.
+  function vibrateFor(ms) {
+    const duration = Math.max(10, Math.min(1000, Math.round(Number(ms) || 0)));
+    const haptics = isNative ? (runtime?.haptics || getNativePlugin('Haptics')) : null;
+    if (typeof haptics?.vibrate !== 'function') return Promise.resolve(vibrateFallback(duration));
+    return Promise.resolve(haptics.vibrate({ duration })).catch(() => vibrateFallback(duration));
+  }
+
   // Il vostro mese (27/11/2026): images to the system share sheet through the
   // official Filesystem and Share plugins (written to the app's cache folder,
   // which the FileProvider already shares). null when this build has neither.
@@ -507,6 +518,7 @@
     isPluginAvailable,
     getNativePlugin,
     haptic,
+    vibrateFor,
     shareNativeFiles,
     listenForNativeBackButton,
     exitNativeApp,

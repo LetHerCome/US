@@ -141,6 +141,26 @@ test('native haptics go through the platform bridge when present', () => {
 });
 
 
+test('buzz (Trovami, 1.7.1): one real vibration through the platform, same switch and same rule while hidden', () => {
+  const calls = [];
+  const doc = fakeDocument();
+  const { feedback, vibrations } = setup({ doc, platform: { haptic() {}, vibrateFor: (ms) => { calls.push(ms); return Promise.resolve(true); } } });
+  assert.equal(feedback.buzz(120), true);
+  assert.equal(feedback.buzz(5000), true);
+  assert.deepEqual(calls, [120, 1000], 'never longer than a second');
+  assert.deepEqual(vibrations, []);
+  feedback.setHapticsEnabled(false);
+  assert.equal(feedback.buzz(120), false);
+  feedback.setHapticsEnabled(true);
+  doc.hidden = true;
+  assert.equal(feedback.buzz(120), false);
+  assert.deepEqual(calls, [120, 1000]);
+  // The web: navigator.vibrate with the same length.
+  const web = setup();
+  assert.equal(web.feedback.buzz(80), true);
+  assert.deepEqual(web.vibrations, [80]);
+});
+
 test('Apple-inspired sound grammar: audible taps, soft chimes, no piercing waveforms', async () => {
   const h = setup();
   h.doc.fire('pointerdown');

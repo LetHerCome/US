@@ -1,8 +1,60 @@
 # Prossima patch in produzione
 
-## Dopo la 1.7.0 (in raccolta)
+## Dopo la 1.7.1 (in raccolta)
 
 Niente ancora: ogni cambio provato su staging si scrive qui, con le migrazioni e le funzioni Edge che porta.
+
+## Patch 1.7.1: Trovami su iPhone, inglese, offline, nero all'avvio e foto di Oggi (16/12/2026)
+
+Via del founder il 16/12 notte: «Vai su staging e poi diretto su prod». Le correzioni non sono state provate su un telefono prima dell'uscita (scelta del founder): solo test automatici e CI.
+
+**Staging prima:** PR #370 verso `mission/us-store-s3-1-public-auth-staging-20261011`; migrazione `20261216090000_inglese_play_us_archivio_gioca` applicata su US-STAGING (run 49675836066).
+
+### Novità per Play (1.7.1)
+
+**Italiano (it-IT):**
+Trovami vibra davvero anche su iPhone. Domande, quiz e Play Us arrivano in inglese se il telefono è in inglese. Senza connessione US non chiede più di accedere: dice che sei offline e si riapre da solo quando torna la rete. Su Android niente più schermo nero all'avvio. In Oggi le foto con le bande nere si vedono intere, su uno sfondo sfocato.
+
+**English (en-US):**
+Find me really vibrates on iPhone too. Questions, quizzes and Play Us come in English when your phone is in English. Without a connection US no longer asks you to sign in: it tells you you're offline and opens again by itself when the network is back. No more black screen at launch on Android. In Today, photos with black bands show whole, on a blurred background.
+
+Niente Novità in app: è una patch di correzioni.
+
+### Ordine in produzione
+
+1. **Build id:** `us-rilascio-20261216-112`.
+2. **Merge su `main`** di `release/1.7.1` (PR, CI verde). Cloudflare `us` pubblica da solo: non serve la pausa, perché l'app nuova funziona anche col server di prima (senza `q_en` Play Us resta in italiano, `set_my_locale` c'è già) e la migrazione non serve alle app vecchie.
+3. **1 migrazione**, workflow «Supabase SQL (manual)», target production, ref `main`, conferma PRODUZIONE: `20261216090000_inglese_play_us_archivio_gioca`. Sostituisce tre funzioni con la stessa firma: `public.play_us_answer(uuid, boolean)`, `public.get_question_archive_v1(date, integer)`, `private.game_v2_item_en(game_session_items, uuid)` (firme lette in produzione il 16/12, sola lettura).
+4. **Nessuna funzione Edge.**
+5. **Web:** `app.uscouple.app` serve `us-rilascio-20261216-112`, nessun errore in console.
+6. **AAB 1.7.1** nel test interno di Play e **TestFlight 1.7.1**, da `main`.
+7. **Staging uguale a main.**
+
+### Da sistemare per la 1.7.1 (segnalati dal founder sul telefono, dalla 1.7.0 in produzione)
+
+1. **Senza connessione si finisce sul login** (15/12). Aprendo l'app offline compare «Eccoti di nuovo» con «Accesso…» fermo, invece di Oggi coi dati in cache. Pista: `app.js`, ramo `if(!session)` del ripristino (circa riga 1187). Se il token di accesso è scaduto e offline non si può rinnovare, la sessione risulta assente e si apre il login. Offline si dovrebbe entrare comunque con i dati salvati e l'avviso «Sei offline», e rinnovare la sessione al ritorno della rete. Il login solo se la sessione è davvero revocata.
+2. **Foto di sfondo di Oggi tagliata male** (15/12). Nella fascia sotto «Insieme da» la foto è ritagliata al centro: i volti finiscono sotto il nome della coppia o fuori, e la foto sembra sgranata. Proposta:
+   - **Sposta per sistemare:** quando si sceglie la foto, la si trascina per decidere la parte che si vede. Il punto di fuoco (x, y) si salva col ricordo e diventa `object-position`.
+   - **In automatico:** se il punto non è stato scelto, lo si mette sui volti trovati sul telefono, oppure in alto invece che al centro.
+   - **Nitidezza:** per la fascia si carica la foto grande, non la miniatura.
+   - **Causa della foto sgranata, verificata in produzione il 15/12 (solo lettura):** il ricordo «gita in 🏔️» è stato caricato il 20/08 da una delle prime versioni. Ha una miniatura di **4 KB**, mentre l'originale è di 428 KB e una miniatura di oggi pesa circa 35 KB. La fascia usa la miniatura (`ricordiPreviewPath`), e il recupero delle miniature (`usMissingRicordiThumbnailCount`) rifà solo quelle che mancano, non quelle troppo piccole. Correzione: rifare le miniature sotto una certa misura, oppure usare l'originale nella fascia di Oggi.
+   - La funzione per scegliere il ritaglio non c'è ancora: per ora ogni foto si taglia al centro.
+3. **Avvio a freddo su Android: 1,6 s di nero** (15/12, video del founder, misurato fotogramma per fotogramma).
+   - Tocco sull'icona, poi lo splash di sistema (simbolo US sul fondo scuro) fino a circa 2,0 s.
+   - Poi **schermo nero da 2,1 a 3,65 s**, poi l'apertura (fondo a colori e «Buongiorno, …») fino a 5,4 s, infine Oggi.
+   - Nel nero lo splash si è già chiuso ma il WebView non ha ancora disegnato niente.
+   - Pista 1: tenere lo splash (`AppTheme.NoActionBarLaunch`, `UsSplashThemePlugin` in `UsActivity`) con `setKeepOnScreenCondition` finché il web non segnala il primo disegno dell'apertura.
+   - Pista 2: dare al WebView e alla finestra lo stesso fondo dell'apertura, così il passaggio non si vede.
+   - Da misurare prima e dopo con `misura-avvio.mjs`.
+   - Nel primo fotogramma dell'apertura gli avatar mancano e compaiono un attimo dopo: da caricare prima.
+
+#### Stato delle correzioni (ramo `claude/patch-1-7-1`, 15–16/12)
+
+- **Trovami su iPhone** (`c0246788`): al posto dei tic leggeri vibrazioni vere (`UsFeedback.buzz` → `Haptics.vibrate`), 60 ms al tocco, due colpi quando le dita si incontrano. Non era il database: le push partono e il token di Bea è valido. A app chiusa iOS concede un suono e una vibrazione, non la chiamata lunga di Android.
+- **Inglese** (`f1b49469`): la lingua si manda al server prima della domanda del giorno; Play Us, l'archivio delle domande e Gioca dopo un cambio di versione prendono il testo inglese. Porta la migrazione `20261216090000_inglese_play_us_archivio_gioca` (da applicare su US-STAGING).
+- **Offline** (punto 1, `a72319b2`): con l'accesso salvato compare «Sei offline» e US si riapre da solo quando torna la rete, o con «Riprova». Il login resta per chi non ha una sessione salvata.
+- **Nero all'avvio su Android** (punto 3, `d63bdcbe`): lo splash resta finché la pagina ha disegnato (al massimo 2,5 s) e la finestra dietro ha il fondo scuro dello splash. Da misurare sul telefono con `misura-avvio.mjs`.
+- **Foto di Oggi** (punto 2, scelta del founder «Striscia con fondo sfocato»): una foto con bande nere sue (una storia salvata, uno screenshot) si vede intera come striscia sotto i nomi, con la stessa foto sfocata dietro al posto del nero. Le bande si cercano una volta per foto su una copia di 96 px fatta sul telefono, e il risultato resta sul telefono (`us:home-photo-bands:v1`, cancellato all'uscita). Le foto senza bande restano come prima. La causa vera: la foto grande di Oggi usa già l'originale, la miniatura da 4 KB si vede solo nei Ricordi.
 
 ## Patch 1.7.0: gli avatar, Trovami, la Capsula del tempo e il logo nuovo (15/12/2026)
 

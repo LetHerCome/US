@@ -15,6 +15,10 @@
   const GESTURES = [['abbraccio', 'coccola', 'Abbraccio', 'felice'], ['bacio', '', 'Bacio', 'bacio'], ['cuore', '', 'Cuore']];
   const Q_MS = 12000, Q_ANSWER_MS = 10000;
   const optsClass = (o) => ((o || []).length >= 2 && (o || []).every((x) => String(x).length <= 18) ? 'us-play-opts is-short' : 'us-play-opts');
+  // 1.7.1: the server keeps the English next to each question (q_en, o_en); each phone
+  // shows its own language. A game started before 1.7.1 has only the Italian.
+  const local = (item) => (item && w.UsI18n?.locale === 'en' && item.q_en && Array.isArray(item.o_en) && item.o_en.length === (item.o || []).length
+    ? { ...item, q: item.q_en, o: item.o_en } : item);
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const db = () => (typeof sb !== 'undefined' ? sb : null);
   const me = () => w.usProfile?.id || null;
@@ -336,7 +340,7 @@
   function updateQuick() {
     const s = session; if (!s || view !== 'step1') return;
     const t = now() - stepStart(), k = Math.min(2, Math.max(0, Math.floor(t / Q_MS))), inQ = t - k * Q_MS;
-    const item = s.items?.[k]; if (!item) return;
+    const item = local(s.items?.[k]); if (!item) return;
     const mine = move(me(), 1, 'answer', k), hers = move(partnerId(), 1, 'answer', k);
     const reveal = (mine && hers) || inQ >= Q_ANSWER_MS;
     const card = root().querySelector('[data-play-q]');
@@ -455,7 +459,7 @@
     const s = session, card = root().querySelector('[data-play-guess]'); if (!s || !card) return;
     const slot = [0, 1].find((i) => !move(me(), 4, 'guess', i));
     if (slot === undefined) { card.innerHTML = `<div class="us-play-center"><div class="us-play-duo">${character(myRole(), 64, '', 'occhiolino')}</div><h3>Fatto! Alla fine scoprirai se hai indovinato.</h3></div>`; updateDoneLine(); done(4); return; }
-    const item = s.items?.[3 + slot]; const draft = guessDraft[`${s.id}:${slot}`];
+    const item = local(s.items?.[3 + slot]); const draft = guessDraft[`${s.id}:${slot}`];
     const sig = `${slot}:${draft ?? '-'}`; if (card.dataset.sig === sig) return; card.dataset.sig = sig;
     const opts = (who) => (item.o || []).map((o, i) => `<button type="button" class="us-play-opt${who === 'self' && draft === i ? ' is-mine' : ''}" data-play-guess-${who}="${i}" data-slot="${slot}"${who === 'guess' && draft === undefined ? ' disabled' : ''}>${esc(o)}</button>`).join('');
     card.innerHTML = `<span class="us-play-k">Domanda ${slot + 1} di 2</span><h3>${esc(item.q)}</h3><p class="us-play-sub">Tu?</p><div class="${optsClass(item.o)}">${opts('self')}</div><p class="us-play-sub${draft === undefined ? ' is-later' : ''}">E ${esc(partnerName())}, secondo te?</p><div class="${optsClass(item.o)}">${opts('guess')}</div>`;
@@ -583,7 +587,7 @@
     const head = winner === me() ? 'Hai vinto la sfida!' : winner ? `Ha vinto ${esc(partnerName())}` : 'Pari! Niente pegno oggi';
     let pegnoHtml = '';
     if (winner === me() && !pegno) pegnoHtml = `<span class="us-play-k">Scegli il pegno di ${esc(partnerName())}</span><div class="us-play-pegni">${PEGNI.map((p) => `<button type="button" data-play-pegno="${esc(p)}">${esc(p)}</button>`).join('')}</div>`;
-    else if (pegno) pegnoHtml = `<div class="us-play-postit">«${esc(pegno)}»<small>${winner === me() ? 'Tu' : esc(partnerName())} · sulla lavagna di Noi</small></div>`;
+    else if (pegno) pegnoHtml = `<div class="us-play-postit">«${esc(w.usT ? w.usT(pegno) : pegno)}»<small>${winner === me() ? 'Tu' : esc(partnerName())} · sulla lavagna di Noi</small></div>`;
     else if (winner) pegnoHtml = `<p class="us-play-sub">${esc(PN())} sta scegliendo il tuo pegno…</p>`;
     const faces = winner === me() ? ['festa', 'broncio'] : winner ? ['broncio', 'festa'] : ['ride', 'ride'];
     box.innerHTML = `<div class="us-play-duo is-end" aria-hidden="true">${character(myRole(), 72, '', faces[0])}${character(otherRole(), 68, '', faces[1])}</div><section class="us-play-memory"><span class="us-play-k">Play Us · ${esc(new Date(s.day + 'T12:00:00').toLocaleDateString('it-IT', { day: 'numeric', month: 'long' }))}</span><h3>${head}</h3>

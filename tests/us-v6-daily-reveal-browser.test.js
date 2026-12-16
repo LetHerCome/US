@@ -61,12 +61,14 @@ test('Daily mobile: with the iOS keyboard the Foglio covers the panned visible a
   try{
    await page.evaluate(()=>window.openToday());await page.waitForSelector('#answer:not([hidden])');
    // iOS: keyboard up, the visible area is 400px tall and panned 300px down over the page.
-   await page.evaluate(()=>{
+   // On a slow machine the app's own viewport listener can still write these after the open:
+   // set them until the layout follows (it failed now and then on CI with a fixed 100 ms wait).
+   await page.waitForFunction(()=>{
     document.body.classList.add('us-keyboard-open');
     document.documentElement.style.setProperty('--us-viewport-top','300px');
     document.documentElement.style.setProperty('--us-viewport-height','400px');
-   });
-   await page.waitForTimeout(100);
+    return Math.round(document.getElementById('today').getBoundingClientRect().top)===300;
+   },null,{timeout:3000,polling:100}).catch(()=>{});
    const g=await page.evaluate(()=>{
     const r=el=>{const b=el.getBoundingClientRect();return {top:Math.round(b.top),bottom:Math.round(b.bottom)};};
     return {overlay:r(document.getElementById('today')),backdrop:r(document.querySelector('#today .us-modal-backdrop')),panel:r(document.querySelector('#today [data-us-modal-panel]'))};

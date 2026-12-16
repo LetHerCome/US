@@ -43,10 +43,25 @@ public class UsSplashThemePlugin extends Plugin {
     static final String BOOT_TAG = "UsBoot";
     private long createdAt = 0L;
     private static volatile String launchKind = "";
+    // 1.7.1 (founder's video, 15/12/2026): 1.6 s of black between the system splash and the
+    // opening. The splash now stays until the page has painted its first frame (painted()),
+    // never longer than KEEP_MAX_MS: a page that never says so still opens.
+    static final long KEEP_MAX_MS = 2500L;
+    private static volatile boolean webPainted = false;
 
     /** Called by UsActivity before its bridge exists: given back by Android, or new. */
     public static void noteLaunch(Bundle savedInstanceState) {
         launchKind = launchKindOf(savedInstanceState != null);
+        webPainted = false;
+    }
+
+    /** UsActivity's SplashScreen.setKeepOnScreenCondition: true while the page has not painted. */
+    public static boolean keepSplash(long shownForMs) {
+        return keepSplash(webPainted, shownForMs);
+    }
+
+    static boolean keepSplash(boolean painted, long shownForMs) {
+        return !painted && shownForMs >= 0L && shownForMs < KEEP_MAX_MS;
     }
 
     static String launchKindOf(boolean restored) {
@@ -111,6 +126,13 @@ public class UsSplashThemePlugin extends Plugin {
             return;
         }
         activity.runOnUiThread(() -> call.resolve(new JSObject().put("applied", apply(activity, style))));
+    }
+
+    /** The page's first frame is on screen (index.html, right after the opening): the splash may go. */
+    @PluginMethod
+    public void painted(PluginCall call) {
+        webPainted = true;
+        call.resolve();
     }
 
     @PluginMethod

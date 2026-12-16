@@ -1093,6 +1093,17 @@
       reveal: () => emit('reveal'),
       landing: () => emit('landing'),
       testHaptic: () => { cancelPendingTap(); return vibrate('action'); },
+      // Trovami (1.7.1): one real vibration of ms milliseconds, no sound; the
+      // same switch and the same rule (only while US is in front) as the rest.
+      buzz(ms) {
+        if (!preferences.haptics || !visible()) return false;
+        const duration = Math.max(10, Math.min(1000, Math.round(Number(ms) || 0)));
+        try {
+          if (typeof platform?.vibrateFor === 'function') { platform.vibrateFor(duration); return true; }
+          if (typeof navigatorRef?.vibrate === 'function') return Boolean(navigatorRef.vibrate(duration));
+        } catch (_) { /* unsupported: silently nothing */ }
+        return false;
+      },
       getPreferences: () => ({ ...preferences }),
       setSoundsEnabled(enabled) {
         preferences.sounds = Boolean(enabled);
