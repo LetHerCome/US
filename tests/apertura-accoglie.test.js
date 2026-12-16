@@ -153,7 +153,9 @@ test('in the installed app: the hello by name, the two lean out, then they fly i
     const l = await log(page);
     assert.equal(l.chars, 2, 'the two saved characters are in the opening');
     assert.match(l.hello, /^(Buongiorno|Buon pomeriggio|Buonasera|Notte fonda), Francesco$/);
-    const now = new Date(), days = Math.floor((Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) - Date.UTC(2022, 5, 23)) / 864e5);
+    // The page runs in Europe/Rome: count the days of the Rome date, not the runner's (UTC).
+    const [y, m, d] = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Rome' }).format(new Date()).split('-').map(Number);
+    const days = Math.floor((Date.UTC(y, m - 1, d) - Date.UTC(2022, 5, 23)) / 864e5);
     assert.equal(l.sub, `tu e Beatrice · ${days.toLocaleString('it-IT')} giorni insieme`);
     const fly = exitOf(l);
     assert.equal(fly?.who, 'duo', 'they flew (no plain fade)');
