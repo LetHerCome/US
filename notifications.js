@@ -261,7 +261,16 @@
     // race a new getToken() against that unfinished provider shutdown.
     if (read(STORE.transportPending) === '1') {
       const status = await nativeStatus();
-      if (!await stopNativeDelivery(status)) throw new Error('previous_transport_cleanup_pending');
+      if (!await stopNativeDelivery(status)) {
+        // 16/12/2026: on mobile data deleteToken() can fail for good, and
+        // «Attiva» stayed blocked forever (T-previous_transport_clean). A
+        // still-running delete is waited for and retried; a finished, failed
+        // one blocks only while another account's row may be live. This
+        // account's own leftover token is simply replaced.
+        if (stopTimedOut) throw new Error('previous_transport_timeout');
+        if (retired().some((entry) => typeof entry === 'string' || entry.userId !== session.userId)) throw new Error('previous_transport_cleanup_pending');
+        remove(STORE.transportPending);
+      }
     }
     // Obtaining a token also reactivates provider delivery (notably APNs).
     // Do not reactivate while a previous account still owns an unresolved row,
@@ -485,7 +494,10 @@
     }
   }
 
+  // True when the last Android stop gave up while deleteToken() may still run.
+  let stopTimedOut = false;
   async function stopNativeDelivery(status) {
+    stopTimedOut = false;
     if (!status?.available || !status.configured) return false;
     if (status.platform === 'android') {
       // The official Capacitor unregister() immediately resolves while its
@@ -502,7 +514,8 @@
         const list = retired();
         if (list.length) setRetired(list.map((entry) => typeof entry === 'string' ? entry : { ...entry, transportStopped: true }));
         return true;
-      } catch (_) {
+      } catch (error) {
+        stopTimedOut = error?.message === 'timeout';
         return false;
       }
     }

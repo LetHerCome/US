@@ -2,7 +2,9 @@
 
 ## Dopo la 1.7.1 (in raccolta)
 
-Niente ancora: ogni cambio provato su staging si scrive qui, con le migrazioni e le funzioni Edge che porta.
+Ogni cambio provato su staging si scrive qui, con le migrazioni e le funzioni Edge che porta.
+
+- **Notifiche Android, «Attiva» bloccato per sempre (`T-previous_transport_clean`):** se una disattivazione o un'uscita non riusciva a cancellare il vecchio token di Google (succede in rete mobile), «Attiva» restava rifiutato a ogni tocco. Ora il blocco resta solo se sul telefono c'è ancora la riga di un altro account; il token rimasto dello stesso account viene sostituito. Se la cancellazione è ancora in corso, US aspetta e completa da solo appena la rete risponde. Solo `notifications.js` (web): niente migrazioni, niente Edge, niente build nuova.
 
 ## Patch 1.7.1: Trovami su iPhone, inglese, offline, nero all'avvio e foto di Oggi (16/12/2026)
 
