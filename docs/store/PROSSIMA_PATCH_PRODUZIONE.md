@@ -6,6 +6,14 @@ Niente ancora: ogni cambio provato su staging si scrive qui, con le migrazioni e
 
 ## Patch 1.7.1: Trovami su iPhone, inglese, offline, nero all'avvio e foto di Oggi (16/12/2026)
 
+**In produzione il 16/12/2026 notte:**
+- **Staging:** PR #370 unita (`14f0a2a1`), poi il ramo di staging è un merge di `main` (`aefc3d27`, stessi file).
+- **Merge su `main`:** PR #371, merge `d3e76d0a`, CI verde (prima rossa per un test che contava i giorni in UTC dopo mezzanotte e per un 429 di Maven, corretti o rilanciati).
+- **SQL:** la migrazione in produzione (run 49686161589); controllo: le tre funzioni hanno la stessa firma, `play_us_answer` dà `q_en`, l'archivio legge la lingua di chi chiama.
+- **Web:** `app.uscouple.app` serve `us-rilascio-20261216-112`.
+- **Store:** AAB 1.7.1 versionCode **502604** nel test interno di Play (run 49686246567); TestFlight 1.7.1 build **502604** (run 49686251767).
+- **Resta al founder:** promuovere la 1.7.1 nel test chiuso di Play e ai tester esterni di TestFlight.
+
 Via del founder il 16/12 notte: «Vai su staging e poi diretto su prod». Le correzioni non sono state provate su un telefono prima dell'uscita (scelta del founder): solo test automatici e CI.
 
 **Staging prima:** PR #370 verso `mission/us-store-s3-1-public-auth-staging-20261011`; migrazione `20261216090000_inglese_play_us_archivio_gioca` applicata su US-STAGING (run 49675836066).
