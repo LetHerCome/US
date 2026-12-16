@@ -4,6 +4,21 @@
 
 Niente ancora: ogni cambio provato su staging si scrive qui, con le migrazioni e le funzioni Edge che porta.
 
+## Correzione web del 16/12/2026: notifiche Android
+
+- **Notifiche Android, «Attiva» bloccato per sempre (`T-previous_transport_clean`):** se una disattivazione o un'uscita non riusciva a cancellare il vecchio token di Google (succede in rete mobile), «Attiva» restava rifiutato a ogni tocco. Ora il blocco resta solo se sul telefono c'è ancora la riga di un altro account; il token rimasto dello stesso account viene sostituito. Se la cancellazione è ancora in corso, US aspetta e completa da solo appena la rete risponde. Solo `notifications.js` (web): niente migrazioni, niente Edge, niente build nuova.
+
+Solo web, sulla 1.7.1 già negli store: le app la prendono alla riapertura, senza AAB né TestFlight nuovi (il codice nativo non cambia).
+
+### Ordine in produzione
+
+1. **Build id:** `us-rilascio-20261216-113`.
+2. **Staging:** PR #373.
+3. **Merge su `main`** (PR, CI verde). Cloudflare `us` pubblica da solo.
+4. **Nessuna migrazione, nessuna funzione Edge.**
+5. **Web:** `app.uscouple.app` serve `us-rilascio-20261216-113`.
+6. **Staging uguale a main.**
+
 ## Patch 1.7.1: Trovami su iPhone, inglese, offline, nero all'avvio e foto di Oggi (16/12/2026)
 
 **In produzione il 16/12/2026 notte:**

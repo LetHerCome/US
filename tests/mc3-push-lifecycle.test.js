@@ -181,15 +181,47 @@ test('failed Firebase token deletion keeps Android transport pending until a con
   await h.api.authReady({ id: 'A' });
   assert.equal((await h.api.enable()).ok, true);
   h.setTransportStop(async () => ({ stopped: false }));
+  h.fail(true); // offline logout: A's row stays unresolved
   await h.api.revokeDevice();
+  h.fail(false);
   assert.equal(h.native.bound(), '');
   assert.equal(h.store.get('us:notifications:v1:transport-pending'), '1');
+  // A's row could not be removed: B stays blocked while A's token may deliver.
   h.api.signedOut(); h.switch('B'); await h.api.authReady({ id: 'B' });
   h.setTransportStop(async () => ({ stopped: false }));
-  const before=h.calls.length;
   const attempt=await h.api.enable();
   assert.equal(attempt.ok, false);
-  assert.equal(h.calls.length, before, 'no B registration while Android shutdown unconfirmed');
+  assert.equal(attempt.code, 'T-previous_transport_clean');
+  assert.equal(h.calls.filter(c => c.name === 'register_native_push_device').length, 1, 'no B registration while Android shutdown unconfirmed');
+});
+
+// 16/12/2026: on the founder's phone deleteToken() failed on mobile data and
+// «Attiva» stayed refused for good. A finished, failed delete no longer blocks
+// the same account: its own leftover token is simply replaced.
+test('a failed Firebase token deletion does not block the same account forever', async () => {
+  const h = native();
+  await h.api.authReady({ id: 'A' });
+  assert.equal((await h.api.enable()).ok, true);
+  h.setTransportStop(async () => ({ stopped: false }));
+  assert.equal((await h.api.disable()).ok, true);
+  assert.equal(h.store.get('us:notifications:v1:transport-pending'), '1');
+  const result = await h.api.enable();
+  assert.deepEqual({ ...result }, { ok: true, kind: 'active' });
+  assert.equal(h.store.get('us:notifications:v1:transport-pending'), undefined, 'the stale flag is cleared once replaced');
+});
+
+test('a token deletion still running keeps «Attiva» waiting and retries by itself', async () => {
+  const h = native();
+  await h.api.authReady({ id: 'A' });
+  assert.equal((await h.api.enable()).ok, true);
+  h.setTransportStop(async () => ({ stopped: false }));
+  await h.api.disable();
+  h.setTransportStop(async () => { throw new Error('timeout'); });
+  const result = await h.api.enable();
+  assert.equal(result.ok, false);
+  assert.equal(result.kind, 'network');
+  assert.equal(result.pending, true, 'the wish is kept and completed at the next resume');
+  assert.equal(h.store.get('us:notifications:v1:transport-pending'), '1');
 });
 
 test('native registration arriving after A logout cannot register for B', async () => {
