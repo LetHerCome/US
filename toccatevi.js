@@ -36,7 +36,25 @@
   const myRole = () => (w.usProfile?.role === 'beatrice' ? 'beatrice' : 'francesco');
   const otherRole = () => (myRole() === 'beatrice' ? 'francesco' : 'beatrice');
   const character = (role, size, opts = {}) => { try { return w.UsPersonaggi?.character?.(role, { size, mood: '', thing: '', ...opts }) || ''; } catch (_) { return ''; } };
-  const feedback = (k) => { try { w.UsFeedback?.[k]?.(); } catch (_) {} };
+  // On the iPhone the feedback ticks are too faint for Trovami (founder, 15/12/2026: «la
+  // vibrazione non va» on TestFlight): there each beat is a real vibration, in ms; a pause
+  // (a negative number) between two vibrations makes the heartbeat. Android keeps its own.
+  const IOS_BEATS = { tap: [60], action: [100], success: [120, -140, 120], attention: [200] };
+  let beatTimers = [];
+  const iosBeat = (k) => {
+    const beats = IOS_BEATS[k], buzz = w.UsFeedback?.buzz;
+    if (!beats || w.UsPlatform?.platformName !== 'ios' || typeof buzz !== 'function') return false;
+    beatTimers.forEach(clearTimeout); beatTimers = [];
+    let at = 0;
+    for (const ms of beats) {
+      if (ms < 0) { at += -ms; continue; }
+      if (!at) buzz.call(w.UsFeedback, ms);
+      else beatTimers.push(setTimeout(() => { if (isOpen() || banner) buzz.call(w.UsFeedback, ms); }, at));
+      at += ms;
+    }
+    return true;
+  };
+  const feedback = (k) => { try { if (!iosBeat(k)) w.UsFeedback?.[k]?.(); } catch (_) {} };
   const send = (k, extra = {}) => { try { return Boolean(w.UsPlayUs?.sendCouple?.('touch', { k, ...extra })); } catch (_) { return false; } };
   const clamp = (v) => Math.min(1, Math.max(0, Number(v) || 0));
   const reduced = () => Boolean(w.UsUiFoundation?.isReducedMotion?.()) || Boolean(w.matchMedia?.('(prefers-reduced-motion: reduce)').matches);

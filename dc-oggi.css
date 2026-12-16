@@ -1067,3 +1067,9 @@ body:has(#usCountdownSheet.open) .toast{z-index:calc(var(--us-layer-sheet) + 2)}
 .us-letter-hint[hidden]{display:none}
 .us-letter:focus-visible .us-letter-seal .half{outline:2px solid var(--us-color-text,#f7efe9);outline-offset:3px}
 @media (prefers-reduced-motion:reduce){.us-letter-env,.us-letter-paper,.us-letter-flap,.us-letter-seal .half{transition:none}.us-letter.arrive .us-letter-env{animation:none}.us-letter-heart{display:none}}
+
+/* La striscia con il fondo sfocato (1.7.1, app.js usApplyHomeStrip): a photo with black bands
+   of its own shows whole as a strip under the names, the same photo blurred behind it. */
+#homeHero .home-photo-layer>:is(.home-photo-fill,.home-photo-strip){position:absolute;display:none;pointer-events:none;background-repeat:no-repeat}
+#homeHero .home-photo-layer.has-strip>.home-photo-fill{display:block;inset:0;filter:blur(22px) brightness(.72) saturate(1.15);transform:scale(1.15)}
+#homeHero .home-photo-layer.has-strip>.home-photo-strip{display:block;box-shadow:0 16px 44px rgba(0,0,0,.42)}

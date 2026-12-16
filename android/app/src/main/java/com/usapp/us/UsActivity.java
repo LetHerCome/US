@@ -1,7 +1,9 @@
 package com.usapp.us;
 
 import android.os.Bundle;
+import android.os.SystemClock;
 import androidx.activity.EdgeToEdge;
+import androidx.core.splashscreen.SplashScreen;
 import com.getcapacitor.BridgeActivity;
 import com.usapp.splash.UsSplashThemePlugin;
 
@@ -17,6 +19,11 @@ public class UsActivity extends BridgeActivity {
     public void onCreate(Bundle savedInstanceState) {
         // The opening: given back by Android (still among the recent apps) or started anew.
         UsSplashThemePlugin.noteLaunch(savedInstanceState);
+        // 1.7.1: the system splash stays until the page has painted (UsSplashTheme.painted),
+        // at most 2.5 s, so no black screen between the splash and the opening.
+        SplashScreen splash = SplashScreen.installSplashScreen(this);
+        final long shownAt = SystemClock.elapsedRealtime();
+        splash.setKeepOnScreenCondition(() -> UsSplashThemePlugin.keepSplash(SystemClock.elapsedRealtime() - shownAt));
         super.onCreate(savedInstanceState);
         // Approximate location only, and the video limits of Lasciato per te.
         if (bridge != null && bridge.getWebView() != null) {

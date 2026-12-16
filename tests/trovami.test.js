@@ -430,6 +430,39 @@ test('trovami in the app: the ring, the «here», one a minute, the meeting, the
   assert.deepEqual(errors, []);
 });
 
+test('trovami on the iPhone (1.7.1): real vibrations, not the faint ticks; the heartbeat is two; Android keeps its own', async (t) => {
+  const app = await openApp(t);
+  if (!app) return;
+  const { page, errors } = app;
+  await page.evaluate(() => {
+    window.__BUZZ = []; window.__TICKS = [];
+    window.UsFeedback.buzz = (ms) => { window.__BUZZ.push(ms); return true; };
+    for (const k of ['tap', 'action', 'success', 'attention']) window.UsFeedback[k] = () => { window.__TICKS.push(k); return true; };
+    window.UsPlatform = { ...window.UsPlatform, platformName: 'ios' };
+    window.UsTrovami.open();
+  });
+  const pad = await page.locator('[data-toccatevi-pad]').boundingBox();
+  await page.mouse.move(pad.x + pad.width / 2, pad.y + pad.height / 2);
+  await page.mouse.down();
+  await page.waitForTimeout(100);
+  assert.equal((await page.evaluate(() => window.__BUZZ))[0], 60, 'the finger down: a short real vibration');
+  // Their finger on the same point: the heartbeat, two vibrations with a pause.
+  await page.evaluate(() => { window.__BUZZ = []; window.UsTrovami.onTouch({ u: 'b1', k: 'move', x: 0.5, y: 0.5 }); });
+  await page.waitForTimeout(500);
+  const beat = await page.evaluate(() => window.__BUZZ);
+  assert.ok(beat.filter((ms) => ms === 120).length >= 2, `the heartbeat together: ${JSON.stringify(beat)}`);
+  assert.deepEqual(await page.evaluate(() => window.__TICKS), [], 'on the iPhone no tick goes through the generic feedback');
+  await page.mouse.up();
+  // Android (and the web): the feedback engine, as before.
+  await page.evaluate(() => { window.__BUZZ = []; window.UsPlatform = { ...window.UsPlatform, platformName: 'android' }; });
+  await page.mouse.down();
+  await page.waitForTimeout(100);
+  assert.deepEqual(await page.evaluate(() => window.__BUZZ), []);
+  assert.ok((await page.evaluate(() => window.__TICKS)).includes('tap'));
+  await page.mouse.up();
+  assert.deepEqual(errors, []);
+});
+
 test('trovami: far apart a beat every ~0.9 s, close every ~0.16 s', () => {
   // The rule is plain arithmetic, read from the file itself.
   const src = read('toccatevi.js');

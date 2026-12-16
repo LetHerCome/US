@@ -32,6 +32,15 @@ public class UsSplashThemePluginTest {
     }
 
     @Test
+    public void theSplashStaysUntilThePagePaintsAtMostTwoAndAHalfSeconds() {
+        assertTrue(UsSplashThemePlugin.keepSplash(false, 0L));
+        assertTrue(UsSplashThemePlugin.keepSplash(false, 2499L));
+        assertEquals(false, UsSplashThemePlugin.keepSplash(false, 2500L));
+        assertEquals(false, UsSplashThemePlugin.keepSplash(true, 10L));
+        assertEquals(false, UsSplashThemePlugin.keepSplash(false, -1L));
+    }
+
+    @Test
     public void themesStayAClosedList() {
         assertEquals("AppTheme.NoActionBarLaunch.Rose", UsSplashThemePlugin.styleFor("rose"));
         assertEquals("AppTheme.NoActionBarLaunch", UsSplashThemePlugin.styleFor("../evil"));

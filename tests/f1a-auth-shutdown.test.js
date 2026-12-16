@@ -74,8 +74,10 @@ test('F1A: the login overlay is exactly email + password', () => {
   const overlay = html.match(/<div class="auth-overlay" id="authOverlay">[\s\S]*?\n<\/div>\n/)[0];
   const steps = [...overlay.matchAll(/class="auth-step[^"]*" id="([^"]+)"/g)].map((m) => m[1]);
   const S31_STEPS = ['usSignup','usVerifyEmail','usForgotPassword','usGoogleTerms','usRecovery'];
-  assert.deepEqual(steps, ['authLogin', ...S31_STEPS, 'usOnboarding'],
-    'password login, the gated S3.1 steps, then private MC3 onboarding');
+  // 1.7.1: usAuthOffline, the page for a signed-in phone without the network (no input).
+  assert.deepEqual(steps, ['authLogin', 'usAuthOffline', ...S31_STEPS, 'usOnboarding'],
+    'password login, the offline page, the gated S3.1 steps, then private MC3 onboarding');
+  assert.doesNotMatch(overlay.match(/id="usAuthOffline"[\s\S]*?<\/div>\n    <form/)[0], /<input/);
   // The S3.1 steps are the public-auth forms only, and the links that open them
   // ship hidden: public-auth.js unhides them only where signup is enabled.
   const s31Forms = [...overlay.matchAll(/<(form|section) class="auth-step us-public-auth-form" id="([^"]+)"[\s\S]*?<\/\1>/g)];

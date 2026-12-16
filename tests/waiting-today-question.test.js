@@ -93,7 +93,7 @@ test('the card sits in the invite screen, in Italian and English, wired to the O
     assert.ok(en.includes(`'${it}':`) || en.includes(`${it}:`), `English for «${it}»`);
   }
   const app = read('app.js');
-  assert.match(app, /daily:\{\s*question:\(\)=>usWithDeadline\(sb\.rpc\('get_or_create_daily_question'\),5000\)/);
+  assert.match(app, /daily:\{\s*question:async\(\)=>\{await usContentLocaleReady\(\);return usWithDeadline\(sb\.rpc\('get_or_create_daily_question'\),5000\);\}/);
   assert.match(app, /saveAnswer:row=>sb\.from\('daily_answers'\)\.upsert\(\{\.\.\.row,updated_at:new Date\(\)\.toISOString\(\)\},\{onConflict:'question_id,user_id'\}\)/);
   const css = read('dc-primo.css');
   assert.match(css, /#mc3Waiting \.us-ob-today\{order:6\}/);
