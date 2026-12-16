@@ -1,11 +1,17 @@
 # US — Current State
 
 **Status:** OPERATIONAL STATUS AUTHORITY
-**Verified snapshot:** 2026-12-15 (la sezione del 15/12; le sezioni più vecchie restano alle loro date)
-**Verified main SHA:** 1e1b11b7 (PR #364, rilascio 1.7.0); web di produzione `us-rilascio-20261215-111` su `app.uscouple.app`
-**Staging SHA:** 1e1b11b7 sul ramo `mission/us-store-s3-1-public-auth-staging-20261011` (staging = main dal 15/12)
+**Verified snapshot:** 2026-12-16 (la sezione del 16/12; le sezioni più vecchie restano alle loro date)
+**Verified main SHA:** d3e76d0a (PR #371, rilascio 1.7.1); web di produzione `us-rilascio-20261216-112` su `app.uscouple.app`
+**Staging SHA:** aefc3d27 sul ramo `mission/us-store-s3-1-public-auth-staging-20261011` (merge di main: stessi file di `main`)
 
 Stati: PROGETTATO / IN BRANCH / MERGED / SQL o Edge APPLICATO (staging? produzione?) / TESTATO SU DEVICE. Non confonderli. Ogni merge su `main` pubblica il web di produzione (Cloudflare Pages), ma non applica SQL né Edge. Merge, SQL di produzione, deploy Edge e pubblicazione Store richiedono ciascuno un'autorizzazione separata del founder.
+
+## Aggiornamento 16/12 — 1.7.1 in produzione
+
+- **1.7.1** (16/12 notte, PR #370 in staging e #371 in main, merge `d3e76d0a`): Trovami su iPhone con vibrazioni vere, domande/quiz/Play Us/archivio in inglese, «Sei offline» invece del login, niente nero tra lo splash e l'apertura su Android, foto di Oggi con bande nere come striscia sul fondo sfocato. 1 migrazione (`20261216090000_inglese_play_us_archivio_gioca`) su US-STAGING (run 49675836066) e in produzione (run 49686161589), controllata; nessuna Edge; web `us-rilascio-20261216-112`; AAB 1.7.1 (502604) nel test interno di Play; TestFlight 1.7.1 (502604). Uscita senza prova sul telefono, per scelta del founder.
+- **US Plus:** la vendita di gennaio non è più «la 1.7.1» (il numero è andato a questa patch): uscirà con la versione dopo.
+- **Da fare a mano:** promuovere la 1.7.1 nel test chiuso di Play e ai tester esterni di TestFlight.
 
 ## Aggiornamento 15/12 — 1.7.0 in produzione, staging = main
 
