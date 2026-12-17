@@ -571,6 +571,7 @@
     'Registrazione non disponibile adesso. Riprova più tardi.': 'Sign-up isn’t available right now. Try again later.',
     'Password aggiornata. Ora accedi con la nuova password.': 'Password updated. Now sign in with your new password.',
     'Se l’indirizzo ha un account, troverai le istruzioni nella tua email.': 'If this address has an account, you’ll find the instructions in your inbox.',
+    'Questo link non è più valido: ogni link vale una volta sola e per poco tempo. Scrivi la tua email e te ne mandiamo uno nuovo.': 'This link no longer works: each link works once, for a short time. Enter your email and we’ll send you a new one.',
     'Operazione non disponibile adesso. Attendi qualche minuto e riprova.': 'This isn’t available right now. Wait a few minutes and try again.',
     'Non riesco a ripristinare la sessione. Accedi di nuovo per continuare.': 'Couldn’t restore your session. Sign in again to continue.',
     'Accedi di nuovo per continuare.': 'Sign in again to continue.',

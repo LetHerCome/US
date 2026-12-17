@@ -4,6 +4,10 @@
 
 Ogni cambio provato su staging si scrive qui, con le migrazioni e le funzioni Edge che porta.
 
+### Patch 1.7.2 «day one» (ramo `claude/patch-1-7-2-day-one-dd8401`, in lavorazione)
+
+- **Password dimenticata (17/12/2026):** il link dell'email di recupero chiede sempre la nuova password prima di aprire US: l'app riconosce `type=recovery` dall'indirizzo prima che supabase-js lo legga (supabase-js annuncia `PASSWORD_RECOVERY` solo dopo aver ripristinato la sessione). Un link scaduto o già usato (`#error=…&error_code=otp_expired`) non apre più in silenzio l'account già salvato nel browser: apre «Password dimenticata» con «Questo link non è più valido…» per chiederne uno nuovo; «Indietro» riprende l'avvio normale. Riprodotto in Chromium con supabase-js 2.112.4 vero (`tests/recupero-password-browser.test.js`). Solo web (`public-auth.js`, `app.js`, `i18n-en.js`): niente migrazioni né Edge.
+
 - **Privacy iPhone, errori dell'app (17/12/2026):** il manifesto `ios/App/App/PrivacyInfo.xcprivacy` dichiara anche «Altri dati diagnostici» (gli errori che l'app manda a `private.client_errors` dalla 1.4.2), come le etichette di App Store Connect in `docs/store/ios/PRIVACY_LABELS.md`. Solo nativo: entra con la prossima build iOS, nessun effetto sul web.
 
 ## Uscita del 17/12/2026: Accedi con Apple e pagina App Store

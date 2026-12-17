@@ -129,6 +129,14 @@ window.resetQuiz=resetQuiz;
 
 const SB_URL = 'https://iiakdfsxpywdkxravqjh.supabase.co';
 const SB_KEY = 'sb_publishable_JAB6USqhccAUg8_0ujgQ1A_NkRJRv_A';
+// Password dimenticata (patch 1.7.2, 17/12/2026): what the email link brought, read
+// before supabase-js consumes the address. A recovery link always asks for the new
+// password first; a link that no longer works (expired, already used) says so instead
+// of opening the account already saved in this browser. Each is used once (initCloud).
+let usRecoveryRedirect=Boolean(window.UsPublicAuthS31?.isRecoveryRedirect?.(location));
+let usAuthLinkError=window.UsPublicAuthS31?.authLinkError?.(location)||'';
+let usAuthLinkHold=false;
+if(usAuthLinkError){try{const u=new URL(location.href);for(const k of ['error','error_code','error_description'])u.searchParams.delete(k);if(/(^#|&)error/.test(u.hash))u.hash='';history.replaceState(history.state,'',u.pathname+u.search+u.hash);}catch(_e){}}
 const sb = window.supabase.createClient(SB_URL, SB_KEY, {
   auth: {
     persistSession: true,
@@ -1175,6 +1183,11 @@ function usAuthOfflineWait(on){
   }
 }
 async function initCloud(){
+  // The recovery link: supabase-js announces PASSWORD_RECOVERY only after restoring
+  // the session (setTimeout 0), so the address decides first (patch 1.7.2).
+  if(usRecoveryRedirect){usRecoveryRedirect=false;if(!window.usS31Auth?.recoveryActive)window.usS31Auth?.onRecoverySession?.();}
+  if(usAuthLinkError){usAuthLinkError='';usAuthLinkHold=Boolean(window.usS31Auth?.onLinkError?.());}
+  if(usAuthLinkHold){document.getElementById('authOverlay').classList.remove('hidden');return;}
   // A Supabase PASSWORD_RECOVERY session is a credential-changing grant, not
   // permission to open couple-private US content. Stay inside the auth overlay.
   if(window.usS31Auth?.recoveryActive){
@@ -6277,6 +6290,8 @@ sb.auth.onAuthStateChange((event,_session)=>{
 const loginBtn=document.getElementById('loginBtn');
 if(loginBtn) loginBtn.addEventListener('click', loginAccount);
 document.getElementById('usAuthOfflineRetry')?.addEventListener('click',()=>{initCloud();});
+// «Indietro» from the expired-link message: US goes on as before (patch 1.7.2).
+document.getElementById('usForgotBack')?.addEventListener('click',()=>{if(!usAuthLinkHold)return;usAuthLinkHold=false;initCloud();});
 const loginEnter=document.getElementById('loginEmail');
 const passwordEnter=document.getElementById('loginPassword');
 if(loginEnter) loginEnter.addEventListener('keydown',(e)=>{if(e.key==='Enter')loginAccount();});
