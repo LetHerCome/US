@@ -1670,7 +1670,11 @@ async function locationPermissionState(){
   try{
     if(!navigator.permissions?.query)return 'unknown';
     const permission=await navigator.permissions.query({name:'geolocation'});
-    return permission.state||'unknown';
+    const state=permission.state||'unknown';
+    // Patch 1.7.2: in the app the WebView is granted one request at a time
+    // (UsWebChromeClient, retain=false), so it always says «prompt»: the phone's
+    // own permission decides there, and the system asks only after «Attiva».
+    return window.UsPlatform?.isNative&&state==='prompt'?'unknown':state;
   }catch(_e){return 'unknown';}
 }
 function watchLocationPermission(){
@@ -1692,7 +1696,9 @@ async function maybeAutoRefreshLocation(reason='resume'){
   if(!window.usProfile)return;
   if(!navigator.geolocation){renderDistanceCapsule(distanceCapsuleModel({supported:false}));return;}
   await hydrateDistance();
-  usLocationRuntime.permission=await locationPermissionState();
+  const permission=await locationPermissionState();
+  // A refusal seen in the app (error 1) lasts until US is opened again: never re-ask.
+  usLocationRuntime.permission=permission==='unknown'&&usLocationRuntime.permission==='denied'&&window.UsPlatform?.isNative?'denied':permission;
   watchLocationPermission();
   if(usLocationRuntime.server)applyServerDistance(usLocationRuntime.server);
   const decision=decideLocationRefresh({
@@ -1797,11 +1803,13 @@ window.UsLocation=Object.freeze({
 
 // The capsule's only interaction: a tiny sheet (same canonical surface as every
 // confirmation). "Attiva posizione" exists only where sharing is still off;
-// there is never a manual refresh.
+// there is never a manual refresh (only «Attiva», on a phone that never accepted).
 async function openDistanceDetail(){
   const model=usLocationRuntime.snapshot||distanceCapsuleModel({permission:usLocationRuntime.permission,supported:Boolean(navigator.geolocation),consent:locationConsentGiven()});
   const ui=window.UsUiFoundation;
-  if(model.state==='needs-permission'){
+  // Patch 1.7.2: shared from another phone (or the old web app) but never accepted on
+  // this one: nothing here refreshes it, so the tap offers the explanation and «Attiva».
+  if(model.state==='needs-permission'||(usLocationRuntime.server?.sharing&&!locationConsentGiven())){
     await openLocationDisclosure();
     return;
   }
