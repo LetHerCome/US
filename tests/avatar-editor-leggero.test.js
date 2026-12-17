@@ -17,7 +17,7 @@ test('the editor asks for a live head only when you stop', () => {
   const src = read('avatar-editor.js');
   assert.match(src, /const SETTLE_MS = 2000;/);
   // a choice: the drawing now (render), the live head later (settle)
-  assert.match(src, /render\(\);\n      settle\(\);/);
+  assert.match(src, /update\(\);\n      settle\(\);/);
   // the live drawing is put in only for the look that is ready
   assert.match(src, /if \(vivo\(\) && state\.step === 'edit' && liveKey && liveKey === lookKey\(\)\)/);
   // a build that is no longer wanted (the look changed, the editor closed) does not start
@@ -77,6 +77,53 @@ test('in the app: choices build nothing while you tap; the drawing follows the f
     assert.equal(await page.evaluate(() => document.querySelectorAll('.us-ave [data-ave-big] bot-avatar, .us-ave [data-ave-big] svg[data-av]').length), 0, 'a new choice is the drawing until you stop');
     await page.click('.us-ave [data-ave-back]');
     await page.waitForFunction(() => !window.UsAvatarEditor.isOpen(), null, { timeout: 5000 });
+    assert.deepEqual(errors, []);
+    await ctx.close();
+  } finally { await h.close(); }
+});
+
+// Patch 1.7.2 (founder, 17/12/2026: «la creazione dell'avatar è lenta, soprattutto nei cambi»).
+// Every tap rebuilt the whole editor: stage, tabs and every tile, each a full avatar drawing
+// (about 0.2–0.5 s a tap with the phone's CPU). A choice that leaves the tiles' drawings as
+// they were now only moves the selection; one that changes them (a colour) redraws the tiles.
+test('in the app: a choice redraws only what it changes', async (t) => {
+  const h = await start();
+  if (!h) return t.skip('Playwright unavailable');
+  try {
+    const { page, ctx, errors } = await pageFor(h, { width: 390, height: 844 });
+    await page.evaluate(() => window.UsAvatarEditor.open({ mode: 'edit' }));
+    await page.click('.us-ave [data-ave-tab="capelli"]');
+    await page.waitForSelector('.us-ave [data-ave-set="hair"]');
+    await page.evaluate(() => {
+      const ave = document.getElementById('usAvatarEditor');
+      window.__nodes = { stage: ave.querySelector('.us-ave-stage'), tiles: [...ave.querySelectorAll('[data-ave-set="hair"]')] };
+    });
+    await page.click('.us-ave [data-ave-set="hair"]:nth-child(4)');
+    const afterHair = await page.evaluate(() => {
+      const ave = document.getElementById('usAvatarEditor');
+      const tiles = [...ave.querySelectorAll('[data-ave-set="hair"]')];
+      return {
+        sameStage: ave.querySelector('.us-ave-stage') === window.__nodes.stage,
+        sameTiles: tiles.length === window.__nodes.tiles.length && tiles.every((el, i) => el === window.__nodes.tiles[i]),
+        pressed: tiles.map((el) => el.getAttribute('aria-pressed')).indexOf('true'),
+        pressedCount: tiles.filter((el) => el.getAttribute('aria-pressed') === 'true').length
+      };
+    });
+    assert.deepEqual(afterHair, { sameStage: true, sameTiles: true, pressed: 3, pressedCount: 1 }, 'another haircut: only the selection moves');
+    const before = await page.evaluate(() => document.querySelector('.us-ave [data-ave-set="hair"] svg').innerHTML);
+    await page.click('.us-ave [data-ave-set="hairColor"]:nth-child(3)');
+    const afterColour = await page.evaluate(() => ({
+      art: document.querySelector('.us-ave [data-ave-set="hair"] svg').innerHTML,
+      sameStage: document.querySelector('.us-ave .us-ave-stage') === window.__nodes.stage,
+      colourPressed: [...document.querySelectorAll('.us-ave [data-ave-set="hairColor"]')].map((el) => el.getAttribute('aria-pressed')).indexOf('true')
+    }));
+    assert.notEqual(afterColour.art, before, 'a new colour redraws the tiles');
+    assert.equal(afterColour.sameStage, true, 'the stage stays');
+    assert.equal(afterColour.colourPressed, 2);
+    // a tab still shows its own tiles, with the selection
+    await page.click('.us-ave [data-ave-tab="faccia"]');
+    assert.equal(await page.evaluate(() => document.querySelector('.us-ave [data-ave-tab="faccia"]').getAttribute('aria-selected')), 'true');
+    assert.ok(await page.evaluate(() => document.querySelectorAll('.us-ave [data-ave-set="face"][aria-pressed="true"]').length === 1));
     assert.deepEqual(errors, []);
     await ctx.close();
   } finally { await h.close(); }

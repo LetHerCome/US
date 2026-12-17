@@ -194,6 +194,42 @@
     root.innerHTML = `<div class="us-ave-in">${state.step === 'primo' ? stagePrimo() : state.step === 'esistenti' ? stageEsistenti() : stageEdit()}</div>`;
     const p = root.querySelector('[data-ave-panel]');
     if (p) p.scrollTop = scroll;
+    panelKey = p ? artKey() : '';
+    paintBig();
+  }
+
+  // Patch 1.7.2 (founder, 17/12/2026: «lenta, soprattutto nei cambi»): every tap rebuilt the
+  // whole editor, each tile a full avatar drawing (0.2–0.5 s a tap on a phone's CPU). A tile
+  // shows your avatar with its own part swapped, so choosing that part leaves every drawing
+  // as it was: only the selection moves. A colour, a new face under the haircuts, an item in
+  // Oggetti change the drawings: the tiles are redrawn. Stage, tabs and header stay.
+  let panelKey = '';
+  function artKey() {
+    const av = { ...state.avatar };
+    if (state.tab === 'faccia') delete av.face;
+    if (state.tab === 'capelli') delete av.hair;
+    return JSON.stringify([state.tab, state.gender || genderOf(state.avatar.face), av, state.tab === 'oggetti' ? [state.head, state.face] : 0, colorOf()]);
+  }
+  const SELECTED = {
+    face: () => state.avatar.face, hair: () => state.avatar.hair, skin: () => state.avatar.skin, hairColor: () => state.avatar.hairColor,
+    head: () => state.head, faceItem: () => state.face, earrings: () => state.avatar.earrings
+  };
+  function update() {
+    const p = root?.querySelector('[data-ave-panel]');
+    if (!p || state.step !== 'edit') { render(); return; }
+    root.querySelectorAll('[data-ave-tab]').forEach((el) => el.setAttribute('aria-selected', String(el.dataset.aveTab === state.tab)));
+    const key = artKey();
+    if (key !== panelKey) {
+      const scroll = p.scrollTop;
+      p.innerHTML = panel();
+      p.scrollTop = scroll;
+      panelKey = key;
+    } else {
+      p.querySelectorAll('[data-ave-set]').forEach((el) => {
+        const selected = SELECTED[el.dataset.aveSet];
+        if (selected) el.setAttribute('aria-pressed', String((el.dataset.aveVal || '') === (selected() || '')));
+      });
+    }
     paintBig();
   }
 
@@ -280,10 +316,10 @@
     }
     if ('aveSave' in ds) { save(state.avatar, { head: state.head || null, face: state.face || null }); return; }
     if ('avePoke' in ds) { const el = liveBig(); if (el) w.UsAvatarVivo.play(el, 'annuisce'); else play('annuisce'); return; }
-    if ('aveTab' in ds) { state.tab = ds.aveTab; root.querySelector('[data-ave-panel]')?.scrollTo?.(0, 0); render(); return; }
+    if ('aveTab' in ds) { state.tab = ds.aveTab; root.querySelector('[data-ave-panel]')?.scrollTo?.(0, 0); update(); return; }
     if ('aveGenderTab' in ds) {
       const g = ds.aveGenderTab;
-      if (g !== (state.gender || genderOf(state.avatar.face))) { state.gender = g; state.avatar = { ...state.avatar, face: A().FACES[g][0].id }; render(); settle(); }
+      if (g !== (state.gender || genderOf(state.avatar.face))) { state.gender = g; state.avatar = { ...state.avatar, face: A().FACES[g][0].id }; update(); settle(); }
       return;
     }
     if ('aveSet' in ds) {
@@ -294,7 +330,7 @@
       else if (key === 'earrings') { const next = { ...state.avatar }; if (val) next.earrings = val; else delete next.earrings; state.avatar = next; }
       else state.avatar = { ...state.avatar, [key]: val };
       w.UsFeedback?.selection?.();
-      render();
+      update();
       settle();
     }
   }

@@ -342,7 +342,9 @@
     if (inner === undefined) {
       const full = AV.svg({ ...a, color: accent, headItem: head || undefined, faceItem: face || undefined }, { expr, look, size: 100, uid: 'UAVQ' });
       inner = full.replace(/^<svg[^>]*>/, '').replace(/<\/svg>\s*$/, '');
-      if (avCache.size > 80) avCache.clear();
+      // Patch 1.7.2: the oldest drawing goes, not all of them. The editor's big avatar makes a
+      // new one for every place your finger looks from: emptying the cache threw away the tiles.
+      if (avCache.size >= 240) avCache.delete(avCache.keys().next().value);
       avCache.set(key, inner);
     }
     const uid = `uav${++avSeq}`;
