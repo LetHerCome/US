@@ -154,6 +154,7 @@ test('manifesto privacy: nessun tracciamento, dati collegati all\'account solo p
     'NSPrivacyCollectedDataTypeEmailAddress',
     'NSPrivacyCollectedDataTypeName',
     'NSPrivacyCollectedDataTypeOtherDataTypes',
+    'NSPrivacyCollectedDataTypeOtherDiagnosticData',
     'NSPrivacyCollectedDataTypeOtherUserContent',
     'NSPrivacyCollectedDataTypePhotosorVideos',
     'NSPrivacyCollectedDataTypePreciseLocation',
@@ -172,7 +173,7 @@ test('manifesto privacy: nessun tracciamento, dati collegati all\'account solo p
   assert.match(privacy, /NSPrivacyAccessedAPICategorySystemBootTime<\/string>\s*<key>NSPrivacyAccessedAPITypeReasons<\/key>\s*<array>\s*<string>35F9\.1<\/string>/);
   // The labels for App Store Connect say the same.
   const labels = read('docs/store/ios/PRIVACY_LABELS.md');
-  for (const label of ['Indirizzo email', 'Nome', 'Foto o video', 'Dati audio', 'Altri contenuti dell’utente', 'Posizione precisa', 'Posizione approssimativa', 'ID utente', 'ID dispositivo', 'Interazioni con il prodotto', 'Cronologia delle ricerche', 'Altri tipi di dati']) {
+  for (const label of ['Indirizzo email', 'Nome', 'Foto o video', 'Dati audio', 'Altri contenuti dell’utente', 'Posizione precisa', 'Posizione approssimativa', 'ID utente', 'ID dispositivo', 'Interazioni con il prodotto', 'Cronologia delle ricerche', 'Altri tipi di dati', 'Altri dati diagnostici']) {
     assert.ok(labels.includes(label), `etichetta mancante: ${label}`);
   }
 });

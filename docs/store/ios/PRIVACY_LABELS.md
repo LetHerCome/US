@@ -1,11 +1,11 @@
 # US per iPhone — etichette privacy di App Store Connect (bozza)
 
-**Stato:** bozza del 05/11/2026. Fonte: `privacy.html` (aggiornata il 02/11), la Sicurezza dei dati di Play ([`PLAY_DECLARATIONS_DRAFT.md`](../play/PLAY_DECLARATIONS_DRAFT.md)) e il manifesto dell'app `ios/App/App/PrivacyInfo.xcprivacy`, che dice le stesse cose (lo controlla `tests/ios-store-v1.test.js`).
+**Stato:** bozza del 05/11/2026, aggiornata il 17/12/2026 (errori dell'app, dalla 1.4.2). Fonte: `privacy.html` (aggiornata il 02/11), la Sicurezza dei dati di Play ([`PLAY_DECLARATIONS_DRAFT.md`](../play/PLAY_DECLARATIONS_DRAFT.md)) e il manifesto dell'app `ios/App/App/PrivacyInfo.xcprivacy`, che dice le stesse cose (lo controlla `tests/ios-store-v1.test.js`).
 
 ## Risposte generali
 
 - **Raccogliete dati da questa app?** Sì.
-- **Tracciamento** (dati usati per pubblicità o condivisi con data broker): **no**, per nessun dato. Nessun SDK di pubblicità, analisi o crash. Niente richiesta di tracciamento (ATT).
+- **Tracciamento** (dati usati per pubblicità o condivisi con data broker): **no**, per nessun dato. Nessun SDK di pubblicità, analisi o crash: gli errori dell'app li manda US stessa al proprio server. Niente richiesta di tracciamento (ATT).
 - **Finalità** per tutti i dati: solo **Funzionalità dell'app**. Mai pubblicità, analisi, personalizzazione o altre finalità.
 - **Collegati all'identità:** sì, tutti tranne la cronologia delle ricerche (il testo cercato va a Spotify dal nostro server, senza dati dell'utente).
 
@@ -25,8 +25,9 @@
 | Dati di utilizzo | Interazioni con il prodotto | partite giocate, progressi di Sintonia, giorno e ora in cui si apre l’app (60 giorni, per l’ora dei Consigli di US) | sì | no |
 | Cronologia delle ricerche | Cronologia delle ricerche | il testo cercato nella ricerca musicale (come su Play) | **no** | no |
 | Altri dati | Altri tipi di dati | livello della batteria, mostrato al partner | sì | no |
+| Diagnostica | Altri dati diagnostici | errori dell'app (messaggio tecnico, file e riga, versione, piattaforma; mai quello che scrive la coppia), 30 giorni | sì | no |
 
-**Non raccolti:** dati finanziari, salute e fitness, contatti, cronologia di navigazione, dati sensibili, dati diagnostici, identificatori pubblicitari, acquisti. Face ID resta sul telefono: il dato biometrico non arriva mai a US.
+**Non raccolti:** dati finanziari, salute e fitness, contatti, cronologia di navigazione, dati sensibili, dati sui crash e sulle prestazioni, identificatori pubblicitari, acquisti. Face ID resta sul telefono: il dato biometrico non arriva mai a US.
 
 **Da valutare con il consulente (D-10):** «Come stai» ha anche 🤒 «malato». È uno stato scelto dalla persona per il partner, non un dato sanitario: qui è tra gli «Altri contenuti dell’utente». Se il consulente lo legge come dato di salute, si aggiunge «Salute».
 
