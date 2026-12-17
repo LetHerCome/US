@@ -4,6 +4,12 @@
   "copyright": "2026 Francesco Monti",
   "primaryCategory": "LIFESTYLE",
   "contentRightsDeclaration": "USES_THIRD_PARTY_CONTENT",
+  "availability": {
+    "exclude": [
+      "CHN"
+    ],
+    "availableInNewTerritories": true
+  },
   "urls": {
     "it": {
       "supportUrl": "https://www.uscouple.app/privacy",
@@ -23,7 +29,7 @@
     "gamblingSimulated": "NONE",
     "gunsOrOtherWeapons": "NONE",
     "horrorOrFearThemes": "NONE",
-    "matureOrSuggestiveThemes": "NONE",
+    "matureOrSuggestiveThemes": "INFREQUENT_OR_MILD",
     "medicalOrTreatmentInformation": "NONE",
     "profanityOrCrudeHumor": "NONE",
     "sexualContentGraphicAndNudity": "NONE",
@@ -39,7 +45,11 @@
     "ageAssurance": false,
     "messagingAndChat": true,
     "userGeneratedContent": true,
-    "ageRatingOverrideV2": "EIGHTEEN_PLUS"
+    "ageRatingOverrideV2": "EIGHTEEN_PLUS",
+    "datingAndRelationships": true,
+    "sharedLocation": true,
+    "socialMedia": false,
+    "socialMediaAgeRestricted": false
   },
   "review": {
     "contactFirstName": "Francesco",

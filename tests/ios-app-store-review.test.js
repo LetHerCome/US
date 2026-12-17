@@ -10,7 +10,7 @@ const ROOT = path.resolve(__dirname, '..');
 const load = () => import(pathToFileURL(path.join(ROOT, 'scripts/ios-app-store-review.mjs')).href);
 const config = JSON.parse(fs.readFileSync(path.join(ROOT, 'docs/store/app-store-review-1-7-1.json'), 'utf8'));
 
-function fakeAsc({ detail = null, attachedBuild = null, rating = { gambling: null, violenceRealistic: 'NONE', messagingAndChat: null, kidsAgeBand: null } } = {}) {
+function fakeAsc({ detail = null, attachedBuild = null, availability = null, rating = { gambling: null, violenceRealistic: 'NONE', messagingAndChat: null, kidsAgeBand: null } } = {}) {
   const calls = [];
   const call = async (method, url, body) => {
     calls.push({ method, url, body });
@@ -24,7 +24,9 @@ function fakeAsc({ detail = null, attachedBuild = null, rating = { gambling: nul
     if (url === '/v1/appInfos/i1/primaryCategory') return { data: { id: 'LIFESTYLE' } };
     if (url === '/v1/appInfos/i1/ageRatingDeclaration') return { data: { id: 'r1', attributes: rating } };
     if (url === '/v1/appStoreVersions/v1/appStoreReviewDetail') return { data: detail };
-    if (url.endsWith('/appAvailabilityV2') || url.endsWith('/appPriceSchedule')) throw new Error('404');
+    if (url.endsWith('/appAvailabilityV2')) { if (availability) return { data: availability }; throw new Error('GET → 404'); }
+    if (url === '/v1/territories?limit=200') return { data: [{ id: 'ITA' }, { id: 'USA' }, { id: 'CHN' }] };
+    if (url.endsWith('/appPriceSchedule')) throw new Error('404');
     return { data: {} };
   };
   return { calls, call };
@@ -61,7 +63,8 @@ test('app store review: the dry run only reads', async () => {
   const text = log.join('\n');
   assert.match(text, /Farei: versione 1\.0 → .*1\.7\.1/);
   assert.match(text, /Farei: collego la build 502604/);
-  assert.match(text, /telefono MANCA, account demo MANCA/);
+  assert.match(text, /Revisione: ancora da creare/);
+  assert.match(text, /Farei: disponibilità: 2 paesi su 3 \(esclusi: CHN\)/);
   assert.match(text, /Prova: niente scritto/);
 });
 
@@ -79,11 +82,10 @@ test('app store review: for real it renames, attaches the build, fills URLs, age
   assert.equal(find('PATCH', '/v1/appInfos/i1'), undefined, 'category already Lifestyle');
   assert.equal(find('PATCH', '/v1/apps/a1').body.data.attributes.contentRightsDeclaration, 'USES_THIRD_PARTY_CONTENT');
   assert.deepEqual(find('PATCH', '/v1/ageRatingDeclarations/r1').body.data.attributes, { gambling: false, messagingAndChat: true });
-  const review = find('POST', '/v1/appStoreReviewDetails').body.data;
-  assert.equal(review.attributes.contactEmail, 'moonee.team@gmail.com');
-  assert.equal(review.attributes.demoAccountRequired, true);
-  assert.ok(!('demoAccountPassword' in review.attributes) && !('contactPhone' in review.attributes));
-  assert.deepEqual(review.relationships.appStoreVersion.data, { type: 'appStoreVersions', id: 'v1' });
+  assert.equal(find('POST', '/v1/appStoreReviewDetails'), undefined, 'Apple wants the phone to create it: Francesco does');
+  const availability = find('POST', '/v2/appAvailabilities').body;
+  assert.deepEqual(availability.data.relationships.app.data, { type: 'apps', id: 'a1' });
+  assert.deepEqual(availability.included.map((t) => [t.relationships.territory.data.id, t.attributes.available]), [['ITA', true], ['USA', true], ['CHN', false]]);
   assert.ok(!w.some((c) => /reviewSubmission|appStoreVersionSubmissions/.test(c.url)), 'never sends for review');
 });
 
@@ -95,6 +97,22 @@ test('app store review: an existing review detail keeps phone and demo account',
   assert.ok(!('contactFirstName' in patch));
   assert.ok(!('contactPhone' in patch) && !('demoAccountName' in patch));
   assert.ok(!writes(asc.calls).some((c) => c.url.endsWith('/relationships/build')), 'build already attached');
+});
+
+test('app store review: availability is created once, every territory but the excluded ones', async () => {
+  const { availabilityRequest, prepareReview } = await load();
+  const body = availabilityRequest('a1', ['ITA', 'CHN', 'FRA'], { exclude: ['CHN'] });
+  assert.equal(body.data.type, 'appAvailabilities');
+  assert.equal(body.data.attributes.availableInNewTerritories, true);
+  // Apple wants every territory in the request: the excluded ones as not available.
+  assert.deepEqual(body.data.relationships.territoryAvailabilities.data.map((d) => d.id), ['${ta-ITA}', '${ta-CHN}', '${ta-FRA}']);
+  assert.deepEqual(body.included.map((t) => [t.id, t.attributes.available, t.attributes.preOrderEnabled]), [['${ta-ITA}', true, false], ['${ta-CHN}', false, false], ['${ta-FRA}', true, false]]);
+  assert.deepEqual(body.included.map((t) => t.relationships.territory.data.id), ['ITA', 'CHN', 'FRA']);
+  assert.throws(() => availabilityRequest('a1', ['CHN'], { exclude: ['CHN'] }), /Nessun paese/);
+  assert.deepEqual(config.availability, { exclude: ['CHN'], availableInNewTerritories: true });
+  const asc = fakeAsc({ availability: { id: 'av1' } });
+  await prepareReview({ call: asc.call, config, dryRun: false, log: () => {} });
+  assert.ok(!writes(asc.calls).some((c) => c.url === '/v2/appAvailabilities'), 'an availability already set stays as it is');
 });
 
 test('app store review: a missing build stops before anything else', async () => {

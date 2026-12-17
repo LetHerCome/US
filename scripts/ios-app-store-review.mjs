@@ -54,6 +54,31 @@ export function ageRatingPlan(current, answers) {
   return { set, unknown, unanswered };
 }
 
+// The first availability: every App Store territory but the excluded ones
+// (China mainland needs an ICP filing number US does not have). Apple wants
+// every territory in the request: the excluded ones go as not available.
+export function availabilityRequest(appId, territoryIds, { exclude = [], availableInNewTerritories = true } = {}) {
+  const skip = new Set(exclude);
+  if (!territoryIds.some((id) => !skip.has(id))) throw new Error('Nessun paese da rendere disponibile');
+  const local = (id) => '${ta-' + id + '}';
+  return {
+    data: {
+      type: 'appAvailabilities',
+      attributes: { availableInNewTerritories },
+      relationships: {
+        app: { data: { type: 'apps', id: appId } },
+        territoryAvailabilities: { data: territoryIds.map((id) => ({ type: 'territoryAvailabilities', id: local(id) })) }
+      }
+    },
+    included: territoryIds.map((id) => ({
+      type: 'territoryAvailabilities',
+      id: local(id),
+      attributes: { available: !skip.has(id), preOrderEnabled: false },
+      relationships: { territory: { data: { type: 'territories', id } } }
+    }))
+  };
+}
+
 async function optional(call, url) {
   try { return await call('GET', url); } catch (error) { return { error: error.message }; }
 }
@@ -147,17 +172,28 @@ export async function prepareReview({ call, config, dryRun = true, bundleIdentif
     if (Object.keys(diff).length) await write('PATCH', `/v1/appStoreReviewDetails/${detail.id}`, { data: { type: 'appStoreReviewDetails', id: detail.id, attributes: diff } }, `revisione: ${Object.keys(diff).join(', ')}`);
     else log('Contatto e note per la revisione già a posto');
   } else {
-    log('Revisione: telefono MANCA, account demo MANCA');
-    await write('POST', '/v1/appStoreReviewDetails', { data: { type: 'appStoreReviewDetails', attributes: want, relationships: { appStoreVersion: { data: { type: 'appStoreVersions', id: version.id } } } } }, 'revisione: contatto e note');
+    // Apple creates this record only with a phone number, which Francesco types himself.
+    log('::warning::Revisione: ancora da creare. Telefono e account demo li mette Francesco in App Store Connect; poi un nuovo giro aggiunge contatto e note.');
   }
 
   // Read-only extras, so the dry run says everything that is still missing.
   const availability = await optional(call, `/v1/apps/${app.id}/appAvailabilityV2`);
-  log(`Disponibilità: ${availability.error ? `non letta (${availability.error})` : (availability.data?.attributes ? JSON.stringify(availability.data.attributes) : 'impostata')}`);
+  const missing = /\b404\b/.test(availability.error || '');
+  if (missing && config.availability) {
+    const territories = ((await call('GET', '/v1/territories?limit=200')).data || []).map((t) => t.id);
+    const body = availabilityRequest(app.id, territories, {
+      exclude: config.availability.exclude || [],
+      availableInNewTerritories: config.availability.availableInNewTerritories !== false
+    });
+    await write('POST', '/v2/appAvailabilities', body,
+      `disponibilità: ${body.included.filter((t) => t.attributes.available).length} paesi su ${territories.length} (esclusi: ${(config.availability.exclude || []).join(', ') || 'nessuno'})`);
+  } else {
+    log(`Disponibilità: ${missing ? 'NON impostata: va scelta in App Store Connect › Prezzi e disponibilità' : availability.error ? `non letta (${availability.error})` : 'già impostata'}`);
+  }
   const price = await optional(call, `/v1/apps/${app.id}/appPriceSchedule`);
   log(`Prezzo: ${price.error ? `non letto (${price.error})` : 'impostato'}`);
 
-  log(dryRun ? 'Prova: niente scritto' : 'Pronto per la revisione, a parte telefono, account demo e Privacy dell\'app. Non è stato inviato.');
+  log(dryRun ? 'Prova: niente scritto' : 'Fatto. Restano a mano telefono, account demo e Privacy dell\'app. Non è stato inviato.');
   return { dryRun, versionId: version.id, buildId: build.id };
 }
 
