@@ -68,12 +68,19 @@ for(const [width,height] of [[320,568],[390,844],[844,390]])test(`MC3 create/inv
   assert.equal(await page.locator('.app').evaluate(el=>getComputedStyle(el).visibility),'hidden');
   assert.equal(await page.locator('.app').evaluate(el=>el.inert),true);assert.equal(await page.locator('#usAuthInstall').isVisible(),false);
   await capture(page,'me',width);await tuStep(page,'Mira');
-  await capture(page,'choice',width);await page.click('#mc3ChooseCreate');
-  assert.equal(await page.locator('#mc3DateDay').evaluate(el=>el===document.activeElement),true);
+  // Patch 1.7.2: «Il vostro US» is one screen, create picked first and open under its card.
+  await capture(page,'choice',width);
+  assert.equal(await page.getAttribute('#mc3ChooseCreate','aria-pressed'),'true');assert.equal(await page.locator('#mc3DateDay').isVisible(),true);
   assert.equal(await page.inputValue('#mc3CreateName'),'Mira');assert.equal(await page.locator('#mc3CreateName').isVisible(),false);
   await page.selectOption('#mc3DateDay','29');await page.selectOption('#mc3DateMonth','2');await page.selectOption('#mc3DateYear','2024');await capture(page,'create',width);
-  await page.setViewportSize({width,height:320});await page.locator('#mc3CoupleName').focus();await page.locator('#mc3CoupleName').scrollIntoViewIfNeeded();
-  assert.equal(await page.locator('#mc3CoupleName').evaluate(el=>{const r=el.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight;}),true);
+  // The other card opens the code on the same screen; back on create, the date is still there.
+  await page.click('#mc3ChooseJoin');await page.waitForFunction(()=>document.activeElement?.id==='mc3JoinCode');
+  assert.equal(await page.locator('#mc3DateDay').isVisible(),false);assert.equal(await page.getAttribute('#mc3ChooseJoin','aria-pressed'),'true');
+  await page.click('#mc3ChooseCreate');await page.waitForFunction(()=>document.activeElement?.id==='mc3DateDay');
+  assert.equal(await page.inputValue('#mc3DateYear'),'2024');
+  assert.equal(await page.locator('#mc3CoupleName').count(),0,'the space keeps the name US');
+  await page.setViewportSize({width,height:320});await page.locator('#mc3DateYear').focus();await page.locator('#mc3DateYear').scrollIntoViewIfNeeded();
+  assert.equal(await page.locator('#mc3DateYear').evaluate(el=>{const r=el.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight;}),true);
   await capture(page,'keyboard',width);await page.setViewportSize({width,height});
   await page.locator('#mc3Create button[type=submit]').click();await page.waitForFunction(()=>!document.getElementById('mc3Color').hidden);
   assert.equal(await page.evaluate(()=>window.usProfile),null);await capture(page,'color',width);

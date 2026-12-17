@@ -4407,7 +4407,15 @@
     // Patch 1.7.2: «Chi sei in US?» and the first access in four steps.
     'Lo vedrete accanto al tuo nome, nei Ti penso e sui post-it.': 'You’ll both see it next to your name, in Thinking of you and on the post-its.',
     'Così ti vedrà {name}:': 'This is how {name} will see you:',
-    'Così ti vedrà la tua persona:': 'This is how your person will see you:'
+    'Così ti vedrà la tua persona:': 'This is how your person will see you:',
+    'Tu · 1 di 3': 'You · 1 of 3',
+    'Il vostro US · 2 di 4': 'Your US · 2 of 4',
+    'Il vostro US · 2 di 3': 'Your US · 2 of 3',
+    'Chi sei · 3 di 4': 'Who you are · 3 of 4',
+    'Chi sei · 3 di 3': 'Who you are · 3 of 3',
+    'Invita · 4 di 4': 'Invite · 4 of 4',
+    'Lo crei tu, o entri in quello della tua persona.': 'Create it yourself, or join your person’s.',
+    'Da qui partono i giorni insieme e l’anniversario.': 'Your days together and your anniversary count from here.'
   };
   if (typeof module === 'object' && module.exports) module.exports = EN;
   else window.UsI18n?.register('en', EN);

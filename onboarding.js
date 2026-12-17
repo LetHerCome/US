@@ -691,7 +691,7 @@
       if(host&&!host.firstChild)host.innerHTML=doorChar('var(--us-tu)',{size:110});
       paintMeName();
     }
-    if(view==='choice'){
+    if(view==='create'||view==='join'){
       const create=document.querySelector('[data-us-pick="create"]'),join=document.querySelector('[data-us-pick="join"]');
       if(create&&!create.firstChild)create.innerHTML=doorChar('var(--us-tu)',{size:88})+(globalThis.UsPersonaggi?.slot?.('quadrato',88,true)||'');
       if(join&&!join.querySelector('.us-char'))join.insertAdjacentHTML('beforeend',doorChar('var(--us-partner)',{shape:'quadrato',size:88}));
@@ -1062,7 +1062,10 @@
     function setBusy(on){busy=on;primary.disabled=on;secondary.disabled=on;}
     function sharingNow(){try{return Boolean(window.UsLocation?.isSharing?.());}catch(_e){return false;}}
     function kickerFor(step){
-      if(step==='noi'||step==='color')return {text:'Voi · 2 di 4',progress:.5};
+      // Patch 1.7.2: who joins with a code is at their third and last step; who
+      // created has done all four and finds the other one here.
+      if(step==='color')return {text:'Chi sei · 3 di 3',progress:1,pieces:3};
+      if(step==='noi')return {text:'US · Tutto pronto',progress:1};
       if(step==='push'||step==='place'){
         const label=step==='push'?'Notifiche':'Posizione';
         if(mode==='device'){const own=steps.filter(s=>s==='push'||s==='place'),n=own.indexOf(step)+1;return {text:`${label} · ${n} di ${own.length}`,progress:n/own.length};}
@@ -1228,6 +1231,7 @@
       $('usSetupKicker').textContent=kicker.text;
       $('usSetupProgress').style.setProperty('--us-ob-delay',`${Math.max(0,swap?.after||0)}ms`);
       $('usSetupProgress').style.setProperty('--us-progress',String(kicker.progress));
+      $('usSetupProgress').style.setProperty('--us-ob-pieces',String(kicker.pieces||4));
       // Your colour and "Tutto pronto" have no status line in the design.
       if(['noi','color','ready'].includes(step))$('usSetupStatus').dataset.usEnter='skip';else delete $('usSetupStatus').dataset.usEnter;
       const venn=$('usSetupVenn');
@@ -1428,9 +1432,6 @@
         hiddenPrivate=[];
       }
     }
-    const daySelect=node('mc3BirthDay'),monthSelect=node('mc3BirthMonth');
-    for(let day=1;day<=31;day++)daySelect.add(new Option(String(day),String(day)));
-    MONTHS.forEach((month,i)=>monthSelect.add(new Option(month,String(i+1))));
     const dateDay=node('mc3DateDay'),dateMonth=node('mc3DateMonth'),dateYear=node('mc3DateYear');
     for(let day=1;day<=31;day++)dateDay.add(new Option(String(day),String(day)));
     MONTHS.forEach((month,i)=>dateMonth.add(new Option(month,String(i+1))));
@@ -1445,11 +1446,16 @@
     }
     function fillMe(){
       node('mc3Name').value=me.name||appleName(meFor);
-      daySelect.value=me.birthday?String(me.birthday.day):'';
-      monthSelect.value=me.birthday?String(me.birthday.month):'';
     }
+    // Patch 1.7.2 (tavola approvata il 17/12/2026): «Il vostro US» is one screen, the
+    // two choices as cards and the one you picked open under its card. Create is
+    // picked first, the code when an invite link opened US.
+    const invitePending=()=>Boolean(inviteCodeIn(storeGet(sessionStorage,PENDING_INVITE)));
+    const pickFirst=()=>invitePending()?'join':'create';
+    // Tu, Il vostro US, Chi sei, Invita: who joins with a code has three.
+    const STEPS={me:['Tu',1],create:['Il vostro US',2],join:['Il vostro US',2],color:['Chi sei',3],waiting:['Invita',4]};
     function viewFor(state){
-      if(state.kind==='AUTHENTICATED_NO_PROFILE')return ['me','choice','create','join'].includes(mode)?mode:'me';
+      if(state.kind==='AUTHENTICATED_NO_PROFILE')return ['me','create','join'].includes(mode)?mode:mode==='choice'?pickFirst():'me';
       if(state.kind==='MEMBER_WAITING_PARTNER')return mode==='color'?'color':'waiting';
       return 'error';
     }
@@ -1462,7 +1468,7 @@
       if(changed){
         note={text:'',kind:''};dismissed='';
         if(state.kind==='SIGNED_OUT'){me={name:'',birthday:null};justCreated=false;}
-        mode=state.kind==='MEMBER_WAITING_PARTNER'&&justCreated?'color':me.name?'choice':'me';
+        mode=state.kind==='MEMBER_WAITING_PARTNER'&&justCreated?'color':me.name?pickFirst():'me';
       }
       // Paired from a step on screen (the join, or the invite that found its
       // partner): as in the design the step stays until the next one takes its
@@ -1494,7 +1500,8 @@
       const inviteKey=waiting?`${state.membership?.invite?.status}|${state.code}`:'';
       let swap=null;
       // A new code replaces the old one in one change, once it has arrived (the old one stays while "Genero…").
-      if(active&&(view!==lastView||(view==='waiting'&&!state.busy&&inviteKey!==lastInvite))){
+      const sameScreen=['create','join'].includes(view)&&['create','join'].includes(lastView);
+      if(active&&((view!==lastView&&!sameScreen)||(view==='waiting'&&!state.busy&&inviteKey!==lastInvite))){
         const overlay=node('authOverlay'),tourRoot=node('usTour');
         const from=lastView?root:tourRoot&&!tourRoot.hidden?tourRoot:overlay.querySelector('.auth-step.active');
         const dir=view===lastView?0:(SCREEN_ORDER[view]??6)<(SCREEN_ORDER[lastView||from?.id]??1)?-1:1;
@@ -1513,23 +1520,25 @@
       }
       if(changed){
         clearForms();
-        if(state.kind==='AUTHENTICATED_NO_PROFILE')fillMe();else{daySelect.value='';monthSelect.value='';}
+        if(state.kind==='AUTHENTICATED_NO_PROFILE')fillMe();
       }
       root.dataset.view=active?view:'';
       if(waiting&&role==='beatrice')node('authOverlay').dataset.usTone='beatrice';else delete node('authOverlay').dataset.usTone;
-      node('mc3Kicker').textContent=view==='me'?'Tu · 1 di 4':view==='error'?'US · Spazio privato':'Voi · 2 di 4';
+      const [stepName,stepAt]=STEPS[view]||['',0];
+      const stepsAll=view==='join'||(view==='me'&&invitePending())?3:4;
+      node('mc3Kicker').textContent=view==='error'?'US · Spazio privato':`${stepName} · ${stepAt} di ${stepsAll}`;
       node('mc3Progress').hidden=view==='error';
       // The bar moves once the old step has gone (a copied step leaves for 180 ms).
       node('mc3Progress').style.setProperty('--us-ob-delay',`${Math.max(0,swap?.after||0)}ms`);
-      node('mc3Progress').style.setProperty('--us-progress',view==='me'?'.25':'.5');
-      const titles={me:['Iniziamo da ','te'],choice:['Il vostro US, ','da qui'],create:['Crea il ','vostro spazio'],join:['Entra nel ','vostro US'],color:['Chi sei in ','US?'],waiting:['Il tuo spazio ','è pronto'],error:['Verifichiamo il tuo accesso','']};
+      node('mc3Progress').style.setProperty('--us-progress',String(stepAt/stepsAll||0));
+      node('mc3Progress').style.setProperty('--us-ob-pieces',String(stepsAll));
+      const titles={me:['Iniziamo da ','te'],create:['Il vostro US, ','da qui'],join:['Il vostro US, ','da qui'],color:['Chi sei in ','US?'],waiting:['Il tuo spazio ','è pronto'],error:['Verifichiamo il tuo accesso','']};
       setTitle(node('mc3Title'),...titles[view]);
       const ownName=waiting?state.profile.display_name.trim():me.name;
       const copy={
         me:'Il tuo nome lo vede la tua persona, accanto a quello che fai in US.',
-        choice:me.name?`${me.name}, ora crea il vostro spazio o raggiungi la tua persona.`:'Ora crea il vostro spazio o raggiungi la tua persona.',
-        create:'Da questa data partono i giorni insieme, il mesiversario e l’anniversario.',
-        join:'Scrivi il codice che ti ha mandato la tua persona.',
+        create:'Lo crei tu, o entri in quello della tua persona.',
+        join:'Lo crei tu, o entri in quello della tua persona.',
         color:'',
         waiting:state.code?`${ownName}, manda questo codice alla tua persona.`:`${ownName}, invita la tua persona. Quando entrerà, troverete qui il vostro spazio.`,
         error:'Il tuo accesso resta valido: puoi riprovare o uscire.'
@@ -1537,7 +1546,8 @@
       // In the noi and colour steps the words follow the two characters.
       node('mc3Copy').textContent=view==='color'?'':copy;node('mc3Copy').hidden=view==='color';
       node('mc3ColorCopy').textContent=view==='color'?copy:'';node('mc3ColorCopy').hidden=!node('mc3ColorCopy').textContent;
-      node('mc3Me').hidden=view!=='me';node('mc3Choice').hidden=view!=='choice';node('mc3Create').hidden=view!=='create';node('mc3Join').hidden=view!=='join';
+      node('mc3Me').hidden=view!=='me';node('mc3Choice').hidden=!['create','join'].includes(view);node('mc3Create').hidden=view!=='create';node('mc3Join').hidden=view!=='join';
+      node('mc3ChooseCreate').setAttribute('aria-pressed',String(view==='create'));node('mc3ChooseJoin').setAttribute('aria-pressed',String(view==='join'));
       node('mc3Color').hidden=view!=='color';node('mc3Waiting').hidden=view!=='waiting';node('mc3Retry').hidden=state.kind!==ERROR;
       paintDoorStep(view);
       const status=node('mc3Status');
@@ -1550,7 +1560,7 @@
       if(message)status.dataset.kind='error';else if(note.text)status.dataset.kind=note.kind||'neutral';else status.removeAttribute('data-kind');
       if(status.dataset.kind==='error'&&status.textContent&&said!==`${status.textContent}|error`)shake(status);
       // "Il vostro US" and the colour have no status line in the design: an empty one is not a step of the entrance.
-      if(!message&&!note.text&&(view==='choice'||view==='color'))status.dataset.usEnter='skip';else delete status.dataset.usEnter;
+      if(!message&&!note.text&&view==='color')status.dataset.usEnter='skip';else delete status.dataset.usEnter;
       const labels={none:'Nessun invito attivo',pending:'Invito in attesa',expired:'Invito scaduto',revoked:'Invito revocato',used:'Invito utilizzato'};
       const invite=state.membership?.invite;
       node('mc3InviteStatus').textContent=waiting?(typeof globalThis.usT==='function'?globalThis.usT(labels[invite.status]||''):(labels[invite.status]||''))+(invite.status==='pending'&&invite.expires_at&&inviteExpiry(invite.expires_at)?' · '+inviteExpiry(invite.expires_at):''):'';
@@ -1663,12 +1673,12 @@
       if(kind==='create'&&result?.kind!=='MEMBER_WAITING_PARTNER')justCreated=false;
       if(result?.kind==='PAIRED'){if(kind==='join')takeInvite({session:sessionStorage,used:true});resume();}
     };
-    const switchTo=(next,focusId)=>{
-      clearForms();mode=next;note={text:'',kind:''};
+    const switchTo=(next,focusId,{keep=false}={})=>{
+      if(!keep)clearForms();mode=next;note={text:'',kind:''};
       if(controller.state.kind==='AUTHENTICATED_NO_PROFILE')dismissed=controller.state.message||'';
       if(next==='me')fillMe();
       if(next==='create')node('mc3CreateName').value=me.name;
-      if(next==='join'){node('mc3JoinName').value=me.name;node('mc3JoinCode').value=takeInvite({location,history,session:sessionStorage});}
+      if(next==='join'){node('mc3JoinName').value=me.name;node('mc3JoinCode').value=node('mc3JoinCode').value||takeInvite({location,history,session:sessionStorage});}
       render(controller.state);node(focusId).focus();
     };
     // A step of this phone only (Tu, Voi, create, join, the colour to the
@@ -1698,28 +1708,29 @@
     node('mc3Name')?.addEventListener?.('input',paintMeName);
     node('mc3Me').addEventListener('submit',event=>{
       event.preventDefault();
-      const name=node('mc3Name').value,check=birthdayCheck(daySelect.value,monthSelect.value);
+      // Patch 1.7.2: only the name here (the birthday goes in the calendar of Noi).
+      const name=node('mc3Name').value;
       if(!validName(name)){note={text:'Scrivi il tuo nome (1–40 caratteri).',kind:'error'};render(controller.state);node('mc3Name').focus();return;}
-      if(!check.ok){note={text:check.message,kind:'error'};render(controller.state);(daySelect.value?monthSelect:daySelect).focus();return;}
-      me={name:name.trim(),birthday:check.value};note={text:'',kind:''};
-      const id=controller.userId;rememberBirthday(sessionStorage,id,check.value);typedBirthday={userId:id,value:check.value};
-      goTo('choice','mc3Title');
+      me={name:name.trim(),birthday:null};note={text:'',kind:''};
+      goTo(pickFirst(),'mc3Title');
     });
-    for(const [id,next,focusId] of [['mc3ChooseCreate','create','mc3DateDay'],['mc3ChooseJoin','join','mc3JoinCode'],['mc3BackCreate','choice','mc3Title'],['mc3BackJoin','choice','mc3Title'],['mc3BackMe','me','mc3Title']])node(id).addEventListener('click',()=>goTo(next,focusId));
+    // The two cards change what opens under them, on the same screen (nothing typed is lost).
+    for(const [id,next,focusId] of [['mc3ChooseCreate','create','mc3DateDay'],['mc3ChooseJoin','join','mc3JoinCode']])node(id).addEventListener('click',()=>{if(leaving||mode===next)return;switchTo(next,focusId,{keep:true});});
+    for(const id of ['mc3BackCreate','mc3BackJoin','mc3BackMe'])node(id).addEventListener('click',()=>goTo('me','mc3Title'));
     // App Links: an invite link opened the app (or the app was already open).
     // The code waits for «Ho un codice d’invito»; from «Voi» it goes straight there.
     const acceptInviteLink=value=>{
       const code=takeInvite({url:value,session:sessionStorage});
       if(!code||!inviteFromLink(value))return false;
       if(mode==='join'&&root.dataset.view==='join')node('mc3JoinCode').value=code;
-      else if(mode==='choice'&&root.dataset.view==='choice')goTo('join','mc3JoinCode');
+      else if(mode==='create'&&root.dataset.view==='create'){node('mc3JoinCode').value=code;switchTo('join','mc3JoinCode',{keep:true});}
       return true;
     };
     window.UsPlatform?.listenForNativeAppUrl?.(acceptInviteLink);
     Promise.resolve(window.UsPlatform?.getNativeLaunchUrl?.()).then(acceptInviteLink).catch(()=>{});
     node('mc3ColorNext').addEventListener('click',()=>{justCreated=false;goTo('waiting','mc3Title');});
     const press=(button,label,text='')=>{if(button&&!controller.state.busy)pressed={button,label,text};};
-    node('mc3Create').addEventListener('submit',event=>{event.preventDefault();justCreated=true;press(event.submitter||node('mc3Create').querySelector('[type=submit]'),'Creo…','Crea il nostro spazio');run(()=>controller.create({name:node('mc3CreateName').value,date:togetherDate(dateDay.value,dateMonth.value,dateYear.value),coupleName:node('mc3CoupleName').value}),'create');});
+    node('mc3Create').addEventListener('submit',event=>{event.preventDefault();justCreated=true;press(event.submitter||node('mc3Create').querySelector('[type=submit]'),'Creo…','Crea il nostro spazio');run(()=>controller.create({name:node('mc3CreateName').value,date:togetherDate(dateDay.value,dateMonth.value,dateYear.value),coupleName:''}),'create');});
     // The code box is a textarea (two lines, as in the design): Enter still sends.
     node('mc3JoinCode').addEventListener('keydown',event=>{if(event.key==='Enter'&&!event.shiftKey&&!event.isComposing){event.preventDefault();node('mc3Join').requestSubmit?.();}});
     node('mc3Join').addEventListener('submit',event=>{event.preventDefault();press(event.submitter||node('mc3Join').querySelector('[type=submit]'),'Entro…','Entra nel nostro US');const fields={name:node('mc3JoinName').value,code:node('mc3JoinCode').value};node('mc3JoinCode').value='';run(()=>controller.join(fields),'join');});
