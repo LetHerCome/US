@@ -2,7 +2,9 @@
 
 ## Dopo la 1.7.1 (in raccolta)
 
-Niente ancora: ogni cambio provato su staging si scrive qui, con le migrazioni e le funzioni Edge che porta.
+Ogni cambio provato su staging si scrive qui, con le migrazioni e le funzioni Edge che porta.
+
+- **Privacy iPhone, errori dell'app (17/12/2026):** il manifesto `ios/App/App/PrivacyInfo.xcprivacy` dichiara anche «Altri dati diagnostici» (gli errori che l'app manda a `private.client_errors` dalla 1.4.2), come le etichette di App Store Connect in `docs/store/ios/PRIVACY_LABELS.md`. Solo nativo: entra con la prossima build iOS, nessun effetto sul web.
 
 ## Uscita del 17/12/2026: Accedi con Apple e pagina App Store
 

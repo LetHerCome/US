@@ -153,7 +153,8 @@ export async function prepareReview({ call, config, dryRun = true, bundleIdentif
 
   // Read-only extras, so the dry run says everything that is still missing.
   const availability = await optional(call, `/v1/apps/${app.id}/appAvailabilityV2`);
-  log(`Disponibilità: ${availability.error ? `non letta (${availability.error})` : (availability.data?.attributes ? JSON.stringify(availability.data.attributes) : 'impostata')}`);
+  const missing = /\b404\b/.test(availability.error || '');
+  log(`Disponibilità: ${missing ? 'NON impostata: va scelta in App Store Connect › Prezzi e disponibilità' : availability.error ? `non letta (${availability.error})` : 'impostata'}`);
   const price = await optional(call, `/v1/apps/${app.id}/appPriceSchedule`);
   log(`Prezzo: ${price.error ? `non letto (${price.error})` : 'impostato'}`);
 

@@ -23,7 +23,7 @@
     "gamblingSimulated": "NONE",
     "gunsOrOtherWeapons": "NONE",
     "horrorOrFearThemes": "NONE",
-    "matureOrSuggestiveThemes": "NONE",
+    "matureOrSuggestiveThemes": "INFREQUENT",
     "medicalOrTreatmentInformation": "NONE",
     "profanityOrCrudeHumor": "NONE",
     "sexualContentGraphicAndNudity": "NONE",
@@ -39,7 +39,11 @@
     "ageAssurance": false,
     "messagingAndChat": true,
     "userGeneratedContent": true,
-    "ageRatingOverrideV2": "EIGHTEEN_PLUS"
+    "ageRatingOverrideV2": "EIGHTEEN_PLUS",
+    "datingAndRelationships": true,
+    "sharedLocation": true,
+    "socialMedia": false,
+    "socialMediaAgeRestricted": false
   },
   "review": {
     "contactFirstName": "Francesco",
