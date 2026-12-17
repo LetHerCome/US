@@ -31,7 +31,7 @@ Web e server, sulla 1.7.1 già negli store: le app prendono il web alla riapertu
 5. **Edge in produzione:** `apple-sign-in-token`, `delete-account`, `account-deletion-worker` (da main).
 6. **Web:** `app.uscouple.app` serve `us-rilascio-20261217-114`.
 7. **Staging uguale a main.**
-8. **A mano, Francesco:** chiave «Sign in with Apple» e segreti `APPLE_SIGN_IN_KEY_ID`, `APPLE_SIGN_IN_PRIVATE_KEY` (staging e produzione).
+8. **A mano, Francesco:** chiave «Sign in with Apple» e segreti `APPLE_SIGN_IN_KEY_ID`, `APPLE_SIGN_IN_PRIVATE_KEY`. **Fatto in produzione il 17/12** (segreti controllati per nome). Su staging non sono stati messi, per scelta: non c'è un dispositivo Apple per provarli.
 
 ## Correzione web del 16/12/2026: notifiche Android
 
