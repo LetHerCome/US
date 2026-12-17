@@ -4403,7 +4403,11 @@
     '{n} su 3 uguali': '{n} of 3 matching',
     '{n} su 2 indovinate': '{n} of 2 guessed right',
     'Quanto conosci {name}': 'How well you know {name}',
-    '{n} a {m}': '{n} to {m}'
+    '{n} a {m}': '{n} to {m}',
+    // Patch 1.7.2: «Chi sei in US?» and the first access in four steps.
+    'Lo vedrete accanto al tuo nome, nei Ti penso e sui post-it.': 'You’ll both see it next to your name, in Thinking of you and on the post-its.',
+    'Così ti vedrà {name}:': 'This is how {name} will see you:',
+    'Così ti vedrà la tua persona:': 'This is how your person will see you:'
   };
   if (typeof module === 'object' && module.exports) module.exports = EN;
   else window.UsI18n?.register('en', EN);

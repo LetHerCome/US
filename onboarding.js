@@ -707,25 +707,22 @@
     const myShape=shape||known(role==='beatrice'?'beatrice':'francesco')||defaultShape(mine),theirShape=partnerShape||known(role==='beatrice'?'francesco':'beatrice')||defaultShape(other);
     const festa=kind==='joined'?'festa':'';
     const slot=globalThis.UsPersonaggi?.slot?.(theirShape,DUO_SIZE)||'';
-    const cell=(side)=>side===mine
+    const char=(side)=>side===mine
       ?`<span class="ov-char ov-${side} ov-me">${duoChar(side,{shape:myShape,reaction:festa})}</span>`
       :kind==='wait'
         ?`<span class="ov-char ov-wait ov-wait-${side}">${slot}</span>`
         :`<span class="ov-char ov-${side} ov-partner">${duoChar(side,{shape:theirShape,reaction:festa})}</span>`;
+    // Patch 1.7.2, «Chi sei» (tavola approvata il 17/12/2026): the name under each
+    // avatar, where the small legend was; the halo of each one in its colour.
+    // Their real name stays as written; "Tu" and "La tua persona" follow the language.
+    const named=Boolean(partner&&partner!=='La tua persona');
+    const label=side=>side===mine?'<span class="ov-l-me ov-name">Tu</span>'
+      :`<span class="ov-l-partner ov-name"${named?' translate="no"':''}>${named?escapeHtml(partner):'La tua persona'}</span>`;
+    const cell=side=>`<span class="ov-cell ov-cell-${side}${side===mine?' is-me':''}">${char(side)}${label(side)}</span>`;
     host.dataset.kind=kind;
     host.innerHTML=`<div class="ov-duo">${cell('a')}${kind==='wait'?'':'<span class="ov-n" aria-hidden="true"></span>'}${cell('b')}${kind==='wait'?'':'<span class="ov-halo" aria-hidden="true"></span>'}</div>`;
-    const legend=document.createElement('div');legend.className='ov-l';
-    for(const side of ['a','b']){
-      const item=document.createElement('span'),dot=document.createElement('i'),label=document.createElement('span');
-      dot.className=`ov-dot ov-dot-${side}`;
-      label.className=side===mine?'ov-l-me':'ov-l-partner';
-      label.textContent=side===mine?'Tu':(partner||'La tua persona');
-      // Their real name stays as written; "Tu" and "La tua persona" follow the language.
-      if(side!==mine&&partner&&partner!=='La tua persona')label.translate=false;
-      item.append(dot,label);legend.append(item);
-    }
-    host.append(legend);
   }
+  function escapeHtml(value){return String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));}
   // D14: at the first opening each of you makes their character — the shape
   // here, the colour with the picker below (set_my_character_shape, the same
   // rule as the guardaroba). `redraw` paints the characters again.
@@ -795,8 +792,27 @@
     // A taken colour says whose it is (as in the intro).
     const whose=()=>{let n='';try{n=globalThis.UsIdentity?.current?.()?.partnerName||'';}catch(_){n='';}return n&&n!=='La tua persona'?`è di ${n}`:'è della tua persona';};
     const escapeAttr=v=>String(v??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+    // Patch 1.7.2, «Chi sei» (tavola approvata il 17/12/2026): «Il tuo colore» says what
+    // it is for above the dots; the partner's colour carries their mini avatar once they
+    // are in; under the dots, where your colour will show for them.
+    const partnerName=()=>{let n='';try{n=globalThis.UsIdentity?.current?.()?.partnerName||'';}catch(_){n='';}return n&&n!=='La tua persona'?n:'';};
+    const tint=c=>(globalThis.document?.documentElement?.dataset?.usLuce==='giorno'&&colors.PALETTE_GIORNO?.[c.id])||c.hex;
+    const partnerFace=()=>{
+      const them=profiles.find(p=>p.id!==profile.id&&p.id!=='~partner');
+      const draw=globalThis.UsPersonaggi?.character;
+      if(!them||typeof draw!=='function')return '';
+      try{return `<span class="us-ob-swatch-who" aria-hidden="true">${draw(them.role==='beatrice'?'beatrice':'francesco',{size:20,reaction:'',thing:''})}</span>`;}catch(_e){return '';}
+    };
     const paint=()=>{
-      host.innerHTML=colors.choices(profiles,profile.id).map(c=>`<button type="button" class="us-ob-swatch${c.mine?' is-on':''}" data-colour="${c.id}" aria-pressed="${c.mine}" aria-label="${escapeAttr(c.taken?`${c.name}, ${whose()}`:c.name)}"${c.taken?' disabled':''}><i style="background:${(globalThis.document?.documentElement?.dataset?.usLuce==='giorno'&&colors.PALETTE_GIORNO?.[c.id])||c.hex}"></i></button>`).join('');
+      const list=colors.choices(profiles,profile.id),mine=list.find(c=>c.mine)||null;
+      const n=partnerName(),own=String(profile.display_name||'').trim()||'Tu';
+      const head=`<div class="us-ob-colors-head"><b>Il tuo colore</b><small>Lo vedrete accanto al tuo nome, nei Ti penso e sui post-it.</small></div>`;
+      const dots=`<div class="us-ob-swatches">${list.map(c=>`<button type="button" class="us-ob-swatch${c.mine?' is-on':''}${c.taken?' is-taken':''}" data-colour="${c.id}" aria-pressed="${c.mine}" aria-label="${escapeAttr(c.taken?`${c.name}, ${whose()}`:c.name)}"${c.taken?' disabled':''}><i style="background:${tint(c)}"></i>${c.taken?partnerFace():''}</button>`).join('')}</div>`;
+      const preview=`<div class="us-ob-preview" aria-hidden="true"><span class="us-ob-preview-say"></span><span class="us-ob-preview-name"></span><span class="us-ob-preview-think">Ti penso</span><span class="us-ob-preview-note"></span></div>`;
+      host.innerHTML=head+dots+preview;
+      host.querySelector('.us-ob-preview-say').textContent=n?`Così ti vedrà ${n}:`:'Così ti vedrà la tua persona:';
+      const name=host.querySelector('.us-ob-preview-name');name.textContent=own;if(own!=='Tu')name.translate=false;
+      if(mine)host.style.setProperty('--us-ob-mine',tint(mine));else host.style.removeProperty('--us-ob-mine');
       host.hidden=false;
     };
     host.onclick=async event=>{
@@ -1057,7 +1073,8 @@
     function copyFor(step){
       const partner=partnerName(),role=profile?.role;
       if(step==='noi')return 'Da qui vi trovate i Ricordi, la domanda di oggi e i vostri giochi.';
-      if(step==='color')return 'Componi il tuo avatar e scegli il tuo colore: sarai così in tutta l’app.';
+      // «Il tuo colore» says it above the dots (patch 1.7.2).
+      if(step==='color')return '';
       if(step==='push')return 'Solo per le cose vostre, anche a US chiusa. Cosa ricevere lo scegli tu.';
       if(step==='place')return 'Se la attivi, in Oggi vedete la distanza tra voi.';
       return mode==='device'?'Su questo telefono è tutto a posto.':'';
@@ -1065,7 +1082,7 @@
     function refreshPartner(redrawReady=true){
       if(!isOpen)return;
       const partner=partnerName(),step=steps[index];
-      $('usSetupCopy').textContent=copyFor(step);
+      $('usSetupCopy').textContent=copyFor(step);$('usSetupCopy').hidden=!copyFor(step);
       $('usSetupPushPartner').textContent=`${partner} ti pensa ♡`;
       $('usSetupPointPartner').textContent=`${partner} vede solo la distanza, mai dove sei.`;
       const label=$('usSetupVenn').querySelector('.ov-l-partner');if(label){label.textContent=partner;label.translate=partner==='La tua persona';}
@@ -1513,13 +1530,13 @@
         choice:me.name?`${me.name}, ora crea il vostro spazio o raggiungi la tua persona.`:'Ora crea il vostro spazio o raggiungi la tua persona.',
         create:'Da questa data partono i giorni insieme, il mesiversario e l’anniversario.',
         join:'Scrivi il codice che ti ha mandato la tua persona.',
-        color:'Componi il tuo avatar e scegli il tuo colore: sarai così in tutta l’app.',
+        color:'',
         waiting:state.code?`${ownName}, manda questo codice alla tua persona.`:`${ownName}, invita la tua persona. Quando entrerà, troverete qui il vostro spazio.`,
         error:'Il tuo accesso resta valido: puoi riprovare o uscire.'
       }[view];
       // In the noi and colour steps the words follow the two characters.
       node('mc3Copy').textContent=view==='color'?'':copy;node('mc3Copy').hidden=view==='color';
-      node('mc3ColorCopy').textContent=view==='color'?copy:'';
+      node('mc3ColorCopy').textContent=view==='color'?copy:'';node('mc3ColorCopy').hidden=!node('mc3ColorCopy').textContent;
       node('mc3Me').hidden=view!=='me';node('mc3Choice').hidden=view!=='choice';node('mc3Create').hidden=view!=='create';node('mc3Join').hidden=view!=='join';
       node('mc3Color').hidden=view!=='color';node('mc3Waiting').hidden=view!=='waiting';node('mc3Retry').hidden=state.kind!==ERROR;
       paintDoorStep(view);

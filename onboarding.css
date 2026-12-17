@@ -22,3 +22,33 @@ html.us-onboarding-active .auth-card{margin:auto;width:min(100%,420px);min-width
 .us-ob-swatch i{display:block;width:30px;height:30px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}
 .us-ob-swatch.is-on{border-color:var(--us-color-text,#f7efe9)}
 .us-ob-swatch:disabled{opacity:.3;cursor:default}
+
+/* Patch 1.7.2, «Chi sei in US?» (tavola approvata il 17/12/2026): «Il tuo colore» with
+   what it is for above the dots, the partner's colour marked with their mini avatar,
+   a line that shows where your colour goes; the name under each avatar, in its halo. */
+.us-ob-colors:not([hidden]){display:flex;flex-direction:column;gap:12px;width:100%;margin:2px 0 4px}
+.us-ob-colors-head{display:grid;gap:2px;text-align:left}
+.us-ob-colors-head b{font:700 16px/1.3 var(--us-font-ui,'Figtree',sans-serif);color:var(--us-color-text)}
+.us-ob-colors-head small{font:400 13px/1.4 var(--us-font-ui,'Figtree',sans-serif);color:var(--us-color-text-2)}
+.us-ob-swatches{display:grid;grid-template-columns:repeat(4,44px);justify-content:space-around;gap:12px 8px}
+.us-ob-swatch{position:relative}
+.us-ob-swatch i{width:34px;height:34px}
+.us-ob-swatch:disabled.is-taken{opacity:1}
+.us-ob-swatch.is-taken i{opacity:.45}
+.us-ob-swatch-who{position:absolute;right:-5px;bottom:-5px;display:grid;place-items:center;width:24px;height:24px;overflow:hidden;border-radius:50%;border:2px solid var(--us-color-bg,#17111c);background:var(--us-color-surface,#241b2a);line-height:0}
+.us-ob-swatch-who>*{max-width:22px;max-height:22px}
+.us-ob-swatch-who svg{width:22px;height:auto}
+.us-ob-preview{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 12px;border-radius:14px;background:var(--us-color-surface,#241b2a);color:var(--us-color-text-2);font:400 12px/1.3 var(--us-font-ui,'Figtree',sans-serif);text-align:left}
+.us-ob-preview-name{max-width:120px;overflow:hidden;padding:4px 10px;border-radius:12px;background:var(--us-ob-mine,var(--us-tu));color:var(--us-inchiostro,#2a1a1f);font-weight:700;text-overflow:ellipsis;white-space:nowrap}
+.us-ob-preview-think{padding:3px 10px;border-radius:12px;border:1.5px solid var(--us-ob-mine,var(--us-tu));color:var(--us-color-text)}
+.us-ob-preview-note{width:24px;height:24px;background:color-mix(in srgb,var(--us-ob-mine,var(--us-tu)) 65%,#fff);transform:rotate(-4deg);box-shadow:0 2px 4px rgba(0,0,0,.14)}
+.us-ob-venn .ov-cell{display:flex;flex-direction:column;align-items:center;gap:8px;min-width:0}
+.us-ob-venn .ov-cell-a{--ov-c:var(--us-rosa)}
+.us-ob-venn .ov-cell-b{--ov-c:var(--us-lilla)}
+.us-ob-venn .ov-cell .ov-char{position:relative;isolation:isolate}
+.us-ob-venn .ov-cell .ov-char:not(.ov-wait)::before{content:"";position:absolute;left:50%;top:50%;z-index:-1;width:100px;height:100px;margin:-50px 0 0 -50px;border-radius:50%;background:color-mix(in srgb,var(--ov-c) 20%,transparent);box-shadow:0 0 0 3px var(--ov-c);transition:background-color .3s,box-shadow .3s}
+.us-ob-venn .ov-cell:not(.is-me) .ov-char:not(.ov-wait)::before{box-shadow:0 0 0 2px color-mix(in srgb,var(--ov-c) 70%,transparent)}
+.us-ob-venn .ov-name{max-width:120px;overflow:hidden;color:var(--us-color-text-2);font:600 14px/1.3 var(--us-font-ui,'Figtree',sans-serif);text-overflow:ellipsis;white-space:nowrap}
+.us-ob-venn .ov-cell.is-me .ov-name{color:var(--us-color-text);font-weight:700}
+.us-ob-venn .ov-duo:has(.us-avatar.is-long){padding-bottom:0}
+.us-ob-venn .ov-duo:has(.us-avatar.is-long) .ov-name{margin-top:28px}

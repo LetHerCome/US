@@ -139,6 +139,15 @@ test('first run: Tu with birthday, create, colour, invite; the partner joins; ea
     await partner.page.waitForFunction(()=>window.usProfile?.id==='u2');
     await visible(partner.page,'usDeviceSetup');await partner.page.waitForFunction(()=>document.getElementById('usDeviceSetup').dataset.step==='color');
     assert.equal(await text(partner.page,'#usSetupTitle'),'Chi sei in US?');
+    // Patch 1.7.2 (tavola «Chi sei» approvata): the colour says what it is for, the
+    // partner's colour carries their mini avatar, the preview names who will see it.
+    await partner.page.waitForFunction(()=>document.querySelector('#usSetupColors .us-ob-preview-say'));
+    assert.equal(await text(partner.page,'#usSetupColors .us-ob-colors-head'),'Il tuo coloreLo vedrete accanto al tuo nome, nei Ti penso e sui post-it.');
+    assert.equal(await text(partner.page,'#usSetupColors .us-ob-preview-say'),'Così ti vedrà Mira:');
+    assert.equal(await text(partner.page,'#usSetupColors .us-ob-preview-name'),'Nico');
+    assert.equal(await partner.page.locator('#usSetupColors .us-ob-swatch.is-taken .us-ob-swatch-who').count(),1);
+    assert.deepEqual(await partner.page.locator('#usSetupVenn .ov-name').allTextContents(),['Tu','Mira']);
+    assert.equal(await partner.page.locator('#usSetupVenn .ov-l').count(),0);
     assert.equal(await text(partner.page,'#usSetupKicker'),'Voi · 2 di 4');
     assert.equal(await partner.page.evaluate(()=>document.activeElement?.id),'usSetupTitle');
     assert.equal(await partner.page.locator('.app').evaluate(el=>el.inert&&el.getAttribute('aria-hidden')==='true'),true,'the app behind is unreachable');
