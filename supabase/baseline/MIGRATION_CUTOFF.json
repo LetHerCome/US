@@ -113,7 +113,8 @@
     "20261214090000_punti_data_vera.sql",
     "20261214110000_richiami_us.sql",
     "20261214150000_controllo_1_7_0.sql",
-    "20261216090000_inglese_play_us_archivio_gioca.sql"
+    "20261216090000_inglese_play_us_archivio_gioca.sql",
+    "20261217100000_apple_sign_in_tokens.sql"
   ],
   "forward_migrations": [
     "20261004110718_f2c_edge_cron_source_of_truth.sql",
@@ -222,7 +223,8 @@
     "20261214090000_punti_data_vera.sql",
     "20261214110000_richiami_us.sql",
     "20261214150000_controllo_1_7_0.sql",
-    "20261216090000_inglese_play_us_archivio_gioca.sql"
+    "20261216090000_inglese_play_us_archivio_gioca.sql",
+    "20261217100000_apple_sign_in_tokens.sql"
   ],
   "counts": {
     "repo_files": 47,

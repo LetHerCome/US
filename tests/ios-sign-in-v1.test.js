@@ -172,7 +172,7 @@ test('UI: «Continua con Apple» right after Google, hidden until the iPhone plu
     assert.ok(html.indexOf(`id="${google}"`) < html.indexOf(`id="${apple}"`), `${apple} after ${google}`);
   }
   const app = read('app.js');
-  assert.match(app, /window\.usAppleAuth = window\.usS31Auth && window\.UsAppleAuth\?\.create\?\.\(\{auth:sb\.auth\}\) \|\| null;/);
+  assert.match(app, /window\.usAppleAuth = window\.usS31Auth && window\.UsAppleAuth\?\.create\?\.\(\{auth:sb\.auth,functions:sb\.functions\}\) \|\| null;/);
   const mount = app.slice(app.indexOf('function mountAppleSignIn'), app.indexOf('(function mountGoogleTerms'));
   assert.match(mount, /if\(!button\|\|!window\.usAppleAuth\?\.supported\?\.\(\)\)return;\s*button\.hidden=false;/);
   assert.match(mount, /if\(result\.ok\|\|result\.kind==='cancelled'\)return;/, 'closing the sheet is a choice');

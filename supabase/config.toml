@@ -71,6 +71,9 @@ verify_jwt = true
 [functions.delete-account]
 verify_jwt = true
 
+[functions.apple-sign-in-token]
+verify_jwt = true
+
 # Cron/operator only, authenticated by x-us-cron-key (Vault).
 [functions.account-deletion-worker]
 verify_jwt = false

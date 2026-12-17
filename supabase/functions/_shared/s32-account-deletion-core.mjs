@@ -221,7 +221,7 @@ function isUserNotFound(error) {
 //   state db_done      -> storage cleanup, auth delete, completed
 //   state storage_done -> auth delete, completed
 //   state completed    -> no-op
-export async function finishAccountDeletion({ uid, admin, storage, rpc, log = noop, plan = null, exportsStorage = null }) {
+export async function finishAccountDeletion({ uid, admin, storage, rpc, log = noop, plan = null, exportsStorage = null, revokeApple = null }) {
   if (!UUID.test(String(uid || ''))) throw new DeletionError('uid_invalid', 400);
   let current = plan;
   if (!current) {
@@ -269,6 +269,12 @@ export async function finishAccountDeletion({ uid, admin, storage, rpc, log = no
     }
     // A failed mark is tolerated: a retry re-runs the idempotent cleanup.
     await markState(rpc, uid, 'storage_done', null, log);
+  }
+
+  // Accedi con Apple (17/12/2026): revoke Apple's token while the user still
+  // exists (App Store 5.1.1(v)). Best effort: it never stops the deletion.
+  if (revokeApple) {
+    try { await revokeApple(uid); } catch { log({ step: 'apple_revoke', outcome: 'error' }); }
   }
 
   let deleteError = null;
@@ -331,7 +337,7 @@ export async function tellPartnerWidgets(notifyPartnerLeft, stays, client, log =
 // lazily, only after all cheap request checks have passed).
 // Returns {status, body} — the Edge wrapper adds headers.
 // notifyPartnerLeft (optional): async ({client, coupleId, partnerIds}) after the DB step.
-export async function handleDeleteAccount({ method, origin, authorization, readBody, env, nowSeconds, createClient, log = noop, notifyPartnerLeft = /** @type {any} */ (null) }) {
+export async function handleDeleteAccount({ method, origin, authorization, readBody, env, nowSeconds, createClient, log = noop, notifyPartnerLeft = /** @type {any} */ (null), revokeApple = /** @type {any} */ (null) }) {
   if (!isDeletionEnabled(env)) return { status: 503, body: { error: 'deletion_disabled' } };
   if (!isOriginAllowed(origin, env?.US_ALLOWED_ORIGINS)) return { status: 403, body: { error: 'origin_denied' } };
   if (method === 'OPTIONS') return { status: 204, body: null };
@@ -402,7 +408,7 @@ export async function handleDeleteAccount({ method, origin, authorization, readB
 
   const storage = client.storage.from(STORAGE_BUCKET);
   const exportsStorage = client.storage.from(EXPORTS_BUCKET);
-  const finish = await finishAccountDeletion({ uid, admin: adminApi, storage, rpc, log, plan, exportsStorage });
+  const finish = await finishAccountDeletion({ uid, admin: adminApi, storage, rpc, log, plan, exportsStorage, revokeApple: revokeApple ? (id) => revokeApple({ client, uid: id }) : null });
   if (finish.status === 'deleted') return { status: 200, body: { status: 'deleted' } };
   return { status: 202, body: { status: 'pending_cleanup' } };
 }
@@ -419,7 +425,7 @@ export const WORKER_MAX_BATCH = 50;
 // afterPurge (optional): further lifecycle steps run with the same
 // authenticated client (leave-the-couple retries, expired exports); its
 // result is merged into the response body.
-export async function runDeletionWorker({ method, cronKey, readBody, env, createClient, log = noop, afterPurge = /** @type {any} */ (null) }) {
+export async function runDeletionWorker({ method, cronKey, readBody, env, createClient, log = noop, afterPurge = /** @type {any} */ (null), revokeApple = /** @type {any} */ (null) }) {
   if (!isDeletionEnabled(env)) return { status: 503, body: { error: 'deletion_disabled' } };
   if (method !== 'POST') return { status: 405, body: { error: 'method_not_allowed' } };
   const presented = String(cronKey || '').trim();
@@ -453,7 +459,7 @@ export async function runDeletionWorker({ method, cronKey, readBody, env, create
     counts.claimed++;
     let res;
     try {
-      res = await finishAccountDeletion({ uid, admin: client.auth.admin, storage, rpc, log, exportsStorage });
+      res = await finishAccountDeletion({ uid, admin: client.auth.admin, storage, rpc, log, exportsStorage, revokeApple: revokeApple ? (id) => revokeApple({ client, uid: id }) : null });
     } catch {
       res = { status: 'pending_cleanup' };
     }

@@ -2701,7 +2701,7 @@ for(const [id,statusId] of [['usGoogleSignIn','loginStatus'],['usGoogleSignUp','
 // the iPhone. google-auth.js UsAppleAuth shows it only where the native plugin is.
 // Apple gives the name only at the first sign-in: kept for this session so the
 // onboarding starts from it (Apple: never ask again what it already gave).
-window.usAppleAuth = window.usS31Auth && window.UsAppleAuth?.create?.({auth:sb.auth}) || null;
+window.usAppleAuth = window.usS31Auth && window.UsAppleAuth?.create?.({auth:sb.auth,functions:sb.functions}) || null;
 const US_APPLE_SIGN_IN_ERRORS=Object.freeze({
   unavailable:'Accesso con Apple non disponibile su questo telefono.'
 });
