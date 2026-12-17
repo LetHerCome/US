@@ -13,6 +13,8 @@ const PERSONAL_CASCADE=new Set([
   'auth.users>profiles.id','auth.users>daily_answers.user_id','auth.users>moods.user_id','auth.users>quiz_responses.user_id',
   // US Plus (29/10/2026): the entitlement goes with the account (Play's subscription is warned about before deletion, D4).
   'auth.users>plus_entitlements.user_id',
+  // Accedi con Apple (17/12/2026): Apple's refresh token goes with the account, revoked just before.
+  'auth.users>apple_sign_in_tokens.user_id',
   // Play Us (28/11/2026): a live game and its moves go with the account; the memory it made stays in Ricordi.
   'profiles>play_us_sessions.invited_by','profiles>play_us_moves.user_id',
   'profiles>calendar_entries.owner_id','profiles>calendar_reminders.recipient_id','profiles>calendar_reminders.requested_by',

@@ -11,7 +11,7 @@ import { exchangeAuthorizationCode, revokeRefreshToken } from './apple-sign-in.m
 
 export const APPLE_TOKENS_TABLE = 'apple_sign_in_tokens';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const noop = () => {};
+const noop = (_entry) => {};
 const usesApple = (user) => (Array.isArray(user?.identities) ? user.identities : []).some((i) => i?.provider === 'apple')
   || user?.app_metadata?.provider === 'apple'
   || (Array.isArray(user?.app_metadata?.providers) && user.app_metadata.providers.includes('apple'));
