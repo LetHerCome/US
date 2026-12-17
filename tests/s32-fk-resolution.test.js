@@ -88,7 +88,8 @@ test('every user reference is classified, and shared content fails closed',async
     // Widget in tempo reale (03/12/2026): +1 (who last drew for the widget).
     // Calendario del telefono (07/12/2026): +1 (whose phone sent the commitment).
     // I richiami di US (14/12/2026): +2 (who opened US, who got a richiamo).
-    assert.equal(seen.size,57);
+    // Accedi con Apple (17/12/2026): +1 (whose Apple token).
+    assert.equal(seen.size,58);
   }finally{await db.close();}
 });
 
