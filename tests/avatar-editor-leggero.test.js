@@ -110,10 +110,10 @@ test('in the app: a choice redraws only what it changes', async (t) => {
       };
     });
     assert.deepEqual(afterHair, { sameStage: true, sameTiles: true, pressed: 3, pressedCount: 1 }, 'another haircut: only the selection moves');
-    const before = await page.evaluate(() => document.querySelector('.us-ave [data-ave-set="hair"] svg').innerHTML);
+    const before = await page.evaluate(() => document.querySelector('.us-ave [data-ave-set="hair"] img').src);
     await page.click('.us-ave [data-ave-set="hairColor"]:nth-child(3)');
     const afterColour = await page.evaluate(() => ({
-      art: document.querySelector('.us-ave [data-ave-set="hair"] svg').innerHTML,
+      art: document.querySelector('.us-ave [data-ave-set="hair"] img').src,
       sameStage: document.querySelector('.us-ave .us-ave-stage') === window.__nodes.stage,
       colourPressed: [...document.querySelectorAll('.us-ave [data-ave-set="hairColor"]')].map((el) => el.getAttribute('aria-pressed')).indexOf('true')
     }));
@@ -124,6 +124,63 @@ test('in the app: a choice redraws only what it changes', async (t) => {
     await page.click('.us-ave [data-ave-tab="faccia"]');
     assert.equal(await page.evaluate(() => document.querySelector('.us-ave [data-ave-tab="faccia"]').getAttribute('aria-selected')), 'true');
     assert.ok(await page.evaluate(() => document.querySelectorAll('.us-ave [data-ave-set="face"][aria-pressed="true"]').length === 1));
+    assert.deepEqual(errors, []);
+    await ctx.close();
+  } finally { await h.close(); }
+});
+
+// Patch 1.7.2 (tavola approvata il 18/12/2026): the tiles are still pictures of the same drawing.
+// Inline, Oggetti alone put about 1,800 drawing nodes in the page, laid out and painted again at
+// every change (the jolt of about a second when opening it on a phone). A picture is painted
+// once and kept; the other tabs' pictures are made while the finger rests. Only the big avatar
+// at the top is a drawing that moves.
+test('in the app: the tiles are still pictures, drawn where the drawing was; only the big one moves', async (t) => {
+  const h = await start();
+  if (!h) return t.skip('Playwright unavailable');
+  try {
+    const { page, ctx, errors } = await pageFor(h, { width: 390, height: 844 });
+    await page.evaluate(() => window.UsAvatarEditor.open({ mode: 'edit' }));
+    await page.waitForSelector('.us-ave [data-ave-big] svg.us-avatar');
+    for (const tab of ['faccia', 'capelli', 'oggetti']) {
+      await page.click(`.us-ave [data-ave-tab="${tab}"]`);
+      const panel = await page.evaluate(() => {
+        const p = document.querySelector('.us-ave [data-ave-panel]');
+        const tiles = [...p.querySelectorAll('.us-ave-tile')];
+        return {
+          tiles: tiles.length,
+          pictures: tiles.filter((el) => el.querySelector(':scope > .us-ave-art > img[src^="data:image/svg+xml"]')).length,
+          drawings: p.querySelectorAll('svg').length,
+          nodes: p.querySelectorAll('*').length
+        };
+      });
+      assert.ok(panel.tiles > 0, tab);
+      assert.equal(panel.pictures, panel.tiles, `${tab}: every tile is a picture`);
+      assert.equal(panel.drawings, 0, `${tab}: no drawing in the tiles`);
+      assert.ok(panel.nodes < 200, `${tab}: ${panel.nodes} nodes`);
+    }
+    assert.equal(await page.locator('.us-ave [data-ave-big] svg.us-avatar').count(), 1, 'the big one is still the drawing');
+    // long hair and hats go past the box, as the drawing did; the name stays on top
+    await page.click('.us-ave [data-ave-tab="capelli"]');
+    const long = await page.evaluate(() => {
+      const tile = [...document.querySelectorAll('.us-ave [data-ave-set="hair"]')].find((el) => el.dataset.aveVal === 'lisci');
+      const box = tile.querySelector('.us-ave-art'), img = box.querySelector('img'), name = tile.querySelector(':scope > span:not(.us-ave-art)');
+      const b = box.getBoundingClientRect(), i = img.getBoundingClientRect();
+      const svg = decodeURIComponent(img.src.split(',')[1]);
+      return {
+        overflow: getComputedStyle(box).overflow,
+        around: i.top < b.top && i.left < b.left && i.right > b.right && i.bottom > b.bottom,
+        nameOnTop: getComputedStyle(name).position === 'relative',
+        ids: /id="uavs/.test(svg),
+        glint: /\.us-acc-glint,\.us-acc-gem,\.us-acc-note\{opacity:0\}/.test(svg)
+      };
+    });
+    assert.deepEqual(long, { overflow: 'visible', around: true, nameOnTop: true, ids: true, glint: true });
+    // the same look is the same picture: back to a tab, nothing new to paint
+    const first = await page.evaluate(() => [...document.querySelectorAll('.us-ave [data-ave-panel] img')].map((el) => el.src));
+    await page.click('.us-ave [data-ave-tab="faccia"]');
+    await page.click('.us-ave [data-ave-tab="capelli"]');
+    assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('.us-ave [data-ave-panel] img')].map((el) => el.src)), first);
+    await page.click('.us-ave [data-ave-back]');
     assert.deepEqual(errors, []);
     await ctx.close();
   } finally { await h.close(); }

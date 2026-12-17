@@ -38,7 +38,12 @@
 .us-ave-tile svg{display:block;max-width:100%;height:auto}
 .us-ave-tile span{font:700 11px Figtree,sans-serif;color:#f7efe9;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .us-ave-tile small{font:600 10px Figtree,sans-serif;color:#cdbfc6}
-.us-ave-tile.is-locked svg{opacity:.38;filter:grayscale(.6)}
+.us-ave-tile.is-locked :is(svg,.us-ave-art){opacity:.38;filter:grayscale(.6)}
+/* Patch 1.7.2: the tile's drawing as a still picture, in the same box as the drawing it replaces. */
+.us-ave-tile .us-ave-art{position:relative;display:block;max-width:100%;flex:none;overflow:visible}
+/* the name stays over the picture, as it stayed over the drawing */
+.us-ave-tile>span:not(.us-ave-art),.us-ave-tile>small{position:relative}
+.us-ave-art img{position:absolute;display:block;max-width:none;pointer-events:none;user-select:none;-webkit-user-drag:none}
 .us-ave-sws{display:flex;gap:8px;flex-wrap:wrap}
 .us-ave-sw{width:36px;height:36px;border:0;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}
 .us-ave-sw[aria-pressed="true"]{box-shadow:0 0 0 3px #170d17,0 0 0 5px #ff7c96}
