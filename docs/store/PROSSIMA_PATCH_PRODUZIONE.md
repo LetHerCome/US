@@ -2,13 +2,28 @@
 
 ## Dopo la 1.7.1 (in raccolta)
 
-Ogni cambio provato su staging si scrive qui, con le migrazioni e le funzioni Edge che porta.
+Niente ancora: ogni cambio provato su staging si scrive qui, con le migrazioni e le funzioni Edge che porta.
+
+## Uscita del 17/12/2026: Accedi con Apple e pagina App Store
 
 - **Accedi con Apple, revoca all'eliminazione dell'account (17/12/2026, per la revisione di Apple, regola 5.1.1(v)):** subito dopo «Continua con Apple» l'app manda il codice monouso di Apple alla nuova Edge `apple-sign-in-token`, che lo cambia col refresh token di Apple e lo tiene in `public.apple_sign_in_tokens` (solo service role). Quando l'account si elimina, `delete-account` (e `account-deletion-worker` nei tentativi successivi) revoca il token presso Apple prima di cancellare l'utente. Tutto senza bloccare niente: senza chiave, con Apple irraggiungibile o senza token, l'accesso e l'eliminazione vanno avanti come prima. Funziona solo con i segreti Edge `APPLE_SIGN_IN_KEY_ID` e `APPLE_SIGN_IN_PRIVATE_KEY` (chiave «Sign in with Apple» da creare nel portale Apple, a mano dal founder). Gli account Apple creati prima non hanno token: per loro vale il messaggio già presente (togliere US da Impostazioni › ID Apple).
   - Migrazione: `20261217100000_apple_sign_in_tokens`.
   - Edge: `apple-sign-in-token` (nuova), `delete-account`, `account-deletion-worker`.
   - Web: `google-auth.js`, `app.js`.
 - **Strumento per la pagina App Store (17/12/2026):** workflow «iOS App Store review prep» (`scripts/ios-app-store-review.mjs`, scelte in `docs/store/app-store-review-1-7-1.json`): versione 1.7.1, build 502604, link, categoria, età, contatto e note per la revisione. Non invia mai in revisione; telefono, account demo e Privacy dell'app restano a mano. Nessun effetto sull'app.
+
+Web e server, sulla 1.7.1 già negli store: le app prendono il web alla riapertura, senza AAB né TestFlight nuovi (il codice nativo non cambia: il plugin dava già il codice di Apple).
+
+### Ordine in produzione
+
+1. **Build id:** `us-rilascio-20261217-114`.
+2. **Staging:** PR #375, migrazione su US-STAGING ed Edge su staging.
+3. **Merge su `main`** (PR, CI verde). Cloudflare `us` pubblica da solo: finché la tabella e la Edge non ci sono, l'app non manda niente di utile e non si blocca.
+4. **Migrazione** `20261217100000_apple_sign_in_tokens` in produzione (Supabase SQL, PRODUZIONE).
+5. **Edge in produzione:** `apple-sign-in-token`, `delete-account`, `account-deletion-worker` (da main).
+6. **Web:** `app.uscouple.app` serve `us-rilascio-20261217-114`.
+7. **Staging uguale a main.**
+8. **A mano, Francesco:** chiave «Sign in with Apple» e segreti `APPLE_SIGN_IN_KEY_ID`, `APPLE_SIGN_IN_PRIVATE_KEY` (staging e produzione).
 
 ## Correzione web del 16/12/2026: notifiche Android
 
