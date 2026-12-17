@@ -4415,7 +4415,9 @@
     'Chi sei · 3 di 3': 'Who you are · 3 of 3',
     'Invita · 4 di 4': 'Invite · 4 of 4',
     'Lo crei tu, o entri in quello della tua persona.': 'Create it yourself, or join your person’s.',
-    'Da qui partono i giorni insieme e l’anniversario.': 'Your days together and your anniversary count from here.'
+    'Da qui partono i giorni insieme e l’anniversario.': 'Your days together and your anniversary count from here.',
+    'Manca solo': 'Only missing',
+    'Condividi l’invito': 'Share the invite'
   };
   if (typeof module === 'object' && module.exports) module.exports = EN;
   else window.UsI18n?.register('en', EN);

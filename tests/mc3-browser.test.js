@@ -85,7 +85,8 @@ for(const [width,height] of [[320,568],[390,844],[844,390]])test(`MC3 create/inv
   await page.locator('#mc3Create button[type=submit]').click();await page.waitForFunction(()=>!document.getElementById('mc3Color').hidden);
   assert.equal(await page.evaluate(()=>window.usProfile),null);await capture(page,'color',width);
   await page.click('#mc3ColorNext');await page.waitForFunction(()=>!document.getElementById('mc3Waiting').hidden);
-  await page.click('#mc3Generate');await page.waitForFunction(()=>document.getElementById('mc3Code').value.length>0);
+  // Patch 1.7.2: the first invite makes itself.
+  await page.waitForFunction(()=>document.getElementById('mc3Code').value.length>0);
   const token=await page.inputValue('#mc3Code');await page.click('#mc3CopyCode');assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),token);
   await capture(page,'waiting',width);
   await page.locator('#mc3Refresh').scrollIntoViewIfNeeded();await capture(page,'waiting-actions',width);
@@ -110,7 +111,7 @@ test('MC3 four users / two couples: partner join and creator soft transition pre
   await a.page.waitForFunction(()=>window.UsIdentity?.current().partnerName==='Beatrice');assert.equal(await a.page.locator('#usOnboarding').isVisible(),false);await capture(a.page,'paired',390);
   await tuStep(creator.page,'Mira');await creator.page.click('#mc3ChooseCreate');await creator.page.selectOption('#mc3DateDay','1');await creator.page.selectOption('#mc3DateMonth','1');await creator.page.selectOption('#mc3DateYear','2024');await creator.page.locator('#mc3Create button[type=submit]').click();await creator.page.waitForFunction(()=>!document.getElementById('mc3Color').hidden);
   await creator.page.click('#mc3ColorNext');await creator.page.waitForFunction(()=>!document.getElementById('mc3Waiting').hidden);
-  await creator.page.click('#mc3Generate');await creator.page.waitForFunction(()=>document.getElementById('mc3Code').value);const token=await creator.page.inputValue('#mc3Code');
+  await creator.page.waitForFunction(()=>document.getElementById('mc3Code').value);const token=await creator.page.inputValue('#mc3Code');
   const partner=await pageFor(h,b,{user:'u2'});await tuStep(partner.page,'Nico');await partner.page.click('#mc3ChooseJoin');await partner.page.fill('#mc3JoinCode',token.match(/.{1,4}/g).join(' - '));await partner.page.locator('#mc3Join button[type=submit]').click();
   await partner.page.waitForFunction(()=>window.usProfile?.id==='u2'&&window.UsIdentity?.current().partnerName==='Mira');
   // 1.0 (A2): the waiting screen checks by itself every 10 s; tap only if it has not got there yet.

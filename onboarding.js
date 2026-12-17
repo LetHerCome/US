@@ -1401,7 +1401,7 @@
     const node=id=>document.getElementById(id);
     let mode='me',lastKind='',lastView='',lastInvite='',hiddenPrivate=[],me={name:'',birthday:null},meFor='',justCreated=false,note={text:'',kind:''},dismissed='';
     // L'invito che si rinnova (27/11/2026): one new code by itself per opening when the old one expired.
-    let autoRenewed=false,notifyState='';
+    let autoRenewed=false,autoCreated=false,notifyState='';
     // The button you pressed says what is happening while it works (the design's busy()).
     let pressed=null;
     // Paired from a step on screen: that step stays, still, until the setup takes its place.
@@ -1462,7 +1462,7 @@
     function render(state){
       // What was typed in "Tu" belongs to one account: never carry it across a switch.
       const uid=controller.userId;
-      if(uid&&uid!==meFor){me={name:'',birthday:null};justCreated=false;meFor=uid;}
+      if(uid&&uid!==meFor){me={name:'',birthday:null};justCreated=false;autoCreated=false;meFor=uid;}
       const active=!['SIGNED_OUT','PAIRED'].includes(state.kind);
       const changed=state.kind!==lastKind;
       if(changed){
@@ -1532,7 +1532,7 @@
       node('mc3Progress').style.setProperty('--us-ob-delay',`${Math.max(0,swap?.after||0)}ms`);
       node('mc3Progress').style.setProperty('--us-progress',String(stepAt/stepsAll||0));
       node('mc3Progress').style.setProperty('--us-ob-pieces',String(stepsAll));
-      const titles={me:['Iniziamo da ','te'],create:['Il vostro US, ','da qui'],join:['Il vostro US, ','da qui'],color:['Chi sei in ','US?'],waiting:['Il tuo spazio ','è pronto'],error:['Verifichiamo il tuo accesso','']};
+      const titles={me:['Iniziamo da ','te'],create:['Il vostro US, ','da qui'],join:['Il vostro US, ','da qui'],color:['Chi sei in ','US?'],waiting:['Manca solo ','la tua persona'],error:['Verifichiamo il tuo accesso','']};
       setTitle(node('mc3Title'),...titles[view]);
       const ownName=waiting?state.profile.display_name.trim():me.name;
       const copy={
@@ -1576,6 +1576,9 @@
       node('mc3Generate').textContent=invite?.status==='none'?'Crea invito':'Genera nuovo codice';
       node('mc3Revoke').hidden=!waiting||invite?.status!=='pending';
       if(waiting&&active&&invite?.status==='expired'&&!state.busy&&!autoRenewed){autoRenewed=true;note={text:'Il codice era scaduto: eccone uno nuovo.',kind:'neutral'};setTimeout(()=>run(()=>controller.generate()),0);}
+      // Patch 1.7.2 (tavola approvata): the first invite makes itself, once per opening,
+      // when the invite screen is on and there is none yet («Crea invito» was one more tap).
+      if(view==='waiting'&&active&&invite?.status==='none'&&!state.busy&&!state.message&&!autoCreated){autoCreated=true;setTimeout(()=>{if(controller.state.kind==='MEMBER_WAITING_PARTNER'&&controller.state.membership?.invite?.status==='none'&&!controller.state.busy&&lastView==='waiting')run(()=>controller.generate());},0);}
       paintNotify(waiting&&active);
       root.querySelectorAll('button,input,select').forEach(el=>{el.disabled=state.busy&&el.id!=='mc3Exit';});
       if(pressed&&state.busy&&active){if(pressed.label)pressed.button.textContent=pressed.label;pressed.button.dataset.usBusy='';root.dataset.usBusy='';}

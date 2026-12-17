@@ -131,7 +131,10 @@ test('first run: Tu, Il vostro US, Chi sei, Invita; the partner joins in three; 
     assert.equal(await page.evaluate(()=>localStorage.getItem('us:setup:v1:pending:u1')),'created');
     assert.deepEqual(b.calls.find(c=>c.name==='create_couple').args,{p_display_name:'Mira',p_started_on:'2024-01-01',p_couple_name:'US.'});
     await page.click('#mc3ColorNext');await visible(page,'mc3Waiting');
-    await page.click('#mc3Generate');await page.waitForFunction(()=>document.getElementById('mc3Code').value.length>0);
+    // Patch 1.7.2: the invite makes itself («Crea invito» is gone), once.
+    assert.equal(await text(page,'#mc3Kicker'),'Invita · 4 di 4');assert.equal(await text(page,'#mc3Title'),'Manca solo la tua persona');
+    await page.waitForFunction(()=>document.getElementById('mc3Code').value.length>0);
+    assert.equal(b.calls.filter(c=>c.name==='create_partner_invite').length,1);
     assert.match(await text(page,'#mc3InviteStatus'),/^Invito in attesa · scade il \d+ \S+ alle \d\d:\d\d$/);
     const token=await page.inputValue('#mc3Code');
 
@@ -266,8 +269,8 @@ test('1.0 A2: Condividi, the code through a trip to another app, and the partner
     await visible(page,'mc3Me');await page.fill('#mc3Name','Mira');await page.click('#mc3MeNext');
     await page.selectOption('#mc3DateDay','1');await page.selectOption('#mc3DateMonth','1');await page.selectOption('#mc3DateYear','2024');await page.locator('#mc3Create button[type=submit]').click();
     await visible(page,'mc3Color');await page.click('#mc3ColorNext');await visible(page,'mc3Waiting');
-    assert.equal(await page.locator('#mc3ShareCode').isVisible(),false,'nothing to share before a code');
-    await page.click('#mc3Generate');await page.waitForFunction(()=>document.getElementById('mc3Code').value.length>0);
+    await page.waitForFunction(()=>document.getElementById('mc3Code').value.length>0);
+    assert.equal(await text(page,'#mc3ShareCode'),'Condividi l’invito');
     const token=await page.inputValue('#mc3Code');
     for(const id of ['mc3ShareCode','mc3CopyCode']){const box=await page.locator('#'+id).boundingBox();assert.ok(box.height>=44&&box.width>=120,id);}
     await page.click('#mc3ShareCode');
@@ -304,7 +307,7 @@ test('1.0 F5: on Android "Tutto pronto" offers the Ti penso widget once the laun
     const creator=await pageFor(h,b,{user:'u1'});const c=creator.page;
     await visible(c,'mc3Me');await c.fill('#mc3Name','Mira');await c.click('#mc3MeNext');
     await c.selectOption('#mc3DateDay','1');await c.selectOption('#mc3DateMonth','1');await c.selectOption('#mc3DateYear','2024');await c.locator('#mc3Create button[type=submit]').click();
-    await visible(c,'mc3Color');await c.click('#mc3ColorNext');await c.click('#mc3Generate');await c.waitForFunction(()=>document.getElementById('mc3Code').value.length>0);
+    await visible(c,'mc3Color');await c.click('#mc3ColorNext');await c.waitForFunction(()=>document.getElementById('mc3Code').value.length>0);
     const token=await c.inputValue('#mc3Code');
     const partner=await pageFor(h,b,{user:'u2'});const page=partner.page;
     await page.evaluate(()=>{
