@@ -1226,3 +1226,5 @@ html .auth-overlay #usOnboarding[data-view="join"] #mc3ChooseJoin{padding-bottom
 html .auth-overlay #usOnboarding[data-view="create"] #mc3ChooseJoin{order:4}
 html .auth-overlay .us-ob-step .us-ob-pick-panel{order:3;display:grid;gap:8px;margin-top:-18px;padding:6px 18px 18px;border:1px solid var(--us-ob-pick);border-top:0;border-radius:0 0 22px 22px;background:var(--us-color-surface)}
 html .auth-overlay .us-ob-step .us-ob-pick-panel .mc3-help{margin:0;color:var(--us-color-text-2);font:400 13px/1.4 var(--us-font-ui)}
+/* «Manca solo la tua persona» takes two lines and the invite is taller than the screen: room under the bar. */
+html .auth-overlay #usOnboarding[data-view="waiting"]>h2{margin-top:26px}
