@@ -85,7 +85,7 @@ test('app store review: for real it renames, attaches the build, fills URLs, age
   assert.equal(find('POST', '/v1/appStoreReviewDetails'), undefined, 'Apple wants the phone to create it: Francesco does');
   const availability = find('POST', '/v2/appAvailabilities').body;
   assert.deepEqual(availability.data.relationships.app.data, { type: 'apps', id: 'a1' });
-  assert.deepEqual(availability.included.map((t) => t.relationships.territory.data.id), ['ITA', 'USA']);
+  assert.deepEqual(availability.included.map((t) => [t.relationships.territory.data.id, t.attributes.available]), [['ITA', true], ['USA', true], ['CHN', false]]);
   assert.ok(!w.some((c) => /reviewSubmission|appStoreVersionSubmissions/.test(c.url)), 'never sends for review');
 });
 
@@ -104,8 +104,10 @@ test('app store review: availability is created once, every territory but the ex
   const body = availabilityRequest('a1', ['ITA', 'CHN', 'FRA'], { exclude: ['CHN'] });
   assert.equal(body.data.type, 'appAvailabilities');
   assert.equal(body.data.attributes.availableInNewTerritories, true);
-  assert.deepEqual(body.data.relationships.territoryAvailabilities.data.map((d) => d.id), ['${ta-ITA}', '${ta-FRA}']);
-  assert.deepEqual(body.included.map((t) => [t.id, t.attributes.available, t.attributes.preOrderEnabled]), [['${ta-ITA}', true, false], ['${ta-FRA}', true, false]]);
+  // Apple wants every territory in the request: the excluded ones as not available.
+  assert.deepEqual(body.data.relationships.territoryAvailabilities.data.map((d) => d.id), ['${ta-ITA}', '${ta-CHN}', '${ta-FRA}']);
+  assert.deepEqual(body.included.map((t) => [t.id, t.attributes.available, t.attributes.preOrderEnabled]), [['${ta-ITA}', true, false], ['${ta-CHN}', false, false], ['${ta-FRA}', true, false]]);
+  assert.deepEqual(body.included.map((t) => t.relationships.territory.data.id), ['ITA', 'CHN', 'FRA']);
   assert.throws(() => availabilityRequest('a1', ['CHN'], { exclude: ['CHN'] }), /Nessun paese/);
   assert.deepEqual(config.availability, { exclude: ['CHN'], availableInNewTerritories: true });
   const asc = fakeAsc({ availability: { id: 'av1' } });

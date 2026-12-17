@@ -55,11 +55,11 @@ export function ageRatingPlan(current, answers) {
 }
 
 // The first availability: every App Store territory but the excluded ones
-// (China mainland needs an ICP filing number US does not have).
+// (China mainland needs an ICP filing number US does not have). Apple wants
+// every territory in the request: the excluded ones go as not available.
 export function availabilityRequest(appId, territoryIds, { exclude = [], availableInNewTerritories = true } = {}) {
   const skip = new Set(exclude);
-  const ids = territoryIds.filter((id) => !skip.has(id));
-  if (!ids.length) throw new Error('Nessun paese da rendere disponibile');
+  if (!territoryIds.some((id) => !skip.has(id))) throw new Error('Nessun paese da rendere disponibile');
   const local = (id) => '${ta-' + id + '}';
   return {
     data: {
@@ -67,13 +67,13 @@ export function availabilityRequest(appId, territoryIds, { exclude = [], availab
       attributes: { availableInNewTerritories },
       relationships: {
         app: { data: { type: 'apps', id: appId } },
-        territoryAvailabilities: { data: ids.map((id) => ({ type: 'territoryAvailabilities', id: local(id) })) }
+        territoryAvailabilities: { data: territoryIds.map((id) => ({ type: 'territoryAvailabilities', id: local(id) })) }
       }
     },
-    included: ids.map((id) => ({
+    included: territoryIds.map((id) => ({
       type: 'territoryAvailabilities',
       id: local(id),
-      attributes: { available: true, preOrderEnabled: false },
+      attributes: { available: !skip.has(id), preOrderEnabled: false },
       relationships: { territory: { data: { type: 'territories', id } } }
     }))
   };
@@ -186,7 +186,7 @@ export async function prepareReview({ call, config, dryRun = true, bundleIdentif
       availableInNewTerritories: config.availability.availableInNewTerritories !== false
     });
     await write('POST', '/v2/appAvailabilities', body,
-      `disponibilità: ${body.included.length} paesi su ${territories.length} (esclusi: ${(config.availability.exclude || []).join(', ') || 'nessuno'})`);
+      `disponibilità: ${body.included.filter((t) => t.attributes.available).length} paesi su ${territories.length} (esclusi: ${(config.availability.exclude || []).join(', ') || 'nessuno'})`);
   } else {
     log(`Disponibilità: ${missing ? 'NON impostata: va scelta in App Store Connect › Prezzi e disponibilità' : availability.error ? `non letta (${availability.error})` : 'già impostata'}`);
   }
