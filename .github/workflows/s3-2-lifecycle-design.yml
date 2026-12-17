@@ -102,6 +102,7 @@ jobs:
           deno check --node-modules-dir=auto supabase/functions/export-my-data/index.ts
           deno check --node-modules-dir=auto supabase/functions/delete-account/index.ts
           deno check --node-modules-dir=auto supabase/functions/account-deletion-worker/index.ts
+          deno check --node-modules-dir=auto supabase/functions/apple-sign-in-token/index.ts
           deno check --node-modules-dir=auto supabase/functions/leave-couple/index.ts
           deno check --node-modules-dir=auto supabase/functions/export-user-data/index.ts
       - name: Ensure no unapproved deletion or deployment scripts

@@ -123,7 +123,12 @@
   // app): capability, never a platform check. Apple gives the name only the
   // first time: it comes back as `name` for the onboarding.
   const APPLE_PLUGIN = 'UsAppleSignIn';
-  function createApple({ auth, platform = globalThis.UsPlatform, crypto = globalThis.crypto } = {}) {
+  // 17/12/2026: Apple's one-time authorization code goes to the Edge function
+  // apple-sign-in-token, which keeps Apple's refresh token so that deleting the
+  // account can revoke it (App Store 5.1.1(v)). Best effort, never awaited by
+  // the sign-in: a failure changes nothing for the person.
+  const APPLE_CODE_FUNCTION = 'apple-sign-in-token';
+  function createApple({ auth, functions = null, platform = globalThis.UsPlatform, crypto = globalThis.crypto } = {}) {
     const native = Boolean(platform?.isNative);
     const plugin = () => (native && platform.isPluginAvailable?.(APPLE_PLUGIN) ? platform.getNativePlugin(APPLE_PLUGIN) : null);
     const supported = () => Boolean(auth && typeof auth.signInWithIdToken === 'function' && plugin());
@@ -136,7 +141,14 @@
       const result = await plugin().signIn({ nonce: await sha256Hex(nonce, crypto) });
       if (typeof result?.idToken !== 'string' || !result.idToken) throw Object.assign(new Error('failed'), { code: 'failed' });
       const name = typeof result.name === 'string' ? result.name.replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, 40) : '';
-      return { idToken: result.idToken, nonce, name };
+      const code = typeof result.authorizationCode === 'string' ? result.authorizationCode : '';
+      return { idToken: result.idToken, nonce, name, code };
+    }
+    function keepAppleCode(code, session) {
+      if (!code || !session?.access_token || typeof functions?.invoke !== 'function') return;
+      try {
+        Promise.resolve(functions.invoke(APPLE_CODE_FUNCTION, { body: { code }, headers: { Authorization: `Bearer ${session.access_token}` } })).catch(() => {});
+      } catch (_) { /* best effort */ }
     }
     async function exchange({ idToken, nonce }) {
       const { data, error } = await auth.signInWithIdToken({ provider: 'apple', token: idToken, nonce });
@@ -149,6 +161,7 @@
       try {
         const token = await appleToken();
         const result = await exchange(token);
+        if (result.ok) keepAppleCode(token.code, result.session);
         return result.ok ? { ok: true, kind: 'signed_in', userId: result.session.user?.id || '', name: token.name } : result;
       } catch (error) { return failure(error); }
     }

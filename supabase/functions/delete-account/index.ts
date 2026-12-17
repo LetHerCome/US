@@ -4,6 +4,8 @@ import { supabaseSecretKey } from "../_shared/supabase-secret.ts";
 import { handleDeleteAccount, isOriginAllowed } from "../_shared/s32-account-deletion-core.mjs";
 import { notifyPartnerLeft } from "../_shared/widget-signal-core.mjs";
 import { nativeTransport } from "../_shared/native-push-env.ts";
+import { appleSignInConfig } from "../_shared/apple-sign-in.mjs";
+import { revokeStoredAppleToken } from "../_shared/apple-sign-in-store.mjs";
 
 // US Store S3.2 — account deletion (Google Play "delete account" requirement).
 // Inert unless US_ACCOUNT_DELETION_ENABLED === "true" (keep it unset in
@@ -60,6 +62,9 @@ Deno.serve(async (request: Request) => {
       // The phones of who stays clear the partner from their widgets (silent push).
       notifyPartnerLeft: ({ client, coupleId, partnerIds }: { client: any; coupleId: string; partnerIds: string[] }) =>
         notifyPartnerLeft(client, { coupleId, partnerIds, native: nativeTransport() }),
+      // Accedi con Apple: Apple's token revoked before the user goes (App Store 5.1.1(v)).
+      revokeApple: ({ client, uid }: { client: any; uid: string }) =>
+        revokeStoredAppleToken({ client, uid, config: appleSignInConfig((key: string) => Deno.env.get(key)), log }),
     });
     if (result.body === null) return new Response(null, { status: result.status, headers });
     return new Response(JSON.stringify(result.body), { status: result.status, headers });
