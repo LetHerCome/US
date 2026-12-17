@@ -2,7 +2,13 @@
 
 ## Dopo la 1.7.1 (in raccolta)
 
-Niente ancora: ogni cambio provato su staging si scrive qui, con le migrazioni e le funzioni Edge che porta.
+Ogni cambio provato su staging si scrive qui, con le migrazioni e le funzioni Edge che porta.
+
+- **Accedi con Apple, revoca all'eliminazione dell'account (17/12/2026, per la revisione di Apple, regola 5.1.1(v)):** subito dopo «Continua con Apple» l'app manda il codice monouso di Apple alla nuova Edge `apple-sign-in-token`, che lo cambia col refresh token di Apple e lo tiene in `public.apple_sign_in_tokens` (solo service role). Quando l'account si elimina, `delete-account` (e `account-deletion-worker` nei tentativi successivi) revoca il token presso Apple prima di cancellare l'utente. Tutto senza bloccare niente: senza chiave, con Apple irraggiungibile o senza token, l'accesso e l'eliminazione vanno avanti come prima. Funziona solo con i segreti Edge `APPLE_SIGN_IN_KEY_ID` e `APPLE_SIGN_IN_PRIVATE_KEY` (chiave «Sign in with Apple» da creare nel portale Apple, a mano dal founder). Gli account Apple creati prima non hanno token: per loro vale il messaggio già presente (togliere US da Impostazioni › ID Apple).
+  - Migrazione: `20261217100000_apple_sign_in_tokens`.
+  - Edge: `apple-sign-in-token` (nuova), `delete-account`, `account-deletion-worker`.
+  - Web: `google-auth.js`, `app.js`.
+- **Strumento per la pagina App Store (17/12/2026):** workflow «iOS App Store review prep» (`scripts/ios-app-store-review.mjs`, scelte in `docs/store/app-store-review-1-7-1.json`): versione 1.7.1, build 502604, link, categoria, età, contatto e note per la revisione. Non invia mai in revisione; telefono, account demo e Privacy dell'app restano a mano. Nessun effetto sull'app.
 
 ## Correzione web del 16/12/2026: notifiche Android
 

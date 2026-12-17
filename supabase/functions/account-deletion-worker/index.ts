@@ -4,6 +4,8 @@ import { supabaseSecretKey } from "../_shared/supabase-secret.ts";
 import { runDeletionWorker, STORAGE_BUCKET } from "../_shared/s32-account-deletion-core.mjs";
 import { isLeaveEnabled, resumeCoupleDepartures } from "../_shared/s32-leave-couple-core.mjs";
 import { EXPORT_BUCKET, purgeExpiredExports } from "../_shared/s32-data-export-core.mjs";
+import { appleSignInConfig } from "../_shared/apple-sign-in.mjs";
+import { revokeStoredAppleToken } from "../_shared/apple-sign-in-store.mjs";
 
 // US Store S3.2 — retry worker for account deletions left in pending_cleanup
 // (Storage or Auth step failed after the database transaction) and purge of
@@ -38,6 +40,9 @@ Deno.serve(async (request: Request) => {
         });
       },
       log,
+      // Accedi con Apple: a retried deletion still revokes Apple's token first.
+      revokeApple: ({ client, uid }: { client: any; uid: string }) =>
+        revokeStoredAppleToken({ client, uid, config: appleSignInConfig((key: string) => Deno.env.get(key)), log }),
       afterPurge: async ({ client, rpc, limit, log }: { client: any; rpc: any; limit: number; log: (entry: Record<string, unknown>) => void }) => {
         const departures = isLeaveEnabled({ US_LEAVE_COUPLE_ENABLED: Deno.env.get("US_LEAVE_COUPLE_ENABLED") })
           ? await resumeCoupleDepartures({ rpc, storage: client.storage.from(STORAGE_BUCKET), limit, log })

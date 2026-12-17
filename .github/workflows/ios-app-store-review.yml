@@ -1,0 +1,58 @@
+name: iOS App Store review prep
+
+# By hand: prepares the App Store version for review through the App Store
+# Connect API (scripts/ios-app-store-review.mjs): version number, build, URLs,
+# category, age rating, App Review contact and notes, from a JSON in
+# docs/store. Never sends the app for review; phone, demo account and App
+# Privacy stay manual. Environment `ios-deploy`, from main only. prova = true
+# only reads and says what it would change.
+
+on:
+  workflow_dispatch:
+    inputs:
+      configurazione:
+        description: 'File con le scelte per la revisione'
+        type: string
+        default: 'docs/store/app-store-review-1-7-1.json'
+      prova:
+        description: 'Solo leggere, senza cambiare niente'
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  review:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: ios-deploy
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Prepare the version for review
+        env:
+          US_DRY_RUN: ${{ inputs.prova }}
+          US_CONFIG: ${{ inputs.configurazione }}
+          ASC_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          ASC_KEY_P8_B64: ${{ secrets.APP_STORE_CONNECT_KEY_P8_B64 }}
+        run: |
+          set -euo pipefail
+          case "$US_CONFIG" in docs/store/*.json) ;; *) echo "::error::Il file deve stare in docs/store/"; exit 1;; esac
+          mkdir -p "$RUNNER_TEMP/asc" && chmod 700 "$RUNNER_TEMP/asc"
+          printf '%s' "$ASC_KEY_P8_B64" | base64 --decode > "$RUNNER_TEMP/asc/AuthKey.p8"
+          chmod 600 "$RUNNER_TEMP/asc/AuthKey.p8"
+          export ASC_KEY_PATH="$RUNNER_TEMP/asc/AuthKey.p8"
+          node scripts/ios-app-store-review.mjs "$US_CONFIG"
+
+      - name: Remove the key
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/asc"
