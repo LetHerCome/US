@@ -802,7 +802,7 @@ function install(w){
     empty.hidden=!loaded||strokes.length>0;
     // D5: empty, the two characters invite you to draw.
     const duo=empty.querySelector('.us-lav-tile-duo');
-    if(!empty.hidden&&duo&&!duo.firstChild&&w.UsPersonaggi?.character){try{duo.innerHTML=['francesco','beatrice'].map(role=>w.UsPersonaggi.character(role,{size:52})).join('');}catch(_){}}
+    if(!empty.hidden&&duo&&!duo.firstChild&&w.UsPersonaggi?.character){try{duo.innerHTML=['francesco','beatrice'].map(role=>w.UsPersonaggi.character(role,{size:w.UsPersonaggi.AV_SIZE?.card||64})).join('');}catch(_){}}
     const r=tileCanvas.getBoundingClientRect();
     if(!r.width||!r.height||!tileSeen)return;
     const ratio=Math.min(3,w.devicePixelRatio||1);

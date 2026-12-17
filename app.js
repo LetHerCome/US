@@ -2899,7 +2899,9 @@ function dailyRitualRingMarkup(model){
   const P=window.UsPersonaggi;
   const me=P?.myRole?.()||'francesco',you=me==='beatrice'?'francesco':'beatrice';
   const mineIn=st==='attesa'||st==='pronte'||st==='svelate',theirsIn=st==='tocca'||st==='pronte'||st==='svelate';
-  const one=(role,on)=>!P?'':on?P.character(role,{size:26,reaction:''}):P.slot(P.shapeOf(role),26,false);
+  // Patch 1.7.2: the pill size (UsPersonaggi.AV_SIZE.pill, 32 px), never smaller.
+  const pill=P?.AV_SIZE?.pill||32;
+  const one=(role,on)=>!P?'':on?P.character(role,{size:pill,reaction:''}):P.slot(P.shapeOf(role),pill,false);
   return '<span class="ring us-daily-ritual-ring us-daily-duo" data-st="'+st+'" data-glyph="'+escapeHtml(model.glyph||'none')+'" data-us-attention-icon aria-hidden="true"><span class="r-me">'+one(me,mineIn)+'</span><span class="r-you">'+one(you,theirsIn)+'</span><span class="r-noi"><svg viewBox="0 0 256 256" focusable="false"><path d="M240,98a57.63,57.63,0,0,1-17,41L133.7,229.62a8,8,0,0,1-11.4,0L33,139a58,58,0,0,1,82-82.1L128,69.05l13.09-12.19A58,58,0,0,1,240,98Z"/></svg></span></span>';
 }
 // When I have just answered: my character takes my place with a small hop;

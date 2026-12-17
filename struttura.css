@@ -486,3 +486,11 @@ html:has(#appStatusBar:not([hidden])) .us-fumetto{visibility:hidden}
 @media (prefers-reduced-motion:reduce){.us-intro,.us-intro-hole,.us-intro-guide,.us-intro-bubble,.us-intro-other{transition:none!important}.us-intro-guide svg,.us-intro-hole.is-tap::after,.us-intro-hole.is-hold::before,.us-intro-gestures span,.us-intro-gestures svg{animation:none!important}}
 :root[data-us-motion="reduced"] :is(.us-intro,.us-intro-hole,.us-intro-guide,.us-intro-bubble,.us-intro-other){transition:none!important}
 :root[data-us-motion="reduced"] :is(.us-intro-guide svg,.us-intro-hole.is-hold::before,.us-intro-gestures span,.us-intro-gestures svg){animation:none!important}
+
+/* Patch 1.7.2 (tavola approvata il 18/12/2026): the small avatars in three sizes, never below
+   32 px (UsPersonaggi.AV_SIZE). In a round frame the drawing fills the circle: the whole face,
+   chin included, inside it; only the ends of the hair go past the edge. */
+.us-me{width:44px;height:44px;overflow:hidden}
+.us-me .us-char{width:42px}
+#home #usDailyRitual .ring.us-daily-duo{width:68px;height:32px}
+.us-isola-window .us-char{margin-top:0}

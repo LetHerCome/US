@@ -366,10 +366,125 @@
     ],
   });
   const TRACED = (typeof window !== 'undefined' && window.UsAvatarTraced) || (typeof require === 'function' ? require('./avatar-capelli.js') : {});
+
+  // Patch 1.7.2 (tavola approvata il 18/12/2026): the haircuts with sharp locks get rounded tips,
+  // with the same shape. The traced outline is walked in small steps; where it turns more than
+  // SHARP degrees within `radius` on each side, at the point of a lock (not in the notch between
+  // two), that short stretch is cut out and replaced by a curve that passes close to the corner. The
+  // rest of the outline is the traced one. Nothing grows: the thin locks stay thin. Worked out
+  // once per haircut.
+  const ROUND_TIPS = Object.freeze({ corti: 6, corti_lui: 6, ciuffo: 6, spettinati: 6 });
+  const SHARP = 80;
+  const rounded = new Map();
+  function roundTips(d, radius) {
+    const num = (v) => +v.toFixed(2);
+    const lerp = (p, q, t) => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
+    const at = (g, t) => (g.q ? lerp(lerp(g.a, g.q, t), lerp(g.q, g.b, t), t) : lerp(g.a, g.b, t));
+    // the piece of a segment between t0 and t1 (de Casteljau for a curve)
+    const part = (g, t0, t1) => {
+      if (!g.q) return { a: at(g, t0), b: at(g, t1) };
+      const lq = lerp(g.a, g.q, t1), lb = at(g, t1), u = t1 ? t0 / t1 : 0;
+      return { a: at(g, t0), q: lerp(lq, lb, u), b: lb };
+    };
+    const emit = (g) => (g.q ? `Q${num(g.q[0])} ${num(g.q[1])} ${num(g.b[0])} ${num(g.b[1])}` : `L${num(g.b[0])} ${num(g.b[1])}`);
+    const subs = [];
+    let cur = null, pen = null;
+    const re = /([MLQZ])([^MLQZ]*)/g;
+    let m;
+    while ((m = re.exec(d))) {
+      const n = m[2].trim() ? m[2].trim().split(/[\s,]+/).map(Number) : [];
+      if (m[1] === 'M') { cur = { start: [n[0], n[1]], segs: [], closed: false }; subs.push(cur); pen = cur.start; }
+      else if (m[1] === 'L') { cur.segs.push({ a: pen, b: [n[0], n[1]] }); pen = [n[0], n[1]]; }
+      else if (m[1] === 'Q') { cur.segs.push({ a: pen, q: [n[0], n[1]], b: [n[2], n[3]] }); pen = [n[2], n[3]]; }
+      else {
+        if (Math.hypot(pen[0] - cur.start[0], pen[1] - cur.start[1]) > 0.01) cur.segs.push({ a: pen, b: cur.start });
+        cur.closed = true; pen = cur.start;
+      }
+    }
+    return subs.map((sp) => {
+      const segs = sp.segs;
+      if (!sp.closed || segs.length < 3) return `M${num(sp.start[0])} ${num(sp.start[1])}` + segs.map(emit).join('') + (sp.closed ? 'Z' : '');
+      // walk the outline: points about every 0.4 units, each with its segment, t and distance
+      const pts = [];
+      let total = 0;
+      segs.forEach((g, k) => {
+        let prev = g.a, l = 0;
+        for (let j = 1; j <= 8; j++) { const p = at(g, j / 8); l += Math.hypot(p[0] - prev[0], p[1] - prev[1]); prev = p; }
+        const steps = Math.max(1, Math.ceil(l / 0.4));
+        for (let j = 0; j < steps; j++) pts.push({ k, t: j / steps, p: at(g, j / steps), s: total + l * j / steps });
+        total += l;
+      });
+      const N = pts.length;
+      // the point at distance s along the closed outline (between two walked points)
+      const locate = (s) => {
+        s = ((s % total) + total) % total;
+        let lo = 0, hi = N - 1;
+        while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (pts[mid].s <= s) lo = mid; else hi = mid - 1; }
+        const a = pts[lo], b = pts[(lo + 1) % N];
+        const span = ((b.s - a.s) + total) % total || total;
+        const f = (s - a.s) / span;
+        if (b.k === a.k) return { k: a.k, t: a.t + (b.t - a.t) * f };
+        return { k: a.k, t: a.t + (1 - a.t) * f };
+      };
+      const pointAt = (s) => { const c = locate(s); return at(segs[c.k], c.t); };
+      // which way the outline goes round (a point turns that way, a notch the other)
+      let area = 0;
+      pts.forEach((o, i) => { const q = pts[(i + 1) % N].p; area += o.p[0] * q[1] - q[0] * o.p[1]; });
+      const turn = pts.map((o) => {
+        const b = pointAt(o.s - radius), f = pointAt(o.s + radius);
+        const v1 = [o.p[0] - b[0], o.p[1] - b[1]], v2 = [f[0] - o.p[0], f[1] - o.p[1]];
+        const l1 = Math.hypot(...v1), l2 = Math.hypot(...v2);
+        if (l1 < 1e-6 || l2 < 1e-6) return 0;
+        if ((v1[0] * v2[1] - v1[1] * v2[0]) * area <= 0) return 0;
+        return Math.acos(Math.max(-1, Math.min(1, (v1[0] * v2[0] + v1[1] * v2[1]) / (l1 * l2)))) * 180 / Math.PI;
+      });
+      // the corners: the sharpest point of each run of sharp points, never two within 2 × radius
+      const tips = [];
+      pts.map((o, i) => i).filter((i) => turn[i] >= SHARP && turn[i] >= turn[(i + N - 1) % N] && turn[i] >= turn[(i + 1) % N])
+        .sort((x, y) => turn[y] - turn[x])
+        .forEach((i) => {
+          const near = tips.some((j) => { const dd = Math.abs(pts[i].s - pts[j].s); return Math.min(dd, total - dd) < radius * 2.05; });
+          if (!near) tips.push(i);
+        });
+      if (!tips.length) return `M${num(sp.start[0])} ${num(sp.start[1])}` + segs.map(emit).join('') + 'Z';
+      tips.sort((x, y) => pts[x].s - pts[y].s);
+      const cuts = tips.map((i) => ({ from: locate(pts[i].s - radius), to: locate(pts[i].s + radius), corner: pts[i].p }));
+      // from the end of one rounded corner to the start of the next, the traced outline
+      const stretch = (from, to) => {
+        let out = '';
+        let k = from.k, t0 = from.t;
+        for (let guard = 0; guard <= segs.length + 1; guard++) {
+          const last = k === to.k && (t0 <= to.t || guard > 0);
+          const t1 = last ? to.t : 1;
+          if (t1 > t0 + 1e-6) out += emit(part(segs[k], t0, t1));
+          if (last) break;
+          k = (k + 1) % segs.length; t0 = 0;
+        }
+        return out;
+      };
+      const start = at(segs[cuts[0].to.k], cuts[0].to.t);
+      let path = `M${num(start[0])} ${num(start[1])}`;
+      cuts.forEach((c, i) => {
+        const next = cuts[(i + 1) % cuts.length];
+        path += stretch(c.to, next.from);
+        const end = at(segs[next.to.k], next.to.t);
+        path += `Q${num(next.corner[0])} ${num(next.corner[1])} ${num(end[0])} ${num(end[1])}`;
+      });
+      return path + 'Z';
+    }).join('');
+  }
+  // the front and the darker layer behind it (same points, a little larger) are rounded alike
+  const softOf = (id, layer, d) => {
+    if (!ROUND_TIPS[id] || !d) return d;
+    const key = `${id}:${layer}`;
+    if (!rounded.has(key)) rounded.set(key, roundTips(d, ROUND_TIPS[id]));
+    return rounded.get(key);
+  };
+
   const hairById = (id) => {
     const h = [...HAIRS.lei, ...HAIRS.lui].find((x) => x.id === id) || HAIRS.lei[0];
     const t = TRACED[h.id];
-    return t ? { id: h.id, name: h.name, hideEars: h.hideEars, front: t.front, gaps: t.gaps, streak: t.streak, shine: t.shine, back: t.back, anchor: t.anchor, traced: true } : h;
+    return t ? { id: h.id, name: h.name, hideEars: h.hideEars, front: softOf(h.id, 'front', t.front), gaps: t.gaps, streak: t.streak, shine: t.shine, back: softOf(h.id, 'back', t.back), anchor: t.anchor, traced: true } : h;
   };
 
   // ---- wardrobe: flat too, shading by a darker shape --------------------------

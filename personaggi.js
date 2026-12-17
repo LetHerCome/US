@@ -427,6 +427,11 @@
     return `<svg class="us-char us-char-slot" viewBox="-4 6 108 100" width="${size}" height="${Math.round(size * 100 / 108)}" aria-hidden="true" focusable="false"><path d="${s.body}" fill="rgba(247,239,233,.04)" stroke="rgba(247,239,233,.4)" stroke-width="3" stroke-dasharray="7 6" stroke-linejoin="round"/>${q ? `<text x="50" y="${s.ey + 12}" text-anchor="middle" font-family="Figtree,sans-serif" font-weight="800" font-size="30" fill="rgba(247,239,233,.4)">?</text>` : ''}</svg>`;
   }
 
+  // Patch 1.7.2 (tavola approvata il 18/12/2026): three sizes for the small avatars, never below
+  // 32 px: in the pills (the chip of Come stai, the daily question, the window of the angolo),
+  // at the top right (the round button of the Profilo), in the cards of the pages.
+  const AV_SIZE = Object.freeze({ pill: 32, top: 44, card: 64 });
+
   // ---------------------------------------------------------------- you, top right
   // D6: your character top right on the four pages opens the Profilo, and the
   // Profilo starts with your card (character, name, shape, colour, Come stai).
@@ -436,7 +441,7 @@
     const signedIn = Boolean(w.usProfile?.id);
     d.querySelectorAll('[data-us-self]').forEach((el) => {
       el.hidden = !signedIn;
-      el.innerHTML = signedIn ? character(role, { size: 34, react: true }) : '';
+      el.innerHTML = signedIn ? character(role, { size: AV_SIZE.top, react: true }) : '';
     });
     const big = d.getElementById('usProfileChar');
     if (big) big.innerHTML = signedIn ? character(role, { size: 96 }) : '';
@@ -696,7 +701,7 @@
     const mine = myRole(), duoRoles = [mine, mine === 'beatrice' ? 'francesco' : 'beatrice'];
     // Receiving the hearts, the other person keeps their heart eyes (and their hop) until the island closes.
     if (!duo || (receiving && duo.dataset.receiving)) return;
-    duo.innerHTML = duoRoles.map((role) => character(role, { size: AV ? 28 : 38, live: true, ...(receiving && role !== mine ? { reaction: 'cuore' } : reaction ? { reaction } : { react: true }) })).join('');
+    duo.innerHTML = duoRoles.map((role) => character(role, { size: AV ? AV_SIZE.pill : 38, live: true, ...(receiving && role !== mine ? { reaction: 'cuore' } : reaction ? { reaction } : { react: true }) })).join('');
     if (receiving) duo.dataset.receiving = '1'; else delete duo.dataset.receiving;
   }
   function labelIsola() {
@@ -1143,5 +1148,5 @@
     w.UsAngolo = Object.freeze({ open: openAngolo, close: closeAngolo, tab: showTab, isola: setIsola, parla, cuoriVerso, riceviCuori, cuoriArrivo, accogli, eccoti });
   }
 
-  return Object.freeze({ SHAPES: Object.keys(SHAPES), SHAPE_NAMES, THING, thingSvg, LOOK_HEAD, LOOK_FACE, LOOK_NAMES, LOOK_LEVELS, LOOK_MOMENTS, LOOK_SEASON, lookInSeason, character, slot, shapeOf, lookOf, avatarOf, liveConfig, hasAvatar, avatarValid, AVATAR_START, avatarSvg, saveAvatar, refreshLookUnlocks, wideBox, colorName, myRole, reactionOf, unlockedLook, paintMe, paintDuo, paintWardrobe });
+  return Object.freeze({ AV_SIZE, SHAPES: Object.keys(SHAPES), SHAPE_NAMES, THING, thingSvg, LOOK_HEAD, LOOK_FACE, LOOK_NAMES, LOOK_LEVELS, LOOK_MOMENTS, LOOK_SEASON, lookInSeason, character, slot, shapeOf, lookOf, avatarOf, liveConfig, hasAvatar, avatarValid, AVATAR_START, avatarSvg, saveAvatar, refreshLookUnlocks, wideBox, colorName, myRole, reactionOf, unlockedLook, paintMe, paintDuo, paintWardrobe });
 });
