@@ -159,20 +159,8 @@ test('first run: Tu, Il vostro US, Chi sei, Invita; the partner joins in three; 
     assert.equal(await partner.page.evaluate(()=>document.activeElement?.id),'usSetupTitle');
     assert.equal(await partner.page.locator('.app').evaluate(el=>el.inert&&el.getAttribute('aria-hidden')==='true'),true,'the app behind is unreachable');
     assert.equal(await partner.page.evaluate(()=>(window.__QA.inserts||[]).length),0,'no birthday, no event');
-    await partner.page.click('#usSetupPrimary');
-    // On the web there are no native notifications: the next step is the distance.
-    await partner.page.waitForFunction(()=>document.getElementById('usDeviceSetup').dataset.step==='place');
-    assert.equal(await text(partner.page,'#usSetupKicker'),'Posizione · 4 di 4');
-    assert.equal(await text(partner.page,'#usSetupTitle'),'Anche da lontano');
-    const points=await text(partner.page,'#usSetupPoints');
-    assert.match(points,/Mira vede solo la distanza, mai dove sei\./);assert.match(points,/Sotto i 3 km non vedete la distanza esatta/);assert.match(points,/Solo mentre US è aperta/);
-    assert.doesNotMatch(points+await text(partner.page,'#usSetupBody'),/circa 1 km/);
-    await partner.page.click('#usSetupSecondary');
-    await partner.page.waitForFunction(()=>document.getElementById('usDeviceSetup').dataset.step==='ready');
-    assert.equal(await text(partner.page,'#usSetupTitle'),'Il vostro US è pronto');
-    const ready=await text(partner.page,'#usSetupReady');
-    assert.match(ready,/Nico/);assert.match(ready,/Compleanno da aggiungere in Noi/);assert.match(ready,/Insieme da/);assert.match(ready,/Distanza non attiva/);
-    assert.doesNotMatch(ready,/Notifiche/);
+    // Patch 1.7.2: Chi sei is the only screen after the first access; the intro asks the rest.
+    assert.equal(await text(partner.page,'#usSetupPrimary'),'Entra in US');
     await partner.page.click('#usSetupPrimary');
     await partner.page.waitForFunction(()=>document.getElementById('usDeviceSetup').hidden);
     assert.equal(await partner.page.locator('.app').evaluate(el=>el.inert||el.hasAttribute('aria-hidden')),false);
@@ -185,9 +173,7 @@ test('first run: Tu, Il vostro US, Chi sei, Invita; the partner joins in three; 
     await refreshIfWaiting(page);await page.waitForFunction(()=>window.usProfile?.id==='u1');
     await page.waitForFunction(()=>document.getElementById('usDeviceSetup').dataset.step==='noi');
     assert.equal(await text(page,'#usSetupTitle'),'Ora siete in due');
-    await page.click('#usSetupPrimary');await page.waitForFunction(()=>document.getElementById('usDeviceSetup').dataset.step==='place');
-    await page.click('#usSetupSecondary');await page.waitForFunction(()=>document.getElementById('usDeviceSetup').dataset.step==='ready');
-    assert.match(await text(page,'#usSetupReady'),/Compleanno da aggiungere in Noi/);
+    assert.equal(await text(page,'#usSetupPrimary'),'Entra in US');
     await page.click('#usSetupPrimary');await page.waitForFunction(()=>document.getElementById('usDeviceSetup').hidden);
     assert.equal(await page.evaluate(()=>(window.__QA.inserts||[]).length),0,'no birthday written');
     for(const x of [creator,partner]){assert.deepEqual(x.errors,[]);await x.ctx.close();}
@@ -209,6 +195,10 @@ test('first run: a session restored at launch never sees the setup; a password s
     await page.waitForFunction(()=>window.usProfile?.id==='f1');
     await page.waitForFunction(()=>document.getElementById('usDeviceSetup').dataset.step==='place');
     assert.equal(await text(page,'#usSetupKicker'),'Posizione · 1 di 1');
+    assert.equal(await text(page,'#usSetupTitle'),'Anche da lontano');
+    const points=await text(page,'#usSetupPoints');
+    assert.match(points,/Beatrice vede solo la distanza, mai dove sei\./);assert.match(points,/Sotto i 3 km non vedete la distanza esatta/);assert.match(points,/Solo mentre US è aperta/);
+    assert.doesNotMatch(points+await text(page,'#usSetupBody'),/circa 1 km/);
     await page.click('#usSetupPrimary');
     await page.waitForFunction(()=>document.getElementById('usDeviceSetup').dataset.step==='ready');
     assert.equal(await text(page,'#usSetupTitle'),'Eccoti di nuovo');
@@ -303,21 +293,16 @@ test('1.0 A2: Condividi, the code through a trip to another app, and the partner
 test('1.0 F5: on Android "Tutto pronto" offers the Ti penso widget once the launcher can pin it',async t=>{
   const h=await start();if(!h)return t.skip('Playwright unavailable');const b=backend();
   try{
-    // The creator waits; the partner (this phone) joins with an Android launcher that can pin.
-    const creator=await pageFor(h,b,{user:'u1'});const c=creator.page;
-    await visible(c,'mc3Me');await c.fill('#mc3Name','Mira');await c.click('#mc3MeNext');
-    await c.selectOption('#mc3DateDay','1');await c.selectOption('#mc3DateMonth','1');await c.selectOption('#mc3DateYear','2024');await c.locator('#mc3Create button[type=submit]').click();
-    await visible(c,'mc3Color');await c.click('#mc3ColorNext');await c.waitForFunction(()=>document.getElementById('mc3Code').value.length>0);
-    const token=await c.inputValue('#mc3Code');
-    const partner=await pageFor(h,b,{user:'u2'});const page=partner.page;
+    // Patch 1.7.2: «Tutto pronto» stays for a new phone of someone already in (after the first
+    // access the intro offers the widget instead). This phone: an Android launcher that can pin.
+    const fresh=await pageFor(h,b,{user:'f1',signedOut:true,deviceProfile:{id:'f1',couple_id:'c1',display_name:'Francesco',role:'francesco'}});const page=fresh.page;
     await page.evaluate(()=>{
       window.__pins=[];
       window.UsWidgets={...window.UsWidgets,isAvailable:()=>true,installed:async()=>({installed:{think:window.__placed?1:0},pinSupported:true,vendor:'android'}),requestPin:async kind=>{window.__pins.push(kind);return {supported:true,requested:true};}};
     });
-    await visible(page,'mc3Me');await page.fill('#mc3Name','Nico');await page.click('#mc3MeNext');
-    await page.click('#mc3ChooseJoin');await page.fill('#mc3JoinCode',token);await page.locator('#mc3Join button[type=submit]').click();
-    await page.waitForFunction(()=>document.getElementById('usDeviceSetup').dataset.step==='color');
-    await page.click('#usSetupPrimary');await page.waitForFunction(()=>document.getElementById('usDeviceSetup').dataset.step==='place');
+    await page.waitForFunction(()=>document.getElementById('authLogin').classList.contains('active')&&!document.documentElement.classList.contains('us-auth-pending'));
+    await page.fill('#loginEmail','qa@example.test');await page.fill('#loginPassword','synthetic-local-password');await page.click('#loginBtn');
+    await page.waitForFunction(()=>document.getElementById('usDeviceSetup').dataset.step==='place');
     await page.click('#usSetupSecondary');await page.waitForFunction(()=>document.getElementById('usDeviceSetup').dataset.step==='ready');
     const row=page.locator('#usSetupReady [data-row="widget"]');
     assert.equal(await text(page,'#usSetupReady [data-row="widget"] b'),'Widget Ti penso');
@@ -335,14 +320,16 @@ test('1.0 F5: on Android "Tutto pronto" offers the Ti penso widget once the laun
     assert.equal(await row.locator('button').count(),0);
     assert.equal(await page.evaluate(()=>document.activeElement?.id),'usSetupPrimary');
     await page.click('#usSetupPrimary');await page.waitForFunction(()=>document.getElementById('usDeviceSetup').hidden);
-    // The creator, on the web: no widget row.
-    await refreshIfWaiting(c);
-    await c.waitForFunction(()=>document.getElementById('usDeviceSetup').dataset.step==='noi');
-    await c.click('#usSetupPrimary');await c.waitForFunction(()=>document.getElementById('usDeviceSetup').dataset.step==='place');
-    await c.click('#usSetupSecondary');await c.waitForFunction(()=>document.getElementById('usDeviceSetup').dataset.step==='ready');
-    assert.equal(await c.locator('#usSetupReady [data-row="widget"]').count(),0);
-    assert.doesNotMatch(await text(c,'#usSetupReady'),/Widget/);
-    for(const x of [creator,partner]){assert.deepEqual(x.errors,[]);await x.ctx.close();}
+    assert.deepEqual(fresh.errors,[]);await fresh.ctx.close();
+    // On the web, without a launcher that pins: no widget row.
+    const web=await pageFor(h,b,{user:'f1',signedOut:true,deviceProfile:{id:'f1',couple_id:'c1',display_name:'Francesco',role:'francesco'}});
+    await web.page.waitForFunction(()=>document.getElementById('authLogin').classList.contains('active')&&!document.documentElement.classList.contains('us-auth-pending'));
+    await web.page.fill('#loginEmail','qa@example.test');await web.page.fill('#loginPassword','synthetic-local-password');await web.page.click('#loginBtn');
+    await web.page.waitForFunction(()=>document.getElementById('usDeviceSetup').dataset.step==='place');
+    await web.page.click('#usSetupSecondary');await web.page.waitForFunction(()=>document.getElementById('usDeviceSetup').dataset.step==='ready');
+    assert.equal(await web.page.locator('#usSetupReady [data-row="widget"]').count(),0);
+    assert.doesNotMatch(await text(web.page,'#usSetupReady'),/Widget/);
+    assert.deepEqual(web.errors,[]);await web.ctx.close();
   }finally{await h.close();}
 });
 

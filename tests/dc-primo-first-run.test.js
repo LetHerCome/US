@@ -106,9 +106,11 @@ test('first run: the phone setup opens once per user, only after onboarding here
 });
 
 test('first run: setup steps follow the order and skip what is already done',()=>{
-  assert.deepEqual(OB.setupSteps({mode:'created',push:true,place:true}),['noi','push','place','ready']);
-  assert.deepEqual(OB.setupSteps({mode:'joined',push:false,place:true}),['color','place','ready']);
-  assert.deepEqual(OB.setupSteps({mode:'joined',push:false,place:false}),['color','ready']);
+  // Patch 1.7.2: after the first access one screen; notifications and position in the intro.
+  assert.deepEqual(OB.setupSteps({mode:'created',push:true,place:true}),['noi']);
+  assert.deepEqual(OB.setupSteps({mode:'joined',push:false,place:true}),['color']);
+  assert.deepEqual(OB.setupSteps({mode:'joined',push:false,place:false}),['color']);
+  assert.deepEqual(OB.setupSteps({mode:'device',push:true,place:true}),['push','place','ready']);
   assert.deepEqual(OB.setupSteps({mode:'device',push:true,place:false}),['push','ready']);
   assert.deepEqual(OB.setupSteps({mode:'device',push:false,place:false}),[]);
   assert.deepEqual(OB.setupSteps({mode:null,push:true,place:true}),[]);

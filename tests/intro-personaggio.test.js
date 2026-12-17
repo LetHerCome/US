@@ -19,7 +19,7 @@ test('intro: shipped like every other script (page, service worker, both builds)
 test('intro: the seven stops of the tavola, both avatars acting, neutral words', () => {
   const ids = [...intro.matchAll(/\{ id: '([a-z]+)'/g)].map((m) => m[1]);
   // «crea» only for whoever never made their avatar; Trovami and the gestures only where the build has them.
-  assert.deepEqual(ids, ['crea', 'ciao', 'domanda', 'tipenso', 'trovami', 'lasciato', 'gesti', 'comestai', 'widget', 'profilo', 'giochi', 'gettoni', 'playus']);
+  assert.deepEqual(ids, ['crea', 'ciao', 'domanda', 'tipenso', 'trovami', 'notifiche', 'posizione', 'lasciato', 'gesti', 'comestai', 'widget', 'profilo', 'giochi', 'gettoni', 'playus']);
   // Lasciato per te and the widgets (founder, 13/12/2026); the widgets only in the app.
   assert.match(intro, /id: 'lasciato', target: \(\) => firstVisible\('#leftForYouPartnerEntry'\)/);
   assert.match(intro, /\.\.\.\(nativeApp\(\) \? \[\{ id: 'widget'/);
@@ -49,7 +49,9 @@ test('intro: the seven stops of the tavola, both avatars acting, neutral words',
 test('intro: only the first entry starts it, on this phone, and the Profilo starts it again', () => {
   const onboarding = read('onboarding.js');
   assert.match(onboarding, /const firstEntry=!silent&&mode!=='device';/);
-  assert.match(onboarding, /if\(firstEntry\)setTimeout\(\(\)=>window\.UsIntro\?\.start\?\.\(\)/);
+  // Patch 1.7.2: the first entry also asks notifications and position, in the intro.
+  assert.match(onboarding, /if\(firstEntry\)setTimeout\(\(\)=>window\.UsIntro\?\.start\?\.\(\{firstRun:true\}\)/);
+  assert.doesNotMatch(onboarding, /playIntro|usSetupIntro/, 'the two circles are gone');
   assert.match(intro, /`us:intro:v3:\$\{w\.usProfile\?\.id \|\| ''\}`/);
   assert.match(intro, /if \(!force && store\.get\(SEEN\(which\)\)\) return false;/);
   assert.match(read('index.html'), /data-us-setting="intro"[\s\S]{0,260}Rivedi l’intro/);
@@ -129,6 +131,52 @@ test('intro: in the real app it walks the nine stops and is not shown twice', as
 // Founder, 27/11/2026: who has US from before (the update) never made a character. Before the tour
 // they make it: the five shapes and the colours, the other person's taken; the guardaroba stays in
 // the angolo. Who already made it goes straight to the tour.
+// Patch 1.7.2 (tavola approvata il 17/12/2026): after the first access the intro asks the
+// notifications and the position, each only while it is off, with «Non ora» for that stop alone.
+test('intro (patch 1.7.2): notifications and position in the first intro, only what is still off', async (t) => {
+  const chromium = loadChromium();
+  if (!chromium) return t.skip('Playwright unavailable');
+  const { start, pageFor } = require('./helpers/countdown-browser');
+  const h = await start();
+  try {
+    const { page, ctx, errors } = await pageFor(h, { width: 390, height: 844 });
+    await page.evaluate(() => {
+      window.__asked = [];
+      window.UsNotifications = { ...window.UsNotifications, supported: () => true, getState: async () => ({ kind: 'inactive' }), enable: async () => { window.__asked.push('push'); return { ok: true }; } };
+    });
+    assert.equal(await page.evaluate(() => window.UsIntro.start({ firstRun: true })), true);
+    const seen = [];
+    for (let i = 0; i < 16 && await page.evaluate(() => window.UsIntro.active()); i++) {
+      await page.waitForTimeout(250);
+      const [step, next, skip] = await page.evaluate(() => [document.getElementById('usIntro').dataset.step, document.querySelector('[data-intro-next]').textContent, document.querySelector('[data-intro-skip]').textContent]);
+      seen.push(step);
+      if (step === 'notifiche') { assert.equal(next, 'Attiva le notifiche'); assert.equal(skip, 'Non ora'); await page.click('[data-intro-next]'); continue; }
+      if (step === 'posizione') {
+        assert.equal(next, 'Attiva la posizione'); assert.equal(skip, 'Non ora');
+        assert.match(await page.evaluate(() => document.getElementById('usIntroSay').textContent), /posizione approssimativa di questo telefono, solo ad app aperta\. .+ vede solo la distanza, mai dove sei\. Puoi smettere quando vuoi\./);
+        await page.click('[data-intro-skip]'); continue;
+      }
+      assert.equal(skip, 'Salta');
+      await page.click('[data-intro-next]');
+    }
+    assert.deepEqual(seen, ['crea', 'ciao', 'domanda', 'tipenso', 'trovami', 'notifiche', 'posizione', 'lasciato', 'gesti', 'comestai', 'profilo']);
+    assert.deepEqual(await page.evaluate(() => window.__asked), ['push'], '«Attiva» asks the phone; «Non ora» asks nothing');
+    assert.equal(await page.evaluate(() => window.UsLocation.isSharing()), false);
+    // Again with the notifications on and the distance shared: neither stop.
+    await page.evaluate(() => { window.UsNotifications.getState = async () => ({ kind: 'active' }); window.UsLocation.start(); });
+    assert.equal(await page.evaluate(() => window.UsIntro.start({ force: true, firstRun: true })), true);
+    const again = [];
+    for (let i = 0; i < 16 && await page.evaluate(() => window.UsIntro.active()); i++) {
+      await page.waitForTimeout(250);
+      again.push(await page.evaluate(() => document.getElementById('usIntro').dataset.step));
+      await page.click('[data-intro-next]');
+    }
+    assert.ok(!again.includes('notifiche') && !again.includes('posizione'), again.join());
+    assert.deepEqual(errors, []);
+    await ctx.close();
+  } finally { await h.close(); }
+});
+
 test('intro: «crea» before the tour, shapes and colours only, saved with the usual rules', () => {
   // A shape or a colour picked at the first opening counts, also before the couple is read again.
   // Gli avatar (11/12/2026): on a server with the avatar column, «made» means an avatar built;

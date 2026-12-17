@@ -301,10 +301,12 @@
   }
   function setupSteps({mode,push,place}){
     if(!mode)return [];
+    // Patch 1.7.2 (tavola approvata il 17/12/2026): after the first access one screen only (the
+    // two of you, or Chi sei for who joined); notifications and position come in the intro.
+    if(mode==='created')return ['noi'];
+    if(mode==='joined')return ['color'];
     if(mode==='device'&&!push&&!place)return [];
     const steps=[];
-    if(mode==='created')steps.push('noi');
-    if(mode==='joined')steps.push('color');
     if(push)steps.push('push');
     if(place)steps.push('place');
     steps.push('ready');
@@ -1247,6 +1249,8 @@
       // D14: who joined makes their character here: shape and colour.
       if(step==='color'){setTitle(title,'Chi sei in ','US?');const redraw=()=>drawVenn(venn,{kind:'join',role,partner:partnerName(),shape:profile?.character_shape});redraw();primary.textContent='Continua';mountColourPicker($('usSetupColors'),{profile});mountShapePicker($('usSetupShapes'),{profile,redraw});}
       if(step!=='color'){$('usSetupColors').hidden=true;$('usSetupShapes').hidden=true;}
+      // The one screen after the first access closes the setup (patch 1.7.2).
+      if(i===steps.length-1&&step!=='ready')primary.textContent='Entra in US';
       if(step==='push'){setTitle(title,'Non perderti ','un Ti penso');primary.textContent='Attiva le notifiche';}
       if(step==='place'){setTitle(title,'Anche da ','lontano');primary.textContent='Attiva la posizione';}
       if(step==='ready'){if(mode==='device')setTitle(title,'Eccoti ','di nuovo');else setTitle(title,'Il vostro US ','è pronto');primary.textContent='Entra in US';drawReady(false);}
@@ -1281,44 +1285,18 @@
       if(ok){status('Distanza attiva ♡','success');later(advance,900);return;}
       setBusy(false);status('Non riesco ad attivare la posizione','error');
     }
-    // "Entra in US": the setup fades (260 ms), then the two circles meet and
-    // become the logo, the words come, and a circle closes on the app.
-    const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
-    async function playIntro(ticket){
-      const intro=$('usSetupIntro');
-      const [a,b]=intro.querySelectorAll('.c'),logo=intro.querySelector('.logo'),word=intro.querySelector('.word');
-      const live=()=>ticket===run;
-      if(reducedMotion()){
-        overlay.classList.add('is-intro');intro.hidden=false;logo.style.opacity='1';
-        await wait(700);logo.style.opacity='';return live();
-      }
-      try{await animate(overlay,[{opacity:1},{opacity:0}],{duration:260,fill:'forwards'})?.finished;}catch(_e){return false;}
-      if(!live())return false;
-      overlay.classList.add('is-intro');intro.hidden=false;
-      overlay.getAnimations().forEach(x=>x.cancel());
-      const fill={fill:'forwards'};
-      const meet=animate(a,[{translate:'-120px 0',scale:.6,opacity:0},{translate:'-38px 0',scale:1,opacity:1,offset:.5},{translate:'0 0',scale:1.05,opacity:1}],{duration:1100,easing:EASE.io,...fill});
-      animate(b,[{translate:'120px 0',scale:.6,opacity:0},{translate:'38px 0',scale:1,opacity:1,offset:.5},{translate:'0 0',scale:1.05,opacity:1}],{duration:1100,easing:EASE.io,...fill});
-      try{await meet?.finished;}catch(_e){return false;}
-      if(!live())return false;
-      [a,b].forEach(circle=>animate(circle,[{scale:1.05,opacity:1},{scale:.2,opacity:0}],{duration:420,easing:EASE.io,...fill}));
-      animate(logo,[{opacity:0,scale:.6},{opacity:1,scale:1.06,offset:.7},{opacity:1,scale:1}],{duration:520,delay:140,easing:'ease-out',...fill});
-      try{await animate(word,[{opacity:0,translate:'0 8px'},{opacity:1,translate:'0 0'}],{duration:420,delay:420,easing:EASE.out,...fill})?.finished;}catch(_e){return false;}
-      await wait(450);if(!live())return false;
-      try{await animate(intro,[{clipPath:'circle(150% at 50% 46%)'},{clipPath:'circle(0% at 50% 46%)'}],{duration:620,easing:EASE.io,...fill})?.finished;}catch(_e){return false;}
-      return live();
-    }
     async function finish({silent=false}={}){
       if(!isOpen)return;
-      const id=userId,ticket=++run;
+      const id=userId;
       storeSet(localStorage,FIRST_RUN_KEYS.setupDone(id),'1');
       storeRemove(localStorage,FIRST_RUN_KEYS.setupPending(id));
       if(storeGet(sessionStorage,FIRST_RUN_KEYS.passwordSignIn)===id)storeRemove(sessionStorage,FIRST_RUN_KEYS.passwordSignIn);
       const firstEntry=!silent&&mode!=='device';
-      if(!silent){setBusy(true);if(!await playIntro(ticket)&&ticket!==run)return;}
+      // Patch 1.7.2 (tavola approvata): no more two circles; the app comes at once, then the intro
+      // with your avatar, which asks the notifications and the position at their place.
       close();
       // L'intro col tuo personaggio (26/11/2026): the first entry, not a new phone of someone already in.
-      if(firstEntry)setTimeout(()=>window.UsIntro?.start?.(),reducedMotion()?300:1400);
+      if(firstEntry)setTimeout(()=>window.UsIntro?.start?.({firstRun:true}),reducedMotion()?300:700);
       // Mockup UP.intro: once the circle has closed on the app, Oggi's blocks rise in.
       if(!silent&&!reducedMotion()){try{window.UsDueColori?.stagger?.(document.querySelector('.page.active')?.id||'home',0);}catch(_e){}}
     }
@@ -1327,10 +1305,8 @@
       const hadFocus=overlay.contains(document.activeElement);
       isOpen=false;busy=false;userId='';mode=null;profile=null;steps=[];index=0;shownStep='';
       openSwap?.swap.drop();openSwap=null;
-      overlay.classList.remove('is-intro');
       clearTimeout(widgetTimer);widget={offer:false,state:'idle',at:0};
       overlay.hidden=true;overlay.classList.remove('is-pending');delete overlay.dataset.step;delete overlay.dataset.mode;
-      $('usSetupIntro').hidden=true;
       overlay.querySelectorAll('.us-ob-flood').forEach(el=>el.remove());
       try{overlay.getAnimations({subtree:true}).forEach(a=>a.cancel());}catch(_e){}
       isolate(false);

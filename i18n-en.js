@@ -4417,7 +4417,11 @@
     'Lo crei tu, o entri in quello della tua persona.': 'Create it yourself, or join your person’s.',
     'Da qui partono i giorni insieme e l’anniversario.': 'Your days together and your anniversary count from here.',
     'Manca solo': 'Only missing',
-    'Condividi l’invito': 'Share the invite'
+    'Condividi l’invito': 'Share the invite',
+    'Vuoi sapere quando la tua persona ti pensa, anche a US chiusa? Attiva le notifiche: cosa ricevere lo scegli tu.': 'Want to know when your person is thinking of you, even with US closed? Turn on notifications: you choose what you get.',
+    'Vuoi sapere quando {name} ti pensa, anche a US chiusa? Attiva le notifiche: cosa ricevere lo scegli tu.': 'Want to know when {name} is thinking of you, even with US closed? Turn on notifications: you choose what you get.',
+    'Se vuoi, in Oggi vedete quanto siete lontani: US usa la posizione approssimativa di questo telefono, solo ad app aperta. La tua persona vede solo la distanza, mai dove sei. Puoi smettere quando vuoi.': 'If you like, Today shows how far apart you are: US uses this phone’s approximate location, only while the app is open. Your person only sees the distance, never where you are. You can stop whenever you want.',
+    'Se vuoi, in Oggi vedete quanto siete lontani: US usa la posizione approssimativa di questo telefono, solo ad app aperta. {name} vede solo la distanza, mai dove sei. Puoi smettere quando vuoi.': 'If you like, Today shows how far apart you are: US uses this phone’s approximate location, only while the app is open. {name} only sees the distance, never where you are. You can stop whenever you want.'
   };
   if (typeof module === 'object' && module.exports) module.exports = EN;
   else window.UsI18n?.register('en', EN);

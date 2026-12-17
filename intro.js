@@ -51,7 +51,12 @@ const nativeApp = () => Boolean(w.Capacitor?.isNativePlatform?.());
 
 // The stops. target: what is lit (none for a stop without one); other: the other person's line;
 // expr/otherExpr: the two faces; maker: the avatar first; hold: the ring of a held heart.
-function steps({ force = false } = {}) {
+// Notifications and position (patch 1.7.2, tavola approvata il 17/12/2026): asked here, in the
+// first intro after the first access, instead of two screens of the setup. Only what is still off.
+let pushKind = '';
+const pushWanted = () => pushKind === 'inactive';
+const placeWanted = () => { try { return Boolean(w.navigator?.geolocation && typeof w.UsLocation?.start === 'function' && !w.UsLocation.isSharing?.()); } catch (_) { return false; } };
+function steps({ force = false, firstRun = false } = {}) {
   const name = nameOf(me(), ''), theirs = nameOf(other(), 'la tua persona'), two = paired();
   const maker = canMake() && (force || !made());
   const gestures = tabSwipeOn() || pinchOn();
@@ -71,6 +76,10 @@ function steps({ force = false } = {}) {
     ...(trovamiOn() ? [{ id: 'trovami', target: () => firstVisible('#thinkButton'), round: true, hold: true, expr: 'curioso',
       say: (theirs === 'la tua persona' ? 'Ora tienilo premuto: si apre Trovami. Metti il dito sullo schermo e il telefono della tua persona vibra per 30 secondi, finché non vi trovate.' : `Ora tienilo premuto: si apre Trovami. Metti il dito sullo schermo e il telefono di ${theirs} vibra per 30 secondi, finché non vi trovate.`),
       other: 'Ti trovo io!', otherExpr: 'sorpreso' }] : []),
+    ...(firstRun ? [{ id: 'notifiche', act: 'push', wanted: pushWanted, expr: 'curioso', later: 'Non ora', cta: 'Attiva le notifiche',
+      say: theirs === 'la tua persona' ? 'Vuoi sapere quando la tua persona ti pensa, anche a US chiusa? Attiva le notifiche: cosa ricevere lo scegli tu.' : `Vuoi sapere quando ${theirs} ti pensa, anche a US chiusa? Attiva le notifiche: cosa ricevere lo scegli tu.` },
+    { id: 'posizione', act: 'place', wanted: placeWanted, expr: 'occhiolino', later: 'Non ora', cta: 'Attiva la posizione',
+      say: theirs === 'la tua persona' ? 'Se vuoi, in Oggi vedete quanto siete lontani: US usa la posizione approssimativa di questo telefono, solo ad app aperta. La tua persona vede solo la distanza, mai dove sei. Puoi smettere quando vuoi.' : `Se vuoi, in Oggi vedete quanto siete lontani: US usa la posizione approssimativa di questo telefono, solo ad app aperta. ${theirs} vede solo la distanza, mai dove sei. Puoi smettere quando vuoi.` }] : []),
     // Lasciato per te and the widgets: the two things nobody finds alone (founder, 13/12/2026).
     { id: 'lasciato', target: () => firstVisible('#leftForYouPartnerEntry'), round: true, expr: 'occhiolino',
       say: `Nella busta qui in alto trovi quello che ti lascia ${theirs}: un messaggio, una foto. Puoi lasciarne uno anche tu, anche da aprire in un giorno preciso.`,
@@ -141,7 +150,8 @@ function build() {
   d.body.appendChild(root);
   root.addEventListener('click', (event) => {
     if (event.target.closest('[data-intro-next]')) { next(); return; }
-    if (event.target.closest('[data-intro-skip]')) { finish(); return; }
+    // «Non ora» on a stop that asks something: only that stop is left.
+    if (event.target.closest('[data-intro-skip]')) { if (list[at]?.later) next({ act: false }); else finish(); return; }
     if (event.target.closest('[data-intro-avatar]')) { w.UsAvatarEditor?.open({ mode: P()?.hasAvatar?.(me()) ? 'edit' : 'first', onClose: () => { if (root) repaintMe(); } }); return; }
     const shape = event.target.closest('[data-intro-shape]');
     if (shape) { pickShape(shape.dataset.introShape); return; }
@@ -337,6 +347,7 @@ function paintFoot() {
   const nextBtn = root.querySelector('[data-intro-next]'), skip = root.querySelector('[data-intro-skip]');
   const last = at === list.length - 1;
   nextBtn.textContent = last ? (forced ? 'Fine' : step.cta || 'Fine') : step.cta || 'Avanti';
+  skip.textContent = step.later || 'Salta';
   skip.hidden = last;
   root.querySelector('[data-intro-dots]').innerHTML = list.map((_, i) => `<i${i === at ? ' class="is-on"' : ''}></i>`).join('');
 }
@@ -345,6 +356,8 @@ function paint() {
   clearTimeout(waitTimer); waitTimer = 0;
   const step = list[at];
   if (!step) return finish();
+  // A question already answered (notifications on, distance shared) is left out at once.
+  if (step.wanted && !step.wanted()) { list.splice(at, 1); return paint(); }
   if (!ready(step)) {
     if (Date.now() < waitUntil) { waitTimer = setTimeout(paint, 120); return; }
     list.splice(at, 1);
@@ -376,8 +389,23 @@ function paint() {
   bringIntoView(step);
 }
 
-function next() {
+// What «Attiva» does: the phone asks; the tour goes on meanwhile and a toast says how it went.
+function act(step) {
+  if (step.act === 'push') {
+    Promise.resolve(w.UsNotifications?.enable?.()).then((r) => {
+      Promise.resolve().then(() => w.refreshWebPushUi?.()).catch(() => {});
+      if (r?.ok) { pushKind = 'active'; w.toast?.('Notifiche attive ♡'); }
+      else if (r?.kind === 'denied') w.toast?.('Permesso negato: puoi consentirle dalle impostazioni del telefono');
+    }).catch(() => {});
+  }
+  if (step.act === 'place') {
+    let ok = false; try { ok = w.UsLocation?.start?.() === true; } catch (_) { ok = false; }
+    if (ok) w.toast?.('Distanza attiva ♡');
+  }
+}
+function next({ act: doIt = true } = {}) {
   if (waitTimer) return; // the next stop is still being waited for
+  if (doIt && list[at]?.act) act(list[at]);
   if (at >= list.length - 1) return finish();
   at += 1;
   paint();
@@ -404,7 +432,7 @@ function finish() {
 
 // force: «Rivedi l'intro» from the Profilo; otherwise only the first time, on this phone.
 // tour: 'oggi' (the intro) or 'gioca' (its own short tour, on Gioca).
-function start({ force = false, tour: which = 'oggi' } = {}) {
+function start({ force = false, tour: which = 'oggi', firstRun = false } = {}) {
   if (open || !w.usProfile?.id) return false;
   if (!force && store.get(SEEN(which))) return false;
   build();
@@ -414,7 +442,12 @@ function start({ force = false, tour: which = 'oggi' } = {}) {
   w.closeModal?.();
   shapeNow = null; colourNow = null; forced = force; tour = which; scrolledFrom = null;
   // Every stop: its thing is looked for when it is reached.
-  list = which === 'gioca' ? giocaSteps() : steps({ force });
+  if (firstRun) {
+    pushKind = '';
+    const n = w.UsNotifications;
+    if (n?.supported?.()) Promise.resolve(n.getState?.()).then((x) => { pushKind = x?.kind || ''; }).catch(() => {});
+  }
+  list = which === 'gioca' ? giocaSteps() : steps({ force, firstRun });
   if (!list.length) return false;
   at = 0;
   open = true;

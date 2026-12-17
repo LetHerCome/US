@@ -801,8 +801,6 @@ html .auth-overlay #mc3Waiting #mc3TodaySave[hidden]{display:none}
 .us-setup.is-pending .us-setup-card>.tiny,
 .us-setup.is-pending .us-ob-progress{visibility:hidden}
 /* "Entra in US": the setup fades, the intro covers the app on its own. */
-.us-setup.is-intro{background:transparent;overflow:hidden}
-.us-setup.is-intro .us-setup-card>:not(.us-setup-intro){visibility:hidden}
 .us-setup-body>[hidden]{display:none!important}
 .us-setup-body>*{order:0}
 .us-setup-actions{display:grid;gap:8px;margin-top:4px}
@@ -949,29 +947,6 @@ html .auth-overlay #mc3Waiting #mc3TodaySave[hidden]{display:none}
   mask:url("/assets/icons/phosphor/check-bold.svg") center/contain no-repeat;
 }
 
-/* "Entra in US" (.intro): two circles meet, become the logo, then the app. */
-.us-setup-intro{position:fixed;inset:0;z-index:7;display:grid;place-items:center;background:var(--us-color-bg);isolation:isolate;pointer-events:none}
-.us-setup-intro[hidden]{display:none}
-.us-setup-intro .c{position:absolute;left:50%;top:46%;width:150px;height:150px;margin:-75px 0 0 -75px;border-radius:50%;mix-blend-mode:screen}
-.us-setup-intro .c.a{background:var(--us-rosa)}
-.us-setup-intro .c.b{background:var(--us-lilla)}
-.us-setup-intro .logo{
-  position:relative;
-  width:96px;
-  height:96px;
-  background:url("/assets/derived/runtime/us-symbol-256-v1.png") center/contain no-repeat;
-  opacity:0;
-}
-.us-setup-intro .word{
-  position:absolute;
-  left:0;
-  right:0;
-  top:calc(46% + 96px);
-  text-align:center;
-  color:var(--us-color-text-2);
-  font:italic 400 22px/1.5 var(--us-font-display);
-  opacity:0;
-}
 
 /* ---------- Small and short screens ---------- */
 @media (max-width:360px){
@@ -1142,7 +1117,7 @@ html .auth-overlay .auth-step>.tiny,
 .us-ob-progress{top:calc(var(--us-auth-top) + 52px)}
 /* Night: a soft glow of the two colours behind the door (the day stays carta). */
 :root:not([data-us-luce="giorno"]) .auth-overlay,
-:root:not([data-us-luce="giorno"]) .us-setup:not(.is-intro){
+:root:not([data-us-luce="giorno"]) .us-setup{
   background:
     radial-gradient(90% 340px at 25% 22%,color-mix(in srgb,var(--us-rosa) 15%,transparent),transparent 72%),
     radial-gradient(80% 320px at 80% 30%,color-mix(in srgb,var(--us-lilla) 13%,transparent),transparent 72%),
