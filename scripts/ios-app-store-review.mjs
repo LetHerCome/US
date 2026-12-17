@@ -186,7 +186,7 @@ export async function prepareReview({ call, config, dryRun = true, bundleIdentif
       availableInNewTerritories: config.availability.availableInNewTerritories !== false
     });
     await write('POST', '/v2/appAvailabilities', body,
-      `disponibilità: ${body.included.filter((t) => t.attributes.available).length} paesi su ${territories.length} (esclusi:${(config.availability.exclude || []).join(', ') || 'nessuno'})`);
+      `disponibilità: ${body.included.filter((t) => t.attributes.available).length} paesi su ${territories.length} (esclusi: ${(config.availability.exclude || []).join(', ') || 'nessuno'})`);
   } else {
     log(`Disponibilità: ${missing ? 'NON impostata: va scelta in App Store Connect › Prezzi e disponibilità' : availability.error ? `non letta (${availability.error})` : 'già impostata'}`);
   }
