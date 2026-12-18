@@ -570,6 +570,8 @@
     'Annulla ed esci': 'Cancel and sign out',
     'Registrazione non disponibile adesso. Riprova più tardi.': 'Sign-up isn’t available right now. Try again later.',
     'Password aggiornata. Ora accedi con la nuova password.': 'Password updated. Now sign in with your new password.',
+    'La nuova password deve essere diversa da quella di prima.': 'Your new password must be different from the old one.',
+    'Questa password è troppo facile da indovinare. Scegline un’altra.': 'This password is too easy to guess. Choose another one.',
     'Se l’indirizzo ha un account, troverai le istruzioni nella tua email.': 'If this address has an account, you’ll find the instructions in your inbox.',
     'Questo link non è più valido: ogni link vale una volta sola e per poco tempo. Scrivi la tua email e te ne mandiamo uno nuovo.': 'This link no longer works: each link works once, for a short time. Enter your email and we’ll send you a new one.',
     'Operazione non disponibile adesso. Attendi qualche minuto e riprova.': 'This isn’t available right now. Wait a few minutes and try again.',

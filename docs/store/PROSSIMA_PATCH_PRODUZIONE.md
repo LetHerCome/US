@@ -23,6 +23,7 @@ Ogni cambio provato su staging si scrive qui, con le migrazioni e le funzioni Ed
 Elenco completo dei bug trovati (confermati, dei revisori, sospetti) nelle note della sessione; qui solo le correzioni approvate da Francesco, una per commit.
 
 - **La posizione non passa più all'account dopo (privacy):** il consenso alla distanza (`us:location:consent`) restava sul telefono dopo «Scollega questo telefono», «Esci dalla coppia» o l'eliminazione dell'account: chi entrava dopo sullo stesso telefono o browser condivideva la posizione all'apertura senza aver mai detto sì, e l'intro saltava «Attiva la posizione». Ora si toglie con il resto dello stato privato del telefono. Chi rientra col proprio account tocca una volta «Attiva». Solo web (`app.js`).
+- **Nuova password, i messaggi giusti:** dopo il cambio riuscito la schermata d'accesso dice «Password aggiornata. Ora accedi con la nuova password.» (prima non lo diceva mai: supabase-js annuncia l'uscita prima di finire e l'app azzerava il messaggio). Se la nuova password è uguale a quella di prima o troppo facile, US lo dice invece di «Attendi qualche minuto e riprova» (vale anche alla registrazione per la password troppo facile). Sotto c'è «Annulla», che chiude il recupero senza cambiare la password: prima non c'era modo di uscire. Provato in Chromium col supabase-js vero (`tests/recupero-password-browser.test.js`). Solo web (`public-auth.js`, `app.js`, `index.html`, `i18n-en.js`).
 
 ## Uscita del 17/12/2026: Accedi con Apple e pagina App Store
 

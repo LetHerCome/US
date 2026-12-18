@@ -1284,7 +1284,10 @@ async function initCloud(){
       setCloudBadge(false,navigator.onLine?'accesso richiesto':'offline');
       document.getElementById('authOverlay').classList.remove('hidden');
       showAuthStep('authLogin');
-      setAuthStatus(
+      // «Password aggiornata» (bug hunting 18/12/2026): the line the recovery left for the sign-in.
+      const authNotice=window.usS31Auth?.takeNotice?.();
+      if(authNotice)setAuthStatus('loginStatus',authNotice.text,authNotice.kind);
+      else setAuthStatus(
         'loginStatus',
         navigator.onLine
           ? (authBootstrapIssue

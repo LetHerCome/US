@@ -39,6 +39,14 @@
     && value.length >= PASSWORD_MIN && value.length <= PASSWORD_MAX && !/^\s|\s$/.test(value);
   const GENERIC_MAIL = 'Se l’indirizzo ha un account, troverai le istruzioni nella tua email.';
   const TRY_AGAIN = 'Operazione non disponibile adesso. Attendi qualche minuto e riprova.';
+  // Bug hunting 18/12/2026: Supabase refuses these for good, waiting changes nothing.
+  const SAME_PASSWORD = 'La nuova password deve essere diversa da quella di prima.';
+  const WEAK_PASSWORD = 'Questa password è troppo facile da indovinare. Scegline un’altra.';
+  const PASSWORD_UPDATED = 'Password aggiornata. Ora accedi con la nuova password.';
+  const passwordRefusal = error => {
+    const code = String(error?.code || '');
+    return code === 'same_password' ? SAME_PASSWORD : code === 'weak_password' ? WEAK_PASSWORD : TRY_AGAIN;
+  };
   // Patch 1.7.2 (17/12/2026): what the email link brought, read from the address alone,
   // before supabase-js consumes it. Both the hash (implicit flow) and the query count.
   function linkParams(loc) {
@@ -83,6 +91,8 @@
     const VERIFY_GAP_MS = 15000, VERIFY_TRIES = 12;
     let verifyTries = 0, lastVerifyTry = -Infinity;
     let recoveryActive = false;
+    // A line for the sign-in that the SIGNED_OUT reset must not erase (takeNotice).
+    let notice = null;
     const state = () => Object.freeze({ mode, message, kind, pending, recoveryActive });
     const notify = () => { onChange(state()); return state(); };
     const publish = (text, status = 'neutral') => { message = text; kind = status; return notify(); };
@@ -125,7 +135,7 @@
             return { ok: false, kind: 'confirmation_required' };
           }
           if (error && !/user[_-]?already[_-]?(?:exists|registered)|email[_-]?exists|already[_-]?registered/i.test(String(error.code || ''))) {
-            publish(TRY_AGAIN, 'error');
+            publish(passwordRefusal(error), 'error');
             return { ok: false, kind: 'provider' };
           }
           verificationEmail = e;
@@ -222,13 +232,18 @@
         try {
           const { error } = await auth.updateUser({ password });
           if (!alive(ticket)) return { ok: false, kind: 'stale' };
-          if (error) { publish(TRY_AGAIN, 'error'); return { ok: false, kind: 'provider' }; }
+          if (error) { publish(passwordRefusal(error), 'error'); return { ok: false, kind: 'provider' }; }
+          // The password is changed: whatever happens next, the sign-in says so.
+          // supabase-js announces SIGNED_OUT before signOut resolves and the app
+          // resets this controller then: the line waits in notice for the sign-in.
+          // recoveryActive stays until the session is gone: a boot started meanwhile
+          // (USER_UPDATED) must not open the couple with the recovery session.
+          notice = { text: PASSWORD_UPDATED, kind: 'success' };
           // Recovered session must not automatically open couple-private data.
-          await auth.signOut({ scope: 'local' });
-          if (!alive(ticket)) return { ok: false, kind: 'stale' };
+          try { await auth.signOut({ scope: 'local' }); } catch (_) { /* the boot finds what is left */ }
           recoveryActive = false;
           mode = 'login';
-          publish('Password aggiornata. Ora accedi con la nuova password.', 'success');
+          publish(PASSWORD_UPDATED, 'success');
           return { ok: true };
         } catch (_) {
           if (alive(ticket)) publish(TRY_AGAIN, 'error');
@@ -236,13 +251,24 @@
         }
       });
     }
+    // «Annulla» on the new password: the recovery session goes, the password stays the old one.
+    async function cancelRecovery() {
+      if (!recoveryActive || pending) return { ok: false, kind: 'busy' };
+      epoch++;
+      pending = true;
+      // As above: recoveryActive goes only with the session.
+      try { await auth.signOut({ scope: 'local' }); } catch (_) { /* the boot finds what is left */ }
+      finally { pending = false; recoveryActive = false; mode = 'login'; publish(''); }
+      return { ok: true };
+    }
+    function takeNotice() { const out = notice; notice = null; return out; }
     function reset() {
       epoch++; pending = false; mode = 'login';
       verificationEmail = ''; verificationPassword = ''; recoveryActive = false;
       return publish('');
     }
     return Object.freeze({ get state() { return state(); }, navigate, register, resend, enterIfVerified, forgot,
-      onRecoverySession, linkExpired, completeRecovery, reset });
+      onRecoverySession, linkExpired, completeRecovery, cancelRecovery, takeNotice, reset });
   }
   // A Google account (google-auth.js needsTerms) ticks the same 18+ and Terms
   // box once; it is recorded on the account exactly as the sign-up records it.
@@ -362,8 +388,10 @@
       node('usRecoveryConfirm').value = '';
       return ctrl.completeRecovery({ password, confirm });
     });
+    node('usRecoveryCancel')?.addEventListener('click', () => ctrl.cancelRecovery());
     return Object.freeze({
       get recoveryActive() { return ctrl.state.recoveryActive; },
+      takeNotice() { return ctrl.takeNotice(); },
       onRecoverySession() {
         ctrl.onRecoverySession();
         openStep('usRecovery');
