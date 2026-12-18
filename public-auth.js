@@ -224,11 +224,13 @@
           if (!alive(ticket)) return { ok: false, kind: 'stale' };
           if (error) { publish(TRY_AGAIN, 'error'); return { ok: false, kind: 'provider' }; }
           // Recovered session must not automatically open couple-private data.
+          const successMsg = 'Password aggiornata. Ora accedi con la nuova password.';
+          try { globalThis.__usAuthNextStatus = { message: successMsg, kind: 'success' }; } catch (_) {}
           await auth.signOut({ scope: 'local' });
           if (!alive(ticket)) return { ok: false, kind: 'stale' };
           recoveryActive = false;
           mode = 'login';
-          publish('Password aggiornata. Ora accedi con la nuova password.', 'success');
+          publish(successMsg, 'success');
           return { ok: true };
         } catch (_) {
           if (alive(ticket)) publish(TRY_AGAIN, 'error');
@@ -263,13 +265,15 @@
     if (!actions || !node('usSignup') || !node('usRecovery')) return null;
     actions.hidden = false;
     const ids = { signup: 'usSignup', verify: 'usVerifyEmail', forgot: 'usForgotPassword', 'new-password': 'usRecovery' };
-    const statuses = { signup: 'usSignupStatus', verify: 'usVerifyStatus',
+    const statuses = { login: 'loginStatus', signup: 'usSignupStatus', verify: 'usVerifyStatus',
       forgot: 'usForgotStatus', 'new-password': 'usRecoveryStatus' };
     // "Crea account" waits for the 18+ and Terms box.
     const terms = node('usSignupTerms');
     const accepted = () => terms?.checked === true;
+    const legalSuffix = globalThis.UsI18n?.locale === 'en' ? '-en' : '';
     for (const link of doc.querySelectorAll?.('[data-us-legal]') || []) {
-      const url = legalUrl(LEGAL_URLS[link.dataset.usLegal]);
+      const base = LEGAL_URLS[link.dataset.usLegal];
+      const url = legalUrl(base && legalSuffix ? `${base}${legalSuffix}` : base);
       if (url) { link.href = url; link.target = '_blank'; link.rel = 'noopener noreferrer'; }
     }
     // While it works the button says what is happening (the design's busy()):

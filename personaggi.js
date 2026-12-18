@@ -626,9 +626,10 @@
     const had = d.activeElement && root.contains(d.activeElement) ? d.activeElement : null;
     const focusKey = had?.dataset?.usLook !== undefined ? `[data-us-look="${had.dataset.usLook}"]` : had?.dataset?.usShape ? `[data-us-shape="${had.dataset.usShape}"]` : '';
     const html = wardrobeMarkup();
-    if (root.__usHtml === html && root.childElementCount) return; // nothing changed: leave it (and the focus) alone
+    const sig = html.replace(/uav\d+/g, 'uav');
+    if (root.__usHtml === sig && root.childElementCount) return; // nothing changed: leave it (and the focus) alone
     root.innerHTML = html;
-    root.__usHtml = html;
+    root.__usHtml = sig;
     root.querySelectorAll('.us-look-chips').forEach((row, i) => { row.scrollLeft = rows[i] || 0; });
     if (focusKey) root.querySelector(focusKey)?.focus({ preventScroll: true });
   }
@@ -1064,7 +1065,13 @@
   const paintAll = () => { paintMe(); paintDuo(); paintWardrobe(); paintIsola(); keepLaunchDuo(); };
   if (d && w.addEventListener) {
     // The couple's profiles arrive after boot, and change with the account.
-    w.addEventListener('us-identity-change', () => { paintAll(); maybePeek(); if (!w.usProfile?.couple_id) closeAngolo(); });
+    let seenLevel = coupleLevel();
+    w.addEventListener('us-identity-change', () => {
+      lookUnlocks = null;
+      seenLevel = coupleLevel();
+      paintAll(); maybePeek();
+      if (!w.usProfile?.couple_id) closeAngolo();
+    });
     // A Ti penso arrives (heart eyes), the points grow (the wardrobe), the question changes (a wave).
     w.addEventListener('us:think-updated', paintAll);
     // Come stai changed (mine, theirs, an answer): the faces and the things follow at once
@@ -1075,7 +1082,6 @@
     });
     // a new level unlocks things in the wardrobe: ask the server again, or what it unlocked
     // stays locked until the angolo opens again
-    let seenLevel = coupleLevel();
     w.addEventListener('us:progression-updated', () => {
       paintWardrobe(); paintIsola(); maybePeek();
       const level = coupleLevel();

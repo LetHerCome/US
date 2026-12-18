@@ -958,7 +958,8 @@ async function clearPrivateDeviceState(profileId=window.usProfile?.id||''){
     // L'apertura che accoglie: the two characters of the opening, and your names for its hello.
     'us:launch-duo:v1',
     'us:launch-duo-png:v1',
-    'us:launch-hello:v1'
+    'us:launch-hello:v1',
+    'us:resume:v1'
   ];
   if(profileId)storageKeys.push(`us:push:subscription:${profileId}`);
   for(const key of storageKeys){
@@ -1019,9 +1020,7 @@ async function usAppLockAccountLogin(){
   }catch(_e){}
   // Offline or server unreachable: drop the local copy of the session directly.
   try{
-    const fallbackRef=(()=>{try{return new URL(US_SUPABASE_URL).hostname.split('.')[0];}catch(_){return '';}})();
-    const key=sb.auth.storageKey||(fallbackRef?`sb-${fallbackRef}-auth-token`:'');
-    if(key)await window.usDurableAuthStorage?.removeItem?.(key);
+    await window.usDurableAuthStorage?.removeItem?.(sb.auth.storageKey||'sb-iiakdfsxpywdkxravqjh-auth-token');
     return true;
   }catch(error){console.warn('[US AppLock] local session removal',error);return false;}
 }
@@ -1289,31 +1288,49 @@ async function initCloud(){
       setCloudBadge(false,navigator.onLine?'accesso richiesto':'offline');
       document.getElementById('authOverlay').classList.remove('hidden');
       showAuthStep('authLogin');
+      const recoveryNotice=window.__usAuthNextStatus||null;
+      window.__usAuthNextStatus=null;
       setAuthStatus(
         'loginStatus',
-        navigator.onLine
+        recoveryNotice?.message||(navigator.onLine
           ? (authBootstrapIssue
               ? 'Non riesco a ripristinare la sessione. Accedi di nuovo per continuare.'
               : (returningDevice
                   ? 'Accedi di nuovo per continuare.'
                   : 'Accedi per entrare in US.'))
-          : 'Sei offline. Riconnettiti per accedere.',
+          : 'Sei offline. Riconnettiti per accedere.'),
         // The plain welcome line is for screen readers; the design shows no box.
-        navigator.onLine?(authBootstrapIssue?'neutral':'hint'):'error'
+        recoveryNotice?.kind||(navigator.onLine?(authBootstrapIssue?'neutral':'hint'):'error')
       );
       usOnboarding.tour?.maybeOpen?.({returningDevice});
       window.dispatchEvent(new CustomEvent('us-auth-resolved',{detail:{paired:false,returningDevice}}));
       return;
     }
 
-    // Accesso con Google: 18+ and the Terms, once, before anything private.
+    // Accesso con Google / Apple: 18+ and the Terms, once, before anything private.
     if(window.UsGoogleAuth?.needsTerms?.(session.user)){
       window.usProfile=null;
       document.documentElement.classList.remove('us-returning-device','us-auth-pending','us-auth-ready');
       setCloudBadge(false,'accesso richiesto');
+      const termsLede=document.getElementById('usGoogleTermsLede');
+      if(termsLede){
+        const isApple=Boolean(window.UsGoogleAuth?.usesApple?.(session.user));
+        termsLede.textContent=isApple
+          ? 'Hai scelto il tuo account Apple. Conferma una cosa, poi potrai creare il vostro spazio o accettare un invito.'
+          : 'Hai scelto il tuo account Google. Conferma una cosa, poi potrai creare il vostro spazio o accettare un invito.';
+      }
       document.getElementById('authOverlay').classList.remove('hidden');
       showAuthStep('usGoogleTerms');
       window.dispatchEvent(new CustomEvent('us-auth-resolved',{detail:{paired:false}}));
+      return;
+    }
+
+    // Offline with a still-valid cached JWT (<1 h): show the calm offline page
+    // instead of the onboarding error screen with an exposed «Esci» button.
+    if(cachedDeviceProfile&&navigator.onLine===false){
+      if(bootEpoch!==usAuthEpoch)return;
+      usAuthOfflineWait(true);
+      window.dispatchEvent(new CustomEvent('us-auth-resolved',{detail:{paired:false,returningDevice:true,offline:true}}));
       return;
     }
 
@@ -1322,6 +1339,11 @@ async function initCloud(){
     const result=await usOnboarding.load(session);
     if(bootEpoch!==usAuthEpoch||window.UsAppLock?.isLocked?.()||!result)return;
     if(result.kind!=='PAIRED'){
+      if(result.transient&&cachedDeviceProfile&&navigator.onLine===false){
+        usAuthOfflineWait(true);
+        window.dispatchEvent(new CustomEvent('us-auth-resolved',{detail:{paired:false,returningDevice:true,offline:true}}));
+        return;
+      }
       resetNoiIdeasForIdentityChange();
       // A failed read (onboarding.js transient) is the same account on the same
       // phone: its notifications and widgets stay. Only a real answer (no couple,
@@ -4873,6 +4895,7 @@ async function commitMomentDeletion(id){
     await hydrateMoments();
     homePhotoPath='';
     await hydrateHomePhoto(true);
+    window.UsPlus?.refresh?.();
   }catch(refreshError){console.warn('[US Ricordi] refresh after delete',refreshError);}
   return true;
 }
@@ -5966,12 +5989,14 @@ function handleIncomingThink(row){
   setTimeout(()=>window.USOggiLook?.burst?.(),2800);
 }
 const usRealtimeRefreshTimers=new Map();
+let usRealtimeMissedWhileHidden=false;
 function scheduleUsRealtimeRefresh(kind){
   const previous=usRealtimeRefreshTimers.get(kind);
   if(previous)clearTimeout(previous);
   const timer=setTimeout(()=>{
     usRealtimeRefreshTimers.delete(kind);
-    if(!window.usProfile||document.hidden)return;
+    if(!window.usProfile)return;
+    if(document.hidden){usRealtimeMissedWhileHidden=true;return;}
     const active=document.querySelector('.page.active')?.id;
     if(kind==='daily'){hydrateToday();return;}
     if(kind==='quiz'){window.USGameV2?.refresh();return;}
@@ -6284,7 +6309,7 @@ let usNoteAppOpenAt=0,usNoteAppOpenFor='';
 function usNoteAppOpen(){const id=window.usProfile?.id;if(!id||navigator.onLine===false)return;const now=Date.now();if(usNoteAppOpenFor===id&&now-usNoteAppOpenAt<20*60000)return;usNoteAppOpenAt=now;usNoteAppOpenFor=id;Promise.resolve(sb.rpc('note_app_open_v1')).catch(()=>{});}
 window.addEventListener('us-auth-resolved',()=>usNoteAppOpen());
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)usNoteAppOpen();});
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&window.usProfile&&!usShortAway())refreshVisibleState({foreground:true});});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&window.usProfile&&(!usShortAway()||usRealtimeMissedWhileHidden)){usRealtimeMissedWhileHidden=false;refreshVisibleState({foreground:true});}});
 sb.auth.onAuthStateChange((event,_session)=>{
   if(event==='PASSWORD_RECOVERY' && window.usS31Auth?.onRecoverySession?.()){
     usInvalidateAuth();
@@ -6354,7 +6379,7 @@ if (canUseUsServiceWorker()) {
 }
 
 
-document.addEventListener('keydown',(event)=>{if(event.key==='Escape')closeToday();});
+document.addEventListener('keydown',(event)=>{if(event.key==='Escape'&&document.getElementById('today')?.classList.contains('open'))closeToday();});
 
 // «Ricordi in volo» (Premi di Oggi, grill D14): six of the couple's own photos,
 // the same six all day (the day picks them), with who added each. Read once per

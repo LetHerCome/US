@@ -107,8 +107,11 @@ public final class UsGuardedMessagingService extends MessagingService {
             && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return;
         final NotificationManager manager = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
         if (manager == null || !manager.areNotificationsEnabled()) return;
-        final NotificationChannel channel = ensureChannel(manager);
-        if (channel == null || channel.getImportance() == NotificationManager.IMPORTANCE_NONE) return;
+        final boolean isTouch = "touch".equals(kind);
+        if (!isTouch) {
+            final NotificationChannel channel = ensureChannel(manager);
+            if (channel == null || channel.getImportance() == NotificationManager.IMPORTANCE_NONE) return;
+        }
         if (!UsPushOwnerGate.accepts(this, installation)) return;
         final Intent launch = getPackageManager().getLaunchIntentForPackage(getPackageName());
         if (launch == null || launch.getComponent() == null) return;
@@ -143,7 +146,6 @@ public final class UsGuardedMessagingService extends MessagingService {
                     .setCategory(NotificationCompat.CATEGORY_MESSAGE)
                     .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
                     .setAutoCancel(true)
-                    .setOnlyAlertOnce(true)
                     .setContentIntent(action)
                     .build();
                 manager.notify(NOTICE_TAG, NOTICE_ID, notification);

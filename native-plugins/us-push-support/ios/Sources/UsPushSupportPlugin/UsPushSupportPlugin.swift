@@ -31,14 +31,14 @@ public class UsPushSupportPlugin: CAPPlugin, CAPBridgedPlugin {
     static let accettaAction = "accetta"
 
     override public func load() {
+        let english = Locale.preferredLanguages.first?.hasPrefix("en") == true
         let ricambia = UNNotificationAction(identifier: UsPushSupportPlugin.ricambiaAction,
-                                            title: "Ricambia",
+                                            title: english ? "Send back" : "Ricambia",
                                             options: [.foreground])
         let think = UNNotificationCategory(identifier: UsPushSupportPlugin.thinkCategory,
                                            actions: [ricambia],
                                            intentIdentifiers: [],
                                            options: [])
-        let english = Locale.preferredLanguages.first?.hasPrefix("en") == true
         let accetta = UNNotificationAction(identifier: UsPushSupportPlugin.accettaAction,
                                            title: english ? "Accept" : "Accetta",
                                            options: [.foreground])

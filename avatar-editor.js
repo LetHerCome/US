@@ -283,7 +283,7 @@
   let warmTimer = 0, warmIdle = 0;
   function warm() {
     clearTimeout(warmTimer);
-    if (warmIdle && w.cancelIdleCallback) w.cancelIdleCallback(warmIdle);
+    if (warmIdle) { if (w.cancelIdleCallback) w.cancelIdleCallback(warmIdle); else clearTimeout(warmIdle); warmIdle = 0; }
     const idle = (fn) => (w.requestIdleCallback ? w.requestIdleCallback(fn, { timeout: 1500 }) : setTimeout(fn, 60));
     const look = artKey();
     const todo = ['faccia', 'capelli', 'oggetti'].filter((k) => state && k !== state.tab);
@@ -436,7 +436,7 @@
     clearInterval(blinkTimer);
     clearTimeout(settleTimer);
     clearTimeout(warmTimer);
-    if (warmIdle && w.cancelIdleCallback) w.cancelIdleCallback(warmIdle);
+    if (warmIdle) { if (w.cancelIdleCallback) w.cancelIdleCallback(warmIdle); else clearTimeout(warmIdle); warmIdle = 0; }
     liveKey = '';
     const el = root, done = onDone, mode = state?.mode;
     root = null; state = null; onDone = null;
@@ -463,7 +463,7 @@
     if (!d.getElementById('home')?.classList.contains('active')) return;
     open({ mode: 'existing' });
   }
-  w.addEventListener('us-identity-change', () => setTimeout(maybeExisting, 1200));
+  w.addEventListener('us-identity-change', () => { if (!w.usProfile?.couple_id && root) close(false); else setTimeout(maybeExisting, 1200); });
   w.addEventListener('us:intro-done', () => setTimeout(maybeExisting, 800));
 
   d.addEventListener('click', (e) => {

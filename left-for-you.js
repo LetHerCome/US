@@ -323,11 +323,13 @@
     if (kind === 'video') content = `<video class="left-for-you-video" controls preload="metadata" playsinline src="${escapeHtml(mediaUrl)}"></video>${body}`;
     if (kind === 'music') {
       const trackId = extractSpotifyTrackId(item?.media_path || '');
+      const safeMusicHref = /^https:\/\//i.test(String(item?.media_path || '').trim()) ? item.media_path.trim() : '';
       content = trackId
         ? `<div class="left-for-you-music-embed"><iframe src="${escapeHtml(spotifyEmbedUrl(trackId))}" width="100%" height="152" frameborder="0" allow="encrypted-media" loading="lazy" title="Brano Spotify"></iframe><a class="left-for-you-music-fallback" href="${escapeHtml(canonicalSpotifyTrackUrl(trackId))}" target="_blank" rel="noreferrer noopener">Apri su Spotify ↗</a></div>${body}`
-        : `<a class="left-for-you-music" href="${escapeHtml(item?.media_path || '')}" target="_blank" rel="noreferrer noopener"><span class="left-for-you-music-mark" aria-hidden="true">♪</span><span><b>Apri il brano</b><small>${escapeHtml(item?.media_path || '')}</small></span><span aria-hidden="true">↗</span></a>${body}`;
+        : safeMusicHref
+          ? `<a class="left-for-you-music" href="${escapeHtml(safeMusicHref)}" target="_blank" rel="noreferrer noopener"><span class="left-for-you-music-mark" aria-hidden="true">♪</span><span><b>Apri il brano</b><small>${escapeHtml(safeMusicHref)}</small></span><span aria-hidden="true">↗</span></a>${body}`
+          : `<div class="left-for-you-music"><span class="left-for-you-music-mark" aria-hidden="true">♪</span><span><b>Brano</b><small>${escapeHtml(item?.media_path || '')}</small></span></div>${body}`;
     }
-    if (kind === 'music') content += body;
     const letter = kind === 'text' || kind === 'photo';
     return `<article class="left-for-you-item${letter ? ' is-letter' : ''}" data-left-kind="${kind}"><div class="left-for-you-kind">${labelForKind(kind)}</div>${content}</article>`;
   }
@@ -588,6 +590,8 @@
     activeItem = item;
     content.innerHTML = '<div class="left-for-you-loading-inline" aria-busy="true">Un attimo…</div>';
     const url = await mediaUrl(item);
+    const overlay = document.getElementById('leftForYouOverlay');
+    if (!overlay?.classList.contains('open') || items[currentIndex]?.id !== item.id) return;
     stopActiveAudioPlayer();
     content.innerHTML = renderItemMarkup(item, url);
     const kindLabel = document.getElementById('leftForYouKind');
@@ -1349,7 +1353,8 @@
     try {
       const devices = await window.navigator?.mediaDevices?.enumerateDevices?.();
       const switcher = document.getElementById('leftForYouCameraSwitch');
-      if (switcher) switcher.hidden = (devices || []).filter((item) => item.kind === 'videoinput').length < 2;
+      const hasMultipleCameras = (devices || []).filter((item) => item.kind === 'videoinput').length >= 2;
+      if (switcher) { switcher.disabled = !hasMultipleCameras; switcher.hidden = !hasMultipleCameras; }
       await requestCameraStream('environment');
       return true;
     } catch (error) {
@@ -2206,11 +2211,13 @@
     const days = daysBetween(romeDay(nowMs), romeDay(opensMs));
     if (days >= 2) return `mancano ${days} giorni`;
     if (days === 1) return 'si apre domani';
-    const h = Math.floor(left / 36e5);
-    const m = Math.max(1, Math.ceil((left % 36e5) / 6e4));
+    const totalMins = Math.max(1, Math.ceil(left / 6e4));
+    const h = Math.floor(totalMins / 60);
+    const m = totalMins % 60;
     const mins = `${m} ${m === 1 ? 'minuto' : 'minuti'}`;
     // The verb follows the first number: «manca 1 ora e…», «mancano 20 minuti».
-    if (h) return `${h === 1 ? 'manca' : 'mancano'} ${h} ${h === 1 ? 'ora' : 'ore'} e ${mins}`;
+    if (h && m) return `${h === 1 ? 'manca' : 'mancano'} ${h} ${h === 1 ? 'ora' : 'ore'} e ${mins}`;
+    if (h) return `${h === 1 ? 'manca' : 'mancano'} ${h} ${h === 1 ? 'ora' : 'ore'}`;
     return `${m === 1 ? 'manca' : 'mancano'} ${mins}`;
   }
   // On the seal: «12g», «1g», «oggi».
@@ -2480,7 +2487,14 @@
 
   function boot() {
     window.addEventListener('us-identity-change', event=>{
-      if(!event.detail?.identityKey){profiles.clear();items=[];activeItem=null;close();closeComposer();refreshLastOutcome();}
+      if(!event.detail?.identityKey){
+        profiles.clear();items=[];activeItem=null;
+        unseenCount=0;envelopeResolved=false;lastRenderedItemId='';
+        capsules={waiting:[],mine:[]};
+        clearTimeout(capsuleTimer);capsuleTimer=0;
+        if(realtimeChannel){try{db()?.removeChannel?.(realtimeChannel);}catch(_){}realtimeChannel=null;}
+        close();closeComposer();refreshLastOutcome();
+      }
       for(const id of ['leftForYouPartnerName','leftForYouFromName']){
         const label=document.getElementById(id);if(label)label.textContent=partnerName();
       }

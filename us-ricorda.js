@@ -293,7 +293,7 @@
           ${a.go === 'close' ? '' : '<button type="button" class="us-battuta-later" data-battuta-later>Non ora</button>'}
         </div>
         ${a.go === 'lfy' || a.go === 'lfy-photo' ? `<p class="us-battuta-note">Si apre Lasciato per te già pronto: scrivi tu e mandi tu.</p>` : ''}
-        ${b.kind === 'presentazione' ? '' : '<button type="button" class="us-battuta-never" data-battuta-never>Non dirmelo più</button>'}`;
+        ${b.kind === 'presentazione' || b.kind === 'guardaroba' || b.kind === 'scopri' ? '' : '<button type="button" class="us-battuta-never" data-battuta-never>Non dirmelo più</button>'}`;
       w.UsUiFoundation?.cancelSurfaceExit?.(s);
       s.classList.add('open'); s.setAttribute('aria-hidden', 'false');
       if (b.kind === 'un_anno_fa' && v.path && typeof w.usGetSignedUrl === 'function') {
@@ -432,7 +432,16 @@
 
     // Moments to try: the app ready, back on Oggi, back in the app, «tocca a te».
     w.addEventListener('us:tocca-a-te', (e) => { tocca = e?.detail?.daily ? 'daily' : e?.detail?.game ? 'game' : ''; maybeSay(); });
-    w.addEventListener('us-identity-change', () => { loadedDay = ''; maybeSay(); });
+    w.addEventListener('us-identity-change', () => {
+      loadedDay = '';
+      if (!w.usProfile?.couple_id) {
+        server = null; muted = false; mutedKinds.clear(); tocca = ''; current = null;
+        closeSheet();
+        paintVoi();
+        return;
+      }
+      maybeSay();
+    });
     // Come stai che conta (D9/D17): the other person's state, or its two hours passing (every minute).
     w.addEventListener('us:member-status-changed', () => { if (w.UsMemberStatus?.ricordaLine?.()) maybeSay(); });
     // The intro held the line back while it was open: it is tried again when it closes.

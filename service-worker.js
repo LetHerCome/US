@@ -634,6 +634,7 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(
       fetch(request, { cache: "no-store" })
         .then((response) => {
+    if (response.ok) {
           const copy = response.clone();
           event.waitUntil((async () => {
             try {
@@ -641,7 +642,8 @@ self.addEventListener("fetch", (event) => {
               await cache.put(versionKey, copy);
             } catch (_) {}
           })());
-          return response;
+        }
+        return response;
         })
         .catch(() => caches.match(versionKey))
     );
@@ -727,10 +729,12 @@ self.addEventListener("fetch", (event) => {
 
   // Static same-origin shell: stale-while-revalidate.
   event.respondWith((async () => {
-    const cached = await caches.match(request);
+    const cached = (await caches.match(request)) || (await caches.match(request, { ignoreSearch: true }));
     const refresh = fetch(request)
       .then((response) => {
-        event.waitUntil(usBestEffortCachePut(CACHE_NAME, request, response.clone()));
+        if (response && response.ok) {
+          event.waitUntil(usBestEffortCachePut(CACHE_NAME, request, response.clone()));
+        }
         return response;
       });
 
@@ -739,6 +743,6 @@ self.addEventListener("fetch", (event) => {
       return cached;
     }
 
-    return refresh.catch(() => caches.match(request));
+    return refresh.catch(async () => (await caches.match(request)) || (await caches.match(request, { ignoreSearch: true })) || Response.error());
   })());
 });
