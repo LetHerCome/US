@@ -584,8 +584,9 @@
     const first = ((day % favs.length) + favs.length) % favs.length;
     const stack = Array.from({ length: Math.min(3, favs.length) }, (_, i) => favs[(first + i) % favs.length]);
     const top = stack[0];
+    const en = window.UsI18n?.locale === 'en';
     return {
-      label: 'I vostri preferiti',
+      label: en ? 'Your favourites' : 'I vostri preferiti',
       anniversary: false,
       day: todayISO,
       date: top.date,
@@ -607,14 +608,17 @@
     const anniversary = past.length > 0;
     let stack;
     let label;
+    const en = window.UsI18n?.locale === 'en';
     if (anniversary) {
       const day = past[past.length - 1].date;
       const years = Number(todayISO.slice(0, 4)) - Number(day.slice(0, 4));
       stack = photos.filter((row) => row.date === day).slice(0, 3);
-      label = years === 1 ? 'Un anno fa' : `${years} anni fa`;
+      label = en
+        ? (years === 1 ? 'One year ago' : `${years} years ago`)
+        : (years === 1 ? 'Un anno fa' : `${years} anni fa`);
     } else {
       stack = photos.slice(0, 3);
-      label = 'I più recenti';
+      label = en ? 'Most recent' : 'I più recenti';
     }
     const top = stack[0];
     return {
@@ -637,11 +641,13 @@
   const STACK_WIDE = { width: 220, height: 176, cards: [{ x: 84, y: 92, w: 120, h: 142, turn: -4 }, { x: 140, y: 86, w: 112, h: 134, turn: 6 }] };
   const PRINT_FALLBACK = [['#ffd3a8', '#ff7c96', '#5a2f63'], ['#ffe0b0', '#f3b76e', '#8a4b3a'], ['#bfe3ff', '#6d8fd6', '#2e2a5a']];
   const MONTHS = ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic'];
+  const MONTHS_EN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   // "2 nov · un anno fa" on the newest polaroid; "2 nov" for the most recent ones.
   function polaroidCaption(pick) {
     const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(pick?.date || ''));
     if (!m) return '';
-    const day = `${Number(m[3])} ${MONTHS[Number(m[2]) - 1]}`;
+    const months = window.UsI18n?.locale === 'en' ? MONTHS_EN : MONTHS;
+    const day = `${Number(m[3])} ${months[Number(m[2]) - 1]}`;
     return pick.anniversary ? `${day} · ${String(pick.label || '').toLowerCase()}` : day;
   }
 
@@ -1009,6 +1015,7 @@
       photoSyncedAt = 0;
       photoResyncRequested = false;
       noiPortraitSignature = '';
+      avatarImagesSignature = '';
       clearRoundPreviews();
       setPreview('');
     }
@@ -1046,6 +1053,7 @@
     photoSyncedAt = 0;
     photoResyncRequested = false;
     noiPortraitSignature = '';
+    avatarImagesSignature = '';
     clearRoundPreviews();
     think = emptyThink();couple = emptyCouple();countdown = emptyCountdown();photo = emptyPhoto();daily = emptyDaily();left = emptyLeft();comeStai = emptyStatus();memories = emptyMemories();memoriesSyncedAt = 0;memoriesSignature = '';lavagna = emptyLavagna();postit = emptyPostit();
     setPreview('');
@@ -1091,18 +1099,12 @@
     return true;
   }
 
-  function acceptUrl(value) {
-    const link = parseLink(value);
-    if (!link) return Promise.resolve(false);
-    // Cold start delivers the same tap twice (launch URL + appUrlOpen).
-    const now = Date.now();
-    if (lastLink.url === link.url && now - lastLink.at < 1500) return Promise.resolve(true);
-    lastLink = { url: link.url, at: now };
+  function runWidgetLink(link) {
     // The Ti penso or the envelope: the same path as their notifications,
     // which also waits for the sign-in on a cold start.
     if (link.target && typeof window.UsPushNavigation?.open === 'function') {
       window.UsPushNavigation.open(link.target);
-      return Promise.resolve(true);
+      return;
     }
     const page = DESTINATIONS[link.kind];
     pendingDestination = window.usProfile ? '' : page;
@@ -1112,6 +1114,23 @@
     if (link.kind === 'daily' && window.usProfile) setTimeout(() => window.openToday?.(), 120);
     // Come stai opens the twelve, in Oggi.
     if (link.kind === 'status' && window.usProfile) setTimeout(() => window.UsMemberStatus?.open?.('status'), 400);
+  }
+
+  function acceptUrl(value) {
+    const link = parseLink(value);
+    if (!link) return Promise.resolve(false);
+    // Cold start delivers the same tap twice (launch URL + appUrlOpen).
+    const now = Date.now();
+    if (lastLink.url === link.url && now - lastLink.at < 1500) return Promise.resolve(true);
+    lastLink = { url: link.url, at: now };
+    const gate = window.UsAppLock?.whenOpen;
+    if (typeof gate === 'function') {
+      return Promise.resolve(gate()).then((ok) => {
+        if (ok !== false) runWidgetLink(link);
+        return ok !== false;
+      }).catch(() => false);
+    }
+    runWidgetLink(link);
     return Promise.resolve(true);
   }
 

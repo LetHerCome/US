@@ -801,7 +801,7 @@ function reauthField(mode,id,support){
     :`<p class="us-settings2-modal-copy">Accedi con Apple: per confermare usa US sull’iPhone, oppure scrivi a <b>${support}</b>.</p>`;
   return mode.available
     ?'<p class="us-settings2-modal-copy">Accedi con Google: per confermare ti chiederemo di scegliere di nuovo il tuo account Google.</p>'
-    :`<p class="us-settings2-modal-copy">Accedi con Google: per confermare usa US sul telefono Android, oppure scrivi a <b>${support}</b>.</p>`;
+    :`<p class="us-settings2-modal-copy">Accedi con Google: per confermare usa US sul telefono, oppure scrivi a <b>${support}</b>.</p>`;
 }
 
 async function accountDeletionModal(){
@@ -1102,7 +1102,7 @@ async function reportModal(){
 
 function logoutConfirmationModal(){
   openModal('Scollega questo telefono',`
-    <div class="us-settings2-modal-copy">Per rientrare in US userai la tua email o Google. Gli altri dispositivi restano collegati.</div>
+    <div class="us-settings2-modal-copy">Per rientrare in US userai la tua email, Google o Apple. Gli altri dispositivi restano collegati.</div>
     <div class="us-settings2-action-stack">
       <button type="button" class="ghost" id="usCancelLogout">Annulla</button>
       <button type="button" class="us-settings2-disconnect" id="usConfirmLogout">Scollega questo telefono</button>

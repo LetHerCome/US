@@ -480,8 +480,12 @@ function closeLayersAbove(targetIndex,targetName=null){
     if(!el||!layer.open(el)||layer.name===targetName)return;
     const at=layerEntries.get(layer.name);
     if(at!==undefined&&at<=targetIndex)return;
-    layerEntries.delete(layer.name);
     try{layer.close();}catch(_e){}
+    // Multi-step layers (ricordi-cerca, notes, mese) may stay open after stepping back internally:
+    // only drop their history entry when they actually closed.
+    const stillOpen=Boolean(layer.find()&&layer.open(layer.find()));
+    if(!stillOpen)layerEntries.delete(layer.name);
+    else layerEntries.set(layer.name,targetIndex);
   });
 }
 

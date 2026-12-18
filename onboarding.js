@@ -1556,7 +1556,11 @@
       // when the invite screen is on and there is none yet («Crea invito» was one more tap).
       if(view==='waiting'&&active&&invite?.status==='none'&&!state.busy&&!state.message&&!autoCreated){autoCreated=true;setTimeout(()=>{if(controller.state.kind==='MEMBER_WAITING_PARTNER'&&controller.state.membership?.invite?.status==='none'&&!controller.state.busy&&lastView==='waiting')run(()=>controller.generate());},0);}
       paintNotify(waiting&&active);
-      root.querySelectorAll('button,input,select').forEach(el=>{el.disabled=state.busy&&el.id!=='mc3Exit';});
+      // Keep disabled swatches (.is-taken) disabled and lock textareas while busy.
+      root.querySelectorAll('button,input,select,textarea').forEach(el=>{
+        if(el.classList?.contains?.('is-taken')){el.disabled=true;return;}
+        el.disabled=state.busy&&el.id!=='mc3Exit';
+      });
       if(pressed&&state.busy&&active){if(pressed.label)pressed.button.textContent=pressed.label;pressed.button.dataset.usBusy='';root.dataset.usBusy='';}
       else{
         if(pressed){delete pressed.button.dataset.usBusy;if(pressed.text)pressed.button.textContent=pressed.text;pressed=null;}
@@ -1750,8 +1754,12 @@
     });
     node('mc3Exit').addEventListener('click',async()=>{const id=controller.userId;controller.suspend();clearForms();rememberBirthday(sessionStorage,id,null);me={name:'',birthday:null};justCreated=false;await signOut();});
     document.addEventListener('visibilitychange',()=>{
-      if(document.hidden){controller.suspend();clearForms();}
-      else if(controller.state.kind!== 'SIGNED_OUT'&&controller.state.kind!=='PAIRED')resume();
+      if(document.hidden){
+        // Keep the form and join/create step when switching briefly (e.g. to copy an invite code from WhatsApp);
+        // only suspend & clear sensitive generated codes when waiting on the invite screen.
+        if(controller.state.kind==='MEMBER_WAITING_PARTNER'){controller.suspend();clearForms();}
+      }
+      else if(controller.state.kind!=='SIGNED_OUT'&&controller.state.kind!=='PAIRED'&&controller.state.kind!=='AUTHENTICATED_NO_PROFILE')resume();
     });
     // Giro 02/12: opened without network, the check waited for a tap on Riprova; when the network comes back it tries again by itself.
     window.addEventListener('online',()=>{if(!document.hidden&&controller.state.kind===ERROR&&!controller.state.busy)run(()=>controller.refresh());});

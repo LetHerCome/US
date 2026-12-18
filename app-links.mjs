@@ -65,6 +65,16 @@ export function installAppLinks({ app, target = globalThis, now = () => Date.now
   let pendingPlay = '';
   let last = { url: '', at: 0 };
 
+  function dispatchOpen(page, play) {
+    const run = () => openAppPage(target, page, play);
+    const gate = target.UsAppLock?.whenOpen;
+    if (typeof gate === 'function') {
+      Promise.resolve(gate()).then((ok) => { if (ok !== false && target.usProfile) run(); }).catch(() => {});
+      return;
+    }
+    run();
+  }
+
   function accept(value) {
     const link = parseAppLink(value);
     if (!link) return false;
@@ -74,7 +84,7 @@ export function installAppLinks({ app, target = globalThis, now = () => Date.now
     if (target.usProfile) {
       pending = '';
       pendingPlay = '';
-      openAppPage(target, link.page, link.play || '');
+      dispatchOpen(link.page, link.play || '');
     } else {
       pending = link.page;
       pendingPlay = link.play || '';
@@ -87,7 +97,7 @@ export function installAppLinks({ app, target = globalThis, now = () => Date.now
     const play = pendingPlay;
     pending = '';
     pendingPlay = '';
-    if (page && event?.detail?.paired) setTimeout(() => openAppPage(target, page, play), 60);
+    if (page && event?.detail?.paired) setTimeout(() => dispatchOpen(page, play), 60);
   });
 
   Promise.resolve(app.addListener('appUrlOpen', (event) => accept(event))).catch(() => {});

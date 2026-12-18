@@ -106,13 +106,16 @@ const effectOn = (name) => Boolean(data?.effects?.[name]);
 
 async function load({ force = false } = {}) {
   const client = db();
-  if (!client || !me() || !w.usProfile?.couple_id) return data;
+  const who = me();
+  const cid = w.usProfile?.couple_id || '';
+  if (!client || !who || !cid) return data;
   if (!force && data && Date.now() - lastAt < 15000) return data;
   if (loading) return loading;
   loading = (async () => {
     try {
       const { data: answer, error } = await client.rpc('get_feste_v1');
       if (error) throw error;
+      if (me() !== who || (w.usProfile?.couple_id || '') !== cid) return null;
       data = { crests: Array.isArray(answer?.crests) ? answer.crests : [], effects: { lucine: Boolean(answer?.effects?.lucine), fuochi: Boolean(answer?.effects?.fuochi) }, until: answer?.until || null };
       lastAt = Date.now();
       paintAngolo();
@@ -285,7 +288,16 @@ d.addEventListener('click', (event) => {
   const crest = data.crests.find((c) => c.id === button.dataset.festeCrest);
   if (crest) openMoment(crest, { fresh: false });
 });
-w.addEventListener('us-identity-change', () => { data = null; load({ force: true }); });
+w.addEventListener('us-identity-change', () => {
+  data = null; lastAt = 0; loading = null;
+  if (!me() || !w.usProfile?.couple_id) {
+    paintAngolo();
+    paintLucine();
+    syncLucineTimer();
+    return;
+  }
+  load({ force: true });
+});
 // A round finished or a question answered moves the progression: a crest may have come.
 w.addEventListener('us:progression-updated', () => load());
 w.addEventListener('us:intro-done', () => maybeMoment());

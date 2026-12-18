@@ -210,7 +210,7 @@ function partitionDayBusy(entries, dateISO, roleOf) {
       continue;
     }
     const s = new Date(e.starts_at).getTime();
-    const en = new Date(e.ends_at).getTime();
+    const en = entryBusyEndMs(e);
     if (s < we && en > ws) push(e, { start: Math.max(s, ws), end: Math.min(en, we) });
   }
   return { personABusy, personBBusy, sharedEvents, dayStartISO: win.windowStartDate, dayEndISO: win.windowEndDate };
@@ -1228,8 +1228,12 @@ async function saveEntry(event) {
   if (!title || !date) return;
   // Inizio «se c'è» (Fase A): none is all day. Fine «se vuoi» (28/11): when it
   // is there it sets the length, when it is not the entry has only its start.
+  const rawStart = String($('usCalendarStartTimeInput')?.value || '').trim();
+  const rawEnd = String($('usCalendarEndTimeInput')?.value || '').trim();
   const startTime = normalizeTimeField('usCalendarStartTimeInput');
   const endTime = normalizeTimeField('usCalendarEndTimeInput');
+  if (rawStart && !startTime) { setFormStatus('Inserisci un’ora di inizio valida (es. 18:30).'); return; }
+  if (rawEnd && !endTime) { setFormStatus('Inserisci un’ora di fine valida (es. 20:00).'); return; }
   const allDay = !startTime;
   if (allDay && endTime) { setFormStatus('Metti anche l’ora di inizio, o togli la fine.'); return; }
   const endMinutes = endTime ? durationMinutesFromTimes(startTime, endTime) : null;
@@ -1294,6 +1298,7 @@ async function saveEntry(event) {
     // esattamente come sono (nessuna sync che li cancelli).
     if (linkedIdea) clearIdeaPick();
     closeCalendarFormSheet();
+    if (wasEditing) closeCalendarDetailSheet();
     window.USNoiV2?.refresh?.();
     window.refreshOggiCalendarWidget?.();
     window.UsOggiNext?.refresh?.({ calendar: 'fresh' });

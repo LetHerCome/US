@@ -58,6 +58,7 @@
   let message = '';
   let working = false;
   let promptBusy = false;
+  let pendingSessionCheck = false;
   let sessionCheck = null;
   let waiters = [];
   let inertObserver = null;
@@ -372,14 +373,17 @@
       status = normalizeStatus(await plugin.unlock(promptOptions(unlockLabel())));
       const verdict = await (sessionCheck || checkSession());
       if (verdict === 'invalid') {
+        pendingSessionCheck = false;
         promptBusy = false;
         await accountLogin(COPY.expired);
         return false;
       }
       if (verdict !== 'valid') {
+        pendingSessionCheck = true;
         showLock('error');
         return false;
       }
+      pendingSessionCheck = false;
       window.UsFeedback?.success?.();
       leaveLock();
       openApp();
@@ -410,6 +414,7 @@
       return false;
     }
     await resetNative();
+    pendingSessionCheck = false;
     settle('account-login');
     phase = 'open';
     root.classList.remove(LOCKED);
@@ -465,6 +470,7 @@
     // Another account on this phone never inherits this protection record.
     if (protection.ownerHash && owner && protection.ownerHash !== owner) {
       await resetNative();
+    pendingSessionCheck = false;
       openApp();
       return;
     }
@@ -472,7 +478,17 @@
       showLock('account', protection.state === 'invalidated' ? COPY.invalidated : COPY.corrupted);
       return;
     }
-    if (!status.locked) { openApp(); return; }
+    if (!status.locked) {
+      if (pendingSessionCheck) {
+        const verdict = await checkSession();
+        if (verdict === 'invalid') { pendingSessionCheck = false; await accountLogin(COPY.expired); return; }
+        if (verdict !== 'valid') { showLock('error'); return; }
+        pendingSessionCheck = false;
+        leaveLock();
+      }
+      openApp();
+      return;
+    }
     showLock('locked');
     startSessionCheck();
     autoPrompt();
@@ -604,6 +620,7 @@
     if (!plugin) return;
     await statusReady;
     await resetNative();
+    pendingSessionCheck = false;
   }
 
   function configure(next = {}) {
