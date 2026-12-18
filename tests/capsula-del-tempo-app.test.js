@@ -27,6 +27,11 @@ test('capsula app: the countdown, in days, then hours and minutes on the day', (
   assert.equal(L.capsuleCountdown(XMAS, at('2026-12-25T06:50:00Z')), 'manca 1 ora e 10 minuti');
   assert.equal(L.capsuleCountdown(XMAS, at('2026-12-25T07:59:30Z')), 'manca 1 minuto');
   assert.equal(L.capsuleCountdown(XMAS, XMAS), 'si apre adesso');
+  // Bug hunting 18/12/2026: never «2 ore e 1 minuto» at exactly 2 hours, nor «1 ora e 60 minuti».
+  assert.equal(L.capsuleCountdown(XMAS, at('2026-12-25T06:00:00Z')), 'mancano 2 ore');
+  assert.equal(L.capsuleCountdown(XMAS, at('2026-12-25T06:00:30Z')), 'mancano 2 ore');
+  assert.equal(L.capsuleCountdown(XMAS, at('2026-12-25T07:00:00Z')), 'manca 1 ora');
+  assert.equal(L.capsuleCountdown(XMAS, at('2026-12-25T06:59:30Z')), 'manca 1 ora e 1 minuto');
   assert.equal(L.capsuleSealText(XMAS, at('2026-12-13T18:00:00Z')), '12g');
   assert.equal(L.capsuleSealText(XMAS, at('2026-12-25T05:00:00Z')), 'oggi');
 });

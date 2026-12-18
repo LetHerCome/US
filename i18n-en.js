@@ -22,6 +22,8 @@
     'mancano {n} ore e 1 minuto': '{n} hours and 1 minute to go',
     'manca 1 ora e {m} minuti': '1 hour and {m} minutes to go',
     'manca 1 ora e 1 minuto': '1 hour and 1 minute to go',
+    'mancano {n} ore': '{n} hours to go',
+    'manca 1 ora': '1 hour to go',
     'mancano {n} minuti': '{n} minutes to go',
     'manca 1 minuto': '1 minute to go',
     'Chiudo la capsula…': 'Sealing the capsule…',

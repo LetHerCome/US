@@ -2206,11 +2206,15 @@
     const days = daysBetween(romeDay(nowMs), romeDay(opensMs));
     if (days >= 2) return `mancano ${days} giorni`;
     if (days === 1) return 'si apre domani';
-    const h = Math.floor(left / 36e5);
-    const m = Math.max(1, Math.ceil((left % 36e5) / 6e4));
+    // Whole minutes first, then hours (bug hunting 18/12/2026: 2 h exactly said
+    // «2 ore e 1 minuto», 1 h 59 min 30 s «1 ora e 60 minuti»).
+    const total = Math.max(1, Math.ceil(left / 6e4));
+    const h = Math.floor(total / 60);
+    const m = total % 60;
     const mins = `${m} ${m === 1 ? 'minuto' : 'minuti'}`;
+    const hours = `${h} ${h === 1 ? 'ora' : 'ore'}`;
     // The verb follows the first number: «manca 1 ora e…», «mancano 20 minuti».
-    if (h) return `${h === 1 ? 'manca' : 'mancano'} ${h} ${h === 1 ? 'ora' : 'ore'} e ${mins}`;
+    if (h) return `${h === 1 ? 'manca' : 'mancano'} ${hours}${m ? ` e ${mins}` : ''}`;
     return `${m === 1 ? 'manca' : 'mancano'} ${mins}`;
   }
   // On the seal: «12g», «1g», «oggi».
