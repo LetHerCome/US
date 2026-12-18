@@ -75,7 +75,10 @@
         const values = {};
         pattern.names.forEach((name, index) => {
           const value = match[index + 1];
-          values[name] = dict.exact.get(value) ?? value;
+          // A part may itself be a sentence with a number ("tra 18 giorni · 20:00",
+          // bug hunting 18/12/2026): it is looked up whole, patterns included.
+          // Always a shorter text than the key, so this ends.
+          values[name] = dict.exact.get(value) ?? (NUMERIC.test(name) ? value : (lookup(dict, value) ?? value));
         });
         out = pattern.out.replace(PLACEHOLDER, (all, name) => (name in values ? values[name] : all));
         break;
@@ -109,9 +112,12 @@
   let observer = null;
   const written = new WeakMap();
 
-  function blocked(node) {
+  // attrs: a textarea's text is what people write, but its placeholder and label
+  // are UI (bug hunting 18/12/2026: "Scrivi…" under the question stayed Italian).
+  function blocked(node, attrs = false) {
     const el = node.nodeType === 1 ? node : node.parentElement;
     if (!el) return true;
+    if (attrs && el.tagName === 'TEXTAREA') return el.getAttribute('translate') === 'no' || el.getAttribute('contenteditable') === 'true' || (el.parentElement ? blocked(el.parentElement) : false);
     if (SKIP.has(el.tagName)) return true;
     return Boolean(el.closest('[translate="no"],[contenteditable="true"],script,style,textarea,svg'));
   }
@@ -125,7 +131,7 @@
   }
 
   function translateAttributes(el) {
-    if (!active || el.nodeType !== 1 || blocked(el)) return;
+    if (!active || el.nodeType !== 1 || blocked(el, true)) return;
     for (const name of ATTRS) {
       const value = el.getAttribute(name);
       if (!value) continue;
@@ -143,12 +149,14 @@
     if (rootNode.nodeType === 3) { translateTextNode(rootNode); return; }
     if (rootNode.nodeType !== 1 && rootNode.nodeType !== 9 && rootNode.nodeType !== 11) return;
     if (rootNode.nodeType === 1) {
+      if (rootNode.tagName === 'TEXTAREA') { translateAttributes(rootNode); return; }
       if (blocked(rootNode)) return;
       translateAttributes(rootNode);
     }
     const doc = rootNode.ownerDocument || rootNode;
     const walker = doc.createTreeWalker(rootNode, 1 | 4, {
       acceptNode(node) {
+        if (node.nodeType === 1 && node.tagName === 'TEXTAREA') { translateAttributes(node); return 2; }
         if (node.nodeType === 1) return SKIP.has(node.tagName) || node.getAttribute('translate') === 'no' || node.getAttribute('contenteditable') === 'true' ? 2 : 1;
         return 1;
       }

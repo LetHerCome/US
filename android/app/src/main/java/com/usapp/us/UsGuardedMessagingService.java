@@ -258,10 +258,11 @@ public final class UsGuardedMessagingService extends MessagingService {
     private static NotificationChannel ensureChannel(NotificationManager manager) {
         final NotificationChannel existing = manager.getNotificationChannel(CHANNEL);
         if (existing != null) return existing;
+        final boolean en = UsPushNotices.english(Locale.getDefault());
         for (UsPushChannels.Channel spec : UsPushChannels.ALL) {
             if (!CHANNEL.equals(spec.id)) continue;
-            final NotificationChannel channel = new NotificationChannel(spec.id, spec.name, spec.importance);
-            channel.setDescription(spec.description);
+            final NotificationChannel channel = new NotificationChannel(spec.id, spec.name(en), spec.importance);
+            channel.setDescription(spec.description(en));
             channel.setShowBadge(true);
             manager.createNotificationChannel(channel);
         }

@@ -70,7 +70,9 @@ test('N2 iOS: APNs forwarding, Push entitlement, Ricambia category, environment 
   const transport = await import(pathToFileURL(path.join(ROOT, 'supabase/functions/_shared/native-push-transport.mjs')).href);
   assert.match(plugin, new RegExp(`thinkCategory = "${transport.APNS_CATEGORIES.think}"`));
   assert.match(plugin, /ricambiaAction = "ricambia"/);
-  assert.match(plugin, /title: "Ricambia",\s*options: \[\.foreground\]/, 'Ricambia opens US; nothing runs in the background');
+  assert.match(plugin, /title: english \? "Send one back" : "Ricambia",\s*options: \[\.foreground\]/, 'Ricambia opens US; nothing runs in the background');
+  // Bug hunting 18/12/2026: the app's rule, Italian only on Italian phones.
+  assert.match(plugin, /let english = Locale\.preferredLanguages\.first\?\.hasPrefix\("it"\) != true/);
   assert.match(plugin, /public let jsName = "UsPushSupport"/);
   assert.match(read(`${PLUGIN}/ios/Sources/UsPushSupportPlugin/UsPushEnvironment.swift`), /entitlements\["aps-environment"\]/);
   assert.doesNotMatch(read(`${PLUGIN}/ios/Sources/UsPushSupportPlugin/UsPushEnvironment.swift`), /@objc\(/);

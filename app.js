@@ -955,6 +955,9 @@ async function clearPrivateDeviceState(profileId=window.usProfile?.id||''){
     US_HOME_BOOT_CACHE_KEY,
     'us:home-photo:boot:v1',
     'us:home-photo-bands:v1',
+    // 18/12/2026: the location consent is the person's, not the phone's. Left here,
+    // the next account on this phone shared its position without ever saying yes.
+    'us:location:consent',
     // L'apertura che accoglie: the two characters of the opening, and your names for its hello.
     'us:launch-duo:v1',
     'us:launch-duo-png:v1',
@@ -1281,7 +1284,10 @@ async function initCloud(){
       setCloudBadge(false,navigator.onLine?'accesso richiesto':'offline');
       document.getElementById('authOverlay').classList.remove('hidden');
       showAuthStep('authLogin');
-      setAuthStatus(
+      // «Password aggiornata» (bug hunting 18/12/2026): the line the recovery left for the sign-in.
+      const authNotice=window.usS31Auth?.takeNotice?.();
+      if(authNotice)setAuthStatus('loginStatus',authNotice.text,authNotice.kind);
+      else setAuthStatus(
         'loginStatus',
         navigator.onLine
           ? (authBootstrapIssue
@@ -2779,7 +2785,10 @@ for(const [id,statusId] of [['usAppleSignIn','loginStatus'],['usAppleSignUp','us
 })();
 
 let usIncomingThink=null;
-let usThinkOperationId=null;
+// The id of a Ti penso whose answer was lost serves a prompt retry only (bug hunting
+// 18/12/2026): kept for ever, the next Ti penso, even hours later, was the same send.
+let usThinkOperationId=null,usThinkOperationAt=0;
+const US_THINK_RETRY_MS=2*60*1000;
 let usThinkReactionFinal=null;
 let usThinkReactionInFlight=false;
 // Ti penso ricevuto (tavola del 25/11/2026): the reply chosen at the tap, so the characters answer before the server does.
@@ -5835,7 +5844,8 @@ async function usSendThinkNow(taps){
   const btn=document.getElementById('thinkButton');
   const profiles=await getCoupleProfiles(),partner=partnerFromProfiles(profiles);
   if(!partner){toast('La tua persona non è ancora collegata');return false;}
-  if(!usThinkOperationId)usThinkOperationId=globalThis.crypto?.randomUUID?.()||String(Date.now())+'-'+Math.random().toString(16).slice(2);
+  if(usThinkOperationId&&Date.now()-usThinkOperationAt>US_THINK_RETRY_MS)usThinkOperationId=null;
+  if(!usThinkOperationId){usThinkOperationId=globalThis.crypto?.randomUUID?.()||String(Date.now())+'-'+Math.random().toString(16).slice(2);usThinkOperationAt=Date.now();}
   let {data,error}=await sb.rpc('send_think',n>1?{operation_id:usThinkOperationId,p_taps:n}:{operation_id:usThinkOperationId});
   // A server without 20261127141307 knows only operation_id: the combo still leaves, as one Ti penso.
   if(error&&n>1&&(error.code==='PGRST202'||/p_taps/.test(String(error.message||''))))({data,error}=await sb.rpc('send_think',{operation_id:usThinkOperationId}));
@@ -5995,6 +6005,9 @@ function usOnCoupleSync(payload){
   if(kind==='stories')return window.usRefreshStories?.();
   // 27/11/2026: the other one changed colour, shape or outfit.
   if(kind==='looks')return refreshUsCoupleLooks();
+  // Bug hunting 18/12/2026: the partner answered the question of the day (their
+  // row is not readable, so Realtime never brings it; this signal does).
+  if(kind==='daily')return scheduleUsRealtimeRefresh('daily');
 }
 function startUsRealtime(){
   if(!window.usProfile)return;

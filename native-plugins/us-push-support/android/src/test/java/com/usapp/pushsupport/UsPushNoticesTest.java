@@ -12,6 +12,15 @@ public class UsPushNoticesTest {
     private static final Locale EN = Locale.US;
 
     @Test
+    public void everyPhoneThatIsNotItalianGetsEnglishLikeTheApp() {
+        assertFalse(UsPushNotices.english(IT));
+        assertTrue(UsPushNotices.english(EN));
+        assertTrue(UsPushNotices.english(Locale.GERMANY));
+        assertTrue(UsPushNotices.english(Locale.forLanguageTag("es-ES")));
+        assertEquals("Bea is thinking of you ♡", UsPushNotices.forKind("think", "Bea", Locale.FRANCE).body);
+    }
+
+    @Test
     public void thinkSaysWhoInTheirLanguage() {
         UsPushNotices.Notice it = UsPushNotices.forKind("think", "Bea", IT);
         assertEquals("US. · Ti penso", it.title);

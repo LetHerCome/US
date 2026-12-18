@@ -23,7 +23,7 @@ function completionFor(eventId,date){return completions.find(c=>c.event_id===eve
 // Dates follow the app language (i18n.js sets UsI18n.tag); Italian otherwise.
 function dateTag(){return globalThis.UsI18n?.tag||'it-IT';}
 function formatDate(value,long=true){if(!value)return '';const d=parseISO(value),y=d.getFullYear();return d.toLocaleDateString(dateTag(),long?{weekday:'long',day:'numeric',month:'long',year:y!==new Date().getFullYear()?'numeric':undefined}:{day:'numeric',month:'short'});}
-function monthShort(value){return parseISO(value).toLocaleDateString('it-IT',{month:'short'}).replace('.','');}
+function monthShort(value){return parseISO(value).toLocaleDateString(dateTag(),{month:'short'}).replace('.','');}
 function countdown(days){if(days===0)return 'Oggi';if(days===1)return 'Domani';return `Tra ${days} giorni`;}
 // The mockup writes the countdown in lower case after a date: "sabato 31 ottobre · tra 18 giorni".
 function countdownLower(days){if(days===0)return 'oggi';if(days===1)return 'domani';return `tra ${days} giorni`;}
@@ -119,7 +119,7 @@ function openRelationshipDay(date){
 const SURFACE_NEXT=3,SURFACE_PERIOD_DAYS=60;
 let loadedAt=0,surfaceSignature='';
 function evIcon(row){return row.system?'heart':row.recurs_yearly?'arrows-clockwise':row.location?'map-pin':'calendar-heart';}
-function evDay(value){const d=parseISO(value);return d.toLocaleDateString('it-IT',{day:'numeric',month:'long',year:d.getFullYear()!==new Date().getFullYear()?'numeric':undefined});}
+function evDay(value){const d=parseISO(value);return d.toLocaleDateString(dateTag(),{day:'numeric',month:'long',year:d.getFullYear()!==new Date().getFullYear()?'numeric':undefined});}
 function evDateLine(row){const bits=[evDay(row.effective_date)];if(row.event_time)bits.push(String(row.event_time).slice(0,5));return bits.join(' · ');}
 function evIconChip(row){return `<span class="noi-ev-icon" aria-hidden="true"><span class="us-icon" data-us-icon="${evIcon(row)}"></span></span>`;}
 function evCard(row,i){

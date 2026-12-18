@@ -31,14 +31,16 @@ public class UsPushSupportPlugin: CAPPlugin, CAPBridgedPlugin {
     static let accettaAction = "accetta"
 
     override public func load() {
+        // The app's rule (i18n.js): Italian only when the phone is in Italian
+        // (bug hunting 18/12/2026: a German iPhone got «Ricambia» and «Accetta»).
+        let english = Locale.preferredLanguages.first?.hasPrefix("it") != true
         let ricambia = UNNotificationAction(identifier: UsPushSupportPlugin.ricambiaAction,
-                                            title: "Ricambia",
+                                            title: english ? "Send one back" : "Ricambia",
                                             options: [.foreground])
         let think = UNNotificationCategory(identifier: UsPushSupportPlugin.thinkCategory,
                                            actions: [ricambia],
                                            intentIdentifiers: [],
                                            options: [])
-        let english = Locale.preferredLanguages.first?.hasPrefix("en") == true
         let accetta = UNNotificationAction(identifier: UsPushSupportPlugin.accettaAction,
                                            title: english ? "Accept" : "Accetta",
                                            options: [.foreground])

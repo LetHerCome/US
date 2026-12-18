@@ -56,9 +56,10 @@ public class UsPushSupportPlugin extends Plugin {
     private void createChannels() {
         NotificationManager manager = manager();
         if (manager == null) return;
+        final boolean en = UsPushNotices.english(java.util.Locale.getDefault());
         for (UsPushChannels.Channel spec : UsPushChannels.ALL) {
-            NotificationChannel channel = new NotificationChannel(spec.id, spec.name, spec.importance);
-            channel.setDescription(spec.description);
+            NotificationChannel channel = new NotificationChannel(spec.id, spec.name(en), spec.importance);
+            channel.setDescription(spec.description(en));
             channel.setShowBadge(true);
             manager.createNotificationChannel(channel);
         }

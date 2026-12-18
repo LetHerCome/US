@@ -36,9 +36,9 @@ test('each kind refreshes what shows it', () => {
     },
   });
   vm.runInContext(source, context);
-  for (const kind of ['moments', 'events', 'calendar', 'notes', 'stories', 'unknown']) context.usOnCoupleSync({ new: { kind } });
+  for (const kind of ['moments', 'events', 'calendar', 'notes', 'stories', 'daily', 'unknown']) context.usOnCoupleSync({ new: { kind } });
   context.usOnCoupleSync({});
-  assert.deepEqual(calls, ['refresh:moments', 'refresh:events', 'refresh:calendar', 'notes', 'stories']);
+  assert.deepEqual(calls, ['refresh:moments', 'refresh:events', 'refresh:calendar', 'notes', 'stories', 'refresh:daily']);
 });
 
 test('a calendar signal refreshes Noi when it is open and Oggi\'s next commitment', () => {
