@@ -729,7 +729,9 @@ self.addEventListener("fetch", (event) => {
 
   // Static same-origin shell: stale-while-revalidate.
   event.respondWith((async () => {
-    const cached = (await caches.match(request)) || (await caches.match(request, { ignoreSearch: true }));
+    // The exact ?v= only: a file of another build must never stand in while online
+    // (Antigravity 18/12/2026 matched any ?v= here; kept only for the offline fallback below).
+    const cached = await caches.match(request);
     const refresh = fetch(request)
       .then((response) => {
         if (response && response.ok) {

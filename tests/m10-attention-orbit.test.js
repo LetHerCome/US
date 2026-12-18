@@ -131,6 +131,9 @@ function leftForYouHarness({ me, rows }) {
   window.navigator = window;
   const context = { module: { exports: {} }, window, document, console: { warn() {}, error() {} }, URL, setTimeout, clearTimeout, crypto: require('node:crypto'), navigator: window, Blob };
   vm.runInNewContext(read('left-for-you.js'), context, { filename: 'left-for-you.js' });
+  // In the app load() runs with the sheet open (open(), retry, the refresh while open);
+  // since 18/12/2026 renderCurrent drops an answer that arrives after the sheet closed.
+  document.getElementById('leftForYouOverlay').classList.add('open');
   return { api: context.module.exports, envelope: () => document.getElementById('leftForYouPartnerEntry'), queries };
 }
 const lfyRows = () => [
