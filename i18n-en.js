@@ -213,6 +213,7 @@
     'Vedi l’invito': 'See the invite',
     'La vostra partita è in corso.': 'Your game is on.',
     'Avete già giocato oggi. Domani un’altra partita.': 'You already played today. Another game tomorrow.',
+    'Occupato': 'Busy',
     'Con US Plus potrete giocarne di più': 'With US Plus you can play more',
     'Invito mandato': 'Invite sent',
     'Annulla l’invito': 'Cancel the invite',

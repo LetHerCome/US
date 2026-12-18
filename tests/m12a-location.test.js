@@ -283,7 +283,8 @@ test('triggers are event driven: launch, foreground and one slow visible-only ch
   // 20/10: just after the page on screen has refreshed (usAfterForeground).
   assert.match(app, /if\(options\.foreground\)usAfterForeground\(\(\)=>maybeAutoRefreshLocation\('resume'\),\d+\)/);
   // Avvio più veloce (27/11/2026): not after only a few seconds away.
-  assert.match(app, /document\.addEventListener\('visibilitychange',\(\)=>\{if\(!document\.hidden&&window\.usProfile&&!usShortAway\(\)\)refreshVisibleState\(\{foreground:true\}\);\}\);/);
+  // Antigravity 18/12/2026: a short trip rereads only if a live change arrived while away.
+  assert.match(app, /document\.addEventListener\('visibilitychange',\(\)=>\{if\(!document\.hidden&&window\.usProfile&&\(!usShortAway\(\)\|\|usRealtimeMissedWhileHidden\)\)\{usRealtimeMissedWhileHidden=false;refreshVisibleState\(\{foreground:true\}\);\}\}\);/);
   assert.match(app, /if\(document\.hidden\|\|!window\.usProfile\)return;\s*maybeAutoRefreshLocation\('check'\)/);
   assert.doesNotMatch(app, /watchPosition/, 'no continuous geolocation watch');
   assert.doesNotMatch(app, /enableHighAccuracy:true|enableHighAccuracy:!silent/, 'never high accuracy');

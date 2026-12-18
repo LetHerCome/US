@@ -231,7 +231,8 @@ function itemMarkup(day,item) {
 }
 // La nostra settimana: one chip per commitment, in the colour of whose it is.
 function busyText(item){
-  return item?.busy&&typeof window!=='undefined'&&window.UsI18n?.locale==='en'?'Busy':item.title;
+  // A phone slot shown only as busy: its own title in Italian, «Busy» in English (i18n-en.js).
+  return item?.busy&&typeof window!=='undefined'&&window.UsI18n?.locale==='en'?(window.usT?.('Occupato')||'Occupato'):item.title;
 }
 function chipMarkup(day,item){
   const label=item.kind==='relationship'?esc(item.title):`<span${item.busy?'':' translate="no"'}>${esc(busyText(item))} · </span>${esc(item.time)}`;

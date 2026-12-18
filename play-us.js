@@ -129,6 +129,12 @@
     const left = dayLeft();
     return left === dayLimit() ? `${left} partite oggi` : left ? `Ancora ${left} oggi` : 'Giocate oggi';
   }
+  // The whole toast in one piece, so the English finds it (i18n-en.js has all three).
+  function playedLine() {
+    if (!plusDay()) return 'Avete già giocato oggi. Domani un’altra partita.';
+    const left = dayLeft();
+    return left ? `Avete già giocato oggi. Ancora ${left} oggi.` : 'Avete già giocato oggi. Domani altre tre.';
+  }
   function nextLine() {
     if (!plusDay()) return 'Domani un’altra partita.';
     const left = dayLeft();
@@ -681,7 +687,7 @@
         paintCard();
       } else if (act === 'cancel') {
         adopt(await rpc('play_us_abandon', { p_session: session.id })); close();
-      } else if (act === 'played') { feedback('tap'); toastMsg(`Avete già giocato oggi. ${nextLine()}`); }
+      } else if (act === 'played') { feedback('tap'); toastMsg(playedLine()); }
       else if (act === 'open') open();
       else if (act === 'close') close();
       else if (act === 'skip-photo') { if (await send(2, 'photo', 0, { skipped: true })) done(2); }
@@ -691,7 +697,7 @@
     } catch (error) {
       const msg = error?.message || '';
       console.warn('[US Play Us]', act, error);
-      toastMsg(/played today/.test(msg) ? `Avete già giocato oggi. ${nextLine()}`
+      toastMsg(/played today/.test(msg) ? playedLine()
         : /game open/.test(msg) ? 'C’è già una partita aperta.'
         : /partner missing/.test(msg) ? 'Play Us si gioca in due: invita prima la tua persona.'
         : /invite closed/.test(msg) ? 'L’invito non c’è più.'
