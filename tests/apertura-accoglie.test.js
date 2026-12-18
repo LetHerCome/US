@@ -1,7 +1,7 @@
 // L'apertura che accoglie (founder 27/11/2026, prototipo «L'apertura di US»; it
 // replaces Apertura A): at a cold start of the installed app your two characters
 // lean out from behind the logo, a heart is born, US says hello by name; it waits
-// for the app (UsAppReady: 2.3 s at least since 14/12/2026, 3.2 s at most), then the two fly into
+// for the app (UsAppReady: 1.4 s at least since 18/12/2026, 3.2 s at most), then the two fly into
 // the island and the app opens from behind. Back after more than an hour: «Eccoti».
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -23,11 +23,12 @@ test('the opening: markup, the safe saved characters, the timings and the way ou
   // Installed app only; with Riduci movimento it still plays (no longer removed).
   assert.match(js, /if \(!intro \|\| \(!native && !standalone\)\) \{ intro\?\.remove\(\); return; \}/);
   assert.doesNotMatch(js, /reduced\) \{ intro\?\.remove/);
-  assert.match(js, /const MIN_MS = 2300, MAX_MS = 3200, CALM_MIN_MS = 900, FLY_MS = 600;/);
+  // Patch 1.7.2: shorter and softer, about 1.8 s (founder, 18/12/2026).
+  assert.match(js, /const MIN_MS = 1400, MAX_MS = 3200, CALM_MIN_MS = 900, FLY_MS = 500;/);
   // Il logo nuovo (14/12/2026): the colour grows out of the letters as a soft circle drawn once
   // and only scaled, started by the animation itself (no timer, no mask redrawn every frame:
   // on Android that lagged and sometimes never showed); it closes back the same way.
-  assert.match(js, /A\(wash, \[\{ transform: 'scale\(\.01\)', opacity: 0 \}, \{ opacity: 1, offset: 0\.12 \}, \{ transform: 'scale\(1\)', opacity: 1 \}\], \{ duration: 800, delay: 550,/);
+  assert.match(js, /A\(wash, \[\{ transform: 'scale\(\.01\)', opacity: 0 \}, \{ opacity: 1, offset: 0\.12 \}, \{ transform: 'scale\(1\)', opacity: 1 \}\], \{ duration: 600, delay: 250,/);
   // It closes into the lunetta, with the two (founder, 14/12/2026).
   assert.match(js, /A\(wash, \[\{ transform: 'translate\(0px, 0px\) scale\(1\)', opacity: 1 \}, \{ opacity: 1, offset: 0\.85 \}, \{ transform: `translate\(\$\{tx\}px, \$\{ty\}px\) scale\(\.02\)`, opacity: 0 \}\], \{ duration: FLY_MS,/);
   // The PNGs of the two, when the app has prepared them; else the drawings.
@@ -39,7 +40,7 @@ test('the opening: markup, the safe saved characters, the timings and the way ou
   assert.match(js, /const ready = Promise\.resolve\(w\.UsAppReady\?\.whenReady\);/);
   // 15/12/2026 («l'uscita degli omini non è fluida»): they fly in a quiet moment, at most 600 ms
   // after the app is ready, still breathing until then; how it went goes to Tempi d'apertura.
-  assert.match(js, /return until\(MIN_MS\)\.then\(\(\) => quiet\(two \? 600 : 0\)\)\.then\(\(\) => \{/);
+  assert.match(js, /return until\(MIN_MS\)\.then\(\(\) => quiet\(two \? 400 : 0\)\)\.then\(\(\) => \{/);
   assert.match(js, /good = last && now - last < 36 \? good \+ 1 : 0;/);
   assert.doesNotMatch(js, /idle\.forEach\(\(a\) => a\?\.cancel\(\)\)/);
   assert.match(js, /how = 'volo';/);
@@ -161,7 +162,7 @@ test('in the installed app: the hello by name, the two lean out, then they fly i
     assert.equal(fly?.who, 'duo', 'they flew (no plain fade)');
     // Timers on a loaded machine run late: never before the app is ready, soon after.
     assert.ok(fly.at >= l.readyAt - 5 && fly.at - l.readyAt < 600, `the flight starts when the app is ready (${Math.round(fly.at - l.readyAt)} ms after)`);
-    assert.ok(l.removedAt - fly.at >= 560 && l.removedAt - fly.at < 1000, `about 600 ms of flight (${Math.round(l.removedAt - fly.at)})`);
+    assert.ok(l.removedAt - fly.at >= 460 && l.removedAt - fly.at < 900, `about 500 ms of flight (${Math.round(l.removedAt - fly.at)})`);
     // They go into the lunetta, closed (it no longer opens for them), small, in its middle.
     const home = await page.evaluate(() => { const b = document.getElementById('usIsola'), r = b.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, open: b.getAttribute('aria-expanded'), arriving: b.dataset.usArriving || '' }; });
     assert.equal(home.open, 'false');
@@ -175,18 +176,18 @@ test('in the installed app: the hello by name, the two lean out, then they fly i
   }
 });
 
-test('the opening waits for the app: at least 2.3 s, at most 3.2 s, and always goes away', async (t) => {
+test('the opening waits for the app: at least 1.4 s, at most 3.2 s, and always goes away', async (t) => {
   const h = await start();
   if (!h) return t.skip('Playwright unavailable');
   try {
-    // Ready early: still 2.3 s of opening (the colour, the two and the hello are seen whole).
+    // Ready early: still 1.4 s of opening (the colour, the two and the hello are seen whole).
     {
       const { page, ctx, errors } = await launch(h, { readyAt: 100 });
       await gone(page);
       const l = await log(page);
       const exit = exitOf(l).at - l.playAt;
-      // Never before 2.3 s; a page busy loading can only make the timer late, never past the cap.
-      assert.ok(exit >= 2290 && exit < 3300, `the minimum (${Math.round(exit)} ms)`);
+      // Never before 1.4 s; a page busy loading can only make the timer late, never past the cap.
+      assert.ok(exit >= 1390 && exit < 3300, `the minimum (${Math.round(exit)} ms)`);
       assert.deepEqual(errors, []);
       await ctx.close();
     }

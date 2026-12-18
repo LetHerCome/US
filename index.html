@@ -444,9 +444,11 @@ html.us-launch-play .us-launch-intro{display:block}
   // Back from the background after the phone closed US (UsForeground.resumed): no animation.
   // Closed by hand and opened again: always the opening (UsForeground.launch, 15/12/2026).
   if (w.UsForeground?.resumed) { intro.remove(); return; }
-  // Tempi del prototipo approvato (14/12/2026, the colour first): at least 2.3 s, at most 3.2 s; 0.9 s with Riduci movimento.
-  const MIN_MS = 2300, MAX_MS = 3200, CALM_MIN_MS = 900, FLY_MS = 600;
-  const SPRING = 'cubic-bezier(.22,1.45,.36,1)', OUT = 'cubic-bezier(.16,1,.3,1)';
+  // Tempi del prototipo approvato (14/12/2026, the colour first): at most 3.2 s; 0.9 s with Riduci movimento.
+  // Patch 1.7.2 (founder, 18/12/2026: «più catchy, più smooth», chosen «più corta e morbida»):
+  // one movement of about 1.8 s instead of 3: at least 1.4 s, then the flight (0.5 s).
+  const MIN_MS = 1400, MAX_MS = 3200, CALM_MIN_MS = 900, FLY_MS = 500;
+  const SPRING = 'cubic-bezier(.22,1.45,.36,1)', SOFT = 'cubic-bezier(.3,1.25,.45,1)', OUT = 'cubic-bezier(.16,1,.3,1)';
   const timers = [];
   let over = false, landing = null, how = '', gap = 0, late = false;
   // The one way out: the opening goes, the island's own two come back.
@@ -581,10 +583,10 @@ html.us-launch-play .us-launch-intro{display:block}
     }
 
     // 1. The white letters where the splash left them: a bounce.
-    A(logo, [{ transform: 'scale(1)' }, { transform: 'scale(.9)', offset: 0.25 }, { transform: 'scale(1.12)', offset: 0.65 }, { transform: 'scale(1)' }], { duration: 600, easing: 'ease-out' });
+    A(logo, [{ transform: 'scale(1)' }, { transform: 'scale(.92)', offset: 0.25 }, { transform: 'scale(1.08)', offset: 0.65 }, { transform: 'scale(1)' }], { duration: 450, easing: 'ease-out' });
     // 2. The colour of the logo grows out of them: the soft circle, scaled up (no timer: the
     // animation itself waits, and runs even while the app is busy loading).
-    A(wash, [{ transform: 'scale(.01)', opacity: 0 }, { opacity: 1, offset: 0.12 }, { transform: 'scale(1)', opacity: 1 }], { duration: 800, delay: 550, easing: 'cubic-bezier(.45,0,.2,1)' });
+    A(wash, [{ transform: 'scale(.01)', opacity: 0 }, { opacity: 1, offset: 0.12 }, { transform: 'scale(1)', opacity: 1 }], { duration: 600, delay: 250, easing: 'cubic-bezier(.45,0,.2,1)' });
     // 3. A few stars drift out of the middle, slowly.
     for (let i = 0; i < 6; i++) {
       const a = (i / 6) * Math.PI * 2 + (i % 2 ? 0.25 : -0.1), r = 95 + (i % 3) * 40, size = 8 + (i % 3) * 4;
@@ -596,22 +598,23 @@ html.us-launch-play .us-launch-intro{display:block}
       p.setAttribute('d', 'M12 0C12.9 7.4 16.6 11.1 24 12C16.6 12.9 12.9 16.6 12 24C11.1 16.6 7.4 12.9 0 12C7.4 11.1 11.1 7.4 12 0Z');
       star.appendChild(p);
       paint.appendChild(star);
-      A(star, [{ opacity: 0, transform: 'translate(0, 0) scale(.6)' }, { opacity: 0.95, offset: 0.35 }, { opacity: 0, transform: `translate(${Math.round(Math.cos(a) * r)}px, ${Math.round(Math.sin(a) * r)}px) scale(1)` }], { duration: 1500, delay: 700 + (i % 3) * 140, easing: 'ease-out' });
+      A(star, [{ opacity: 0, transform: 'translate(0, 0) scale(.6)' }, { opacity: 0.95, offset: 0.35 }, { opacity: 0, transform: `translate(${Math.round(Math.cos(a) * r)}px, ${Math.round(Math.sin(a) * r)}px) scale(1)` }], { duration: 1100, delay: 400 + (i % 3) * 110, easing: 'ease-out' });
     }
     if (two) {
-      // 4. The two of you come down from behind the logo, with a spring, once the colour is there.
-      A(me, [{ opacity: 0, transform: 'translate(0, -104px) scale(.45) rotate(0)' }, { opacity: 1, transform: 'translate(-58px, 0) scale(1) rotate(-7deg)' }], { duration: 640, delay: 1150, easing: SPRING });
-      A(them, [{ opacity: 0, transform: 'translate(0, -104px) scale(.45) rotate(0)' }, { opacity: 1, transform: 'translate(58px, 0) scale(1) rotate(7deg)' }], { duration: 640, delay: 1220, easing: SPRING });
-      // 5. They turn to each other and a heart is born between them; the eyes blink.
-      A(me, [{ transform: 'translate(-58px, 0) scale(1) rotate(-7deg)' }, { transform: 'translate(-52px, -2px) scale(1) rotate(4deg)' }], { duration: 420, delay: 1810, easing: OUT, fill: 'forwards' });
-      A(them, [{ transform: 'translate(58px, 0) scale(1) rotate(7deg)' }, { transform: 'translate(52px, -2px) scale(1) rotate(-4deg)' }], { duration: 420, delay: 1850, easing: OUT, fill: 'forwards' });
-      A(heart, [{ opacity: 0, transform: 'translateY(16px) scale(.2)' }, { opacity: 1, transform: 'translateY(-4px) scale(1.25)', offset: 0.6 }, { opacity: 1, transform: 'translateY(0) scale(1)' }], { duration: 520, delay: 1650, easing: OUT });
+      // 4. The two of you come in from the sides with a soft bounce while the colour opens
+      // (patch 1.7.2: no longer down from behind the logo, after it).
+      A(me, [{ opacity: 0, transform: 'translate(-150px, 6px) scale(.8) rotate(-12deg)' }, { opacity: 1, offset: 0.35 }, { opacity: 1, transform: 'translate(-58px, 0) scale(1) rotate(-7deg)' }], { duration: 560, delay: 550, easing: SOFT });
+      A(them, [{ opacity: 0, transform: 'translate(150px, 6px) scale(.8) rotate(12deg)' }, { opacity: 1, offset: 0.35 }, { opacity: 1, transform: 'translate(58px, 0) scale(1) rotate(7deg)' }], { duration: 560, delay: 600, easing: SOFT });
+      // 5. They turn to each other and a heart is born between them.
+      A(me, [{ transform: 'translate(-58px, 0) scale(1) rotate(-7deg)' }, { transform: 'translate(-52px, -2px) scale(1) rotate(4deg)' }], { duration: 340, delay: 1080, easing: OUT, fill: 'forwards' });
+      A(them, [{ transform: 'translate(58px, 0) scale(1) rotate(7deg)' }, { transform: 'translate(52px, -2px) scale(1) rotate(-4deg)' }], { duration: 340, delay: 1100, easing: OUT, fill: 'forwards' });
+      A(heart, [{ opacity: 0, transform: 'translateY(16px) scale(.2)' }, { opacity: 1, transform: 'translateY(-4px) scale(1.25)', offset: 0.6 }, { opacity: 1, transform: 'translateY(0) scale(1)' }], { duration: 440, delay: 1000, easing: OUT });
       // On the phone, a light tap when the heart is born (UsFeedback: the haptics setting decides).
-      later(() => { if (native) w.UsFeedback?.landing?.(); }, 1650);
+      later(() => { if (native) w.UsFeedback?.landing?.(); }, 1000);
     }
     // 6. The hello.
-    A(line, [{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 520, delay: 1750, easing: OUT });
-    A(sub, [{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 520, delay: 1900, easing: OUT });
+    A(line, [{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 420, delay: 850, easing: OUT });
+    A(sub, [{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 420, delay: 960, easing: OUT });
     // 7. If the app takes longer: they breathe in turn, the heart beats, a kind word.
     let idle = [];
     later(() => {
@@ -642,7 +645,7 @@ html.us-launch-play .us-launch-intro{display:block}
       raf.call(w, tick);
     });
 
-    return until(MIN_MS).then(() => quiet(two ? 600 : 0)).then(() => {
+    return until(MIN_MS).then(() => quiet(two ? 400 : 0)).then(() => {
       timers.forEach(clearTimeout);
       timers.length = 0;
       // Their breathing goes on under the flight: stopping it made a small jump (15/12/2026).
