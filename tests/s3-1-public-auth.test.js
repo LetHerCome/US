@@ -184,6 +184,41 @@ test('recovery token must be represented by Supabase PASSWORD_RECOVERY event, th
   assert.equal(ctrl.state.mode,'login');
 });
 
+// Bug hunting 18/12/2026: supabase-js announces SIGNED_OUT (and the app resets the
+// controller) before signOut resolves; the confirmation must still reach the sign-in.
+test('recovery: «Password aggiornata» survives the SIGNED_OUT reset and waits for the sign-in line',async()=>{
+  const auth=fakeAuth();let ctrl;
+  auth.signOut=async x=>{auth.calls.push(['signOut',x]);ctrl.reset();return {error:null};};
+  ctrl=S31.createController({auth});
+  ctrl.onRecoverySession();
+  const result=await ctrl.completeRecovery({password:SAMPLE_PASSWORD,confirm:SAMPLE_PASSWORD});
+  assert.equal(result.ok,true);
+  assert.equal(ctrl.state.mode,'login');
+  assert.deepEqual(ctrl.takeNotice(),{text:'Password aggiornata. Ora accedi con la nuova password.',kind:'success'});
+  assert.equal(ctrl.takeNotice(),null,'said once');
+});
+
+test('recovery: the same or a weak password says so; Annulla leaves without changing it',async()=>{
+  for(const [code,text] of [['same_password',/diversa da quella di prima/],['weak_password',/troppo facile/]]){
+    const auth=fakeAuth();
+    auth.updateUser=async x=>{auth.calls.push(['updateUser',x]);return {error:{code,status:422,message:'x'}};};
+    const ctrl=S31.createController({auth});
+    ctrl.onRecoverySession();
+    const result=await ctrl.completeRecovery({password:SAMPLE_PASSWORD,confirm:SAMPLE_PASSWORD});
+    assert.equal(result.ok,false);
+    assert.match(ctrl.state.message,text);
+    assert.equal(ctrl.state.mode,'new-password');
+  }
+  const auth=fakeAuth(),ctrl=S31.createController({auth});
+  ctrl.onRecoverySession();
+  const out=await ctrl.cancelRecovery();
+  assert.equal(out.ok,true);
+  assert.deepEqual(auth.calls.map(x=>x[0]),['signOut']);
+  assert.equal(ctrl.state.recoveryActive,false);
+  assert.equal(ctrl.state.mode,'login');
+  assert.equal(ctrl.takeNotice(),null);
+});
+
 test('S3.1 isolated preview switches only browser backend and Auth storage, never production source',async()=>{
   const {isolateStagingPreview} = await import('../scripts/build-s31-staging-preview.mjs');
   const fakeKey='sb_publishable_'+'A'.repeat(36);

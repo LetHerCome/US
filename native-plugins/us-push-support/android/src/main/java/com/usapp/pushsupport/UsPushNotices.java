@@ -52,8 +52,13 @@ public final class UsPushNotices {
         return clean.length() > MAX_NAME ? clean.substring(0, MAX_NAME).trim() : clean;
     }
 
+    /**
+     * The app's rule (i18n.js, UsWidgetText): Italian only on Italian phones,
+     * English on every other one. Bug hunting 18/12/2026: a German phone had
+     * the app in English and every notice in Italian.
+     */
     public static boolean english(Locale locale) {
-        return locale != null && "en".equals(locale.getLanguage());
+        return locale != null && !"it".equals(locale.getLanguage());
     }
 
     /**

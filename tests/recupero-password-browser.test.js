@@ -16,7 +16,7 @@ const NOW = Math.floor(Date.now() / 1000);
 const ACCESS = `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub: USER_ID, aud: 'authenticated', role: 'authenticated', exp: NOW + 3600, iat: NOW, session_id: 'recovery-test' })}.c2lnbmF0dXJl`;
 const USER = { id: USER_ID, aud: 'authenticated', role: 'authenticated', email: 'someone+test@example.invalid', app_metadata: { provider: 'email' }, user_metadata: {}, created_at: '2026-10-01T00:00:00Z' };
 
-async function openRecoveryLink(t, hash, { signedIn = false } = {}) {
+async function openRecoveryLink(t, hash, { signedIn = false, putUser = null } = {}) {
   const chromium = loadChromium();
   const supabaseJs = realSupabaseJs();
   if (!chromium || !supabaseJs) { t.skip('Playwright or supabase-js unavailable'); return null; }
@@ -34,6 +34,7 @@ async function openRecoveryLink(t, hash, { signedIn = false } = {}) {
     if (url.origin === base) return route.continue();
     if (/supabase-js/.test(url.pathname)) return route.fulfill({ contentType: 'text/javascript', body: supabaseJs });
     if (url.hostname.endsWith('.supabase.co')) {
+      if (url.pathname === '/auth/v1/user' && putUser && route.request().method() === 'PUT') return route.fulfill(putUser);
       if (url.pathname === '/auth/v1/user') return route.fulfill({ contentType: 'application/json', body: JSON.stringify(USER) });
       reads.push(`${route.request().method()} ${url.pathname}`);
       return route.fulfill({ contentType: 'application/json', body: url.pathname.startsWith('/rest/v1/rpc/') ? 'null' : '[]' });
@@ -114,5 +115,43 @@ test('without a saved account, the expired link still explains itself', async (t
   const h = await openRecoveryLink(t, EXPIRED);
   if (!h) return;
   assert.equal(await h.page.evaluate(() => document.querySelector('.auth-step.active')?.id), 'usForgotPassword');
+  assert.deepEqual(h.errors, []);
+});
+
+// Bug hunting 18/12/2026, with the real supabase-js: its signOut announces SIGNED_OUT
+// before it resolves, which reset the screen and lost «Password aggiornata».
+const newPassword = async (page) => {
+  await page.fill('#usRecoveryPassword', 'A-new-passphrase-17');
+  await page.fill('#usRecoveryConfirm', 'A-new-passphrase-17');
+  await page.click('#usRecoverySubmit');
+  await page.waitForTimeout(1500);
+};
+const screenOf = (page) => page.evaluate(() => ({
+  step: document.querySelector('.auth-step.active')?.id,
+  status: document.querySelector('.auth-step.active [role="status"]')?.textContent.trim() || '',
+  profile: Boolean(window.usProfile)
+}));
+
+test('after the new password the sign-in says it is updated', async (t) => {
+  const h = await openRecoveryLink(t, recoveryHash('recovery'));
+  if (!h) return;
+  await newPassword(h.page);
+  assert.deepEqual(await screenOf(h.page), { step: 'authLogin', status: 'Password aggiornata. Ora accedi con la nuova password.', profile: false });
+  assert.deepEqual(h.errors, []);
+});
+
+test('the same password as before says so, and Annulla leaves without opening the couple', async (t) => {
+  const refusal = { status: 422, contentType: 'application/json', body: JSON.stringify({ code: 422, error_code: 'same_password', msg: 'New password should be different from the old password.' }) };
+  const h = await openRecoveryLink(t, recoveryHash('recovery'), { putUser: refusal });
+  if (!h) return;
+  await newPassword(h.page);
+  assert.deepEqual(await screenOf(h.page), { step: 'usRecovery', status: 'La nuova password deve essere diversa da quella di prima.', profile: false });
+  await h.page.click('#usRecoveryCancel');
+  await h.page.waitForTimeout(1500);
+  const after = await screenOf(h.page);
+  assert.equal(after.step, 'authLogin');
+  assert.equal(after.profile, false);
+  assert.equal(await h.page.evaluate(() => Boolean(window.usS31Auth?.recoveryActive)), false);
+  assert.deepEqual(h.reads.filter((line) => /\/rest\/v1\/(profiles|couples)/.test(line)), [], 'no couple data is read');
   assert.deepEqual(h.errors, []);
 });
