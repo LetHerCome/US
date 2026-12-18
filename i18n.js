@@ -75,7 +75,10 @@
         const values = {};
         pattern.names.forEach((name, index) => {
           const value = match[index + 1];
-          values[name] = dict.exact.get(value) ?? value;
+          // A part may itself be a sentence with a number ("tra 18 giorni · 20:00",
+          // bug hunting 18/12/2026): it is looked up whole, patterns included.
+          // Always a shorter text than the key, so this ends.
+          values[name] = dict.exact.get(value) ?? (NUMERIC.test(name) ? value : (lookup(dict, value) ?? value));
         });
         out = pattern.out.replace(PLACEHOLDER, (all, name) => (name in values ? values[name] : all));
         break;

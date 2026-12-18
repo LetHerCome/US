@@ -51,7 +51,7 @@ function when(at,now=Date.now()){
   if(day===today)return 'oggi';
   if(day===romeDay(now-864e5))return 'ieri';
   const sameYear=day.slice(0,4)===today.slice(0,4);
-  try{return new Date(t).toLocaleDateString('it-IT',{day:'numeric',month:'long',...(sameYear?{}:{year:'numeric'}),timeZone:'Europe/Rome'});}catch(_){return day;}
+  try{return new Date(t).toLocaleDateString(globalThis.UsI18n?.tag||'it-IT',{day:'numeric',month:'long',...(sameYear?{}:{year:'numeric'}),timeZone:'Europe/Rome'});}catch(_){return day;}
 }
 const items=n=>Array.isArray(n?.items)?n.items.filter(i=>i&&typeof i.text==='string'):[];
 function isEmpty(n){
@@ -285,8 +285,9 @@ function install(w){
   function markAsked(id){try{w.localStorage?.setItem(ASKED(),JSON.stringify([...askedList().filter(x=>x!==id),id].slice(-60)));}catch(_){}}
   function fattoMarkup(){
     const f=fatto,today=romeDay(Date.now()),yesterday=romeDay(Date.now()-864e5);
-    let label='Ieri';
-    if(f.day!==yesterday){try{label=new Date(`${f.day}T12:00:00Z`).toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long',timeZone:'Europe/Rome'});label=label.charAt(0).toUpperCase()+label.slice(1);}catch(_){label=f.day;}}
+    // In a translate="no" title: already in the app's language (bug hunting 18/12/2026).
+    let label=w.usT?w.usT('Ieri'):'Ieri';
+    if(f.day!==yesterday){try{label=new Date(`${f.day}T12:00:00Z`).toLocaleDateString(globalThis.UsI18n?.tag||'it-IT',{weekday:'long',day:'numeric',month:'long',timeZone:'Europe/Rome'});label=label.charAt(0).toUpperCase()+label.slice(1);}catch(_){label=f.day;}}
     const duo=w.UsPersonaggi?.character?['francesco','beatrice'].map(r=>w.UsPersonaggi.character(r,{size:72,reaction:f.step==='photo'?'cuore':undefined})).join(''):'';
     void today;
     // My yes, the other one still missing: the idea is not done yet (no photo).

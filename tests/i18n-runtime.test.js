@@ -25,6 +25,15 @@ test('i18n: exact text, whitespace and patterns with names in any order', () => 
   assert.equal(I18n.lookup(dict, '12:30'), null, 'numbers and symbols are never looked up');
 });
 
+// Bug hunting 18/12/2026: Noi › Eventi joins "tra 18 giorni · 20:00 · ogni anno" in one text.
+test('i18n: a part of a joined line that is itself a pattern is translated too', () => {
+  const dict = I18n.compile({ '{a} · {b}': '{a} · {b}', '{a} · {b} · {c}': '{a} · {b} · {c}', 'tra {n} giorni': 'in {n} days', 'ogni anno': 'every year', Festeggiato: 'Celebrated' });
+  assert.equal(I18n.lookup(dict, 'tra 18 giorni · 20:00'), 'in 18 days · 20:00');
+  assert.equal(I18n.lookup(dict, 'tra 18 giorni · 20:00 · ogni anno'), 'in 18 days · 20:00 · every year');
+  assert.equal(I18n.lookup(dict, 'Festeggiato · tra 3 giorni'), 'Celebrated · in 3 days');
+  assert.equal(I18n.lookup(dict, 'Bea · Mare'), null, 'parts nobody translates leave the line as it is');
+});
+
 test('i18n: the phone language decides unless this device chose one', () => {
   const win = (href, languages, saved) => {
     const store = new Map(saved ? [[I18n.STORE_KEY, saved]] : []);
