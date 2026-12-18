@@ -670,9 +670,10 @@
   // it closes after 6 s. It opens by itself once, the first time, and again
   // when you reach a new level (with a party). Not for a phone without the
   // couple yet: then it is only the symbol.
-  // struttura.css: the two's window takes ISOLA_DUO_W in the row (72 px, 4 px of air each side
-  // left out), then the gap, then the words.
-  const ISOLA_MS = 6000, PEEK_MS = 4200, ISOLA_DUO_W = 64, ISOLA_GAP = 8, ISOLA_GROUP_W = 177;
+  // struttura.css: the two's window takes ISOLA_DUO_W in the row (80 px, 4 px of air each side
+  // left out), then the gap, then the words. Patch 1.7.2: 8 px wider for the 32 px avatars
+  // (AV_SIZE.pill), so the room on each side of the island stays the same.
+  const ISOLA_MS = 6000, PEEK_MS = 4200, ISOLA_DUO_W = 72, ISOLA_GAP = 8, ISOLA_GROUP_W = 185;
   const isola = () => d?.getElementById('usIsola');
   // The two and the words are one block centred in the island (01/12/2026): its width,
   // on the bar as --us-isola-group-w, places the «×N» and the bubble's tail (struttura.css).
@@ -761,7 +762,8 @@
     const r = them?.getBoundingClientRect?.();
     if (r && r.width && r.height) return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) };
     // Avatars (11/12/2026): two of 28 px, 8.4 px apart (avatar-editor.css): 36.4 + 14 px in.
-    return { x: Math.round(at.x - measureIsola(at.button) / 2 + (AV ? 50 : 26 + 19)), y: Math.round(at.y - 2) };
+    // Patch 1.7.2: two of 32 px (AV_SIZE.pill) in the 80 px window, the second centred 57 px in.
+    return { x: Math.round(at.x - measureIsola(at.button) / 2 + (AV ? 57 : 26 + 19)), y: Math.round(at.y - 2) };
   }
   // Free for a moment of its own: there to see, no hearts arriving, no bubble, not in Impostazioni.
   function isolaLibera(options) {
