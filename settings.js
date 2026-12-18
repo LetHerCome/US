@@ -63,9 +63,12 @@ function nextRelationshipLabel(startedOn){
   if(!startedOn)return '';
   const [,m,d]=startedOn.split('-').map(Number);
   const now=new Date();
-  let target=new Date(now.getFullYear(),now.getMonth(),d,12);
-  if(target<new Date(now.getFullYear(),now.getMonth(),now.getDate(),0))target=new Date(now.getFullYear(),now.getMonth()+1,d,12);
-  const delta=Math.max(0,Math.ceil((target-new Date(now.getFullYear(),now.getMonth(),now.getDate(),0))/86400000));
+  const y=now.getFullYear(),mo=now.getMonth(),day=now.getDate();
+  const clamped=(yy,mm)=>Date.UTC(yy,mm,Math.min(d,new Date(yy,mm+1,0).getDate()));
+  const todayUtc=Date.UTC(y,mo,day);
+  let targetUtc=clamped(y,mo);
+  if(targetUtc<todayUtc)targetUtc=clamped(y,mo+1);
+  const delta=Math.max(0,Math.round((targetUtc-todayUtc)/86400000));
   return delta===0?'mesiversario oggi':delta===1?'mesiversario domani':`mesiversario tra ${delta} giorni`;
 }
 function formatDate(value){
@@ -796,7 +799,7 @@ function reauthField(mode,id,support){
     :`<p class="us-settings2-modal-copy">Accedi con Apple: per confermare usa US sull’iPhone, oppure scrivi a <b>${support}</b>.</p>`;
   return mode.available
     ?'<p class="us-settings2-modal-copy">Accedi con Google: per confermare ti chiederemo di scegliere di nuovo il tuo account Google.</p>'
-    :`<p class="us-settings2-modal-copy">Accedi con Google: per confermare usa US sul telefono Android, oppure scrivi a <b>${support}</b>.</p>`;
+    :`<p class="us-settings2-modal-copy">Accedi con Google: per confermare usa US sul telefono, oppure scrivi a <b>${support}</b>.</p>`;
 }
 
 async function accountDeletionModal(){
@@ -1097,7 +1100,7 @@ async function reportModal(){
 
 function logoutConfirmationModal(){
   openModal('Scollega questo telefono',`
-    <div class="us-settings2-modal-copy">Per rientrare in US userai la tua email o Google. Gli altri dispositivi restano collegati.</div>
+    <div class="us-settings2-modal-copy">Per rientrare in US userai la tua email, Google o Apple. Gli altri dispositivi restano collegati.</div>
     <div class="us-settings2-action-stack">
       <button type="button" class="ghost" id="usCancelLogout">Annulla</button>
       <button type="button" class="us-settings2-disconnect" id="usConfirmLogout">Scollega questo telefono</button>

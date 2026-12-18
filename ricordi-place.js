@@ -401,6 +401,7 @@
     box.appendChild(note);
   }
 
+  let mapLoading = false;
   async function drawMap() {
     const box = w.document.getElementById('ricordiMap');
     if (!box) return;
@@ -418,10 +419,13 @@
       if (!before.length && mapPoints.length) fit(mapPoints, true);
       return;
     }
+    if (mapLoading) return;
+    mapLoading = true;
     box.classList.add('is-loading');
     let gl;
     try { gl = await loadMapLibre(); }
     catch (error) {
+      mapLoading = false;
       console.warn('[US Mappa] MapLibre', error);
       box.classList.remove('is-loading');
       box.dataset.error = '1';
@@ -429,6 +433,9 @@
       box.insertAdjacentHTML('beforeend', '<p class="ricordi-map-empty">La mappa non si apre: controlla la connessione e riprova.</p>');
       return;
     }
+    mapLoading = false;
+    if (map) { drawMap(); return; }
+    box.querySelectorAll('.ricordi-map-canvas').forEach((c) => c.remove());
     const canvas = w.document.createElement('div');
     canvas.className = 'ricordi-map-canvas';
     box.prepend(canvas);
@@ -576,6 +583,14 @@
     w.addEventListener('us:moments-updated', () => {
       if (w.document.getElementById('ricordiMap')?.hidden === false) drawMap();
       if (w.document.getElementById('ricordiBacheca')?.hidden === false) w.UsBacheca?.refresh?.();
+    });
+    w.addEventListener('us-identity-change', () => {
+      carteKnown = false;
+      mapPoints = [];
+      for (const marker of markers.values()) marker.remove();
+      markers = new Map();
+      if (map) { try { map.remove(); } catch (_) {} map = null; }
+      w.document.getElementById('ricordiMap')?.querySelectorAll('.ricordi-map-canvas').forEach((c) => c.remove());
     });
     w.document?.addEventListener?.('click', (event) => {
       const target = event.target;

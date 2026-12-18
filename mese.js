@@ -451,7 +451,8 @@
     const a = pack.querySelector('.lid')?.animate?.([{ transform: 'none' }, { transform: 'translate(150px, -140px) rotate(30deg)', opacity: 0 }], { duration: calm ? 1 : 520, easing: 'cubic-bezier(.3,.6,.2,1)', fill: 'forwards' });
     strip.style.pointerEvents = 'none';
     await a?.finished?.catch?.(() => {});
-    const b = pack.querySelector('.body').animate?.([{ transform: 'none' }, { transform: 'translateY(60px) scale(.96)', opacity: 0 }], { duration: calm ? 1 : 420, easing: 'cubic-bezier(.5,0,.75,0)', fill: 'forwards' });
+    if (!l.isConnected || !l.querySelector('[data-um-part="pile"]')) return;
+    const b = pack.querySelector('.body')?.animate?.([{ transform: 'none' }, { transform: 'translateY(60px) scale(.96)', opacity: 0 }], { duration: calm ? 1 : 420, easing: 'cubic-bezier(.5,0,.75,0)', fill: 'forwards' });
     l.querySelector('[data-um-part="pile"]').hidden = false;
     buildPile(l);
     if (!calm) l.querySelectorAll('.pile .um-card').forEach((c, i, all) => c.animate?.([{ transform: 'translateY(-120px) scale(.7)', opacity: 0 }, { transform: c.style.transform || 'none', opacity: 1 }], { duration: 520, delay: 80 + (all.length - 1 - i) * 30, easing: 'cubic-bezier(.2,1.2,.4,1)', fill: 'backwards' }));
@@ -570,9 +571,12 @@
     paintPhotos(target);
   }
   function finale(l) {
+    if (!l?.isConnected) return;
     const pack = state.pack, per = period(pack);
     const part = l.querySelector('[data-um-part="finale"]');
-    l.querySelector('[data-um-part="pile"]').hidden = true;
+    const pileEl = l.querySelector('[data-um-part="pile"]');
+    if (!pack || !part || !pileEl) return;
+    pileEl.hidden = true;
     part.hidden = false;
     part.innerHTML = `<h2>Il vostro ${esc(per.lower)}</h2><p class="sub">${cardsHTML(pack.cards.length)} · nella collezione in Ricordi</p><div class="fan" data-um="fan"></div><p class="fan-hint">Tocca una carta</p>
       <div class="actions"><button class="um-btn main" type="button" data-um="share">Condividi il mese</button><div class="um-row"><button class="um-btn soft" type="button" data-um="album">Collezione</button><button class="um-btn soft" type="button" data-um="again">Riapri</button></div></div>`;
@@ -708,12 +712,13 @@
     const rw = Math.max(180, Math.min(300, vw - 64, (vh - 330) * 9 / 16));
     l.style.setProperty('--rw', `${Math.round(rw)}px`);
     const me = myRole(), other = otherRole();
+    const hasRare = cards.some((c) => c.rare);
     l.innerHTML = `<button type="button" class="um-close" data-um="close" aria-label="Chiudi"><span class="us-icon" data-us-icon="x" aria-hidden="true"></span></button><h2>Condividi il mese</h2>
-      <div class="reel" data-um="reel" aria-hidden="true"><div class="dots" data-um="dots"></div><div class="slide on cover"><div class="cover"><span class="lg${per.gold ? ' gold' : ''}"></span><span class="duo">${who(me, 56)}${who(other, 56)}</span><b>${per.gold ? `Il nostro ${esc(per.year)}` : `Il nostro<br>${esc(per.lower)}`}</b><span class="cnt">${cardsHTML(cards.length)} · 1 rara</span></div></div>${cards.map((c) => `<div class="slide">${cardHTML(c, pack, { up: true })}</div>`).join('')}<span class="wm" translate="no">US · uscouple.app</span></div>
+      <div class="reel" data-um="reel" aria-hidden="true"><div class="dots" data-um="dots"></div><div class="slide on cover"><div class="cover"><span class="lg${per.gold ? ' gold' : ''}"></span><span class="duo">${who(me, 56)}${who(other, 56)}</span><b>${per.gold ? `Il nostro ${esc(per.year)}` : `Il nostro<br>${esc(per.lower)}`}</b><span class="cnt">${cardsHTML(cards.length)}${hasRare ? ' · 1 rara' : ''}</span></div></div>${cards.map((c) => `<div class="slide">${cardHTML(c, pack, { up: true })}</div>`).join('')}<span class="wm" translate="no">US · uscouple.app</span></div>
       <div class="share-ctl">
         <label class="sw"><span>Mostra le foto</span><input type="checkbox" data-um="photos"></label>
         <label class="sw"><span>Mostra le risposte</span><input type="checkbox" data-um="answers"></label>
-        <button class="um-btn main" type="button" data-um="go">Condividi su TikTok</button>
+        <button class="um-btn main" type="button" data-um="go">Condividi le carte</button>
         <p class="share-note">${esc(T('{n} immagini 9:16, una per carta più la copertina', { n: cards.length + 1 }))}</p>
       </div>`;
     l.querySelector('[data-um="close"]').onclick = () => back();
@@ -749,7 +754,13 @@
   const imgCache = new Map();
   function loadImg(src) {
     if (imgCache.has(src)) return imgCache.get(src);
-    const p = new Promise((resolve) => { const i = new Image(); i.decoding = 'async'; i.onload = () => resolve(i); i.onerror = () => resolve(null); i.src = src; });
+    const p = new Promise((resolve) => {
+      const i = new Image();
+      i.decoding = 'async';
+      i.onload = () => resolve(i);
+      i.onerror = () => { imgCache.delete(src); resolve(null); };
+      i.src = src;
+    });
     imgCache.set(src, p);
     return p;
   }
@@ -837,7 +848,7 @@
     const person = async (role, cx, cy, size, o = {}) => { const im = await charImg(role, o); if (im) ctx.drawImage(im, X(cx), Y(cy), F(size), F(size * 100 / 108)); };
     if (kind === 'foto') {
       const img = await photoImg(card.path);
-      if (img) cover(ctx, img, x, y, cw, ch, !opts.photos);
+      if (img) { cover(ctx, img, x, y, cw, ch, !opts.photos); try { img.close?.(); } catch (_) {} }
       else { const pg = ctx.createLinearGradient(x, y, x + cw, y + ch); pg.addColorStop(0, '#c98aa4'); pg.addColorStop(0.7, '#5b3a6e'); pg.addColorStop(1, '#2b2140'); ctx.fillStyle = pg; ctx.fillRect(x, y, cw, ch); }
       const sh = ctx.createLinearGradient(0, y, 0, y + ch); sh.addColorStop(0, 'rgba(20,10,20,.42)'); sh.addColorStop(0.24, 'rgba(20,10,20,0)'); sh.addColorStop(0.48, 'rgba(20,10,20,0)'); sh.addColorStop(1, 'rgba(20,10,20,.82)');
       ctx.fillStyle = sh; ctx.fillRect(x, y, cw, ch);
@@ -872,8 +883,8 @@
       text(ctx, '“', X(14), Y(120), serif(120, true, 600), 'rgba(143,127,208,.22)');
       ctx.font = serif(fit(card.body, 20, 90, 13));
       const ls = lines(ctx, card.body, F(190), 8);
-      if (opts.answers) ls.forEach((ln, i) => text(ctx, ln, X(20), Y(76) + i * F(fit(card.body, 20, 90, 13) * 1.22), serif(fit(card.body, 20, 90, 13)), '#2c2030'));
-      else bars(ctx, X(20), Y(66), F(190), Math.min(5, ls.length), 'rgba(44,32,48,.16)');
+      if (opts.answers) ls.forEach((ln, i) => text(ctx, ln, X(20), Y(card.rare ? 104 : 76) + i * F(fit(card.body, 20, 90, 13) * 1.22), serif(fit(card.body, 20, 90, 13)), '#2c2030'));
+      else bars(ctx, X(20), Y(card.rare ? 94 : 66), F(190), Math.min(5, ls.length), 'rgba(44,32,48,.16)');
       await person(card.by || other, 18, 300, 44);
       text(ctx, `${T('da')} ${nameOf(card.by || other)}`, X(70), Y(330), serif(15), '#75636b');
     } else if (kind === 'prima') {
@@ -889,7 +900,7 @@
     } else if (kind === 'scelta') {
       head();
       ctx.font = serif(19, false);
-      lines(ctx, card.question, F(196), 3).forEach((ln, i) => text(ctx, ln, X(16), Y(56) + i * F(21), serif(19, false), '#2c2030'));
+      lines(ctx, card.question, F(196), 3).forEach((ln, i) => text(ctx, ln, X(16), Y(card.rare ? 94 : 56) + i * F(21), serif(19, false), '#2c2030'));
       const gsize = fit(card.chosen, 118, 5, 34);
       await person(me, 44, 150, 48); await person(other, 86, 150, 48);
       if (opts.answers) text(ctx, card.chosen, X(-4), Y(296), serif(gsize, true, 600), acc);
@@ -911,7 +922,7 @@
       const map = await loadImg(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`);
       if (map) ctx.drawImage(map, x, y, cw, ch);
       head();
-      text(ctx, T('Dove siete stati'), X(16), Y(58), serif(25), '#2c2030');
+      text(ctx, T('Dove siete stati'), X(16), Y(card.rare ? 96 : 58), serif(25), '#2c2030');
       for (const p of layout.pins) await person(p.role === 'me' ? me : other, p.x, p.y, 34);
     } else if (kind === 'intesa') {
       head();
@@ -967,7 +978,8 @@
     if (b) ctx.drawImage(b, W / 2 + 10, 780, 240, 222);
     text(ctx, T(per.gold ? 'Il nostro {year}' : 'Il nostro', { year: per.year }), W / 2, 1150, 'italic 400 130px Fraunces, Georgia, serif', '#f6eee6', { align: 'center' });
     if (!per.gold) text(ctx, T(per.lower), W / 2, 1290, 'italic 400 130px Fraunces, Georgia, serif', '#f6eee6', { align: 'center' });
-    text(ctx, `${T(cardsLabel(cards.length)).toUpperCase()} · ${T('1 RARA')}`, W / 2, 1400, '700 40px Figtree, system-ui, sans-serif', 'rgba(246,238,230,.72)', { align: 'center', spacing: 4 });
+    const hasRare = cards.some((c) => c.rare);
+    text(ctx, `${T(cardsLabel(cards.length)).toUpperCase()}${hasRare ? ` · ${T('1 RARA')}` : ''}`, W / 2, 1400, '700 40px Figtree, system-ui, sans-serif', 'rgba(246,238,230,.72)', { align: 'center', spacing: 4 });
     watermark(ctx);
     files.push(new File([await canvasBlob(canvas)], 'us-mese-00.jpg', { type: 'image/jpeg' }));
     for (const [i, card] of cards.entries()) {

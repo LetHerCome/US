@@ -46,7 +46,7 @@ function ensureUi(){
           </div>
           <div class="us-album-info">
             <div class="us-album-meta-line"><b id="usAlbumDate"></b><span id="usAlbumCount">1 foto</span></div>
-            <button type="button" class="us-album-place" id="usAlbumPlace"><span class="us-icon" data-us-icon="map-pin" aria-hidden="true"></span><span id="usAlbumPlaceLabel" translate="no">Aggiungi il posto</span></button>
+            <button type="button" class="us-album-place" id="usAlbumPlace"><span class="us-icon" data-us-icon="map-pin" aria-hidden="true"></span><span id="usAlbumPlaceLabel">Aggiungi il posto</span></button>
             <div class="us-album-caption-postit" id="usAlbumCoverNote" hidden><p id="usAlbumCoverCaption" translate="no"></p><small id="usAlbumCoverAuthor"></small></div>
             <div class="us-album-photo-actions">
               <button type="button" class="us-album-solo" id="usAlbumSolo" aria-pressed="false" aria-label="Solo la foto"><span class="us-icon" data-us-icon="eye-slash" aria-hidden="true"></span></button>
@@ -677,13 +677,14 @@ async function deleteAlbumPhoto(id,path,{orphan=false}={}){
     const {data,error}=await sb.functions.invoke('delete-moment',{body:{photo_id:id}});
     if(error||!data?.deleted){console.warn('[US Albums] delete departed photo',error||data);toast('Non riesco a eliminare la foto');return;}
   }else{
-    const {error:rowError}=await sb.from('moment_photos').delete().eq('id',id).eq('created_by',window.usProfile.id);
-    if(rowError){console.warn('[US Albums] delete row',rowError);toast('Non riesco a eliminare la foto');return;}
+    const {data:deletedRows,error:rowError}=await sb.from('moment_photos').delete().eq('id',id).eq('created_by',window.usProfile.id).select('id');
+    if(rowError||!Array.isArray(deletedRows)||!deletedRows.length){console.warn('[US Albums] delete row',rowError||'no row');toast('Non riesco a eliminare la foto');return;}
     const {error:storageError}=await sb.storage.from('us-media').remove([path]);
     if(storageError)console.warn('[US Albums] storage cleanup',storageError);
   }
   toast('Foto eliminata');
-  await loadAlbum(currentAlbum.id);
+  window.UsPlus?.refresh?.();
+  if(currentAlbum?.id)await loadAlbum(currentAlbum.id);
   await decorateMomentCards();
 }
 
@@ -891,7 +892,8 @@ function paintAlbumPlace(){
   if(!button||!label)return;
   button.hidden=!window.UsRicordiPlace;
   button.classList.toggle('has-place',Boolean(currentAlbum?.place));
-  label.textContent=currentAlbum?.place?.label||'Aggiungi il posto';
+  if(currentAlbum?.place){label.setAttribute('translate','no');label.textContent=currentAlbum.place.label;}
+  else{label.removeAttribute('translate');label.textContent='Aggiungi il posto';}
   button.setAttribute('aria-label',currentAlbum?.place?`Dove: ${currentAlbum.place.label}. Cambia il posto`:'Aggiungi il posto');
 }
 async function editAlbumPlace(){
