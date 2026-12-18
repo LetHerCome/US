@@ -16,7 +16,7 @@ async function openGioca(page, counts) {
   await page.waitForTimeout(2000);
   return page.evaluate(() => Object.fromEntries([...document.querySelectorAll('#quizHub .us-gv2-all .us-gv2-game.is-scheda[data-gv2-family]')].map((b) => [b.dataset.gv2Family, {
     meta: b.querySelector('.us-gv2-carta-meta')?.textContent.replace(/\s+/g, ' ').trim(),
-    bar: b.querySelector('.us-gv2-scoperte-bar i')?.style.width || null,
+    bar: b.querySelector('.us-gv2-carta-scoperte-bar i')?.style.width || null,
     label: b.getAttribute('aria-label')
   }])));
 }
@@ -35,7 +35,7 @@ test('the cards say every round is new and how many questions you have met', asy
     assert.equal(cards.confrontatevi.meta, '5 domande · 3 min', 'a game without a count keeps its line');
     assert.equal(cards.confrontatevi.bar, null);
     // The line and the bar stay inside the card.
-    const fits = await page.evaluate(() => [...document.querySelectorAll('#quizHub .us-gv2-all .us-gv2-game.is-scheda .us-gv2-scoperte')].every((s) => {
+    const fits = await page.evaluate(() => [...document.querySelectorAll('#quizHub .us-gv2-all .us-gv2-game.is-scheda .us-gv2-carta-scoperte')].every((s) => {
       const card = s.closest('.us-gv2-game').getBoundingClientRect(), r = s.getBoundingClientRect();
       return r.left >= card.left - 0.5 && r.right <= card.right + 0.5;
     }));

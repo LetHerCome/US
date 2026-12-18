@@ -643,7 +643,7 @@ function gameCard({ id, name, kind, action, extraClass = '', status, line: own =
   const art = big || scheda ? scena(id, big ? 176 : 148) : '';
   const found = big || scheda ? discoveryOf(id) : null;
   const metaText = found ? (id === 'swipe' ? '8 nuove ogni partita · 2 min' : '5 nuove ogni partita · 3 min') : (GAME_META[id] || '5 domande · 3 min');
-  const progress = found ? `<span class="us-gv2-scoperte"><span class="us-gv2-scoperte-bar" aria-hidden="true"><i style="width:${Math.max(found.seen ? 4 : 0, Math.round((100 * found.seen) / found.total))}%"></i></span><small>${found.seen >= found.total ? `${found.total} di ${found.total}: ora tornano` : `${found.seen} di ${found.total} scoperte`}</small></span>` : '';
+  const progress = found ? `<span class="us-gv2-carta-scoperte"><span class="us-gv2-carta-scoperte-bar" aria-hidden="true"><i style="width:${Math.max(found.seen ? 4 : 0, Math.round((100 * found.seen) / found.total))}%"></i></span><small>${found.seen >= found.total ? `${found.total} di ${found.total}: ora tornano` : `${found.seen} di ${found.total} scoperte`}</small></span>` : '';
   const extra = big || scheda ? `${big ? `
       <span class="us-gv2-carta-desc" aria-hidden="true">${esc(GAME_DESC[id] || '')}</span>` : ''}
       <span class="us-gv2-carta-foot" aria-hidden="true"><span class="us-gv2-carta-meta">${esc(metaText)}${progress}</span><span class="us-gv2-carta-cta" data-cost="${act.cost}">${esc(act.text)}${act.cost ? TOKEN_MINI : ''}</span></span>` : '';
