@@ -99,6 +99,25 @@ test('i18n browser: an English phone sees the parsed page and later changes in E
   });
 });
 
+// Bug hunting 18/12/2026: a textarea's own text is what people write, but its
+// placeholder is UI ("Scrivi…" under the question of the day stayed Italian).
+test('i18n browser: a textarea keeps what was written and gets its placeholder in English', async (t) => {
+  await withPage(t, 'en', '<textarea id="ta" placeholder="Scrivi qualcosa">Oggi</textarea><div id="host"></div>', async (page) => {
+    const out = await page.evaluate(async () => {
+      const added = document.createElement('textarea');
+      added.placeholder = 'Oggi';
+      document.getElementById('host').append(added);
+      const ta = document.getElementById('ta');
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      const first = { parsed: ta.placeholder, value: ta.value, added: added.placeholder };
+      ta.setAttribute('placeholder', 'Oggi');
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      return { ...first, changed: ta.placeholder };
+    });
+    assert.deepEqual(out, { parsed: 'Write something', value: 'Oggi', added: 'Today', changed: 'Today' });
+  });
+});
+
 test('i18n browser: an Italian phone keeps the page exactly as written and installs nothing', async (t) => {
   await withPage(t, 'it', BODY, async (page) => {
     const view = await page.evaluate(() => ({
