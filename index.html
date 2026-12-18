@@ -544,6 +544,10 @@ html.us-launch-play .us-launch-intro{display:block}
       img.alt = '';
       img.decoding = 'async';
       img.src = png(ready) ? ready : `data:image/svg+xml;charset=utf-8,${encodeURIComponent(/\sxmlns=/.test(svg.slice(0, 400)) ? svg : svg.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" '))}`;
+      // Patch 1.7.2: the picture holds the long hair and the chin below the head (personaggi.js
+      // whole()); that part hangs below, so the head stays where it always was.
+      const below = Number(/^<svg[^>]*? data-us-below="(\d+)"/.exec(svg)?.[1]) || 0, box = /viewBox="[-\d.]+ [-\d.]+ ([\d.]+) /.exec(svg);
+      if (below && box) img.style.marginBottom = `-${((96 * below) / Number(box[1])).toFixed(1)}px`;
       el.appendChild(img);
     };
     if (two) { picture(me, saved.me, pngs?.me); picture(them, saved.them, pngs?.them); } else duo.remove();
