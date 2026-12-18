@@ -984,16 +984,22 @@ window.revokeCurrentDevice=revokeCurrentDevice;
 // its "account login" fallback destroys the local session first.
 async function usVerifySessionForAppLock(){
   let session=null;
+  let sessionError=null;
   try{
     const state=await usWithDeadline(sb.auth.getSession(),US_AUTH_SESSION_TIMEOUT_MS,'app lock session check timed out');
     session=state?.data?.session||null;
+    sessionError=state?.error||null;
   }catch(_e){return 'unknown';}
-  if(!session)return 'invalid';
+  if(!session){
+    // Offline with a saved local session (e.g. JWT expired >1 h ago): never wipe the account.
+    if((!navigator.onLine||usIsNetworkAuthError(sessionError))&&await usHasSavedAuthSession())return 'unknown';
+    return 'invalid';
+  }
   // A cached Supabase session can still exist while its access token is already
-  // expired. Offline we cannot ask the server, so fail closed on local expiry
-  // and only allow the offline path while the cached access token is current.
+  // expired. Offline we cannot ask the server, so fail closed on 'unknown' (retryable)
+  // without wiping the user's saved session.
   const expiresAtMs=Number(session.expires_at||0)*1000;
-  if(expiresAtMs&&expiresAtMs<=Date.now()+5000)return 'invalid';
+  if(expiresAtMs&&expiresAtMs<=Date.now()+5000)return navigator.onLine?'invalid':'unknown';
   if(!navigator.onLine)return 'valid';
   try{
     const {data,error}=await usWithDeadline(sb.auth.getUser(),2500,'app lock user check timed out');
@@ -1013,7 +1019,9 @@ async function usAppLockAccountLogin(){
   }catch(_e){}
   // Offline or server unreachable: drop the local copy of the session directly.
   try{
-    await window.usDurableAuthStorage?.removeItem?.(sb.auth.storageKey||'sb-iiakdfsxpywdkxravqjh-auth-token');
+    const fallbackRef=(()=>{try{return new URL(US_SUPABASE_URL).hostname.split('.')[0];}catch(_){return '';}})();
+    const key=sb.auth.storageKey||(fallbackRef?`sb-${fallbackRef}-auth-token`:'');
+    if(key)await window.usDurableAuthStorage?.removeItem?.(key);
     return true;
   }catch(error){console.warn('[US AppLock] local session removal',error);return false;}
 }
