@@ -870,42 +870,37 @@ html.us-launch-play .us-launch-intro{display:block}
       <form id="mc3Me" hidden novalidate>
         <div class="us-ob-me" aria-hidden="true"><span class="us-ob-me-char" id="mc3MeChar"></span><span class="us-ob-me-name" id="mc3MeName">Tu</span></div>
         <label class="us-auth-field" for="mc3Name"><span>Il tuo nome</span><input id="mc3Name" autocomplete="given-name" autocapitalize="words" required></label>
-        <fieldset class="us-ob-bday" aria-describedby="mc3BirthHelp">
-          <legend>Il tuo compleanno · facoltativo</legend>
-          <div class="us-ob-bday-row">
-            <span class="us-ob-select"><select id="mc3BirthDay" aria-label="Giorno del compleanno"><option value="">Giorno</option></select></span>
-            <span class="us-ob-select"><select id="mc3BirthMonth" aria-label="Mese del compleanno"><option value="">Mese</option></select></span>
-          </div>
-          <p class="mc3-help" id="mc3BirthHelp">Solo giorno e mese. Lo aggiungiamo al vostro calendario, ogni anno.</p>
-        </fieldset>
         <button type="submit" class="primary us-auth-primary" id="mc3MeNext">Continua</button>
       </form>
       <div id="mc3Choice" class="mc3-actions us-ob-pick">
-        <button type="button" id="mc3ChooseCreate" class="us-ob-pick-card"><span class="us-ob-pick-vis" data-us-pick="create" aria-hidden="true"></span><span class="us-ob-pick-row"><span class="us-ob-pick-copy"><b>Crea il nostro spazio</b><small>Inizi tu, poi inviti la tua persona</small></span><span class="us-ob-pick-go" aria-hidden="true"></span></span></button>
-        <button type="button" id="mc3ChooseJoin" class="us-ob-pick-card" data-us-enter="with-prev"><span class="us-ob-pick-vis" data-us-pick="join" aria-hidden="true"><span class="us-ob-pick-icon"></span></span><span class="us-ob-pick-row"><span class="us-ob-pick-copy"><b>Ho un codice d’invito</b><small>La tua persona ha già creato lo spazio</small></span><span class="us-ob-pick-go" aria-hidden="true"></span></span></button>
+        <button type="button" id="mc3ChooseCreate" class="us-ob-pick-card" aria-pressed="false" aria-controls="mc3Create"><span class="us-ob-pick-vis" data-us-pick="create" aria-hidden="true"></span><span class="us-ob-pick-row"><span class="us-ob-pick-copy"><b>Crea il nostro spazio</b><small>Inizi tu, poi inviti la tua persona</small></span><span class="us-ob-pick-go" aria-hidden="true"></span></span></button>
+        <button type="button" id="mc3ChooseJoin" class="us-ob-pick-card" data-us-enter="with-prev" aria-pressed="false" aria-controls="mc3Join"><span class="us-ob-pick-vis" data-us-pick="join" aria-hidden="true"><span class="us-ob-pick-icon"></span></span><span class="us-ob-pick-row"><span class="us-ob-pick-copy"><b>Ho un codice d’invito</b><small>La tua persona ha già creato lo spazio</small></span><span class="us-ob-pick-go" aria-hidden="true"></span></span></button>
         <button type="button" id="mc3BackMe" class="mc3-back us-auth-link us-auth-foot">Indietro</button>
       </div>
       <form id="mc3Create" hidden>
         <label class="us-auth-field" for="mc3CreateName" hidden><span>Come ti chiami?</span><input id="mc3CreateName" autocomplete="off" tabindex="-1"></label>
-        <fieldset class="us-ob-bday us-ob-together" aria-describedby="mc3DateHelp">
-          <legend>Insieme dal</legend>
-          <div class="us-ob-date-row">
-            <span class="us-ob-select"><select id="mc3DateDay" aria-label="Giorno" required><option value="">Giorno</option></select></span>
-            <span class="us-ob-select"><select id="mc3DateMonth" aria-label="Mese" required><option value="">Mese</option></select></span>
-            <span class="us-ob-select"><select id="mc3DateYear" aria-label="Anno" required><option value="">Anno</option></select></span>
-          </div>
-        </fieldset>
-        <p class="mc3-help us-sr-only" id="mc3DateHelp">La vostra data, per contare i giorni insieme. Scegli una data dal 1900 a oggi.</p>
-        <label class="us-auth-field" for="mc3CoupleName"><span>Nome del vostro spazio · facoltativo</span><input id="mc3CoupleName" placeholder="US." autocapitalize="sentences" enterkeyhint="done"></label>
+        <div class="us-ob-pick-panel" data-us-enter="with-prev">
+          <fieldset class="us-ob-bday us-ob-together" aria-describedby="mc3DateHelp">
+            <legend>Insieme dal</legend>
+            <div class="us-ob-date-row">
+              <span class="us-ob-select"><select id="mc3DateDay" aria-label="Giorno" required><option value="">Giorno</option></select></span>
+              <span class="us-ob-select"><select id="mc3DateMonth" aria-label="Mese" required><option value="">Mese</option></select></span>
+              <span class="us-ob-select"><select id="mc3DateYear" aria-label="Anno" required><option value="">Anno</option></select></span>
+            </div>
+          </fieldset>
+          <p class="mc3-help" id="mc3DateHelp">Da qui partono i giorni insieme e l’anniversario.</p>
+        </div>
         <button type="submit" class="primary us-auth-primary">Crea il nostro spazio</button>
-        <button type="button" id="mc3BackCreate" class="mc3-back" data-us-enter="with-prev">Indietro</button>
+        <button type="button" id="mc3BackCreate" class="mc3-back" data-us-enter="with-prev" hidden>Indietro</button>
       </form>
       <form id="mc3Join" hidden>
         <label class="us-auth-field" for="mc3JoinName" hidden><span>Come ti chiami?</span><input id="mc3JoinName" autocomplete="off" tabindex="-1"></label>
-        <label class="us-auth-field" for="mc3JoinCode"><span>Codice d’invito</span><textarea id="mc3JoinCode" rows="2" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="26 caratteri" required aria-describedby="mc3CodeHelp"></textarea></label>
-        <p class="mc3-help us-sr-only" id="mc3CodeHelp">Puoi incollare il codice con spazi o trattini.</p>
+        <div class="us-ob-pick-panel" data-us-enter="with-prev">
+          <label class="us-auth-field" for="mc3JoinCode"><span>Codice d’invito</span><textarea id="mc3JoinCode" rows="2" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="26 caratteri" required aria-describedby="mc3CodeHelp"></textarea></label>
+          <p class="mc3-help us-sr-only" id="mc3CodeHelp">Puoi incollare il codice con spazi o trattini.</p>
+        </div>
         <button type="submit" class="primary us-auth-primary">Entra nel nostro US</button>
-        <button type="button" id="mc3BackJoin" class="mc3-back" data-us-enter="with-prev">Indietro</button>
+        <button type="button" id="mc3BackJoin" class="mc3-back" data-us-enter="with-prev" hidden>Indietro</button>
       </form>
       <div id="mc3Color" class="us-ob-color" hidden>
         <div class="us-ob-venn" id="mc3Venn" aria-hidden="true"></div>
@@ -921,7 +916,7 @@ html.us-launch-play .us-launch-intro{display:block}
         <div id="mc3CodeArea" data-us-enter="flat" hidden>
           <label class="us-auth-field" for="mc3Code" data-us-enter="with-prev"><span>Il nuovo codice</span><textarea id="mc3Code" readonly autocomplete="off" spellcheck="false" rows="2"></textarea><code class="us-inv-code" id="mc3CodeShown" aria-hidden="true" translate="no"></code></label>
           <div class="mc3-code-actions">
-            <button type="button" id="mc3ShareCode">Condividi</button>
+            <button type="button" id="mc3ShareCode">Condividi l’invito</button>
             <button type="button" id="mc3CopyCode">Copia codice</button>
           </div>
         </div>
@@ -987,7 +982,6 @@ html.us-launch-play .us-launch-intro{display:block}
         <button type="button" class="us-setup-secondary" id="usSetupSecondary" hidden>Non ora</button>
       </div>
     </div>
-    <div class="us-setup-intro" id="usSetupIntro" aria-hidden="true" hidden><span class="c a"></span><span class="c b"></span><span class="logo"></span><span class="word">il vostro spazio</span></div>
   </div>
 </div>
 

@@ -36,7 +36,9 @@ test('the waiting screen: the code is made again once when it expired, and «Avv
   const ob = read('onboarding.js'), html = read('index.html'), en = read('i18n-en.js');
   assert.ok(ob.includes("if(waiting&&active&&invite?.status==='expired'&&!state.busy&&!autoRenewed){autoRenewed=true;"));
   assert.ok(ob.includes('setTimeout(()=>run(()=>controller.generate()),0);'));
-  assert.ok(ob.includes("let autoRenewed=false,notifyState='';"));
+  assert.ok(ob.includes("let autoRenewed=false,autoCreated=false,notifyState='';"));
+  // Patch 1.7.2: the first invite makes itself too, once per opening and account.
+  assert.ok(ob.includes("if(view==='waiting'&&active&&invite?.status==='none'&&!state.busy&&!state.message&&!autoCreated){autoCreated=true;"));
   assert.ok(ob.includes("if(notifyState){button.hidden=notifyState!=='inactive';return;}"), 'shown only while the notifications are off and not refused');
   assert.ok(ob.includes('const result=await notifications.enable();'), 'the OS asks after a tap, never by itself');
   assert.ok(html.includes('<button type="button" id="mc3Notify" class="us-ob-link us-ob-notify" hidden>Avvisami quando entra</button>'));

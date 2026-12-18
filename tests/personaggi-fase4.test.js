@@ -41,7 +41,8 @@ test('the reactions: festa on the mesiversario, heart eyes after a Ti penso, a w
 
 test('the daily question on Oggi: the two characters, dashed until answered, together with a heart', () => {
   const app = read('app.js');
-  assert.match(app, /const one=\(role,on\)=>!P\?'':on\?P\.character\(role,\{size:26,reaction:''\}\):P\.slot\(P\.shapeOf\(role\),26,false\);/);
+  // Patch 1.7.2: the pill size, 32 px (UsPersonaggi.AV_SIZE.pill)
+  assert.match(app, /const pill=P\?\.AV_SIZE\?\.pill\|\|32;\n  const one=\(role,on\)=>!P\?'':on\?P\.character\(role,\{size:pill,reaction:''\}\):P\.slot\(P\.shapeOf\(role\),pill,false\);/);
   assert.match(app, /const mineIn=st==='attesa'\|\|st==='pronte'\|\|st==='svelate',theirsIn=st==='tocca'\|\|st==='pronte'\|\|st==='svelate';/);
   assert.doesNotMatch(app, /usDailyRingMe|r-fill|r-bloom/, 'no circles left');
   assert.match(app, /playDailyRitualAnswered\(card,model\.state!=='waiting'\)/, 'answering second brings them together');

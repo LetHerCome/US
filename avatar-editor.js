@@ -136,24 +136,66 @@
     return n ? `si sblocca al livello ${n}` : `si sblocca con ${lock}`;
   }
 
+  // Patch 1.7.2 (tavola approvata il 18/12/2026): a tile is a still picture of the same drawing.
+  // Inline, every tile was a whole vector avatar in the page (about 1,800 nodes in Oggetti) that
+  // the phone laid out and painted again at every change. As an <img> it is painted once and
+  // cached. The picture is drawn larger than the box (the hair and the things in the hair go
+  // past it, overflow visible) and placed so that it lands exactly where the drawing was.
+  // left, top, right, bottom, in the drawing's units: 30 is a whole pixel at both tile sizes
+  // (60 and 66 px wide), so the picture is not shifted by a fraction of a pixel.
+  const STILL_PAD = [30, 30, 30, 72];
+  // look -> { url, img }: the Image keeps the painted picture in memory, so a tile seen before
+  // comes back at once instead of being painted again.
+  const stills = new Map();
+  let touched = null; // the pictures one panel() asked for, while warm() is listening
+  function still(drawn) {
+    // each drawing gets fresh ids (uavN): the same look is the same picture
+    const svg = drawn.replace(/\buav\d+/g, 'uavs');
+    let url = stills.get(svg)?.url;
+    const m = /viewBox="([-\d.]+) ([-\d.]+) ([-\d.]+) ([-\d.]+)"[^>]*? width="(\d+)" height="(\d+)"/.exec(svg);
+    if (!m) return drawn;
+    const [x, y, vw, vh, pw, ph] = m.slice(1).map(Number);
+    const [l, t, r, b] = STILL_PAD;
+    if (!url) {
+      const pic = svg.replace(/^<svg[^>]*>/, (open) => open
+        .replace(/ viewBox="[^"]*"/, ` viewBox="${x - l} ${y - t} ${vw + l + r} ${vh + t + b}"`)
+        .replace(/ width="\d+" height="\d+"/, ` width="${Math.round(pw * (vw + l + r) / vw)}" height="${Math.round(ph * (vh + t + b) / vh)}"`)
+        .replace(/ style="[^"]*"/, '').replace(/ overflow="visible"/, '')
+        // what struttura.css does to a small drawing, written in the picture (no page CSS there)
+        + '<style>.us-acc-glint,.us-acc-gem,.us-acc-note{opacity:0}</style>');
+      url = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(pic)}`;
+      if (stills.size >= 160) stills.delete(stills.keys().next().value);
+      const img = new Image();
+      img.decoding = 'async';
+      img.src = url;
+      stills.set(svg, { url, img });
+    }
+    touched?.push(stills.get(svg).img);
+    // the box of the drawing it replaces (width × height), the drawing fitted inside it as the
+    // browser fits a viewBox (scale k, centred), the picture around it by the padding
+    const k = Math.min(pw / vw, ph / vh), ox = (pw - vw * k) / 2, oy = (ph - vh * k) / 2;
+    const pct = (v, of) => `${(v / of * 100).toFixed(4)}%`;
+    return `<span class="us-ave-art" style="width:${pw}px;aspect-ratio:${pw}/${ph}"><img src="${url}" alt="" draggable="false" decoding="async" style="left:${pct(ox - l * k, pw)};top:${pct(oy - t * k, ph)};width:${pct((vw + l + r) * k, pw)};height:${pct((vh + t + b) * k, ph)}"></span>`;
+  }
+
   function tiles(list, key, selected, extra = {}) {
     return list.map((o) => {
       const over = { ...state.avatar, ...o.over };
-      const art = draw(over, { size: o.size || 60, head: 'head' in o ? o.head : (extra.items ? state.head : null), face: 'face' in o ? o.face : (extra.items ? state.face : null) });
+      const art = still(draw(over, { size: o.size || 60, head: 'head' in o ? o.head : (extra.items ? state.head : null), face: 'face' in o ? o.face : (extra.items ? state.face : null) }));
       return `<button type="button" class="us-ave-tile${o.locked ? ' is-locked' : ''}" data-ave-set="${key}" data-ave-val="${esc(o.val)}" aria-pressed="${selected === o.val}"${o.locked ? ' aria-disabled="true"' : ''} aria-label="${esc(o.locked ? `${o.name}: ${unlockLine(o.locked)}` : o.name)}">${art}<span>${esc(o.name)}</span>${o.locked ? `<small>${esc(o.locked)}</small>` : ''}</button>`;
     }).join('');
   }
 
-  function panel() {
+  function panel(tab = state.tab) {
     const a = A(), av = state.avatar, g = state.gender || genderOf(av.face), other = g === 'lei' ? 'lui' : 'lei';
     const sw = (key, map, names, prefix) => Object.keys(map).map((k) => `<button type="button" class="us-ave-sw" data-ave-set="${key}" data-ave-val="${k}" aria-pressed="${av[key] === k}" aria-label="${esc(`${prefix} ${names[k]}`)}" style="background:${map[k]}"></button>`).join('');
-    if (state.tab === 'faccia') {
+    if (tab === 'faccia') {
       return `<div class="us-ave-genders">${[['lei', 'Lei'], ['lui', 'Lui']].map(([k, l]) => `<button type="button" class="us-ave-pill" data-ave-gender-tab="${k}" aria-pressed="${g === k}">${l}</button>`).join('')}</div>
         <div class="us-ave-grid is-5">${tiles(a.FACES[g].map((f) => ({ val: f.id, name: f.name, over: { face: f.id } })), 'face', av.face)}</div>
         <p class="us-ave-label">CARNAGIONE</p>
         <div class="us-ave-sws">${sw('skin', a.SKINS, a.SKIN_NAMES, 'Carnagione')}</div>`;
     }
-    if (state.tab === 'capelli') {
+    if (tab === 'capelli') {
       return `<p class="us-ave-label">COLORE</p>
         <div class="us-ave-sws">${sw('hairColor', a.HAIR_COLORS, a.HAIR_COLOR_NAMES, 'Capelli')}</div>
         <div class="us-ave-grid is-4">${tiles([...a.HAIRS[g], ...a.HAIRS[other]].map((h) => ({ val: h.id, name: h.name, size: 66, over: { hair: h.id } })), 'hair', av.hair)}</div>`;
@@ -194,7 +236,68 @@
     root.innerHTML = `<div class="us-ave-in">${state.step === 'primo' ? stagePrimo() : state.step === 'esistenti' ? stageEsistenti() : stageEdit()}</div>`;
     const p = root.querySelector('[data-ave-panel]');
     if (p) p.scrollTop = scroll;
+    panelKey = p ? artKey() : '';
     paintBig();
+    if (p) warm();
+  }
+
+  // Patch 1.7.2 (founder, 17/12/2026: «lenta, soprattutto nei cambi»): every tap rebuilt the
+  // whole editor, each tile a full avatar drawing (0.2–0.5 s a tap on a phone's CPU). A tile
+  // shows your avatar with its own part swapped, so choosing that part leaves every drawing
+  // as it was: only the selection moves. A colour, a new face under the haircuts, an item in
+  // Oggetti change the drawings: the tiles are redrawn. Stage, tabs and header stay.
+  let panelKey = '';
+  function artKey() {
+    const av = { ...state.avatar };
+    if (state.tab === 'faccia') delete av.face;
+    if (state.tab === 'capelli') delete av.hair;
+    return JSON.stringify([state.tab, state.gender || genderOf(state.avatar.face), av, state.tab === 'oggetti' ? [state.head, state.face] : 0, colorOf()]);
+  }
+  const SELECTED = {
+    face: () => state.avatar.face, hair: () => state.avatar.hair, skin: () => state.avatar.skin, hairColor: () => state.avatar.hairColor,
+    head: () => state.head, faceItem: () => state.face, earrings: () => state.avatar.earrings
+  };
+  function update() {
+    const p = root?.querySelector('[data-ave-panel]');
+    if (!p || state.step !== 'edit') { render(); return; }
+    root.querySelectorAll('[data-ave-tab]').forEach((el) => el.setAttribute('aria-selected', String(el.dataset.aveTab === state.tab)));
+    const key = artKey();
+    if (key !== panelKey) {
+      const scroll = p.scrollTop;
+      p.innerHTML = panel();
+      p.scrollTop = scroll;
+      panelKey = key;
+      warm();
+    } else {
+      p.querySelectorAll('[data-ave-set]').forEach((el) => {
+        const selected = SELECTED[el.dataset.aveSet];
+        if (selected) el.setAttribute('aria-pressed', String((el.dataset.aveVal || '') === (selected() || '')));
+      });
+    }
+    paintBig();
+  }
+
+  // While you look at one tab, the pictures of the other two are made in the quiet moments
+  // (one tab at a time, each picture made ready with decode()): opening Capelli or Oggetti
+  // then shows pictures that are already there. A new tap starts again from the new look.
+  let warmTimer = 0, warmIdle = 0;
+  function warm() {
+    clearTimeout(warmTimer);
+    if (warmIdle && w.cancelIdleCallback) w.cancelIdleCallback(warmIdle);
+    const idle = (fn) => (w.requestIdleCallback ? w.requestIdleCallback(fn, { timeout: 1500 }) : setTimeout(fn, 60));
+    const look = artKey();
+    const todo = ['faccia', 'capelli', 'oggetti'].filter((k) => state && k !== state.tab);
+    const step = () => {
+      warmIdle = 0;
+      if (!root || state?.step !== 'edit' || artKey() !== look || !todo.length) return;
+      touched = [];
+      try { panel(todo.shift()); } finally {
+        touched.forEach((img) => img.decode?.().catch(() => {}));
+        touched = null;
+      }
+      warmIdle = idle(step);
+    };
+    warmTimer = setTimeout(() => { warmIdle = idle(step); }, 400);
   }
 
   // ------------------------------------------------------------------ the big one
@@ -280,10 +383,10 @@
     }
     if ('aveSave' in ds) { save(state.avatar, { head: state.head || null, face: state.face || null }); return; }
     if ('avePoke' in ds) { const el = liveBig(); if (el) w.UsAvatarVivo.play(el, 'annuisce'); else play('annuisce'); return; }
-    if ('aveTab' in ds) { state.tab = ds.aveTab; root.querySelector('[data-ave-panel]')?.scrollTo?.(0, 0); render(); return; }
+    if ('aveTab' in ds) { state.tab = ds.aveTab; root.querySelector('[data-ave-panel]')?.scrollTo?.(0, 0); update(); return; }
     if ('aveGenderTab' in ds) {
       const g = ds.aveGenderTab;
-      if (g !== (state.gender || genderOf(state.avatar.face))) { state.gender = g; state.avatar = { ...state.avatar, face: A().FACES[g][0].id }; render(); settle(); }
+      if (g !== (state.gender || genderOf(state.avatar.face))) { state.gender = g; state.avatar = { ...state.avatar, face: A().FACES[g][0].id }; update(); settle(); }
       return;
     }
     if ('aveSet' in ds) {
@@ -294,7 +397,7 @@
       else if (key === 'earrings') { const next = { ...state.avatar }; if (val) next.earrings = val; else delete next.earrings; state.avatar = next; }
       else state.avatar = { ...state.avatar, [key]: val };
       w.UsFeedback?.selection?.();
-      render();
+      update();
       settle();
     }
   }
@@ -332,6 +435,8 @@
   function close(saved) {
     clearInterval(blinkTimer);
     clearTimeout(settleTimer);
+    clearTimeout(warmTimer);
+    if (warmIdle && w.cancelIdleCallback) w.cancelIdleCallback(warmIdle);
     liveKey = '';
     const el = root, done = onDone, mode = state?.mode;
     root = null; state = null; onDone = null;

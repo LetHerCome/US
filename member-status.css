@@ -14,8 +14,8 @@
 #home #homeHero .us-status-group button{position:relative;display:inline-flex;align-items:center;gap:6px;flex:none;height:100%;margin:0;padding:0 6px;border:0;border-radius:999px;background:none;box-shadow:none;color:inherit;font:inherit;white-space:nowrap;cursor:pointer;-webkit-tap-highlight-color:transparent}
 #home #homeHero .us-status-group button:focus-visible{outline:2px solid var(--us-noi);outline-offset:-2px}
 #home #homeHero .us-status-her{flex:none!important;min-width:0;padding:0 6px 0 0!important}
-#home #homeHero .us-status-face{flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;overflow:hidden;background:rgba(247,239,233,.16)}
-#home #homeHero .us-status-face svg{display:block;width:22px;height:auto}
+#home #homeHero .us-status-face{flex:none;display:grid;place-items:center;width:32px;height:32px;border-radius:50%;overflow:hidden;background:rgba(247,239,233,.16)}
+#home #homeHero .us-status-face svg{display:block;width:32px;height:auto}
 #home #homeHero .us-status-her-text{display:flex;flex:none;align-items:baseline;gap:4px;min-width:0;overflow:hidden}
 #home #homeHero .us-status-her-text b{flex:0 1 auto;min-width:0;max-width:8em;overflow:hidden;text-overflow:ellipsis;font-weight:700}
 #home #homeHero .us-status-her-text b::after{content:" ·";content:" ·" / "";font-weight:600;opacity:.7}
@@ -31,8 +31,8 @@
 #home #homeHero .us-status-pill[data-mine="set"] :is(.us-status-plus,[data-status-mine]){display:none}
 #home #homeHero .us-status-pill [data-status-mine-emoji]{font-size:19px;line-height:1}
 /* Come stai coi personaggi (12/12/2026): my face in the same round window as theirs. */
-#home #homeHero .us-status-pill [data-status-mine-emoji].is-char{display:grid;place-items:center;flex:none;width:30px;height:30px;border-radius:50%;overflow:hidden;background:rgba(247,239,233,.16);font-size:0}
-#home #homeHero .us-status-pill [data-status-mine-emoji].is-char svg{display:block;width:22px;height:auto}
+#home #homeHero .us-status-pill [data-status-mine-emoji].is-char{display:grid;place-items:center;flex:none;width:32px;height:32px;border-radius:50%;overflow:hidden;background:rgba(247,239,233,.16);font-size:0}
+#home #homeHero .us-status-pill [data-status-mine-emoji].is-char svg{display:block;width:32px;height:auto}
 #home #homeHero .us-status-pill[data-mine="none"] [data-status-mine-emoji]{display:none}
 @keyframes us-status-beat{0%,100%{transform:scale(1)}45%{transform:scale(1.18);box-shadow:0 0 0 4px color-mix(in srgb,var(--us-rosa,#ff7c96) 26%,transparent)}}
 :root[data-us-motion="reduced"] #home #homeHero .us-status-plus{animation:none}

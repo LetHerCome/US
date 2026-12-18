@@ -301,10 +301,12 @@
   }
   function setupSteps({mode,push,place}){
     if(!mode)return [];
+    // Patch 1.7.2 (tavola approvata il 17/12/2026): after the first access one screen only (the
+    // two of you, or Chi sei for who joined); notifications and position come in the intro.
+    if(mode==='created')return ['noi'];
+    if(mode==='joined')return ['color'];
     if(mode==='device'&&!push&&!place)return [];
     const steps=[];
-    if(mode==='created')steps.push('noi');
-    if(mode==='joined')steps.push('color');
     if(push)steps.push('push');
     if(place)steps.push('place');
     steps.push('ready');
@@ -691,7 +693,7 @@
       if(host&&!host.firstChild)host.innerHTML=doorChar('var(--us-tu)',{size:110});
       paintMeName();
     }
-    if(view==='choice'){
+    if(view==='create'||view==='join'){
       const create=document.querySelector('[data-us-pick="create"]'),join=document.querySelector('[data-us-pick="join"]');
       if(create&&!create.firstChild)create.innerHTML=doorChar('var(--us-tu)',{size:88})+(globalThis.UsPersonaggi?.slot?.('quadrato',88,true)||'');
       if(join&&!join.querySelector('.us-char'))join.insertAdjacentHTML('beforeend',doorChar('var(--us-partner)',{shape:'quadrato',size:88}));
@@ -707,25 +709,22 @@
     const myShape=shape||known(role==='beatrice'?'beatrice':'francesco')||defaultShape(mine),theirShape=partnerShape||known(role==='beatrice'?'francesco':'beatrice')||defaultShape(other);
     const festa=kind==='joined'?'festa':'';
     const slot=globalThis.UsPersonaggi?.slot?.(theirShape,DUO_SIZE)||'';
-    const cell=(side)=>side===mine
+    const char=(side)=>side===mine
       ?`<span class="ov-char ov-${side} ov-me">${duoChar(side,{shape:myShape,reaction:festa})}</span>`
       :kind==='wait'
         ?`<span class="ov-char ov-wait ov-wait-${side}">${slot}</span>`
         :`<span class="ov-char ov-${side} ov-partner">${duoChar(side,{shape:theirShape,reaction:festa})}</span>`;
+    // Patch 1.7.2, «Chi sei» (tavola approvata il 17/12/2026): the name under each
+    // avatar, where the small legend was; the halo of each one in its colour.
+    // Their real name stays as written; "Tu" and "La tua persona" follow the language.
+    const named=Boolean(partner&&partner!=='La tua persona');
+    const label=side=>side===mine?'<span class="ov-l-me ov-name">Tu</span>'
+      :`<span class="ov-l-partner ov-name"${named?' translate="no"':''}>${named?escapeHtml(partner):'La tua persona'}</span>`;
+    const cell=side=>`<span class="ov-cell ov-cell-${side}${side===mine?' is-me':''}">${char(side)}${label(side)}</span>`;
     host.dataset.kind=kind;
     host.innerHTML=`<div class="ov-duo">${cell('a')}${kind==='wait'?'':'<span class="ov-n" aria-hidden="true"></span>'}${cell('b')}${kind==='wait'?'':'<span class="ov-halo" aria-hidden="true"></span>'}</div>`;
-    const legend=document.createElement('div');legend.className='ov-l';
-    for(const side of ['a','b']){
-      const item=document.createElement('span'),dot=document.createElement('i'),label=document.createElement('span');
-      dot.className=`ov-dot ov-dot-${side}`;
-      label.className=side===mine?'ov-l-me':'ov-l-partner';
-      label.textContent=side===mine?'Tu':(partner||'La tua persona');
-      // Their real name stays as written; "Tu" and "La tua persona" follow the language.
-      if(side!==mine&&partner&&partner!=='La tua persona')label.translate=false;
-      item.append(dot,label);legend.append(item);
-    }
-    host.append(legend);
   }
+  function escapeHtml(value){return String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));}
   // D14: at the first opening each of you makes their character — the shape
   // here, the colour with the picker below (set_my_character_shape, the same
   // rule as the guardaroba). `redraw` paints the characters again.
@@ -795,8 +794,27 @@
     // A taken colour says whose it is (as in the intro).
     const whose=()=>{let n='';try{n=globalThis.UsIdentity?.current?.()?.partnerName||'';}catch(_){n='';}return n&&n!=='La tua persona'?`è di ${n}`:'è della tua persona';};
     const escapeAttr=v=>String(v??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+    // Patch 1.7.2, «Chi sei» (tavola approvata il 17/12/2026): «Il tuo colore» says what
+    // it is for above the dots; the partner's colour carries their mini avatar once they
+    // are in; under the dots, where your colour will show for them.
+    const partnerName=()=>{let n='';try{n=globalThis.UsIdentity?.current?.()?.partnerName||'';}catch(_){n='';}return n&&n!=='La tua persona'?n:'';};
+    const tint=c=>(globalThis.document?.documentElement?.dataset?.usLuce==='giorno'&&colors.PALETTE_GIORNO?.[c.id])||c.hex;
+    const partnerFace=()=>{
+      const them=profiles.find(p=>p.id!==profile.id&&p.id!=='~partner');
+      const draw=globalThis.UsPersonaggi?.character;
+      if(!them||typeof draw!=='function')return '';
+      try{return `<span class="us-ob-swatch-who" aria-hidden="true">${draw(them.role==='beatrice'?'beatrice':'francesco',{size:20,reaction:'',thing:''})}</span>`;}catch(_e){return '';}
+    };
     const paint=()=>{
-      host.innerHTML=colors.choices(profiles,profile.id).map(c=>`<button type="button" class="us-ob-swatch${c.mine?' is-on':''}" data-colour="${c.id}" aria-pressed="${c.mine}" aria-label="${escapeAttr(c.taken?`${c.name}, ${whose()}`:c.name)}"${c.taken?' disabled':''}><i style="background:${(globalThis.document?.documentElement?.dataset?.usLuce==='giorno'&&colors.PALETTE_GIORNO?.[c.id])||c.hex}"></i></button>`).join('');
+      const list=colors.choices(profiles,profile.id),mine=list.find(c=>c.mine)||null;
+      const n=partnerName(),own=String(profile.display_name||'').trim()||'Tu';
+      const head=`<div class="us-ob-colors-head"><b>Il tuo colore</b><small>Lo vedrete accanto al tuo nome, nei Ti penso e sui post-it.</small></div>`;
+      const dots=`<div class="us-ob-swatches">${list.map(c=>`<button type="button" class="us-ob-swatch${c.mine?' is-on':''}${c.taken?' is-taken':''}" data-colour="${c.id}" aria-pressed="${c.mine}" aria-label="${escapeAttr(c.taken?`${c.name}, ${whose()}`:c.name)}"${c.taken?' disabled':''}><i style="background:${tint(c)}"></i>${c.taken?partnerFace():''}</button>`).join('')}</div>`;
+      const preview=`<div class="us-ob-preview" aria-hidden="true"><span class="us-ob-preview-say"></span><span class="us-ob-preview-name"></span><span class="us-ob-preview-think">Ti penso</span><span class="us-ob-preview-note"></span></div>`;
+      host.innerHTML=head+dots+preview;
+      host.querySelector('.us-ob-preview-say').textContent=n?`Così ti vedrà ${n}:`:'Così ti vedrà la tua persona:';
+      const name=host.querySelector('.us-ob-preview-name');name.textContent=own;if(own!=='Tu')name.translate=false;
+      if(mine)host.style.setProperty('--us-ob-mine',tint(mine));else host.style.removeProperty('--us-ob-mine');
       host.hidden=false;
     };
     host.onclick=async event=>{
@@ -1046,7 +1064,10 @@
     function setBusy(on){busy=on;primary.disabled=on;secondary.disabled=on;}
     function sharingNow(){try{return Boolean(window.UsLocation?.isSharing?.());}catch(_e){return false;}}
     function kickerFor(step){
-      if(step==='noi'||step==='color')return {text:'Voi · 2 di 4',progress:.5};
+      // Patch 1.7.2: who joins with a code is at their third and last step; who
+      // created has done all four and finds the other one here.
+      if(step==='color')return {text:'Chi sei · 3 di 3',progress:1,pieces:3};
+      if(step==='noi')return {text:'US · Tutto pronto',progress:1};
       if(step==='push'||step==='place'){
         const label=step==='push'?'Notifiche':'Posizione';
         if(mode==='device'){const own=steps.filter(s=>s==='push'||s==='place'),n=own.indexOf(step)+1;return {text:`${label} · ${n} di ${own.length}`,progress:n/own.length};}
@@ -1057,7 +1078,8 @@
     function copyFor(step){
       const partner=partnerName(),role=profile?.role;
       if(step==='noi')return 'Da qui vi trovate i Ricordi, la domanda di oggi e i vostri giochi.';
-      if(step==='color')return 'Componi il tuo avatar e scegli il tuo colore: sarai così in tutta l’app.';
+      // «Il tuo colore» says it above the dots (patch 1.7.2).
+      if(step==='color')return '';
       if(step==='push')return 'Solo per le cose vostre, anche a US chiusa. Cosa ricevere lo scegli tu.';
       if(step==='place')return 'Se la attivi, in Oggi vedete la distanza tra voi.';
       return mode==='device'?'Su questo telefono è tutto a posto.':'';
@@ -1065,7 +1087,7 @@
     function refreshPartner(redrawReady=true){
       if(!isOpen)return;
       const partner=partnerName(),step=steps[index];
-      $('usSetupCopy').textContent=copyFor(step);
+      $('usSetupCopy').textContent=copyFor(step);$('usSetupCopy').hidden=!copyFor(step);
       $('usSetupPushPartner').textContent=`${partner} ti pensa ♡`;
       $('usSetupPointPartner').textContent=`${partner} vede solo la distanza, mai dove sei.`;
       const label=$('usSetupVenn').querySelector('.ov-l-partner');if(label){label.textContent=partner;label.translate=partner==='La tua persona';}
@@ -1211,6 +1233,7 @@
       $('usSetupKicker').textContent=kicker.text;
       $('usSetupProgress').style.setProperty('--us-ob-delay',`${Math.max(0,swap?.after||0)}ms`);
       $('usSetupProgress').style.setProperty('--us-progress',String(kicker.progress));
+      $('usSetupProgress').style.setProperty('--us-ob-pieces',String(kicker.pieces||4));
       // Your colour and "Tutto pronto" have no status line in the design.
       if(['noi','color','ready'].includes(step))$('usSetupStatus').dataset.usEnter='skip';else delete $('usSetupStatus').dataset.usEnter;
       const venn=$('usSetupVenn');
@@ -1226,6 +1249,8 @@
       // D14: who joined makes their character here: shape and colour.
       if(step==='color'){setTitle(title,'Chi sei in ','US?');const redraw=()=>drawVenn(venn,{kind:'join',role,partner:partnerName(),shape:profile?.character_shape});redraw();primary.textContent='Continua';mountColourPicker($('usSetupColors'),{profile});mountShapePicker($('usSetupShapes'),{profile,redraw});}
       if(step!=='color'){$('usSetupColors').hidden=true;$('usSetupShapes').hidden=true;}
+      // The one screen after the first access closes the setup (patch 1.7.2).
+      if(i===steps.length-1&&step!=='ready')primary.textContent='Entra in US';
       if(step==='push'){setTitle(title,'Non perderti ','un Ti penso');primary.textContent='Attiva le notifiche';}
       if(step==='place'){setTitle(title,'Anche da ','lontano');primary.textContent='Attiva la posizione';}
       if(step==='ready'){if(mode==='device')setTitle(title,'Eccoti ','di nuovo');else setTitle(title,'Il vostro US ','è pronto');primary.textContent='Entra in US';drawReady(false);}
@@ -1260,44 +1285,18 @@
       if(ok){status('Distanza attiva ♡','success');later(advance,900);return;}
       setBusy(false);status('Non riesco ad attivare la posizione','error');
     }
-    // "Entra in US": the setup fades (260 ms), then the two circles meet and
-    // become the logo, the words come, and a circle closes on the app.
-    const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
-    async function playIntro(ticket){
-      const intro=$('usSetupIntro');
-      const [a,b]=intro.querySelectorAll('.c'),logo=intro.querySelector('.logo'),word=intro.querySelector('.word');
-      const live=()=>ticket===run;
-      if(reducedMotion()){
-        overlay.classList.add('is-intro');intro.hidden=false;logo.style.opacity='1';
-        await wait(700);logo.style.opacity='';return live();
-      }
-      try{await animate(overlay,[{opacity:1},{opacity:0}],{duration:260,fill:'forwards'})?.finished;}catch(_e){return false;}
-      if(!live())return false;
-      overlay.classList.add('is-intro');intro.hidden=false;
-      overlay.getAnimations().forEach(x=>x.cancel());
-      const fill={fill:'forwards'};
-      const meet=animate(a,[{translate:'-120px 0',scale:.6,opacity:0},{translate:'-38px 0',scale:1,opacity:1,offset:.5},{translate:'0 0',scale:1.05,opacity:1}],{duration:1100,easing:EASE.io,...fill});
-      animate(b,[{translate:'120px 0',scale:.6,opacity:0},{translate:'38px 0',scale:1,opacity:1,offset:.5},{translate:'0 0',scale:1.05,opacity:1}],{duration:1100,easing:EASE.io,...fill});
-      try{await meet?.finished;}catch(_e){return false;}
-      if(!live())return false;
-      [a,b].forEach(circle=>animate(circle,[{scale:1.05,opacity:1},{scale:.2,opacity:0}],{duration:420,easing:EASE.io,...fill}));
-      animate(logo,[{opacity:0,scale:.6},{opacity:1,scale:1.06,offset:.7},{opacity:1,scale:1}],{duration:520,delay:140,easing:'ease-out',...fill});
-      try{await animate(word,[{opacity:0,translate:'0 8px'},{opacity:1,translate:'0 0'}],{duration:420,delay:420,easing:EASE.out,...fill})?.finished;}catch(_e){return false;}
-      await wait(450);if(!live())return false;
-      try{await animate(intro,[{clipPath:'circle(150% at 50% 46%)'},{clipPath:'circle(0% at 50% 46%)'}],{duration:620,easing:EASE.io,...fill})?.finished;}catch(_e){return false;}
-      return live();
-    }
     async function finish({silent=false}={}){
       if(!isOpen)return;
-      const id=userId,ticket=++run;
+      const id=userId;
       storeSet(localStorage,FIRST_RUN_KEYS.setupDone(id),'1');
       storeRemove(localStorage,FIRST_RUN_KEYS.setupPending(id));
       if(storeGet(sessionStorage,FIRST_RUN_KEYS.passwordSignIn)===id)storeRemove(sessionStorage,FIRST_RUN_KEYS.passwordSignIn);
       const firstEntry=!silent&&mode!=='device';
-      if(!silent){setBusy(true);if(!await playIntro(ticket)&&ticket!==run)return;}
+      // Patch 1.7.2 (tavola approvata): no more two circles; the app comes at once, then the intro
+      // with your avatar, which asks the notifications and the position at their place.
       close();
       // L'intro col tuo personaggio (26/11/2026): the first entry, not a new phone of someone already in.
-      if(firstEntry)setTimeout(()=>window.UsIntro?.start?.(),reducedMotion()?300:1400);
+      if(firstEntry)setTimeout(()=>window.UsIntro?.start?.({firstRun:true}),reducedMotion()?300:700);
       // Mockup UP.intro: once the circle has closed on the app, Oggi's blocks rise in.
       if(!silent&&!reducedMotion()){try{window.UsDueColori?.stagger?.(document.querySelector('.page.active')?.id||'home',0);}catch(_e){}}
     }
@@ -1306,10 +1305,8 @@
       const hadFocus=overlay.contains(document.activeElement);
       isOpen=false;busy=false;userId='';mode=null;profile=null;steps=[];index=0;shownStep='';
       openSwap?.swap.drop();openSwap=null;
-      overlay.classList.remove('is-intro');
       clearTimeout(widgetTimer);widget={offer:false,state:'idle',at:0};
       overlay.hidden=true;overlay.classList.remove('is-pending');delete overlay.dataset.step;delete overlay.dataset.mode;
-      $('usSetupIntro').hidden=true;
       overlay.querySelectorAll('.us-ob-flood').forEach(el=>el.remove());
       try{overlay.getAnimations({subtree:true}).forEach(a=>a.cancel());}catch(_e){}
       isolate(false);
@@ -1380,7 +1377,7 @@
     const node=id=>document.getElementById(id);
     let mode='me',lastKind='',lastView='',lastInvite='',hiddenPrivate=[],me={name:'',birthday:null},meFor='',justCreated=false,note={text:'',kind:''},dismissed='';
     // L'invito che si rinnova (27/11/2026): one new code by itself per opening when the old one expired.
-    let autoRenewed=false,notifyState='';
+    let autoRenewed=false,autoCreated=false,notifyState='';
     // The button you pressed says what is happening while it works (the design's busy()).
     let pressed=null;
     // Paired from a step on screen: that step stays, still, until the setup takes its place.
@@ -1411,9 +1408,6 @@
         hiddenPrivate=[];
       }
     }
-    const daySelect=node('mc3BirthDay'),monthSelect=node('mc3BirthMonth');
-    for(let day=1;day<=31;day++)daySelect.add(new Option(String(day),String(day)));
-    MONTHS.forEach((month,i)=>monthSelect.add(new Option(month,String(i+1))));
     const dateDay=node('mc3DateDay'),dateMonth=node('mc3DateMonth'),dateYear=node('mc3DateYear');
     for(let day=1;day<=31;day++)dateDay.add(new Option(String(day),String(day)));
     MONTHS.forEach((month,i)=>dateMonth.add(new Option(month,String(i+1))));
@@ -1428,24 +1422,29 @@
     }
     function fillMe(){
       node('mc3Name').value=me.name||appleName(meFor);
-      daySelect.value=me.birthday?String(me.birthday.day):'';
-      monthSelect.value=me.birthday?String(me.birthday.month):'';
     }
+    // Patch 1.7.2 (tavola approvata il 17/12/2026): «Il vostro US» is one screen, the
+    // two choices as cards and the one you picked open under its card. Create is
+    // picked first, the code when an invite link opened US.
+    const invitePending=()=>Boolean(inviteCodeIn(storeGet(sessionStorage,PENDING_INVITE)));
+    const pickFirst=()=>invitePending()?'join':'create';
+    // Tu, Il vostro US, Chi sei, Invita: who joins with a code has three.
+    const STEPS={me:['Tu',1],create:['Il vostro US',2],join:['Il vostro US',2],color:['Chi sei',3],waiting:['Invita',4]};
     function viewFor(state){
-      if(state.kind==='AUTHENTICATED_NO_PROFILE')return ['me','choice','create','join'].includes(mode)?mode:'me';
+      if(state.kind==='AUTHENTICATED_NO_PROFILE')return ['me','create','join'].includes(mode)?mode:mode==='choice'?pickFirst():'me';
       if(state.kind==='MEMBER_WAITING_PARTNER')return mode==='color'?'color':'waiting';
       return 'error';
     }
     function render(state){
       // What was typed in "Tu" belongs to one account: never carry it across a switch.
       const uid=controller.userId;
-      if(uid&&uid!==meFor){me={name:'',birthday:null};justCreated=false;meFor=uid;}
+      if(uid&&uid!==meFor){me={name:'',birthday:null};justCreated=false;autoCreated=false;meFor=uid;}
       const active=!['SIGNED_OUT','PAIRED'].includes(state.kind);
       const changed=state.kind!==lastKind;
       if(changed){
         note={text:'',kind:''};dismissed='';
         if(state.kind==='SIGNED_OUT'){me={name:'',birthday:null};justCreated=false;}
-        mode=state.kind==='MEMBER_WAITING_PARTNER'&&justCreated?'color':me.name?'choice':'me';
+        mode=state.kind==='MEMBER_WAITING_PARTNER'&&justCreated?'color':me.name?pickFirst():'me';
       }
       // Paired from a step on screen (the join, or the invite that found its
       // partner): as in the design the step stays until the next one takes its
@@ -1477,7 +1476,8 @@
       const inviteKey=waiting?`${state.membership?.invite?.status}|${state.code}`:'';
       let swap=null;
       // A new code replaces the old one in one change, once it has arrived (the old one stays while "Genero…").
-      if(active&&(view!==lastView||(view==='waiting'&&!state.busy&&inviteKey!==lastInvite))){
+      const sameScreen=['create','join'].includes(view)&&['create','join'].includes(lastView);
+      if(active&&((view!==lastView&&!sameScreen)||(view==='waiting'&&!state.busy&&inviteKey!==lastInvite))){
         const overlay=node('authOverlay'),tourRoot=node('usTour');
         const from=lastView?root:tourRoot&&!tourRoot.hidden?tourRoot:overlay.querySelector('.auth-step.active');
         const dir=view===lastView?0:(SCREEN_ORDER[view]??6)<(SCREEN_ORDER[lastView||from?.id]??1)?-1:1;
@@ -1496,31 +1496,34 @@
       }
       if(changed){
         clearForms();
-        if(state.kind==='AUTHENTICATED_NO_PROFILE')fillMe();else{daySelect.value='';monthSelect.value='';}
+        if(state.kind==='AUTHENTICATED_NO_PROFILE')fillMe();
       }
       root.dataset.view=active?view:'';
       if(waiting&&role==='beatrice')node('authOverlay').dataset.usTone='beatrice';else delete node('authOverlay').dataset.usTone;
-      node('mc3Kicker').textContent=view==='me'?'Tu · 1 di 4':view==='error'?'US · Spazio privato':'Voi · 2 di 4';
+      const [stepName,stepAt]=STEPS[view]||['',0];
+      const stepsAll=view==='join'||(view==='me'&&invitePending())?3:4;
+      node('mc3Kicker').textContent=view==='error'?'US · Spazio privato':`${stepName} · ${stepAt} di ${stepsAll}`;
       node('mc3Progress').hidden=view==='error';
       // The bar moves once the old step has gone (a copied step leaves for 180 ms).
       node('mc3Progress').style.setProperty('--us-ob-delay',`${Math.max(0,swap?.after||0)}ms`);
-      node('mc3Progress').style.setProperty('--us-progress',view==='me'?'.25':'.5');
-      const titles={me:['Iniziamo da ','te'],choice:['Il vostro US, ','da qui'],create:['Crea il ','vostro spazio'],join:['Entra nel ','vostro US'],color:['Chi sei in ','US?'],waiting:['Il tuo spazio ','è pronto'],error:['Verifichiamo il tuo accesso','']};
+      node('mc3Progress').style.setProperty('--us-progress',String(stepAt/stepsAll||0));
+      node('mc3Progress').style.setProperty('--us-ob-pieces',String(stepsAll));
+      const titles={me:['Iniziamo da ','te'],create:['Il vostro US, ','da qui'],join:['Il vostro US, ','da qui'],color:['Chi sei in ','US?'],waiting:['Manca solo ','la tua persona'],error:['Verifichiamo il tuo accesso','']};
       setTitle(node('mc3Title'),...titles[view]);
       const ownName=waiting?state.profile.display_name.trim():me.name;
       const copy={
         me:'Il tuo nome lo vede la tua persona, accanto a quello che fai in US.',
-        choice:me.name?`${me.name}, ora crea il vostro spazio o raggiungi la tua persona.`:'Ora crea il vostro spazio o raggiungi la tua persona.',
-        create:'Da questa data partono i giorni insieme, il mesiversario e l’anniversario.',
-        join:'Scrivi il codice che ti ha mandato la tua persona.',
-        color:'Componi il tuo avatar e scegli il tuo colore: sarai così in tutta l’app.',
+        create:'Lo crei tu, o entri in quello della tua persona.',
+        join:'Lo crei tu, o entri in quello della tua persona.',
+        color:'',
         waiting:state.code?`${ownName}, manda questo codice alla tua persona.`:`${ownName}, invita la tua persona. Quando entrerà, troverete qui il vostro spazio.`,
         error:'Il tuo accesso resta valido: puoi riprovare o uscire.'
       }[view];
       // In the noi and colour steps the words follow the two characters.
       node('mc3Copy').textContent=view==='color'?'':copy;node('mc3Copy').hidden=view==='color';
-      node('mc3ColorCopy').textContent=view==='color'?copy:'';
-      node('mc3Me').hidden=view!=='me';node('mc3Choice').hidden=view!=='choice';node('mc3Create').hidden=view!=='create';node('mc3Join').hidden=view!=='join';
+      node('mc3ColorCopy').textContent=view==='color'?copy:'';node('mc3ColorCopy').hidden=!node('mc3ColorCopy').textContent;
+      node('mc3Me').hidden=view!=='me';node('mc3Choice').hidden=!['create','join'].includes(view);node('mc3Create').hidden=view!=='create';node('mc3Join').hidden=view!=='join';
+      node('mc3ChooseCreate').setAttribute('aria-pressed',String(view==='create'));node('mc3ChooseJoin').setAttribute('aria-pressed',String(view==='join'));
       node('mc3Color').hidden=view!=='color';node('mc3Waiting').hidden=view!=='waiting';node('mc3Retry').hidden=state.kind!==ERROR;
       paintDoorStep(view);
       const status=node('mc3Status');
@@ -1533,7 +1536,7 @@
       if(message)status.dataset.kind='error';else if(note.text)status.dataset.kind=note.kind||'neutral';else status.removeAttribute('data-kind');
       if(status.dataset.kind==='error'&&status.textContent&&said!==`${status.textContent}|error`)shake(status);
       // "Il vostro US" and the colour have no status line in the design: an empty one is not a step of the entrance.
-      if(!message&&!note.text&&(view==='choice'||view==='color'))status.dataset.usEnter='skip';else delete status.dataset.usEnter;
+      if(!message&&!note.text&&view==='color')status.dataset.usEnter='skip';else delete status.dataset.usEnter;
       const labels={none:'Nessun invito attivo',pending:'Invito in attesa',expired:'Invito scaduto',revoked:'Invito revocato',used:'Invito utilizzato'};
       const invite=state.membership?.invite;
       node('mc3InviteStatus').textContent=waiting?(typeof globalThis.usT==='function'?globalThis.usT(labels[invite.status]||''):(labels[invite.status]||''))+(invite.status==='pending'&&invite.expires_at&&inviteExpiry(invite.expires_at)?' · '+inviteExpiry(invite.expires_at):''):'';
@@ -1549,6 +1552,9 @@
       node('mc3Generate').textContent=invite?.status==='none'?'Crea invito':'Genera nuovo codice';
       node('mc3Revoke').hidden=!waiting||invite?.status!=='pending';
       if(waiting&&active&&invite?.status==='expired'&&!state.busy&&!autoRenewed){autoRenewed=true;note={text:'Il codice era scaduto: eccone uno nuovo.',kind:'neutral'};setTimeout(()=>run(()=>controller.generate()),0);}
+      // Patch 1.7.2 (tavola approvata): the first invite makes itself, once per opening,
+      // when the invite screen is on and there is none yet («Crea invito» was one more tap).
+      if(view==='waiting'&&active&&invite?.status==='none'&&!state.busy&&!state.message&&!autoCreated){autoCreated=true;setTimeout(()=>{if(controller.state.kind==='MEMBER_WAITING_PARTNER'&&controller.state.membership?.invite?.status==='none'&&!controller.state.busy&&lastView==='waiting')run(()=>controller.generate());},0);}
       paintNotify(waiting&&active);
       root.querySelectorAll('button,input,select').forEach(el=>{el.disabled=state.busy&&el.id!=='mc3Exit';});
       if(pressed&&state.busy&&active){if(pressed.label)pressed.button.textContent=pressed.label;pressed.button.dataset.usBusy='';root.dataset.usBusy='';}
@@ -1646,12 +1652,12 @@
       if(kind==='create'&&result?.kind!=='MEMBER_WAITING_PARTNER')justCreated=false;
       if(result?.kind==='PAIRED'){if(kind==='join')takeInvite({session:sessionStorage,used:true});resume();}
     };
-    const switchTo=(next,focusId)=>{
-      clearForms();mode=next;note={text:'',kind:''};
+    const switchTo=(next,focusId,{keep=false}={})=>{
+      if(!keep)clearForms();mode=next;note={text:'',kind:''};
       if(controller.state.kind==='AUTHENTICATED_NO_PROFILE')dismissed=controller.state.message||'';
       if(next==='me')fillMe();
       if(next==='create')node('mc3CreateName').value=me.name;
-      if(next==='join'){node('mc3JoinName').value=me.name;node('mc3JoinCode').value=takeInvite({location,history,session:sessionStorage});}
+      if(next==='join'){node('mc3JoinName').value=me.name;node('mc3JoinCode').value=node('mc3JoinCode').value||takeInvite({location,history,session:sessionStorage});}
       render(controller.state);node(focusId).focus();
     };
     // A step of this phone only (Tu, Voi, create, join, the colour to the
@@ -1681,28 +1687,29 @@
     node('mc3Name')?.addEventListener?.('input',paintMeName);
     node('mc3Me').addEventListener('submit',event=>{
       event.preventDefault();
-      const name=node('mc3Name').value,check=birthdayCheck(daySelect.value,monthSelect.value);
+      // Patch 1.7.2: only the name here (the birthday goes in the calendar of Noi).
+      const name=node('mc3Name').value;
       if(!validName(name)){note={text:'Scrivi il tuo nome (1–40 caratteri).',kind:'error'};render(controller.state);node('mc3Name').focus();return;}
-      if(!check.ok){note={text:check.message,kind:'error'};render(controller.state);(daySelect.value?monthSelect:daySelect).focus();return;}
-      me={name:name.trim(),birthday:check.value};note={text:'',kind:''};
-      const id=controller.userId;rememberBirthday(sessionStorage,id,check.value);typedBirthday={userId:id,value:check.value};
-      goTo('choice','mc3Title');
+      me={name:name.trim(),birthday:null};note={text:'',kind:''};
+      goTo(pickFirst(),'mc3Title');
     });
-    for(const [id,next,focusId] of [['mc3ChooseCreate','create','mc3DateDay'],['mc3ChooseJoin','join','mc3JoinCode'],['mc3BackCreate','choice','mc3Title'],['mc3BackJoin','choice','mc3Title'],['mc3BackMe','me','mc3Title']])node(id).addEventListener('click',()=>goTo(next,focusId));
+    // The two cards change what opens under them, on the same screen (nothing typed is lost).
+    for(const [id,next,focusId] of [['mc3ChooseCreate','create','mc3DateDay'],['mc3ChooseJoin','join','mc3JoinCode']])node(id).addEventListener('click',()=>{if(leaving||mode===next)return;switchTo(next,focusId,{keep:true});});
+    for(const id of ['mc3BackCreate','mc3BackJoin','mc3BackMe'])node(id).addEventListener('click',()=>goTo('me','mc3Title'));
     // App Links: an invite link opened the app (or the app was already open).
     // The code waits for «Ho un codice d’invito»; from «Voi» it goes straight there.
     const acceptInviteLink=value=>{
       const code=takeInvite({url:value,session:sessionStorage});
       if(!code||!inviteFromLink(value))return false;
       if(mode==='join'&&root.dataset.view==='join')node('mc3JoinCode').value=code;
-      else if(mode==='choice'&&root.dataset.view==='choice')goTo('join','mc3JoinCode');
+      else if(mode==='create'&&root.dataset.view==='create'){node('mc3JoinCode').value=code;switchTo('join','mc3JoinCode',{keep:true});}
       return true;
     };
     window.UsPlatform?.listenForNativeAppUrl?.(acceptInviteLink);
     Promise.resolve(window.UsPlatform?.getNativeLaunchUrl?.()).then(acceptInviteLink).catch(()=>{});
     node('mc3ColorNext').addEventListener('click',()=>{justCreated=false;goTo('waiting','mc3Title');});
     const press=(button,label,text='')=>{if(button&&!controller.state.busy)pressed={button,label,text};};
-    node('mc3Create').addEventListener('submit',event=>{event.preventDefault();justCreated=true;press(event.submitter||node('mc3Create').querySelector('[type=submit]'),'Creo…','Crea il nostro spazio');run(()=>controller.create({name:node('mc3CreateName').value,date:togetherDate(dateDay.value,dateMonth.value,dateYear.value),coupleName:node('mc3CoupleName').value}),'create');});
+    node('mc3Create').addEventListener('submit',event=>{event.preventDefault();justCreated=true;press(event.submitter||node('mc3Create').querySelector('[type=submit]'),'Creo…','Crea il nostro spazio');run(()=>controller.create({name:node('mc3CreateName').value,date:togetherDate(dateDay.value,dateMonth.value,dateYear.value),coupleName:''}),'create');});
     // The code box is a textarea (two lines, as in the design): Enter still sends.
     node('mc3JoinCode').addEventListener('keydown',event=>{if(event.key==='Enter'&&!event.shiftKey&&!event.isComposing){event.preventDefault();node('mc3Join').requestSubmit?.();}});
     node('mc3Join').addEventListener('submit',event=>{event.preventDefault();press(event.submitter||node('mc3Join').querySelector('[type=submit]'),'Entro…','Entra nel nostro US');const fields={name:node('mc3JoinName').value,code:node('mc3JoinCode').value};node('mc3JoinCode').value='';run(()=>controller.join(fields),'join');});

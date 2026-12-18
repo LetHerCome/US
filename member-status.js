@@ -226,7 +226,7 @@
       her.hidden = !show || !hasPartner();
       if (!her.hidden) {
         const face = her.querySelector('[data-status-face]');
-        const html = faceOf(26);
+        const html = faceOf(w.UsPersonaggi?.AV_SIZE?.pill || 32);
         if (face && face.__usHtml !== sameHtml(html)) { face.innerHTML = html; face.__usHtml = sameHtml(html); }
         her.querySelector('[data-status-name]').textContent = shortName(name);
         her.querySelector('[data-status-her-word]').textContent = partner ? t(partner.word) : '?';
@@ -252,7 +252,7 @@
       pill.hidden = !show;
       if (show) {
         pill.dataset.mine = mine ? 'set' : 'none';
-        putFace(pill.querySelector('[data-status-mine-emoji]'), mine ? myFace(mine.key, 26) : '', mine ? mine.emoji : '');
+        putFace(pill.querySelector('[data-status-mine-emoji]'), mine ? myFace(mine.key, w.UsPersonaggi?.AV_SIZE?.pill || 32) : '', mine ? mine.emoji : '');
         pill.querySelector('[data-status-mine]').textContent = t('Tu');
         pill.setAttribute('aria-label', mine ? `${t('Tu')}: ${t(mine.word)}. ${t('Cambia come stai')}` : t('Come stai? Scegli'));
         pill.title = mine ? t(mine.word) : '';

@@ -342,7 +342,9 @@
     if (inner === undefined) {
       const full = AV.svg({ ...a, color: accent, headItem: head || undefined, faceItem: face || undefined }, { expr, look, size: 100, uid: 'UAVQ' });
       inner = full.replace(/^<svg[^>]*>/, '').replace(/<\/svg>\s*$/, '');
-      if (avCache.size > 80) avCache.clear();
+      // Patch 1.7.2: the oldest drawing goes, not all of them. The editor's big avatar makes a
+      // new one for every place your finger looks from: emptying the cache threw away the tiles.
+      if (avCache.size >= 240) avCache.delete(avCache.keys().next().value);
       avCache.set(key, inner);
     }
     const uid = `uav${++avSeq}`;
@@ -425,6 +427,11 @@
     return `<svg class="us-char us-char-slot" viewBox="-4 6 108 100" width="${size}" height="${Math.round(size * 100 / 108)}" aria-hidden="true" focusable="false"><path d="${s.body}" fill="rgba(247,239,233,.04)" stroke="rgba(247,239,233,.4)" stroke-width="3" stroke-dasharray="7 6" stroke-linejoin="round"/>${q ? `<text x="50" y="${s.ey + 12}" text-anchor="middle" font-family="Figtree,sans-serif" font-weight="800" font-size="30" fill="rgba(247,239,233,.4)">?</text>` : ''}</svg>`;
   }
 
+  // Patch 1.7.2 (tavola approvata il 18/12/2026): three sizes for the small avatars, never below
+  // 32 px: in the pills (the chip of Come stai, the daily question, the window of the angolo),
+  // at the top right (the round button of the Profilo), in the cards of the pages.
+  const AV_SIZE = Object.freeze({ pill: 32, top: 44, card: 64 });
+
   // ---------------------------------------------------------------- you, top right
   // D6: your character top right on the four pages opens the Profilo, and the
   // Profilo starts with your card (character, name, shape, colour, Come stai).
@@ -434,7 +441,7 @@
     const signedIn = Boolean(w.usProfile?.id);
     d.querySelectorAll('[data-us-self]').forEach((el) => {
       el.hidden = !signedIn;
-      el.innerHTML = signedIn ? character(role, { size: 34, react: true }) : '';
+      el.innerHTML = signedIn ? character(role, { size: AV_SIZE.top, react: true }) : '';
     });
     const big = d.getElementById('usProfileChar');
     if (big) big.innerHTML = signedIn ? character(role, { size: 96 }) : '';
@@ -663,9 +670,10 @@
   // it closes after 6 s. It opens by itself once, the first time, and again
   // when you reach a new level (with a party). Not for a phone without the
   // couple yet: then it is only the symbol.
-  // struttura.css: the two's window takes ISOLA_DUO_W in the row (72 px, 4 px of air each side
-  // left out), then the gap, then the words.
-  const ISOLA_MS = 6000, PEEK_MS = 4200, ISOLA_DUO_W = 64, ISOLA_GAP = 8, ISOLA_GROUP_W = 177;
+  // struttura.css: the two's window takes ISOLA_DUO_W in the row (80 px, 4 px of air each side
+  // left out), then the gap, then the words. Patch 1.7.2: 8 px wider for the 32 px avatars
+  // (AV_SIZE.pill), so the room on each side of the island stays the same.
+  const ISOLA_MS = 6000, PEEK_MS = 4200, ISOLA_DUO_W = 72, ISOLA_GAP = 8, ISOLA_GROUP_W = 185;
   const isola = () => d?.getElementById('usIsola');
   // The two and the words are one block centred in the island (01/12/2026): its width,
   // on the bar as --us-isola-group-w, places the «×N» and the bubble's tail (struttura.css).
@@ -694,7 +702,7 @@
     const mine = myRole(), duoRoles = [mine, mine === 'beatrice' ? 'francesco' : 'beatrice'];
     // Receiving the hearts, the other person keeps their heart eyes (and their hop) until the island closes.
     if (!duo || (receiving && duo.dataset.receiving)) return;
-    duo.innerHTML = duoRoles.map((role) => character(role, { size: AV ? 28 : 38, live: true, ...(receiving && role !== mine ? { reaction: 'cuore' } : reaction ? { reaction } : { react: true }) })).join('');
+    duo.innerHTML = duoRoles.map((role) => character(role, { size: AV ? AV_SIZE.pill : 38, live: true, ...(receiving && role !== mine ? { reaction: 'cuore' } : reaction ? { reaction } : { react: true }) })).join('');
     if (receiving) duo.dataset.receiving = '1'; else delete duo.dataset.receiving;
   }
   function labelIsola() {
@@ -754,7 +762,8 @@
     const r = them?.getBoundingClientRect?.();
     if (r && r.width && r.height) return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) };
     // Avatars (11/12/2026): two of 28 px, 8.4 px apart (avatar-editor.css): 36.4 + 14 px in.
-    return { x: Math.round(at.x - measureIsola(at.button) / 2 + (AV ? 50 : 26 + 19)), y: Math.round(at.y - 2) };
+    // Patch 1.7.2: two of 32 px (AV_SIZE.pill) in the 80 px window, the second centred 57 px in.
+    return { x: Math.round(at.x - measureIsola(at.button) / 2 + (AV ? 57 : 26 + 19)), y: Math.round(at.y - 2) };
   }
   // Free for a moment of its own: there to see, no hearts arriving, no bubble, not in Impostazioni.
   function isolaLibera(options) {
@@ -1141,5 +1150,5 @@
     w.UsAngolo = Object.freeze({ open: openAngolo, close: closeAngolo, tab: showTab, isola: setIsola, parla, cuoriVerso, riceviCuori, cuoriArrivo, accogli, eccoti });
   }
 
-  return Object.freeze({ SHAPES: Object.keys(SHAPES), SHAPE_NAMES, THING, thingSvg, LOOK_HEAD, LOOK_FACE, LOOK_NAMES, LOOK_LEVELS, LOOK_MOMENTS, LOOK_SEASON, lookInSeason, character, slot, shapeOf, lookOf, avatarOf, liveConfig, hasAvatar, avatarValid, AVATAR_START, avatarSvg, saveAvatar, refreshLookUnlocks, wideBox, colorName, myRole, reactionOf, unlockedLook, paintMe, paintDuo, paintWardrobe });
+  return Object.freeze({ AV_SIZE, SHAPES: Object.keys(SHAPES), SHAPE_NAMES, THING, thingSvg, LOOK_HEAD, LOOK_FACE, LOOK_NAMES, LOOK_LEVELS, LOOK_MOMENTS, LOOK_SEASON, lookInSeason, character, slot, shapeOf, lookOf, avatarOf, liveConfig, hasAvatar, avatarValid, AVATAR_START, avatarSvg, saveAvatar, refreshLookUnlocks, wideBox, colorName, myRole, reactionOf, unlockedLook, paintMe, paintDuo, paintWardrobe });
 });

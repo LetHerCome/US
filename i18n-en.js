@@ -571,6 +571,7 @@
     'Registrazione non disponibile adesso. Riprova più tardi.': 'Sign-up isn’t available right now. Try again later.',
     'Password aggiornata. Ora accedi con la nuova password.': 'Password updated. Now sign in with your new password.',
     'Se l’indirizzo ha un account, troverai le istruzioni nella tua email.': 'If this address has an account, you’ll find the instructions in your inbox.',
+    'Questo link non è più valido: ogni link vale una volta sola e per poco tempo. Scrivi la tua email e te ne mandiamo uno nuovo.': 'This link no longer works: each link works once, for a short time. Enter your email and we’ll send you a new one.',
     'Operazione non disponibile adesso. Attendi qualche minuto e riprova.': 'This isn’t available right now. Wait a few minutes and try again.',
     'Non riesco a ripristinare la sessione. Accedi di nuovo per continuare.': 'Couldn’t restore your session. Sign in again to continue.',
     'Accedi di nuovo per continuare.': 'Sign in again to continue.',
@@ -4402,7 +4403,25 @@
     '{n} su 3 uguali': '{n} of 3 matching',
     '{n} su 2 indovinate': '{n} of 2 guessed right',
     'Quanto conosci {name}': 'How well you know {name}',
-    '{n} a {m}': '{n} to {m}'
+    '{n} a {m}': '{n} to {m}',
+    // Patch 1.7.2: «Chi sei in US?» and the first access in four steps.
+    'Lo vedrete accanto al tuo nome, nei Ti penso e sui post-it.': 'You’ll both see it next to your name, in Thinking of you and on the post-its.',
+    'Così ti vedrà {name}:': 'This is how {name} will see you:',
+    'Così ti vedrà la tua persona:': 'This is how your person will see you:',
+    'Tu · 1 di 3': 'You · 1 of 3',
+    'Il vostro US · 2 di 4': 'Your US · 2 of 4',
+    'Il vostro US · 2 di 3': 'Your US · 2 of 3',
+    'Chi sei · 3 di 4': 'Who you are · 3 of 4',
+    'Chi sei · 3 di 3': 'Who you are · 3 of 3',
+    'Invita · 4 di 4': 'Invite · 4 of 4',
+    'Lo crei tu, o entri in quello della tua persona.': 'Create it yourself, or join your person’s.',
+    'Da qui partono i giorni insieme e l’anniversario.': 'Your days together and your anniversary count from here.',
+    'Manca solo': 'Only missing',
+    'Condividi l’invito': 'Share the invite',
+    'Vuoi sapere quando la tua persona ti pensa, anche a US chiusa? Attiva le notifiche: cosa ricevere lo scegli tu.': 'Want to know when your person is thinking of you, even with US closed? Turn on notifications: you choose what you get.',
+    'Vuoi sapere quando {name} ti pensa, anche a US chiusa? Attiva le notifiche: cosa ricevere lo scegli tu.': 'Want to know when {name} is thinking of you, even with US closed? Turn on notifications: you choose what you get.',
+    'Se vuoi, in Oggi vedete quanto siete lontani: US usa la posizione approssimativa di questo telefono, solo ad app aperta. La tua persona vede solo la distanza, mai dove sei. Puoi smettere quando vuoi.': 'If you like, Today shows how far apart you are: US uses this phone’s approximate location, only while the app is open. Your person only sees the distance, never where you are. You can stop whenever you want.',
+    'Se vuoi, in Oggi vedete quanto siete lontani: US usa la posizione approssimativa di questo telefono, solo ad app aperta. {name} vede solo la distanza, mai dove sei. Puoi smettere quando vuoi.': 'If you like, Today shows how far apart you are: US uses this phone’s approximate location, only while the app is open. {name} only sees the distance, never where you are. You can stop whenever you want.'
   };
   if (typeof module === 'object' && module.exports) module.exports = EN;
   else window.UsI18n?.register('en', EN);

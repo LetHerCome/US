@@ -129,6 +129,14 @@ window.resetQuiz=resetQuiz;
 
 const SB_URL = 'https://iiakdfsxpywdkxravqjh.supabase.co';
 const SB_KEY = 'sb_publishable_JAB6USqhccAUg8_0ujgQ1A_NkRJRv_A';
+// Password dimenticata (patch 1.7.2, 17/12/2026): what the email link brought, read
+// before supabase-js consumes the address. A recovery link always asks for the new
+// password first; a link that no longer works (expired, already used) says so instead
+// of opening the account already saved in this browser. Each is used once (initCloud).
+let usRecoveryRedirect=Boolean(window.UsPublicAuthS31?.isRecoveryRedirect?.(location));
+let usAuthLinkError=window.UsPublicAuthS31?.authLinkError?.(location)||'';
+let usAuthLinkHold=false;
+if(usAuthLinkError){try{const u=new URL(location.href);for(const k of ['error','error_code','error_description'])u.searchParams.delete(k);if(/(^#|&)error/.test(u.hash))u.hash='';history.replaceState(history.state,'',u.pathname+u.search+u.hash);}catch(_e){}}
 const sb = window.supabase.createClient(SB_URL, SB_KEY, {
   auth: {
     persistSession: true,
@@ -1175,6 +1183,11 @@ function usAuthOfflineWait(on){
   }
 }
 async function initCloud(){
+  // The recovery link: supabase-js announces PASSWORD_RECOVERY only after restoring
+  // the session (setTimeout 0), so the address decides first (patch 1.7.2).
+  if(usRecoveryRedirect){usRecoveryRedirect=false;if(!window.usS31Auth?.recoveryActive)window.usS31Auth?.onRecoverySession?.();}
+  if(usAuthLinkError){usAuthLinkError='';usAuthLinkHold=Boolean(window.usS31Auth?.onLinkError?.());}
+  if(usAuthLinkHold){document.getElementById('authOverlay').classList.remove('hidden');return;}
   // A Supabase PASSWORD_RECOVERY session is a credential-changing grant, not
   // permission to open couple-private US content. Stay inside the auth overlay.
   if(window.usS31Auth?.recoveryActive){
@@ -1657,7 +1670,11 @@ async function locationPermissionState(){
   try{
     if(!navigator.permissions?.query)return 'unknown';
     const permission=await navigator.permissions.query({name:'geolocation'});
-    return permission.state||'unknown';
+    const state=permission.state||'unknown';
+    // Patch 1.7.2: in the app the WebView is granted one request at a time
+    // (UsWebChromeClient, retain=false), so it always says «prompt»: the phone's
+    // own permission decides there, and the system asks only after «Attiva».
+    return window.UsPlatform?.isNative&&state==='prompt'?'unknown':state;
   }catch(_e){return 'unknown';}
 }
 function watchLocationPermission(){
@@ -1679,7 +1696,9 @@ async function maybeAutoRefreshLocation(reason='resume'){
   if(!window.usProfile)return;
   if(!navigator.geolocation){renderDistanceCapsule(distanceCapsuleModel({supported:false}));return;}
   await hydrateDistance();
-  usLocationRuntime.permission=await locationPermissionState();
+  const permission=await locationPermissionState();
+  // A refusal seen in the app (error 1) lasts until US is opened again: never re-ask.
+  usLocationRuntime.permission=permission==='unknown'&&usLocationRuntime.permission==='denied'&&window.UsPlatform?.isNative?'denied':permission;
   watchLocationPermission();
   if(usLocationRuntime.server)applyServerDistance(usLocationRuntime.server);
   const decision=decideLocationRefresh({
@@ -1784,11 +1803,13 @@ window.UsLocation=Object.freeze({
 
 // The capsule's only interaction: a tiny sheet (same canonical surface as every
 // confirmation). "Attiva posizione" exists only where sharing is still off;
-// there is never a manual refresh.
+// there is never a manual refresh (only «Attiva», on a phone that never accepted).
 async function openDistanceDetail(){
   const model=usLocationRuntime.snapshot||distanceCapsuleModel({permission:usLocationRuntime.permission,supported:Boolean(navigator.geolocation),consent:locationConsentGiven()});
   const ui=window.UsUiFoundation;
-  if(model.state==='needs-permission'){
+  // Patch 1.7.2: shared from another phone (or the old web app) but never accepted on
+  // this one: nothing here refreshes it, so the tap offers the explanation and «Attiva».
+  if(model.state==='needs-permission'||(usLocationRuntime.server?.sharing&&!locationConsentGiven())){
     await openLocationDisclosure();
     return;
   }
@@ -2878,7 +2899,9 @@ function dailyRitualRingMarkup(model){
   const P=window.UsPersonaggi;
   const me=P?.myRole?.()||'francesco',you=me==='beatrice'?'francesco':'beatrice';
   const mineIn=st==='attesa'||st==='pronte'||st==='svelate',theirsIn=st==='tocca'||st==='pronte'||st==='svelate';
-  const one=(role,on)=>!P?'':on?P.character(role,{size:26,reaction:''}):P.slot(P.shapeOf(role),26,false);
+  // Patch 1.7.2: the pill size (UsPersonaggi.AV_SIZE.pill, 32 px), never smaller.
+  const pill=P?.AV_SIZE?.pill||32;
+  const one=(role,on)=>!P?'':on?P.character(role,{size:pill,reaction:''}):P.slot(P.shapeOf(role),pill,false);
   return '<span class="ring us-daily-ritual-ring us-daily-duo" data-st="'+st+'" data-glyph="'+escapeHtml(model.glyph||'none')+'" data-us-attention-icon aria-hidden="true"><span class="r-me">'+one(me,mineIn)+'</span><span class="r-you">'+one(you,theirsIn)+'</span><span class="r-noi"><svg viewBox="0 0 256 256" focusable="false"><path d="M240,98a57.63,57.63,0,0,1-17,41L133.7,229.62a8,8,0,0,1-11.4,0L33,139a58,58,0,0,1,82-82.1L128,69.05l13.09-12.19A58,58,0,0,1,240,98Z"/></svg></span></span>';
 }
 // When I have just answered: my character takes my place with a small hop;
@@ -6277,6 +6300,8 @@ sb.auth.onAuthStateChange((event,_session)=>{
 const loginBtn=document.getElementById('loginBtn');
 if(loginBtn) loginBtn.addEventListener('click', loginAccount);
 document.getElementById('usAuthOfflineRetry')?.addEventListener('click',()=>{initCloud();});
+// «Indietro» from the expired-link message: US goes on as before (patch 1.7.2).
+document.getElementById('usForgotBack')?.addEventListener('click',()=>{if(!usAuthLinkHold)return;usAuthLinkHold=false;initCloud();});
 const loginEnter=document.getElementById('loginEmail');
 const passwordEnter=document.getElementById('loginPassword');
 if(loginEnter) loginEnter.addEventListener('keydown',(e)=>{if(e.key==='Enter')loginAccount();});

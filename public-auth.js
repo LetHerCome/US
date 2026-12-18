@@ -39,6 +39,26 @@
     && value.length >= PASSWORD_MIN && value.length <= PASSWORD_MAX && !/^\s|\s$/.test(value);
   const GENERIC_MAIL = 'Se l’indirizzo ha un account, troverai le istruzioni nella tua email.';
   const TRY_AGAIN = 'Operazione non disponibile adesso. Attendi qualche minuto e riprova.';
+  // Patch 1.7.2 (17/12/2026): what the email link brought, read from the address alone,
+  // before supabase-js consumes it. Both the hash (implicit flow) and the query count.
+  function linkParams(loc) {
+    const out = new Map();
+    try {
+      for (const part of [String(loc?.search || '').replace(/^\?/, ''), String(loc?.hash || '').replace(/^#/, '')]) {
+        for (const [key, value] of new URLSearchParams(part)) if (!out.has(key)) out.set(key, value);
+      }
+    } catch (_) {}
+    return out;
+  }
+  const isRecoveryRedirect = loc => linkParams(loc).get('type') === 'recovery';
+  // Supabase sends an expired or already used link back with error and error_description
+  // (or error_code): never open the account in silence then.
+  function authLinkError(loc) {
+    const params = linkParams(loc);
+    const code = params.get('error_code') || (params.has('error_description') ? params.get('error') : '');
+    return code ? String(code).slice(0, 64) : '';
+  }
+  const LINK_EXPIRED = 'Questo link non è più valido: ogni link vale una volta sola e per poco tempo. Scrivi la tua email e te ne mandiamo uno nuovo.';
   function isStagingEndpoint(url) {
     if (!STAGING_ORIGIN) return false;
     try { return new URL(url).origin === STAGING_ORIGIN; } catch (_) { return false; }
@@ -185,6 +205,15 @@
       mode = 'new-password';
       return publish('');
     }
+    // The email link no longer works: «Password dimenticata» says so and asks for a new one.
+    function linkExpired() {
+      if (recoveryActive) return state();
+      epoch++;
+      pending = false;
+      verificationEmail = ''; verificationPassword = '';
+      mode = 'forgot';
+      return publish(LINK_EXPIRED, 'error');
+    }
     async function completeRecovery({ password, confirm }) {
       if (!recoveryActive || mode !== 'new-password') return { ok: false, kind: 'recovery_not_authorized' };
       if (!passwordValid(password)) { publish('Usa una password di almeno 10 caratteri (massimo 72).', 'error'); return { ok: false }; }
@@ -213,7 +242,7 @@
       return publish('');
     }
     return Object.freeze({ get state() { return state(); }, navigate, register, resend, enterIfVerified, forgot,
-      onRecoverySession, completeRecovery, reset });
+      onRecoverySession, linkExpired, completeRecovery, reset });
   }
   // A Google account (google-auth.js needsTerms) ticks the same 18+ and Terms
   // box once; it is recorded on the account exactly as the sign-up records it.
@@ -341,11 +370,15 @@
         node('usRecoveryPassword')?.focus();
         return true;
       },
+      onLinkError() {
+        ctrl.linkExpired();
+        return ctrl.state.mode === 'forgot';
+      },
       reset() { ctrl.reset(); },
       go
     });
   }
-  return Object.freeze({ isStagingEndpoint, isProductionEndpoint, publicAuthEnabled,
+  return Object.freeze({ isStagingEndpoint, isProductionEndpoint, publicAuthEnabled, isRecoveryRedirect, authLinkError,
     PRODUCTION_SIGNUP_RELEASED, PASSWORD_MIN, PASSWORD_MAX, LEGAL_URLS, legalUrl,
     cleanEmail, emailValid, passwordValid, createController, acceptTerms, mount });
 });

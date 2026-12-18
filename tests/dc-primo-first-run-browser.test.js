@@ -99,64 +99,68 @@ test('first run tour: only on a phone where nobody signed in, three cards, no ne
   }finally{await h.close();}
 });
 
-test('first run: Tu with birthday, create, colour, invite; the partner joins; each phone sets up once',async t=>{
+test('first run: Tu, Il vostro US, Chi sei, Invita; the partner joins in three; each phone sets up once',async t=>{
   const h=await start();if(!h)return t.skip('Playwright unavailable');const b=backend();
   try{
     const creator=await pageFor(h,b,{user:'u1'});const page=creator.page;
     await visible(page,'mc3Me');
     assert.equal(await text(page,'#mc3Kicker'),'Tu · 1 di 4');
     assert.equal(await page.locator('.app').evaluate(el=>el.inert),true,'the app stays inert during onboarding');
-    // Validation of the birthday pair, then a valid choice.
-    await page.fill('#mc3Name','Mira');await page.selectOption('#mc3BirthDay','12');await page.click('#mc3MeNext');
-    await page.waitForFunction(()=>document.getElementById('mc3Status').textContent.includes('giorno e mese'));
-    assert.equal(await page.locator('#mc3Me').isVisible(),true);
-    await page.selectOption('#mc3BirthMonth','3');await page.click('#mc3MeNext');
-    await visible(page,'mc3Choice');assert.equal(await text(page,'#mc3Kicker'),'Voi · 2 di 4');
-    assert.equal(await page.evaluate(()=>sessionStorage.getItem('us:onboarding:v1:birthday:u1')),'{"day":12,"month":3}');
+    // Patch 1.7.2: only the name in Tu (the birthday goes in the calendar of Noi).
+    assert.equal(await page.locator('#mc3BirthDay').count(),0);
+    await page.click('#mc3MeNext');
+    await page.waitForFunction(()=>document.getElementById('mc3Status').textContent.includes('Scrivi il tuo nome'));
+    await page.fill('#mc3Name','Mira');await page.click('#mc3MeNext');
+    // Il vostro US: one screen, create picked and open.
+    await visible(page,'mc3Choice');assert.equal(await text(page,'#mc3Kicker'),'Il vostro US · 2 di 4');
+    assert.equal(await text(page,'#mc3Title'),'Il vostro US, da qui');
+    await visible(page,'mc3Create');assert.equal(await page.getAttribute('#mc3ChooseCreate','aria-pressed'),'true');
     // Back keeps what was typed.
-    await page.click('#mc3BackMe');await visible(page,'mc3Me');assert.equal(await page.inputValue('#mc3Name'),'Mira');assert.equal(await page.inputValue('#mc3BirthMonth'),'3');
-    await page.click('#mc3MeNext');await visible(page,'mc3Choice');
-    await page.click('#mc3ChooseCreate');await page.selectOption('#mc3DateDay','1');await page.selectOption('#mc3DateMonth','1');await page.selectOption('#mc3DateYear','2024');await page.locator('#mc3Create button[type=submit]').click();
+    await page.click('#mc3BackMe');await visible(page,'mc3Me');assert.equal(await page.inputValue('#mc3Name'),'Mira');
+    await page.click('#mc3MeNext');await visible(page,'mc3Create');
+    // The date is needed.
+    await page.locator('#mc3Create button[type=submit]').click();await page.waitForTimeout(200);
+    assert.equal(await page.evaluate(()=>document.getElementById('mc3DateDay').validity.valueMissing),true);
+    assert.equal(b.calls.some(c=>c.name==='create_couple'),false);
+    await page.selectOption('#mc3DateDay','1');await page.selectOption('#mc3DateMonth','1');await page.selectOption('#mc3DateYear','2024');await page.locator('#mc3Create button[type=submit]').click();
     await visible(page,'mc3Color');
     // Redesign, fase 7: the colour step became «Chi sei in US?» (shape and colour of the character).
     assert.equal(await text(page,'#mc3Title'),'Chi sei in US?');
-    await page.waitForFunction(()=>(window.__QA.inserts||[]).length===1);
-    const today=await page.evaluate(()=>new Date().toLocaleDateString('en-CA',{timeZone:'Europe/Rome'}));
-    assert.deepEqual(await page.evaluate(()=>window.__QA.inserts),[{table:'shared_events',row:{title:'Compleanno di Mira',event_date:OB.nextBirthday(12,3,today),event_time:null,location:null,note:null,recurs_yearly:true,couple_id:'c2',created_by:'u1'}}]);
-    assert.equal(await page.evaluate(()=>sessionStorage.getItem('us:onboarding:v1:birthday:u1')),null);
-    assert.equal(await page.evaluate(()=>localStorage.getItem('us:onboarding:v1:birthday-saved:u1')),'1');
+    assert.equal(await text(page,'#mc3Kicker'),'Chi sei · 3 di 4');
+    assert.equal(await page.evaluate(()=>(window.__QA.inserts||[]).length),0,'no birthday, no event');
     assert.equal(await page.evaluate(()=>localStorage.getItem('us:setup:v1:pending:u1')),'created');
     assert.deepEqual(b.calls.find(c=>c.name==='create_couple').args,{p_display_name:'Mira',p_started_on:'2024-01-01',p_couple_name:'US.'});
     await page.click('#mc3ColorNext');await visible(page,'mc3Waiting');
-    await page.click('#mc3Generate');await page.waitForFunction(()=>document.getElementById('mc3Code').value.length>0);
+    // Patch 1.7.2: the invite makes itself («Crea invito» is gone), once.
+    assert.equal(await text(page,'#mc3Kicker'),'Invita · 4 di 4');assert.equal(await text(page,'#mc3Title'),'Manca solo la tua persona');
+    await page.waitForFunction(()=>document.getElementById('mc3Code').value.length>0);
+    assert.equal(b.calls.filter(c=>c.name==='create_partner_invite').length,1);
     assert.match(await text(page,'#mc3InviteStatus'),/^Invito in attesa · scade il \d+ \S+ alle \d\d:\d\d$/);
     const token=await page.inputValue('#mc3Code');
 
     // The partner: no birthday, joins, sees their colour once.
     const partner=await pageFor(h,b,{user:'u2'});
     await visible(partner.page,'mc3Me');await partner.page.fill('#mc3Name','Nico');await partner.page.click('#mc3MeNext');
-    await partner.page.click('#mc3ChooseJoin');await partner.page.fill('#mc3JoinCode',token);await partner.page.locator('#mc3Join button[type=submit]').click();
+    await partner.page.click('#mc3ChooseJoin');assert.equal(await text(partner.page,'#mc3Kicker'),'Il vostro US · 2 di 3');
+    await partner.page.fill('#mc3JoinCode',token);await partner.page.locator('#mc3Join button[type=submit]').click();
     await partner.page.waitForFunction(()=>window.usProfile?.id==='u2');
     await visible(partner.page,'usDeviceSetup');await partner.page.waitForFunction(()=>document.getElementById('usDeviceSetup').dataset.step==='color');
     assert.equal(await text(partner.page,'#usSetupTitle'),'Chi sei in US?');
-    assert.equal(await text(partner.page,'#usSetupKicker'),'Voi · 2 di 4');
+    // Patch 1.7.2 (tavola «Chi sei» approvata): the colour says what it is for, the
+    // partner's colour carries their mini avatar, the preview names who will see it.
+    await partner.page.waitForFunction(()=>document.querySelector('#usSetupColors .us-ob-preview-say'));
+    assert.equal(await text(partner.page,'#usSetupColors .us-ob-colors-head'),'Il tuo coloreLo vedrete accanto al tuo nome, nei Ti penso e sui post-it.');
+    assert.equal(await text(partner.page,'#usSetupColors .us-ob-preview-say'),'Così ti vedrà Mira:');
+    assert.equal(await text(partner.page,'#usSetupColors .us-ob-preview-name'),'Nico');
+    assert.equal(await partner.page.locator('#usSetupColors .us-ob-swatch.is-taken .us-ob-swatch-who').count(),1);
+    assert.deepEqual(await partner.page.locator('#usSetupVenn .ov-name').allTextContents(),['Tu','Mira']);
+    assert.equal(await partner.page.locator('#usSetupVenn .ov-l').count(),0);
+    assert.equal(await text(partner.page,'#usSetupKicker'),'Chi sei · 3 di 3');
     assert.equal(await partner.page.evaluate(()=>document.activeElement?.id),'usSetupTitle');
     assert.equal(await partner.page.locator('.app').evaluate(el=>el.inert&&el.getAttribute('aria-hidden')==='true'),true,'the app behind is unreachable');
     assert.equal(await partner.page.evaluate(()=>(window.__QA.inserts||[]).length),0,'no birthday, no event');
-    await partner.page.click('#usSetupPrimary');
-    // On the web there are no native notifications: the next step is the distance.
-    await partner.page.waitForFunction(()=>document.getElementById('usDeviceSetup').dataset.step==='place');
-    assert.equal(await text(partner.page,'#usSetupKicker'),'Posizione · 4 di 4');
-    assert.equal(await text(partner.page,'#usSetupTitle'),'Anche da lontano');
-    const points=await text(partner.page,'#usSetupPoints');
-    assert.match(points,/Mira vede solo la distanza, mai dove sei\./);assert.match(points,/Sotto i 3 km non vedete la distanza esatta/);assert.match(points,/Solo mentre US è aperta/);
-    assert.doesNotMatch(points+await text(partner.page,'#usSetupBody'),/circa 1 km/);
-    await partner.page.click('#usSetupSecondary');
-    await partner.page.waitForFunction(()=>document.getElementById('usDeviceSetup').dataset.step==='ready');
-    assert.equal(await text(partner.page,'#usSetupTitle'),'Il vostro US è pronto');
-    const ready=await text(partner.page,'#usSetupReady');
-    assert.match(ready,/Nico/);assert.match(ready,/Compleanno da aggiungere in Noi/);assert.match(ready,/Insieme da/);assert.match(ready,/Distanza non attiva/);
-    assert.doesNotMatch(ready,/Notifiche/);
+    // Patch 1.7.2: Chi sei is the only screen after the first access; the intro asks the rest.
+    assert.equal(await text(partner.page,'#usSetupPrimary'),'Entra in US');
     await partner.page.click('#usSetupPrimary');
     await partner.page.waitForFunction(()=>document.getElementById('usDeviceSetup').hidden);
     assert.equal(await partner.page.locator('.app').evaluate(el=>el.inert||el.hasAttribute('aria-hidden')),false);
@@ -169,11 +173,9 @@ test('first run: Tu with birthday, create, colour, invite; the partner joins; ea
     await refreshIfWaiting(page);await page.waitForFunction(()=>window.usProfile?.id==='u1');
     await page.waitForFunction(()=>document.getElementById('usDeviceSetup').dataset.step==='noi');
     assert.equal(await text(page,'#usSetupTitle'),'Ora siete in due');
-    await page.click('#usSetupPrimary');await page.waitForFunction(()=>document.getElementById('usDeviceSetup').dataset.step==='place');
-    await page.click('#usSetupSecondary');await page.waitForFunction(()=>document.getElementById('usDeviceSetup').dataset.step==='ready');
-    assert.match(await text(page,'#usSetupReady'),/Compleanno il 12 marzo/);
+    assert.equal(await text(page,'#usSetupPrimary'),'Entra in US');
     await page.click('#usSetupPrimary');await page.waitForFunction(()=>document.getElementById('usDeviceSetup').hidden);
-    assert.equal(await page.evaluate(()=>(window.__QA.inserts||[]).length),1,'the birthday is written once');
+    assert.equal(await page.evaluate(()=>(window.__QA.inserts||[]).length),0,'no birthday written');
     for(const x of [creator,partner]){assert.deepEqual(x.errors,[]);await x.ctx.close();}
   }finally{await h.close();}
 });
@@ -193,6 +195,10 @@ test('first run: a session restored at launch never sees the setup; a password s
     await page.waitForFunction(()=>window.usProfile?.id==='f1');
     await page.waitForFunction(()=>document.getElementById('usDeviceSetup').dataset.step==='place');
     assert.equal(await text(page,'#usSetupKicker'),'Posizione · 1 di 1');
+    assert.equal(await text(page,'#usSetupTitle'),'Anche da lontano');
+    const points=await text(page,'#usSetupPoints');
+    assert.match(points,/Beatrice vede solo la distanza, mai dove sei\./);assert.match(points,/Sotto i 3 km non vedete la distanza esatta/);assert.match(points,/Solo mentre US è aperta/);
+    assert.doesNotMatch(points+await text(page,'#usSetupBody'),/circa 1 km/);
     await page.click('#usSetupPrimary');
     await page.waitForFunction(()=>document.getElementById('usDeviceSetup').dataset.step==='ready');
     assert.equal(await text(page,'#usSetupTitle'),'Eccoti di nuovo');
@@ -251,10 +257,10 @@ test('1.0 A2: Condividi, the code through a trip to another app, and the partner
     }});
     const page=creator.page;
     await visible(page,'mc3Me');await page.fill('#mc3Name','Mira');await page.click('#mc3MeNext');
-    await page.click('#mc3ChooseCreate');await page.selectOption('#mc3DateDay','1');await page.selectOption('#mc3DateMonth','1');await page.selectOption('#mc3DateYear','2024');await page.locator('#mc3Create button[type=submit]').click();
+    await page.selectOption('#mc3DateDay','1');await page.selectOption('#mc3DateMonth','1');await page.selectOption('#mc3DateYear','2024');await page.locator('#mc3Create button[type=submit]').click();
     await visible(page,'mc3Color');await page.click('#mc3ColorNext');await visible(page,'mc3Waiting');
-    assert.equal(await page.locator('#mc3ShareCode').isVisible(),false,'nothing to share before a code');
-    await page.click('#mc3Generate');await page.waitForFunction(()=>document.getElementById('mc3Code').value.length>0);
+    await page.waitForFunction(()=>document.getElementById('mc3Code').value.length>0);
+    assert.equal(await text(page,'#mc3ShareCode'),'Condividi l’invito');
     const token=await page.inputValue('#mc3Code');
     for(const id of ['mc3ShareCode','mc3CopyCode']){const box=await page.locator('#'+id).boundingBox();assert.ok(box.height>=44&&box.width>=120,id);}
     await page.click('#mc3ShareCode');
@@ -287,21 +293,16 @@ test('1.0 A2: Condividi, the code through a trip to another app, and the partner
 test('1.0 F5: on Android "Tutto pronto" offers the Ti penso widget once the launcher can pin it',async t=>{
   const h=await start();if(!h)return t.skip('Playwright unavailable');const b=backend();
   try{
-    // The creator waits; the partner (this phone) joins with an Android launcher that can pin.
-    const creator=await pageFor(h,b,{user:'u1'});const c=creator.page;
-    await visible(c,'mc3Me');await c.fill('#mc3Name','Mira');await c.click('#mc3MeNext');
-    await c.click('#mc3ChooseCreate');await c.selectOption('#mc3DateDay','1');await c.selectOption('#mc3DateMonth','1');await c.selectOption('#mc3DateYear','2024');await c.locator('#mc3Create button[type=submit]').click();
-    await visible(c,'mc3Color');await c.click('#mc3ColorNext');await c.click('#mc3Generate');await c.waitForFunction(()=>document.getElementById('mc3Code').value.length>0);
-    const token=await c.inputValue('#mc3Code');
-    const partner=await pageFor(h,b,{user:'u2'});const page=partner.page;
+    // Patch 1.7.2: «Tutto pronto» stays for a new phone of someone already in (after the first
+    // access the intro offers the widget instead). This phone: an Android launcher that can pin.
+    const fresh=await pageFor(h,b,{user:'f1',signedOut:true,deviceProfile:{id:'f1',couple_id:'c1',display_name:'Francesco',role:'francesco'}});const page=fresh.page;
     await page.evaluate(()=>{
       window.__pins=[];
       window.UsWidgets={...window.UsWidgets,isAvailable:()=>true,installed:async()=>({installed:{think:window.__placed?1:0},pinSupported:true,vendor:'android'}),requestPin:async kind=>{window.__pins.push(kind);return {supported:true,requested:true};}};
     });
-    await visible(page,'mc3Me');await page.fill('#mc3Name','Nico');await page.click('#mc3MeNext');
-    await page.click('#mc3ChooseJoin');await page.fill('#mc3JoinCode',token);await page.locator('#mc3Join button[type=submit]').click();
-    await page.waitForFunction(()=>document.getElementById('usDeviceSetup').dataset.step==='color');
-    await page.click('#usSetupPrimary');await page.waitForFunction(()=>document.getElementById('usDeviceSetup').dataset.step==='place');
+    await page.waitForFunction(()=>document.getElementById('authLogin').classList.contains('active')&&!document.documentElement.classList.contains('us-auth-pending'));
+    await page.fill('#loginEmail','qa@example.test');await page.fill('#loginPassword','synthetic-local-password');await page.click('#loginBtn');
+    await page.waitForFunction(()=>document.getElementById('usDeviceSetup').dataset.step==='place');
     await page.click('#usSetupSecondary');await page.waitForFunction(()=>document.getElementById('usDeviceSetup').dataset.step==='ready');
     const row=page.locator('#usSetupReady [data-row="widget"]');
     assert.equal(await text(page,'#usSetupReady [data-row="widget"] b'),'Widget Ti penso');
@@ -319,14 +320,16 @@ test('1.0 F5: on Android "Tutto pronto" offers the Ti penso widget once the laun
     assert.equal(await row.locator('button').count(),0);
     assert.equal(await page.evaluate(()=>document.activeElement?.id),'usSetupPrimary');
     await page.click('#usSetupPrimary');await page.waitForFunction(()=>document.getElementById('usDeviceSetup').hidden);
-    // The creator, on the web: no widget row.
-    await refreshIfWaiting(c);
-    await c.waitForFunction(()=>document.getElementById('usDeviceSetup').dataset.step==='noi');
-    await c.click('#usSetupPrimary');await c.waitForFunction(()=>document.getElementById('usDeviceSetup').dataset.step==='place');
-    await c.click('#usSetupSecondary');await c.waitForFunction(()=>document.getElementById('usDeviceSetup').dataset.step==='ready');
-    assert.equal(await c.locator('#usSetupReady [data-row="widget"]').count(),0);
-    assert.doesNotMatch(await text(c,'#usSetupReady'),/Widget/);
-    for(const x of [creator,partner]){assert.deepEqual(x.errors,[]);await x.ctx.close();}
+    assert.deepEqual(fresh.errors,[]);await fresh.ctx.close();
+    // On the web, without a launcher that pins: no widget row.
+    const web=await pageFor(h,b,{user:'f1',signedOut:true,deviceProfile:{id:'f1',couple_id:'c1',display_name:'Francesco',role:'francesco'}});
+    await web.page.waitForFunction(()=>document.getElementById('authLogin').classList.contains('active')&&!document.documentElement.classList.contains('us-auth-pending'));
+    await web.page.fill('#loginEmail','qa@example.test');await web.page.fill('#loginPassword','synthetic-local-password');await web.page.click('#loginBtn');
+    await web.page.waitForFunction(()=>document.getElementById('usDeviceSetup').dataset.step==='place');
+    await web.page.click('#usSetupSecondary');await web.page.waitForFunction(()=>document.getElementById('usDeviceSetup').dataset.step==='ready');
+    assert.equal(await web.page.locator('#usSetupReady [data-row="widget"]').count(),0);
+    assert.doesNotMatch(await text(web.page,'#usSetupReady'),/Widget/);
+    assert.deepEqual(web.errors,[]);await web.ctx.close();
   }finally{await h.close();}
 });
 

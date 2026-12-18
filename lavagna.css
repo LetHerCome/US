@@ -116,6 +116,8 @@
 .us-lav-tile-duo{display:flex;align-items:flex-end;gap:2px}
 .us-lav-tile-duo:empty{display:none}
 .us-lav-tile-duo .us-char+.us-char{margin-left:-6px}
+/* Patch 1.7.2: at the card size (64 px) long hair hangs below the heads: room for it above the words. */
+.us-lav-tile-duo:has(.us-avatar.is-long){padding-bottom:22px}
 .us-noi-lav:has(.us-postit.is-pin:not(.is-ideas)) .us-lav-tile-empty{display:none!important}
 .us-lav-board:has(.us-postit.is-pin:not(.is-ideas)) .us-lav-hint{display:none!important}
 /* «+ Post-it» on the board, bottom right. */
