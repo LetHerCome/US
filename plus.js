@@ -149,17 +149,20 @@
   let readAt = 0;
   async function refresh() {
     const client = db();
-    if (!client || !uid()) return state;
+    const who = uid();
+    if (!client || !who) { state = null; return null; }
     if (loading) return loading;
     readAt = Date.now();
     loading = (async () => {
       try {
         const { data, error } = await client.rpc('get_plus_v2');
         if (error) throw error;
+        if (uid() !== who) return null;
         state = data && typeof data === 'object' ? data : null;
       } catch (error) {
         // Un server senza get_plus_v2 (prima della migrazione): «in arrivo», senza contatori.
         if (!/get_plus_v2/.test(String(error?.message || ''))) console.warn('[US Plus]', error);
+        if (uid() !== who) return null;
         state = state || null;
       } finally { loading = null; }
       try { w.dispatchEvent(new CustomEvent('us:plus-changed', { detail: { state } })); } catch (_) {}
@@ -230,9 +233,18 @@
     if (state?.source === 'play') return 'Google Play';
     return platform() === 'ios' ? 'App Store' : 'Google Play';
   }
-  function legalHtml() {
-    return `<p class="us-plus-fine">Poi ${esc(priceOf('annual'))} l’anno. Disdici quando vuoi da ${esc(storeName())}.</p>
-      <div class="us-plus-links"><button type="button" data-us-plus-act="restore">Ripristina acquisti</button><a href="https://www.uscouple.app/termini" target="_blank" rel="noopener">Termini</a><a href="https://www.uscouple.app/privacy" target="_blank" rel="noopener">Privacy</a></div>`;
+  function buyCtaText(plan = 'annual') {
+    return plan === 'monthly' ? `Attiva a ${priceOf('monthly')}/mese` : `Prova ${PRICE.trialDays} giorni gratis`;
+  }
+  function legalFineText(plan = 'annual') {
+    return plan === 'monthly'
+      ? `${priceOf('monthly')} al mese. Disdici quando vuoi da ${storeName()}.`
+      : `Poi ${priceOf('annual')} l’anno. Disdici quando vuoi da ${storeName()}.`;
+  }
+  function legalHtml(plan = 'annual') {
+    const suffix = w.UsI18n?.locale === 'en' ? '-en' : '';
+    return `<p class="us-plus-fine">${esc(legalFineText(plan))}</p>
+      <div class="us-plus-links"><button type="button" data-us-plus-act="restore">Ripristina acquisti</button><a href="https://www.uscouple.app/termini${suffix}" target="_blank" rel="noopener">Termini</a><a href="https://www.uscouple.app/privacy${suffix}" target="_blank" rel="noopener">Privacy</a></div>`;
   }
   let sheetReason = 'plus';
   function sheetHtml(reason) {
@@ -250,7 +262,7 @@
         <p class="us-plus-text">${esc(c.text)}</p>
         ${sale ? plansHtml() : checks}
         ${sale ? '' : '<p class="us-plus-free">Quello che usate oggi resta gratis, per sempre.</p>'}
-        ${sale ? `<button type="button" class="us-plus-primary" data-us-plus-act="buy">Prova ${PRICE.trialDays} giorni gratis</button>${legalHtml()}`
+        ${sale ? `<button type="button" class="us-plus-primary" data-us-plus-act="buy">${esc(buyCtaText('annual'))}</button>${legalHtml('annual')}`
     : `<button type="button" class="us-plus-primary" data-us-plus-act="waitlist">Avvisatemi quando arriva</button><p class="us-plus-joined" hidden>Ti avviseremo quando arriva ♡</p>`}
         ${lock}
       </div>`;
@@ -364,7 +376,13 @@
     if (onArchiveClick(event)) return;
     const plan = t?.closest?.('[data-us-plus-plan]');
     if (plan) {
+      const chosen = plan.dataset.usPlusPlan === 'monthly' ? 'monthly' : 'annual';
       plan.parentElement.querySelectorAll('[data-us-plus-plan]').forEach((b) => { const on = b === plan; b.classList.toggle('is-on', on); b.setAttribute('aria-checked', String(on)); });
+      const panel = plan.closest('.us-plus-panel');
+      const buyBtn = panel?.querySelector?.('[data-us-plus-act="buy"]');
+      if (buyBtn) buyBtn.textContent = buyCtaText(chosen);
+      const fine = panel?.querySelector?.('.us-plus-fine');
+      if (fine) fine.textContent = legalFineText(chosen);
       return;
     }
     const act = t?.closest?.('[data-us-plus-act]')?.dataset.usPlusAct;
@@ -482,7 +500,7 @@
         <h3 class="us-plus-h">Cosa sblocca</h3>
         <ul class="us-plus-unlocks">${list}</ul>
         <div class="us-plus-always"><h3 class="us-plus-h">Sempre gratis</h3><p>${esc(ALWAYS_FREE)}</p></div>
-        ${active() ? '' : sale ? `${plansHtml()}<button type="button" class="us-plus-primary" data-us-plus-act="buy">Prova ${PRICE.trialDays} giorni gratis</button>${legalHtml()}`
+        ${active() ? '' : sale ? `${plansHtml()}<button type="button" class="us-plus-primary" data-us-plus-act="buy">${esc(buyCtaText('annual'))}</button>${legalHtml('annual')}`
     : `<p class="us-plus-free">Arriva presto. Nessun prezzo e nessun acquisto per ora.</p><button type="button" class="us-plus-primary" data-us-plus-act="waitlist">Avvisatemi quando arriva</button><p class="us-plus-joined" hidden>Ti avviseremo quando arriva ♡</p><button type="button" class="us-plus-leave" data-us-plus-act="unwait" hidden>Non avvisarmi più</button>`}
       </div>`;
   }
@@ -633,7 +651,7 @@
   d.addEventListener('keydown', (event) => { if (event.key === 'Escape') closeSheet(); });
   w.addEventListener?.('us:status-reply', noteGesture);
   w.addEventListener?.('us-auth-resolved', () => { state = null; refresh(); });
-  w.addEventListener?.('us-identity-change', () => refresh());
+  w.addEventListener?.('us-identity-change', () => { state = null; loading = null; refresh(); });
   // Back in the app: read again only after a real absence (a minute), like Oggi; a quick trip rereads nothing.
   let hiddenAt = 0;
   d.addEventListener('visibilitychange', () => {

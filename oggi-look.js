@@ -410,7 +410,9 @@ function specialDayBurst() {
   let festa = false;
   try { festa = window.UsPersonaggi?.reactionOf?.(window.usProfile?.role || '') === 'festa'; } catch (_) { festa = false; }
   if (!festa) return;
-  const key = `us:oggi-fx:festa:${new Date().toISOString().slice(0, 10)}`;
+  const d = new Date();
+  const localDay = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const key = `us:oggi-fx:festa:${localDay}`;
   try { if (localStorage.getItem(key)) return; localStorage.setItem(key, '1'); } catch (_) { /* no storage: still once per open */ }
   setTimeout(burst, 900);
 }

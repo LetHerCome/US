@@ -111,7 +111,12 @@ function playLetter(root, { name, at, them }) {
   const seal = P?.character ? P.character(them, { size: 40, reaction: '', mood: '', color: '#f7c3b8' }) : '';
   const face = P?.character ? P.character(them, { size: 28, reaction: '', mood: '' }) : '';
   const time = at ? new Date(at) : new Date();
-  const when = `oggi alle ${String(time.getHours()).padStart(2, '0')}:${String(time.getMinutes()).padStart(2, '0')}`;
+  const now = new Date();
+  const sameDay = time.getFullYear() === now.getFullYear() && time.getMonth() === now.getMonth() && time.getDate() === now.getDate();
+  const yest = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
+  const isYesterday = time.getFullYear() === yest.getFullYear() && time.getMonth() === yest.getMonth() && time.getDate() === yest.getDate();
+  const hm = `${String(time.getHours()).padStart(2, '0')}:${String(time.getMinutes()).padStart(2, '0')}`;
+  const when = sameDay ? `oggi alle ${hm}` : isYesterday ? `ieri alle ${hm}` : hm;
   const layer = document.createElement('div');
   layer.className = 'us-letter-layer';
   layer.innerHTML = letterMarkup(name, when, seal, face);
@@ -147,11 +152,11 @@ function play(root, think = {}) {
   if (!root || (kind !== 'hearts' && kind !== 'letter') || reduced()) return false;
   const key = String(think.id || think.created_at || '');
   if (key && played.has(key)) return false;
-  if (key) played.add(key);
   const me = window.UsPersonaggi?.myRole?.() === 'beatrice' ? 'beatrice' : 'francesco';
   const them = me === 'beatrice' ? 'francesco' : 'beatrice';
   setTimeout(() => {
     if (!root.classList.contains('open')) return;
+    if (key) played.add(key);
     if (kind === 'hearts') playHearts(root);
     else playLetter(root, { name: think.name || 'La tua persona', at: think.created_at, them });
   }, 900);

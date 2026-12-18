@@ -289,13 +289,15 @@
     if (!actions || !node('usSignup') || !node('usRecovery')) return null;
     actions.hidden = false;
     const ids = { signup: 'usSignup', verify: 'usVerifyEmail', forgot: 'usForgotPassword', 'new-password': 'usRecovery' };
-    const statuses = { signup: 'usSignupStatus', verify: 'usVerifyStatus',
+    const statuses = { login: 'loginStatus', signup: 'usSignupStatus', verify: 'usVerifyStatus',
       forgot: 'usForgotStatus', 'new-password': 'usRecoveryStatus' };
     // "Crea account" waits for the 18+ and Terms box.
     const terms = node('usSignupTerms');
     const accepted = () => terms?.checked === true;
+    const legalSuffix = globalThis.UsI18n?.locale === 'en' ? '-en' : '';
     for (const link of doc.querySelectorAll?.('[data-us-legal]') || []) {
-      const url = legalUrl(LEGAL_URLS[link.dataset.usLegal]);
+      const base = LEGAL_URLS[link.dataset.usLegal];
+      const url = legalUrl(base && legalSuffix ? `${base}${legalSuffix}` : base);
       if (url) { link.href = url; link.target = '_blank'; link.rel = 'noopener noreferrer'; }
     }
     // While it works the button says what is happening (the design's busy()):

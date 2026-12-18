@@ -230,9 +230,13 @@ function itemMarkup(day,item) {
   </button>`;
 }
 // La nostra settimana: one chip per commitment, in the colour of whose it is.
+function busyText(item){
+  // A phone slot shown only as busy: its own title in Italian, «Busy» in English (i18n-en.js).
+  return item?.busy&&typeof window!=='undefined'&&window.UsI18n?.locale==='en'?(window.usT?.('Occupato')||'Occupato'):item.title;
+}
 function chipMarkup(day,item){
-  const label=item.kind==='relationship'?esc(item.title):`<span translate="no">${esc(item.title)} · </span>${esc(item.time)}`;
-  return `<button type="button" class="us-noi-v2-chip${item.kind==='phone'?' is-phone':''}" data-noi-item="${itemAction(item)}"${item.kind==='phone'?` data-own="${phoneOpenable(item)?'1':'0'}"`:''} data-day="${esc(day)}" data-id="${esc(item.id||'')}"${item.kind==='relationship'?` data-months="${item.months}"`:''} data-owner="${ownerOf(item)}" aria-label="${esc(item.title)}, ${esc(ownerLabel(item))}, ${esc(item.time)}">${label}</button>`;
+  const label=item.kind==='relationship'?esc(item.title):`<span${item.busy?'':' translate="no"'}>${esc(busyText(item))} · </span>${esc(item.time)}`;
+  return `<button type="button" class="us-noi-v2-chip${item.kind==='phone'?' is-phone':''}" data-noi-item="${itemAction(item)}"${item.kind==='phone'?` data-own="${phoneOpenable(item)?'1':'0'}"`:''} data-day="${esc(day)}" data-id="${esc(item.id||'')}"${item.kind==='relationship'?` data-months="${item.months}"`:''} data-owner="${ownerOf(item)}" aria-label="${esc(busyText(item))}, ${esc(ownerLabel(item))}, ${esc(item.time)}">${label}</button>`;
 }
 // The Ricordi of the month (calendar.js readNoiMonth), by day.
 function ricordiByDay(data=snapshot){
@@ -247,7 +251,7 @@ function ricordiByDay(data=snapshot){
 // In a square the couple's dates say how much, on two lines if needed
 // (staging, 04/11/2026: «Mesiversario» became «Mesi…»); the agenda says the rest.
 function cellLabel(item){
-  if(item.kind!=='relationship')return item.title;
+  if(item.kind!=='relationship')return busyText(item);
   if(item.days)return `${item.days} giorni`;
   if(item.months===0)return 'Inizio';
   if(item.months%12===0){const years=item.months/12;return years===1?'1 anno':`${years} anni`;}
@@ -271,7 +275,7 @@ function calendarMarkup(index) {
     const day=iso(year,month,n),todayFlag=day===now,active=day===selected;
     const items=index.get(day)||[];
     const photo=(ricordi.get(day)||[]).find(m=>m.thumb);
-    const bars=items.slice(0,BAR_MAX).map(item=>`<span class="us-noi-v2-bar${item.kind==='relationship'?' is-milestone':item.kind==='phone'?' is-phone':''}" data-owner="${ownerOf(item)}"${item.kind==='relationship'?'':' translate="no"'}>${esc(cellLabel(item))}</span>`).join('');
+    const bars=items.slice(0,BAR_MAX).map(item=>`<span class="us-noi-v2-bar${item.kind==='relationship'?' is-milestone':item.kind==='phone'?' is-phone':''}" data-owner="${ownerOf(item)}"${item.kind==='relationship'||item.busy?'':' translate="no"'}>${esc(cellLabel(item))}</span>`).join('');
     const more=items.length>BAR_MAX?`<span class="us-noi-v2-more">+${items.length-BAR_MAX}</span>`:'';
     const plans=items.length===1?'1 impegno':items.length?`${items.length} impegni`:'niente in programma';
     return `<button type="button" class="us-noi-v2-day${active?' is-selected':''}${photo?' has-photo':''}${todayFlag?' is-today':''}${day<now?' is-past':''}" data-noi-day="${day}" aria-pressed="${active}" ${todayFlag?'aria-current="date"':''} aria-label="${esc(dayLabel(day))}${todayFlag?', oggi':''}${photo?', con un Ricordo':''}, ${plans}">
@@ -313,6 +317,7 @@ function freeEvenings(index,days){
   if(typeof reader!=='function'||!snapshot)return new Set();
   const now=today(),dates=days.filter(day=>day>=now),eventTimesByDate={};
   for(const day of dates)eventTimesByDate[day]=(index.get(day)||[]).filter(item=>item.kind==='event'&&clockOf(item.time)).map(item=>item.time);
+  // «Liberi insieme» stays with the couple's own commitments (decision: rimandata).
   try{return new Set(reader({appointments:snapshot.appointments||[],profiles:snapshot.profiles||[],dates,eventTimesByDate}));}
   catch(e){console.warn('[US Noi V2] free evenings',e);return new Set();}
 }
@@ -667,7 +672,7 @@ function renderMeet(){
     const m=Math.floor(left/60000),days=Math.floor(m/1440),hours=Math.floor((m%1440)/60),mins=m%60;
     const box=(n,unit)=>`<span class="us-noi-v2-meet-box"><b>${pad(n)}</b><small>${unit}</small></span>`;
     const label=`${days} ${days===1?'giorno':'giorni'}, ${hours} ${hours===1?'ora':'ore'} e ${mins} ${mins===1?'minuto':'minuti'}`;
-    middle=`<span class="us-noi-v2-meet-k">Vi rivedete tra</span><span class="us-noi-v2-meet-timer" role="timer" aria-label="${label}">${box(days,days===1?'GIORNO':'GIORNI')}${box(hours,'ORE')}${box(mins,'MIN')}</span>`;
+    middle=`<span class="us-noi-v2-meet-k">Vi rivedete tra</span><span class="us-noi-v2-meet-timer" role="timer" aria-label="${label}">${box(days,days===1?'GIORNO':'GIORNI')}${box(hours,hours===1?'ORA':'ORE')}${box(mins,'MIN')}</span>`;
   }
   const P=window.UsPersonaggi,me=window.usProfile?.role==='beatrice'?'beatrice':'francesco',partner=me==='beatrice'?'francesco':'beatrice';
   const char=role=>P?.character?P.character(role,{size:58,reaction:left<=0?'cuore':''}):'';

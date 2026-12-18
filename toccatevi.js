@@ -144,7 +144,12 @@
   function paint() {
     if (!root) return;
     place(root.querySelector('[data-toccatevi-mine]'), mine);
-    place(root.querySelector('[data-toccatevi-theirs]'), theirs && Date.now() - theirsAt <= STALE_MS ? theirs : null);
+    const alive = theirs && Date.now() - theirsAt <= STALE_MS;
+    place(root.querySelector('[data-toccatevi-theirs]'), alive ? theirs : null);
+    clearTimeout(staleTimer);
+    if (alive && isOpen()) {
+      staleTimer = setTimeout(() => { if (isOpen()) paint(); }, Math.max(80, STALE_MS - (Date.now() - theirsAt) + 40));
+    }
     const dist = distance();
     root.style.setProperty('--us-toccatevi-near', dist === null ? '0' : (1 - Math.min(1, dist / 0.9)).toFixed(2));
     root.classList.toggle('is-met', met);
@@ -156,7 +161,10 @@
     const r = pad.getBoundingClientRect();
     return { x: clamp((event.clientX - r.left) / (r.width || 1)), y: clamp((event.clientY - r.top) / (r.height || 1)) };
   }
+  let minePointerId = null, staleTimer = 0;
   function down(event) {
+    if (mine && minePointerId !== null && event.pointerId !== minePointerId) return;
+    minePointerId = event.pointerId ?? null;
     try { pad.setPointerCapture?.(event.pointerId); } catch (_) {}
     event.preventDefault?.();
     mine = point(event);
@@ -170,14 +178,17 @@
   }
   function move(event) {
     if (!mine) return;
+    if (minePointerId !== null && event.pointerId !== undefined && event.pointerId !== minePointerId) return;
     mine = point(event);
     share(false);
     paint();
     meetNow();
   }
-  function up() {
+  function up(event) {
     if (!mine) return;
+    if (event && minePointerId !== null && event.pointerId !== undefined && event.pointerId !== minePointerId) return;
     mine = null;
+    minePointerId = null;
     clearInterval(keepTimer);
     send('up');
     met = false;
@@ -486,7 +497,11 @@
   d.addEventListener('keydown', (event) => { if (event.key === 'Escape' && isOpen()) close(); });
   // Gone from US: the finger is gone too.
   d.addEventListener('visibilitychange', () => {
-    if (d.hidden && isOpen()) { up(); send('bye'); }
+    if (d.hidden && isOpen()) {
+      clearTimeout(ackTimer); clearTimeout(quietTimer); clearTimeout(staleTimer);
+      ring = false;
+      up(); send('bye');
+    }
     // Back in US with Trovami still open: say so again, or the other one thinks it closed.
     else if (!d.hidden && isOpen()) send('open');
     if (d.hidden) hideTip();

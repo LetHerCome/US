@@ -383,7 +383,12 @@ const EFFECTS = {
     const LAP = 26;
     const SCENES = [['#f2b880', '#c45c66'], ['#8fc1d9', '#2f5f7a'], ['#a9cf8f', '#4f7a4a'], ['#f6d7a6', '#b97f4a'], ['#c9b1e8', '#5b4a8a'], ['#f4a6b8', '#7a3a5a']];
     const MONTHS = ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic'];
-    const short = (iso) => { const m = /^\d{4}-(\d{2})-(\d{2})/.exec(iso || ''); return m ? `${Number(m[2])} ${MONTHS[Number(m[1]) - 1] || ''}` : ''; };
+    const MONTHS_EN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const short = (iso) => {
+      const m = /^\d{4}-(\d{2})-(\d{2})/.exec(iso || '');
+      const list = window.UsI18n?.locale === 'en' ? MONTHS_EN : MONTHS;
+      return m ? `${Number(m[2])} ${list[Number(m[1]) - 1] || ''}` : '';
+    };
     let W, H, S = 64, boost = 0, open = null, memories = [];
     const one = k < .8;
     // The two lanes, in the coordinates of a 390×844 phone (left starts at once, right 13 s later).

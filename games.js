@@ -618,8 +618,13 @@ function cardAction(card, id) {
     const t = card.tone;
     return { text: t === 'ready' ? 'Scopri' : t === 'turn' ? 'Rispondi' : t === 'waiting' || t === 'seen' ? 'Apri' : 'Continua', cost: false };
   }
-  if (card.state === 'played') return id === 'per_voi' && home?.per_voi?.session_id ? { text: 'Rivedi', cost: false } : { text: 'Gioca ancora', cost: true };
-  return { text: 'Gioca', cost: true };
+  const hasPlus = Boolean(allowance()?.plus);
+  if (card.state === 'played') {
+    if (id === 'per_voi' && home?.per_voi?.session_id) return { text: 'Rivedi', cost: false };
+    if (allowance() && !freeLeft()) return { text: 'Rivedi', cost: false };
+    return { text: 'Gioca ancora', cost: !hasPlus };
+  }
+  return { text: 'Gioca', cost: !hasPlus };
 }
 // big: a card of the giostra (description, length, the button and its cost);
 // otherwise the small tile of «Tutti i giochi», as before.
@@ -1081,6 +1086,7 @@ function closePanel() {
   run.finished.then(() => { if (closing === run) { closing = null; clearPanel(); } }, () => {});
 }
 function showHub() {
+  if (typeof clearTimeout === 'function') clearTimeout(autoNext);
   view = 'hub';
   current = null;
   index = 0;
@@ -1119,6 +1125,8 @@ async function startRound(family, from) {
   busy = true;
   opening(from, true);
   try {
+    await window.usContentLocaleReady?.();
+    if(!sameIdentity())return false;
     const requestId = startRequestIds.get(family) || uuid();
     startRequestIds.set(family, requestId);
     const { data, error } = await sb.rpc('start_game_round', { target_family: family, request_id: requestId });
@@ -1154,6 +1162,8 @@ async function startSwipe(from) {
   busy = true;
   opening(from, true);
   try {
+    await window.usContentLocaleReady?.();
+    if(!sameIdentity())return false;
     const requestId = startRequestIds.get('swipe') || uuid();
     startRequestIds.set('swipe', requestId);
     const { data, error } = await sb.rpc('start_swipe_round', { request_id: requestId });
@@ -1205,6 +1215,8 @@ async function chooseMode(family, from) {
 async function openSession(id) {
   const sameIdentity=gameIdentityGuard();
   try {
+    await window.usContentLocaleReady?.();
+    if(!sameIdentity())return false;
     const { data, error } = await sb.rpc('get_game_session', { target_session_id: id });
     if(!sameIdentity())return false;
     if (error) throw error;
@@ -1218,6 +1230,10 @@ async function openPerVoi(from) {
   const sid = home?.per_voi?.session_id;
   if (sid) return openSession(sid);
   if (busy) return;
+  if (allowance() && !freeLeft()) {
+    if (window.UsPlus?.offer?.('gioca')) return undefined;
+    return toast(EXHAUSTED);
+  }
   if (canSpend()) flyToken(from);
   return startRound('per_voi', from);
 }
@@ -1515,6 +1531,7 @@ async function saveCurrent() {
 }
 
 async function submitAnswer() {
+  if (typeof clearTimeout === 'function') clearTimeout(autoNext);
   const sameIdentity=gameIdentityGuard();
   if (busy || !current) return;
   busy = true;
@@ -1839,7 +1856,7 @@ function onClick(event) {
   else if (action === 'leave-something') window.UsLeftForYou?.openComposer?.();
   else if (action === 'think') sendThink(button);
   else if (action === 'back') showHub();
-  else if (action === 'prev') { const item = current.items[index]; drafts.set(item.id, readInput(item)); index = Math.max(0, index - 1); renderPlay({ dir: -1 }); }
+  else if (action === 'prev') { if (typeof clearTimeout === 'function') clearTimeout(autoNext); const item = current.items[index]; drafts.set(item.id, readInput(item)); index = Math.max(0, index - 1); renderPlay({ dir: -1 }); }
   else if (action === 'refresh') {
     // The mockup's button says it is working while the round is read again.
     const text = button.querySelector?.('span:last-child');
@@ -1904,6 +1921,10 @@ window.addEventListener('us-identity-change', (event) => {
   if (!event.detail?.identityKey) {
     identityEpoch++;loadSeq++;current=null;home=null;drafts.clear();view='hub';
     revealedRounds.clear();intesaData=null;insiemeKey='';intesaOff=false;
+    plusPreview.data=null;plusPreview.at=0;
+    if (typeof clearTimeout === 'function') clearTimeout(meseEv.timer);
+    meseEv.shown=false;meseEv.checked=false;meseEv.timer=0;meseEv.tries=0;
+    perVoiPartnerQuestion.clear();
     startRequestIds.clear();weeklyRequestId=null;
     clearPanel();
     byId('quizHub')?.classList.remove('hidden');

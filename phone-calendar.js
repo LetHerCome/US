@@ -147,7 +147,7 @@
   const doc = w.document;
   const $ = (id) => doc.getElementById(id);
   const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const state = { inFlight: false, missingWrite: false, missingRead: false, calendars: null, access: '', promptTried: false, dirty: false };
+  const state = { inFlight: false, resyncPending: false, clearEpoch: 0, settingsOpen: false, missingWrite: false, missingRead: false, calendars: null, access: '', promptTried: false, dirty: false };
 
   function client() {
     try { return sb; } catch (_) { return w.sb || null; }
@@ -201,7 +201,14 @@
     const viewerKey = `${userId()}:${w.usProfile?.couple_id || ''}`;
     let prefs = readPrefs();
     if (!native || !db?.rpc || !userId() || state.missingWrite) return false;
+    // Never upload while the settings sheet is open (user may still be picking «Solo Impegno»).
+    if (state.settingsOpen && !force) return false;
+    if (state.inFlight) {
+      if (force) state.resyncPending = true;
+      return false;
+    }
     if (!shouldSync({ prefs, inFlight: state.inFlight, hidden: doc.hidden, force })) return false;
+    const epoch = state.clearEpoch;
     state.inFlight = true;
     try {
       const status = await native.status();
@@ -210,14 +217,16 @@
       const result = await native.events({ from, to, calendarIds: prefs.calendars });
       // The person or the choices changed while the phone was read: nothing is sent.
       if (`${userId()}:${w.usProfile?.couple_id || ''}` !== viewerKey) return false;
+      if (epoch !== state.clearEpoch) return false;
       prefs = readPrefs();
-      if (!prefs.enabled) return false;
+      if (!prefs.enabled || (state.settingsOpen && !force)) return false;
       const { error } = await db.rpc('phone_calendar_replace', { p_events: buildPayload(result?.events, prefs) });
       if (error) {
         if (MISSING.has(error.code)) state.missingWrite = true;
         else console.warn('[US Calendario del telefono] sync', error);
         return false;
       }
+      if (epoch !== state.clearEpoch) { clearServer(); return false; }
       savePrefs({ ...readPrefs(), lastSyncAt: Date.now() });
       notifyNoi();
       return true;
@@ -226,11 +235,17 @@
       return false;
     } finally {
       state.inFlight = false;
+      if (state.resyncPending && !state.settingsOpen && !doc.hidden && readPrefs().enabled) {
+        state.resyncPending = false;
+        sync({ force: true });
+      }
     }
   }
 
   // «Scollega» or import off: the rows already sent go too.
   async function clearServer() {
+    state.clearEpoch += 1;
+    state.resyncPending = false;
     const db = client();
     if (!db?.rpc || state.missingWrite) return false;
     const { error } = await db.rpc('phone_calendar_clear');
@@ -246,11 +261,13 @@
   // ---- Surfaces: the first sheet and the settings, both docked at the bottom.
   function openSurface(sheet) {
     if (!sheet) return;
+    if (sheet.id === 'usPhoneCalSheet') state.settingsOpen = true;
     w.UsUiFoundation?.cancelSurfaceExit?.(sheet);
     sheet.classList.add('open');
     sheet.setAttribute('aria-hidden', 'false');
   }
   function closeSurface(sheet) {
+    if (sheet?.id === 'usPhoneCalSheet') state.settingsOpen = false;
     if (!sheet?.classList.contains('open')) return;
     const finish = () => { sheet.classList.remove('open'); sheet.setAttribute('aria-hidden', 'true'); };
     sheet.classList.remove('open');

@@ -111,7 +111,7 @@
     if (!uid() && configured && configuredFor) { configuredFor = ''; packages = null; plugin()?.logOut?.().catch?.(() => {}); }
     else if (uid() && plugin() && apiKey()) load().then(() => w.UsPlus?.paintSettingsRow?.());
   });
-  w.addEventListener?.('us-auth-resolved', () => { if (uid() && plugin() && apiKey()) load(); });
+  w.addEventListener?.('us-auth-resolved', () => { if (uid() && plugin() && apiKey()) load().then(() => w.UsPlus?.paintSettingsRow?.()); });
 
   return Object.freeze({ ...pure, ready, prices, load, buy, restore, manage });
 });

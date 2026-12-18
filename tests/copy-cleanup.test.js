@@ -39,7 +39,7 @@ test('copy: text kept on purpose (destructive, reveal, privacy, irreversible) is
     // Fluidità 1 (22/10): «entrambi» about the two people became «voi due».
     'Eliminare questo impegno?', 'Sparirà dal vostro calendario.', 'Elimina questo ricordo per voi due', '>Eliminato<', '>Annulla<',
     'Sparirà per voi due.', 'Dopo la conferma le risposte non si cambiano più.', 'Le risposte si svelano quando avete risposto voi due.',
-    'Scollega questo telefono', 'Per rientrare in US userai la tua email o Google. Gli altri dispositivi restano collegati.',
+    'Scollega questo telefono', 'Per rientrare in US userai la tua email, Google o Apple. Gli altri dispositivi restano collegati.',
     'Sei offline.', 'Su di te · ',
   ]) assert.ok(text.includes(phrase), `"${phrase}" kept`);
   assert.match(text, /scoprirà giocando/);

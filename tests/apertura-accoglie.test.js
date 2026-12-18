@@ -77,7 +77,7 @@ test('what the opening reads: kept by personaggi.js, forgotten at sign-out, in E
   assert.match(launchScript(), /svg\.length < 240000 && svg\.startsWith\('<svg class="us-char'\)/);
   assert.match(p, /w\.localStorage\.setItem\('us:launch-hello:v1', JSON\.stringify\(hello\)\);/);
   assert.match(p, /if \(!profileOf\(me\) \|\| !profileOf\(them\)\) return;/, 'only a couple of two');
-  assert.match(read('app.js'), /'us:launch-duo:v1',\n    'us:launch-duo-png:v1',\n    'us:launch-hello:v1'\n  \];/, 'signing out forgets them');
+  assert.match(read('app.js'), /'us:launch-duo:v1',\n    'us:launch-duo-png:v1',\n    'us:launch-hello:v1',\n    'us:resume:v1'\n  \];/, 'signing out forgets them, and the resume of the opening (Antigravity 18\/12\/2026)');
   const en = require('../i18n-en.js');
   for (const key of ['Buongiorno, {name}', 'Buon pomeriggio, {name}', 'Buonasera, {name}', 'Notte fonda, {name}', 'tu e {name}', 'Un attimo, vi preparo la giornata', 'Eccoti, {name}', '{n} giorni insieme', '1 giorno insieme']) assert.ok(en[key], key);
   // Never «Bentornato»: it has a gender.

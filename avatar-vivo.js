@@ -906,6 +906,11 @@
         else if (n.querySelectorAll) gone.push(...n.querySelectorAll('bot-avatar.us-live'));
       }
       for (const m of list) for (const n of m.addedNodes) if (n.nodeType === 1) scan(n, gone);
+      for (const el of gone) {
+        if (el.isConnected) continue;
+        live.delete(el);
+        try { io?.unobserve?.(el); } catch (_) {}
+      }
     }).observe(d.documentElement, { childList: true, subtree: true });
     d.addEventListener('pointerdown', onTap, { passive: true });
     d.addEventListener('pointerdown', (ev) => { if (!reduced()) glance(ev); }, { passive: true, capture: true });
