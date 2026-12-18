@@ -636,10 +636,13 @@ function gameCard({ id, name, kind, action, extraClass = '', status, line: own =
   const slide = big ? ` data-gv2-slide="${esc(id)}"${first}` : '';
   const chip = card.chip === 'ready' ? '' : `<span class="us-gv2-stato" aria-hidden="true">${card.chip === 'played' ? CHIP_CHECK : ''}${CHIP_TEXT[card.chip]}</span>`;
   const art = big || scheda ? scena(id, big ? 176 : 148) : '';
+  const found = big || scheda ? discoveryOf(id) : null;
+  const metaText = found ? (id === 'swipe' ? '8 nuove ogni partita · 2 min' : '5 nuove ogni partita · 3 min') : (GAME_META[id] || '5 domande · 3 min');
+  const progress = found ? `<span class="us-gv2-scoperte"><span class="us-gv2-scoperte-bar" aria-hidden="true"><i style="width:${Math.max(found.seen ? 4 : 0, Math.round((100 * found.seen) / found.total))}%"></i></span><small>${found.seen >= found.total ? `${found.total} di ${found.total}: ora tornano` : `${found.seen} di ${found.total} scoperte`}</small></span>` : '';
   const extra = big || scheda ? `${big ? `
       <span class="us-gv2-carta-desc" aria-hidden="true">${esc(GAME_DESC[id] || '')}</span>` : ''}
-      <span class="us-gv2-carta-foot" aria-hidden="true"><span class="us-gv2-carta-meta">${esc(GAME_META[id] || '5 domande · 3 min')}</span><span class="us-gv2-carta-cta" data-cost="${act.cost}">${esc(act.text)}${act.cost ? TOKEN_MINI : ''}</span></span>` : '';
-  return `<button type="button" data-us-tile data-us-feedback="tap" class="us-gv2-game${scheda ? ' is-scheda' : ''}${art ? ' has-scena' : ''}${extraClass}" ${data} data-gv2-mode-state="${esc(card.state)}" data-gv2-chip="${card.chip}"${round}${attrs}${locked ? ' aria-disabled="true"' : ''} aria-label="${esc(name)}: ${esc(kind)}. ${esc(card.text)}"${act.cost ? ' aria-description="Usa un gettone"' : ''}${slide}>
+      <span class="us-gv2-carta-foot" aria-hidden="true"><span class="us-gv2-carta-meta">${esc(metaText)}${progress}</span><span class="us-gv2-carta-cta" data-cost="${act.cost}">${esc(act.text)}${act.cost ? TOKEN_MINI : ''}</span></span>` : '';
+  return `<button type="button" data-us-tile data-us-feedback="tap" class="us-gv2-game${scheda ? ' is-scheda' : ''}${art ? ' has-scena' : ''}${extraClass}" ${data} data-gv2-mode-state="${esc(card.state)}" data-gv2-chip="${card.chip}"${round}${attrs}${locked ? ' aria-disabled="true"' : ''} aria-label="${esc(name)}: ${esc(kind)}. ${esc(card.text)}${found ? `. ${found.seen} di ${found.total} domande scoperte` : ''}"${act.cost ? ' aria-description="Usa un gettone"' : ''}${slide}>
       <span class="us-gv2-game-top">${badge ? `<span class="us-gv2-carta-badge" aria-hidden="true">${esc(badge)}</span>` : ''}<span class="us-gv2-glyph${art ? ' is-scena' : ''}" aria-hidden="true">${art || gameArt(id)}</span>${chip}</span>
       <span class="us-gv2-game-copy"><b>${esc(name)}</b><small>${esc(line)}</small>${meta.length ? `<span class="us-gv2-game-meta">${meta.map((m) => `<i>${esc(m)}</i>`).join('')}</span>` : ''}</span>${extra}
     </button>`;
@@ -875,6 +878,30 @@ function themeOf(id) {
   return key ? { key, name: PLUS_THEMES[key] || key.charAt(0).toUpperCase() + key.slice(1), line: THEME_LINE[key] || '' } : null;
 }
 const plusPreview = { data: null, at: 0 };
+// «Ne avete scoperte 12 su 84» (founder, 18/12/2026: «ogni volta che rigioco le domande sono
+// sempre differenti, però dobbiamo specificarlo»): per game, how many of its questions your
+// rounds have drawn (get_game_discovery_v1, counts only). Without it the cards say what they
+// said before.
+let discovery = null, discoveryOff = false, discoveryAt = 0;
+async function loadDiscovery() {
+  if (discoveryOff || Date.now() - discoveryAt < 30000 || typeof sb === 'undefined') return;
+  const sameIdentity = gameIdentityGuard();
+  try {
+    const { data, error } = await sb.rpc('get_game_discovery_v1');
+    if (!sameIdentity()) return;
+    if (error) { if (missingRpc(error)) discoveryOff = true; return; }
+    if (!data || typeof data !== 'object') return;
+    discoveryAt = Date.now();
+    const changed = JSON.stringify(data) !== JSON.stringify(discovery);
+    discovery = data;
+    if (changed && view === 'hub') renderHub();
+  } catch (_) { /* the cards keep their old line */ }
+}
+function discoveryOf(id) {
+  const g = id === 'swipe' ? discovery?.swipe : discovery?.families?.[id];
+  const seen = Number(g?.seen), total = Number(g?.total);
+  return Number.isFinite(seen) && Number.isFinite(total) && total > 0 ? { seen: Math.min(seen, total), total } : null;
+}
 async function loadPlusPreview() {
   if (Date.now() - plusPreview.at < 600000 || typeof sb === 'undefined') return;
   try {
@@ -979,6 +1006,7 @@ async function load() {
     // Once per opening (and after a real absence), never with every 45 s refresh of the hub.
     if (!meseEv.checked) meseEvento();
     loadPlusPreview();
+    loadDiscovery();
     return home;
   } catch (error) {
     console.warn('[US Gioca] home', error);
