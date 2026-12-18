@@ -22,6 +22,87 @@ Ogni cambio provato su staging si scrive qui, con le migrazioni e le funzioni Ed
 
 - **Privacy iPhone, errori dell'app (17/12/2026):** il manifesto `ios/App/App/PrivacyInfo.xcprivacy` dichiara anche «Altri dati diagnostici» (gli errori che l'app manda a `private.client_errors` dalla 1.4.2), come le etichette di App Store Connect in `docs/store/ios/PRIVACY_LABELS.md`. Solo nativo: entra con la prossima build iOS, nessun effetto sul web.
 
+### Revisione di Antigravity (ramo `claude/antigravity-integrazione`, 18/12/2026)
+
+Revisione completa di US fatta da Antigravity, in sola lettura, poi corretta da lui sul ramo `antigravity/revisione`. Claude l'ha unita sopra lo staging e l'ha controllata. Il resoconto e il piano dei lavori rimasti sono in `docs/audit/2026-12-18-antigravity/`. Solo web e app nativa: nessuna migrazione, nessuna Edge.
+
+- **Play Us:**
+  - aprire la fotocamera nella tappa 2 non fa più abbandonare la partita, perché si contano i 60 secondi veri da quando l'altra persona esce;
+  - nella tappa 5 il microfono si chiude quando alzi il dito o cambi tappa;
+  - il ritocco non cancella i tratti già disegnati;
+  - il salvataggio si può riprovare;
+  - chi invita entra appena l'altra persona accetta;
+  - il messaggio «Avete già giocato oggi» ora è tradotto in inglese.
+- **Blocco dell'app:**
+  - «Riprova» controlla davvero la sessione, invece di aprire l'app solo perché il telefono dice «sbloccato»;
+  - offline, con l'accesso scaduto da più di un'ora, l'app resta chiusa ma non butta più fuori dall'account.
+- **US Plus:** scegliendo il piano mensile, il bottone e le righe legali dicono il prezzo mensile, non più «7 giorni gratis» e il prezzo annuale. In inglese i link portano a Termini e Privacy in inglese.
+- **Calendario del telefono:**
+  - nessuna lettura in automatico mentre sono aperte le impostazioni;
+  - passando a «Solo Impegno» durante una lettura, si rilegge subito;
+  - una pulizia vecchia non cancella quella nuova.
+- **Accesso e offline:**
+  - «Sei offline» ora si traduce;
+  - il testo dei Termini nomina Apple o Google a seconda di come entri;
+  - offline con l'accesso ancora valido compare la schermata offline, non un errore;
+  - l'invito non si azzera quando vai su WhatsApp a copiare il codice.
+- **Avviso all'uscita:** la frase dice «la tua email, Google o Apple». All'uscita si dimentica anche la ripresa dell'apertura (`us:resume:v1`).
+- **Service worker:**
+  - la versione si salva solo dalle risposte riuscite;
+  - offline, se manca il file esatto, usa lo stesso file con un altro `?v=` invece di fallire.
+- **Rientro veloce:** se mentre eri fuori è arrivato un cambiamento in tempo reale, tornando subito la schermata si ricarica.
+- **Widget e link Android:** aspettano che il blocco dell'app sia aperto prima di aprire qualcosa. Polaroid e pillole del widget sono in inglese.
+- **Notifiche:**
+  - su Android le notifiche normali suonano di nuovo a ogni arrivo;
+  - silenziare «la tua persona» non spegne più Trovami.
+- **Lasciato per te:**
+  - un brano con un link non sicuro non diventa un link;
+  - la didascalia non compare due volte;
+  - un contenuto arrivato dopo la chiusura non si mostra;
+  - all'uscita si azzera tutto.
+- **Trovami:** il punto dell'altra persona sparisce anche se tu non tocchi; in background i timer si fermano; il multi-touch non confonde il dito.
+- **Oggi e personaggi:**
+  - in modalità Giorno, su Oggi senza foto, la scritta «Il primo ricordo inizia da qui» si legge;
+  - «Non dirmelo più» non compare su Scopri e Guardaroba;
+  - la Lettera del Ti penso ha la data vera;
+  - all'uscita si azzerano feste, ricordi e personaggi;
+  - corretta una perdita di memoria degli avatar vivi.
+- **Noi e Calendario:**
+  - un orario scritto male non si salva più in silenzio come «Tutto il giorno»;
+  - dopo una modifica il dettaglio si chiude;
+  - «1 ORA» al singolare nel conto alla rovescia;
+  - in inglese «Busy» per gli impegni del telefono segnati solo come occupati;
+  - dopo un annulla, la lavagna manda al widget il nome giusto.
+- **Ricordi:**
+  - cancellare una foto di un album aggiorna i conteggi di Plus;
+  - la mappa non apre due volte la stessa vista.
+- **Indietro:** non chiude tutto un foglio a più passaggi (cerca, post-it, carte).
+- **Gioca:**
+  - niente «♡1» per chi ha Plus;
+  - «Rivedi» senza costo;
+  - «Per voi» controlla i gettoni;
+  - il passaggio automatico si ferma tornando al menu;
+  - il gioco aspetta la lingua prima di partire.
+- **Carte del mese:**
+  - niente errori chiudendo durante l'animazione;
+  - «· 1 rara» solo se c'è davvero;
+  - scritte non più sotto il sigillo d'oro;
+  - bottone «Condividi le carte».
+- **Inglese:** circa 35 testi in più; «Impegno» torna «Plan»; aggiornate le pagine `/elimina-account` e `/invito`.
+
+Corretto da Claude prima di unirlo:
+
+- **Service worker:** il file con un altro `?v=` si usa solo offline. Online una build nuova riceveva il file vecchio.
+- **«Liberi insieme» senza il calendario del telefono:** Antigravity ce li aveva messi, ma era una decisione rimandata.
+- **Bug corretti due volte:** dove Antigravity rifaceva una correzione già in staging dal bug hunting (password, Capsula, mesiversario, notifica iPhone), resta quella del bug hunting.
+- **Test:** 7 test aggiornati ai comportamenti nuovi:
+  - Lasciato per te provato con il foglio aperto;
+  - etichetta «Busy»;
+  - frase con Apple;
+  - rientro veloce, in due test;
+  - ripresa dell'apertura dimenticata all'uscita;
+  - file di un'altra build solo offline.
+
 ### Bug hunting prima dell'uscita pubblica (ramo `claude/bug-hunting-1-7-2`, 18/12/2026)
 
 Elenco completo dei bug trovati (confermati, dei revisori, sospetti) nelle note della sessione; qui solo le correzioni approvate da Francesco, una per commit.
