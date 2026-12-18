@@ -1001,3 +1001,10 @@ body.us-gv2-sheet-open{overflow:hidden}
 #quiz #quizHub .us-gv2-aspetta.has-scena .us-gv2-aspetta-face{flex:0 0 96px}
 .us-play-card .us-play-duo.is-scena{align-self:center;justify-content:flex-end;width:156px;margin-right:-10px}
 .us-play-card .us-play-duo.is-scena .us-scena{flex:none;width:166px;max-width:none}
+/* «Ne avete scoperte 12 su 84» (18/12/2026, scelta di Francesco «quante ne avete viste»): under the
+   length a thin bar and the count, so a game is never mistaken for the same round played again. */
+#quiz #quizHub .us-gv2-carta-meta:has(.us-gv2-scoperte){flex-wrap:wrap;row-gap:5px;white-space:normal}
+#quiz #quizHub .us-gv2-scoperte{flex:1 0 100%;display:flex;align-items:center;gap:6px;min-width:0}
+#quiz #quizHub .us-gv2-scoperte-bar{flex:1 1 auto;min-width:24px;height:4px;border-radius:2px;background:color-mix(in srgb,currentColor 16%,transparent);overflow:hidden}
+#quiz #quizHub .us-gv2-scoperte-bar i{display:block;height:100%;border-radius:inherit;background:var(--us-accent-gradient)}
+#quiz #quizHub .us-gv2-scoperte small{flex:none;font:600 10.5px/1.2 var(--us-font-ui);color:var(--us-color-text-3);white-space:nowrap}

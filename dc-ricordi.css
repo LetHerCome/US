@@ -678,6 +678,12 @@
 #moments #momentsGrid.ricordi-story article.moment-card.moment-postit[data-moment-by="tu"]::before{z-index:0;background:var(--rc-felt);opacity:.4;transform:none}
 #moments #momentsGrid.ricordi-story article.moment-card.moment-postit::after{z-index:2;background:var(--rc-thread);-webkit-mask-image:var(--rc-stitch);mask-image:var(--rc-stitch)}
 #moments #momentsGrid.ricordi-story article.moment-card.moment-postit>img{position:relative;z-index:1;flex:none;border-radius:2px!important}
+/* Patch 1.7.2 (founder, 18/12/2026: «le foto di Play Us nella griglia di Ricordi sono tagliate male»):
+   a memory with more photos (Play Us saves both retouches) shows them in the small carousel, whose
+   frame had stayed 3:4 when the single photo went square in the ricamo: a square photo was zoomed,
+   lost its sides and ran under the caption. The carousel now has the single photo's shape. */
+#moments #momentsGrid.ricordi-story article.moment-card.moment-postit>.ricordi-inline-stage{position:relative;z-index:1;flex:none;width:100%!important;aspect-ratio:1/1!important;border-radius:2px!important}
+#moments #momentsGrid.ricordi-story article.moment-card.moment-postit:is(.ricordi-feature,.ricordi-wide)>.ricordi-inline-stage{aspect-ratio:4/3!important}
 #moments #momentsGrid.ricordi-story article.moment-card.moment-postit>.moment-meta{position:relative!important;z-index:3;flex:1;display:grid!important;grid-template-columns:minmax(0,1fr) auto;align-content:center;align-items:center;gap:1px 5px;min-height:0!important;padding:0 2px!important}
 #moments #momentsGrid.ricordi-story article.moment-card.moment-postit>.moment-meta p{grid-column:1/-1;height:auto!important;max-height:none!important;font-size:15px!important}
 #moments #momentsGrid.ricordi-story article.moment-card.moment-postit>.moment-meta .moment-line{justify-self:end;margin:0}

@@ -13,7 +13,7 @@ const ids = (svg) => [...svg.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]);
 
 test('the avatars kept for the opening keep every id of their drawing apart', () => {
   const src = read('personaggi.js');
-  const line = src.split('\n').find((l) => l.includes('const duo = JSON.stringify({ me: solid('));
+  const line = src.split('\n').find((l) => l.includes('const duo = JSON.stringify({ me: whole(solid('));
   assert.ok(line, 'keepLaunchDuo writes the two avatars');
   const renames = [...line.matchAll(/\.replace\((\/[^/]+\/g), '([^']+)'\)/g)].map((m) => [new RegExp(m[1].slice(1, -2), 'g'), m[2]]);
   assert.equal(renames.length, 2, 'one rename for you, one for the other');
@@ -39,4 +39,25 @@ test('the opening never shows a pair kept by the build that mixed the ids up', (
   assert.equal(safe(good), true);
   assert.equal(safe('<svg class="us-char us-avatar"><defs><clipPath id="uavl1"></clipPath><filter id="uavl1"></filter></defs></svg>'), false, 'the logo alone, once, instead of grey faces');
   assert.equal(safe('<svg class="us-char"><script>1</script></svg>'), false);
+});
+
+// Patch 1.7.2 (founder, 18/12/2026: «nello splash screen gli avatar hanno tagliato sotto»): in
+// the opening the two are pictures, and a picture ends at its box: long hair was cut straight.
+test('the avatars kept for the opening hold their long hair, and it hangs below the head', () => {
+  const src = read('personaggi.js');
+  const body = /  function whole\(svg\) \{[\s\S]*?\n  \}\n/.exec(src)?.[0];
+  assert.ok(body, 'personaggi.js grows the picture');
+  const whole = new Function('AV', `${body}; return whole;`)(true);
+  const box = [10, 22, 180, 168];
+  const drawn = (hair, below) => `<svg class="us-char us-avatar is-long" xmlns="http://www.w3.org/2000/svg" viewBox="${box.join(' ')}" overflow="visible" style="--av-size:50px;--av-below:${below}px" width="50" height="47" aria-hidden="true" focusable="false"><g/></svg>`;
+  const long = whole(drawn('lisci', 15));
+  assert.match(long, /^<svg class="us-char us-avatar is-long" data-us-below="60" /, 'the class first, as the opening checks');
+  assert.match(long, /viewBox="10 22 180 228"/, 'the hair (54) and 6 for the chin below the box');
+  assert.match(long, / height="63"/);
+  assert.doesNotMatch(long, /overflow=/);
+  assert.match(whole(drawn('corti', 0)), /data-us-below="6" .*viewBox="10 22 180 174"/, 'short hair: only the chin room');
+  const index = read('index.html');
+  const safe = new Function('svg', `return ${/const safe = \(svg\) => ([^;]+);/.exec(index)[1]};`);
+  assert.equal(safe(long), true, 'the opening still takes it');
+  assert.match(index, /img\.style\.marginBottom = `-\$\{\(\(96 \* below\) \/ Number\(box\[1\]\)\)\.toFixed\(1\)\}px`;/, 'the head stays where it was');
 });

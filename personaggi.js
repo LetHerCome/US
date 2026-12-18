@@ -1006,6 +1006,23 @@
   // characters and says hello before anything loads, so they are kept here: the two with
   // their colours resolved (the page has no couple colours yet then), your names and
   // «Insieme dal» (the days are counted at the opening). Signing out forgets both (app.js).
+  // Patch 1.7.2 (founder, 18/12/2026: «nello splash screen gli avatar hanno tagliato sotto»):
+  // in the opening the two are pictures, and a picture ends at its box, overflow or not. Long
+  // hair and the chin hung below it and were cut. The box grows to hold them (the hair's own
+  // room, --av-below, and 6 units for the chin and what hangs from it); data-us-below tells the
+  // opening how much of the picture hangs below the head, so the head stays where it was.
+  function whole(svg) {
+    const m = /viewBox="([-\d.]+) ([-\d.]+) ([-\d.]+) ([-\d.]+)"/.exec(svg), w0 = /^<svg[^>]*? width="(\d+)"/.exec(svg);
+    if (!AV || !m || !w0) return svg;
+    const [x, y, vw, vh] = m.slice(1).map(Number), pw = Number(w0[1]);
+    const size = Number(/--av-size:(\d+)px/.exec(svg)?.[1]) || pw;
+    const below = Math.round(((Number(/--av-below:(\d+)px/.exec(svg)?.[1]) || 0) * vw) / size) + 6;
+    return svg.replace(/^<svg[^>]*>/, (open) => open
+      .replace(m[0], `viewBox="${x} ${y} ${vw} ${vh + below}"`)
+      .replace(/ height="\d+"/, ` height="${Math.round((pw * (vh + below)) / vw)}"`)
+      .replace(' overflow="visible"', '')
+      .replace(/^(<svg class="[^"]*")/, `$1 data-us-below="${below}"`));
+  }
   function keepLaunchDuo() {
     try {
       if (!w.localStorage || !w.usProfile?.id) return;
@@ -1017,7 +1034,7 @@
       // counter of the ids is renamed: what follows it tells the clip from the shadow and the
       // eyelids (12/12/2026: renamed whole, every reference found the same thing and the faces
       // came out grey in the opening).
-      const duo = JSON.stringify({ me: solid(character(me, { size: 50, reaction: '', mood: '' })).replace(/uav\d+/g, 'uavla'), them: solid(character(them, { size: 50, reaction: '', mood: '' })).replace(/uav\d+/g, 'uavlb') });
+      const duo = JSON.stringify({ me: whole(solid(character(me, { size: 50, reaction: '', mood: '' }))).replace(/uav\d+/g, 'uavla'), them: whole(solid(character(them, { size: 50, reaction: '', mood: '' }))).replace(/uav\d+/g, 'uavlb') });
       if (w.localStorage.getItem('us:launch-duo:v1') !== duo) { w.localStorage.setItem('us:launch-duo:v1', duo); w.localStorage.removeItem('us:launch-duo-png:v1'); }
       keepLaunchPictures(duo);
       let since = '';
