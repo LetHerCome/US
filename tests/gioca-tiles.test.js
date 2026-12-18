@@ -34,12 +34,17 @@ const weekly = { week_start: '2026-09-28', next_unlock: '2026-10-05', assigned_r
 const homeOf = (over = {}) => ({ my_role: 'francesco', partner_role: 'beatrice', weekly, per_voi: { state: 'idle' }, open_rounds: [], recent: [], ...over });
 const allowance = (over = {}) => ({ day: '2026-09-29', week_start: '2026-09-28', resets_on: '2026-10-05', per_voi_used: 0, per_voi_limit: 1, free_used: 0, free_limit: 2, used: 0, limit: 3, per_voi_available: true, free_available: true, open_count: 0, open_limit: 3, families: {}, ...over });
 
+const todayOf = (html) => html.match(/class="us-gv2-game[^"]*is-oggi[^"]*" data-gv2-family="([a-z_]+)"/)?.[1] || '';
+
 test('Gioca tiles: a fresh week is six cards of icon, name, kind of moment and "Disponibile"', async () => {
   const html = await hub(homeOf({ allowance: allowance() })).html();
   const all = html.slice(html.indexOf('class="us-gv2-all"'));
   const tiles = all.match(/<button type="button" (?:data-us-[a-z-]+(?:="[a-z]+")? )*class="us-gv2-game[^"]*" data-gv2-family="[a-z_]+"[\s\S]*?<\/button>/g) || [];
-  // G7 1.0 — "E se…?" is no longer offered: Swipe plus five families.
-  assert.equal(tiles.length, 5);
+  // G7 1.0 — "E se…?" is no longer offered: Swipe plus five families. Since
+  // «Gioca a schede piccole» (18/12/2026) the game of the day is only in the giostra.
+  assert.equal(tiles.length, 4);
+  assert.ok(todayOf(html), 'the giostra has the game of the day');
+  assert.doesNotMatch(all, new RegExp(`data-gv2-family="${todayOf(html)}"`), 'and the list does not repeat it');
   assert.doesNotMatch(html, /data-gv2-family="e_se"/);
   for (const tile of tiles) {
     assert.match(tile, /class="us-gv2-glyph"/, 'each card leads with the icon chip');
@@ -71,7 +76,7 @@ test('Gioca hub (fase 6): tokens, then the games; no week strip, every tile one 
   assert.match(all, /data-gv2-family="confrontatevi" data-gv2-mode-state="open" data-gv2-chip="ready" data-gv2-session="o1" data-tone="progress"[\s\S]*?<\/svg><\/span><\/span>\s*<span class="us-gv2-game-copy"><b>Confrontatevi<\/b><small>2 di 5<\/small>/, 'an open round shows on its own card');
   assert.match(all, /data-gv2-family="ridete" data-gv2-mode-state="played" data-gv2-chip="played"[\s\S]*?Giocato<\/span>[\s\S]*?<small>questa settimana<\/small>/);
   const chips = [...html.matchAll(/data-gv2-chip="([a-z]+)"/g)].map((m) => m[1]);
-  assert.equal(chips.length, 8, 'the giostra (Per voi, the game of the day, Questo o quello), then five tiles');
+  assert.equal(chips.length, 7, 'the giostra (Per voi, the game of the day, Questo o quello), then the four other games');
   assert.ok(chips.every((c) => ['ready', 'played', 'tomorrow'].includes(c)));
 });
 
@@ -254,17 +259,21 @@ test('Gioca giostra: Per voi, the game of the day, Questo o quello; the tiles st
   assert.match(a.track, /<span class="us-gv2-carta-cta" data-cost="true">Gioca<span class="us-gv2-costo"/);
   assert.deepEqual((await at('2026-11-26')).slides, ['per_voi', 'quanto_mi_conosci', 'swipe'], 'tomorrow, the next one');
   const all = a.html.slice(a.html.indexOf('class="us-gv2-all"'));
-  // Selezione A (08/12/2026): the tiles are the cards of the categories, with
-  // the length and the button, but not the giostra's stage or description.
+  // Gioca a schede piccole (18/12/2026, «per me righe»): the games are rows of
+  // one card, the scene, the name and a line; the row is the button.
   assert.doesNotMatch(all, /data-gv2-slide|us-gv2-carta-desc/, 'not cards of the giostra');
-  assert.match(all, /class="us-gv2-game is-scheda"[\s\S]*?<span class="us-gv2-carta-meta">5 domande · 3 min<\/span><span class="us-gv2-carta-cta" data-cost="true">Gioca/, 'each game says how long and plays');
+  assert.match(all, /<div class="us-gv2-game-grid us-gv2-righe" data-s>/);
+  assert.match(all, /class="us-gv2-game is-scheda"[\s\S]*?<b>Confrontatevi<\/b><small>Due punti di vista<\/small><\/span>\s*<\/button>/, 'a row: name and line, nothing after');
+  assert.doesNotMatch(all, /us-gv2-carta-foot|us-gv2-carta-cta|us-gv2-carta-meta/, 'no length and no button on the rows');
+  assert.doesNotMatch(all, /data-gv2-family="ridete"/, 'the game of the day is only in the giostra');
   assert.doesNotMatch(all, /us-gv2-genre/, 'five games: one grid, no genre titles yet');
 });
 
 // More games later: past six question games «Tutti i giochi» splits by kind of
 // moment, so the list never turns into a heap (founder, 25/11/2026).
 test('Gioca: past six question games the tiles split by genre, each with its title', async () => {
-  const more = "  { id: 'indovinate', name: 'Indovinate', icon: 'x', kind: 'Prova', genre: 'conoscervi' },\n  { id: 'cantate', name: 'Cantate', icon: 'x', kind: 'Prova', genre: 'ridere' },\n  { id: 'e_se'";
+  // Three more, so past the game of the day the list still holds seven.
+  const more = "  { id: 'indovinate', name: 'Indovinate', icon: 'x', kind: 'Prova', genre: 'conoscervi' },\n  { id: 'cantate', name: 'Cantate', icon: 'x', kind: 'Prova', genre: 'ridere' },\n  { id: 'raccontate', name: 'Raccontate', icon: 'x', kind: 'Prova', genre: 'parlarvi' },\n  { id: 'e_se'";
   const src = read('games.js').replace("  { id: 'e_se'", more);
   assert.notEqual(src, read('games.js'));
   const nodes = {};
@@ -283,5 +292,7 @@ test('Gioca: past six question games the tiles split by genre, each with its tit
   const titles = [...all.matchAll(/<h4 class="us-gv2-genre-title">([^<]+)<\/h4>/g)].map((m) => m[1]);
   assert.deepEqual(titles, ['Per conoscervi', 'Per parlarvi', 'Per ridere', 'Per ricordare']);
   const first = all.slice(all.indexOf('Per conoscervi'), all.indexOf('Per parlarvi'));
-  assert.deepEqual([...first.matchAll(/data-gv2-family="([a-z_]+)"/g)].map((m) => m[1]), ['scopritevi', 'quanto_mi_conosci', 'indovinate']);
+  const today = todayOf(nodes.quizHub.innerHTML);
+  assert.ok(today);
+  assert.deepEqual([...first.matchAll(/data-gv2-family="([a-z_]+)"/g)].map((m) => m[1]), ['scopritevi', 'quanto_mi_conosci', 'indovinate'].filter((id) => id !== today));
 });

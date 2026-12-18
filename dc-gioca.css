@@ -1001,10 +1001,33 @@ body.us-gv2-sheet-open{overflow:hidden}
 #quiz #quizHub .us-gv2-aspetta.has-scena .us-gv2-aspetta-face{flex:0 0 96px}
 .us-play-card .us-play-duo.is-scena{align-self:center;justify-content:flex-end;width:156px;margin-right:-10px}
 .us-play-card .us-play-duo.is-scena .us-scena{flex:none;width:166px;max-width:none}
-/* «Ne avete scoperte 12 su 84» (18/12/2026, scelta di Francesco «quante ne avete viste»): under the
-   length a thin bar and the count, so a game is never mistaken for the same round played again. */
-#quiz #quizHub .us-gv2-carta-meta:has(.us-gv2-carta-scoperte){flex-wrap:wrap;row-gap:5px;white-space:normal}
-#quiz #quizHub .us-gv2-carta-scoperte{flex:1 0 100%;display:flex;align-items:center;gap:6px;min-width:0}
-#quiz #quizHub .us-gv2-carta-scoperte-bar{flex:1 1 auto;min-width:24px;height:4px;border-radius:2px;background:color-mix(in srgb,currentColor 16%,transparent);overflow:hidden}
-#quiz #quizHub .us-gv2-carta-scoperte-bar i{display:block;height:100%;border-radius:inherit;background:var(--us-accent-gradient)}
-#quiz #quizHub .us-gv2-carta-scoperte small{flex:none;font:600 10.5px/1.2 var(--us-font-ui);color:var(--us-color-text-3);white-space:nowrap}
+/* Gioca a schede piccole (18/12/2026, tavola «Gioca a schede piccole», founder «per me righe»):
+   the games are rows of one card (scene, name, a line; the row is the button), the themes one row
+   you slide, the giostra lower. The rules above stay for the giostra and older layouts; these come
+   last and say more, so they win without !important. */
+#quiz #quizHub .us-gv2-all .us-gv2-game-grid.us-gv2-righe{display:block;margin:0;border:1px solid var(--us-color-line);border-radius:22px;background:var(--us-color-surface);overflow:hidden}
+#quiz #quizHub .us-gv2-all .us-gv2-game-grid.us-gv2-righe .us-gv2-game.is-scheda[data-gv2-chip][type="button"]{display:grid;grid-template-columns:76px minmax(0,1fr) auto;grid-template-areas:"glyph name chip" "glyph line chip";align-items:center;align-content:center;gap:1px 12px;width:100%;min-height:64px;margin:0 0 -1px;padding:8px 14px 8px 10px;border:0;border-bottom:1px solid var(--us-color-line);border-radius:0;background:transparent;box-shadow:none;text-align:left;transform:none}
+#quiz #quizHub .us-gv2-all .us-gv2-game-grid.us-gv2-righe .us-gv2-game.is-scheda[data-gv2-chip][type="button"]:active{background:var(--us-color-surface-2)}
+#quiz #quizHub .us-gv2-all .us-gv2-game-grid.us-gv2-righe .us-gv2-game.is-scheda[data-gv2-chip][type="button"]:focus-visible{outline:2px solid var(--us-pg);outline-offset:-3px}
+#quiz #quizHub .us-gv2-all .us-gv2-game-grid.us-gv2-righe .us-gv2-game.is-scheda[data-gv2-chip][type="button"]::after{display:none}
+#quiz #quizHub .us-gv2-all .us-gv2-game-grid.us-gv2-righe .us-gv2-game.is-scheda[data-gv2-chip][type="button"] :is(.us-gv2-game-top,.us-gv2-game-copy){display:contents}
+#quiz #quizHub .us-gv2-all .us-gv2-game-grid.us-gv2-righe .us-gv2-game.is-scheda[data-gv2-chip][type="button"] .us-gv2-glyph{grid-area:glyph;display:flex;align-items:center;justify-content:center;justify-self:center;width:76px;height:44px;margin:0;padding:0;border:0;background:none;box-shadow:none}
+#quiz #quizHub .us-gv2-all .us-gv2-game-grid.us-gv2-righe .us-gv2-game.is-scheda[data-gv2-chip][type="button"] .us-gv2-glyph:not(.is-scena) :is(svg,.us-gv2-art){width:32px;height:32px}
+#quiz #quizHub .us-gv2-all .us-gv2-game-grid.us-gv2-righe .us-gv2-game.is-scheda[data-gv2-chip][type="button"] .us-gv2-glyph.is-scena img{display:block;width:76px;height:auto;max-height:44px;object-fit:contain}
+#quiz #quizHub .us-gv2-all .us-gv2-game-grid.us-gv2-righe .us-gv2-game.is-scheda[data-gv2-chip][type="button"]:not(:has(.us-gv2-glyph)){grid-template-areas:"name name chip" "line line chip"}
+#quiz #quizHub .us-gv2-all .us-gv2-game-grid.us-gv2-righe .us-gv2-game.is-scheda[data-gv2-chip][type="button"] .us-gv2-game-copy b{grid-area:name;align-self:end;min-width:0;padding:0;font:600 16.5px/1.15 var(--us-font-display);color:var(--us-color-text)}
+#quiz #quizHub .us-gv2-all .us-gv2-game-grid.us-gv2-righe .us-gv2-game.is-scheda[data-gv2-chip][type="button"] .us-gv2-game-copy small{grid-area:line;align-self:start;display:block;min-width:0;margin:1px 0 0;font-size:12.5px;line-height:1.3;color:var(--us-color-text-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#quiz #quizHub .us-gv2-all .us-gv2-game-grid.us-gv2-righe .us-gv2-game.is-scheda[data-gv2-chip][type="button"]:is([data-gv2-chip="played"],[data-gv2-chip="tomorrow"]) .us-gv2-game-copy b{color:var(--us-color-text-2)}
+#quiz #quizHub .us-gv2-all .us-gv2-game-grid.us-gv2-righe .us-gv2-game.is-scheda[data-gv2-chip][type="button"] .us-gv2-stato{grid-area:chip;position:static;height:22px;padding:0 8px;font-size:10.5px}
+#quiz #quizHub .us-gv2-all .us-gv2-game-grid.us-gv2-righe .us-gv2-game.is-scheda[data-gv2-chip][type="button"] :is(.us-gv2-carta-foot,.us-gv2-game-meta){display:none}
+#quiz #quizHub .us-gv2-temi-fila{display:flex;gap:8px;margin:0 calc(-1 * var(--us-gv2-gutter,20px));padding:2px var(--us-gv2-gutter,20px) 6px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;scroll-padding-inline:var(--us-gv2-gutter,20px);scrollbar-width:none}
+#quiz #quizHub .us-gv2-temi-fila::-webkit-scrollbar{display:none}
+#quiz #quizHub .us-gv2-temi-fila .us-gv2-tema{flex:0 0 112px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:4px;min-height:0;margin:0;padding:8px 6px 10px;border-radius:18px;text-align:center;scroll-snap-align:start}
+#quiz #quizHub .us-gv2-temi-fila .us-gv2-tema .us-gv2-tema-head{display:contents}
+#quiz #quizHub .us-gv2-temi-fila .us-gv2-tema .us-gv2-glyph.is-scena,#quiz #quizHub .us-gv2-temi-fila .us-gv2-tema .us-gv2-glyph{display:flex;align-items:center;justify-content:center;align-self:stretch;width:auto;height:54px;margin:0}
+#quiz #quizHub .us-gv2-temi-fila .us-gv2-tema .us-gv2-glyph.is-scena img{display:block;width:100px;height:auto;max-height:54px;object-fit:contain}
+#quiz #quizHub .us-gv2-temi-fila .us-gv2-tema b{font:600 14px/1.15 var(--us-font-display);color:var(--us-color-text)}
+#quiz #quizHub .us-gv2-temi-fila .us-gv2-tema .us-gv2-tema-stato{display:inline-flex;align-items:center;gap:3px;margin-top:2px;padding:3px 8px;border-radius:10px;background:var(--us-color-surface-2);color:var(--us-color-text-2);font:700 10.5px/1.1 var(--us-font-ui)}
+#quiz #quizHub .us-gv2-temi-fila .us-gv2-tema .us-gv2-tema-stato .us-gv2-icon{width:10px;height:10px}
+#quiz #quizHub .us-gv2-giostra .us-gv2-game-top{height:78px}
+.us-gv2-play .us-gv2-scoperte-nota{margin:2px 0 10px;font:600 12.5px/1.35 var(--us-font-ui);color:var(--us-color-text-3)}

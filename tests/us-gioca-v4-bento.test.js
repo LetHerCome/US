@@ -35,10 +35,10 @@ test('Fase 6 (D11): the tokens lead Gioca, then the games (Per voi first, Questo
   assert.deepEqual([...positions].sort((a,b)=>a-b),positions);
   assert.equal((html.match(/data-gv2-action="per-voi"/g)||[]).length,1);
   assert.equal((html.match(/data-gv2-action="swipe"/g)||[]).length,1);
-  // G7 1.0 — "E se…?" is no longer offered as a tile.
-  assert.equal((all.match(/data-gv2-family="/g)||[]).length,5);
-  // 25/11/2026: plus «Il gioco di oggi», one of them, in the giostra.
-  assert.equal((html.match(/data-gv2-family="/g)||[]).length,6);
+  // G7 1.0 — "E se…?" is no longer offered as a tile. 25/11/2026: «Il gioco di
+  // oggi», one of them, in the giostra; since 18/12/2026 only there, not in the list.
+  assert.equal((all.match(/data-gv2-family="/g)||[]).length,4);
+  assert.equal((html.match(/data-gv2-family="/g)||[]).length,5);
   assert.doesNotMatch(html,/us-gv2-rhythm|us-gv4-week|us-gv4-day/,'no budget strip, no old rail');
   assert.doesNotMatch(html,/data-streak|data-completed-days|day-played/,'no fictitious past-day progress');
 });

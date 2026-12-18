@@ -71,10 +71,11 @@ test('in the page: a still image, the same address until a look changes', () => 
 test('Gioca shows the scenes where the icons and the two faces were; the script is shipped', () => {
   const games = read('games.js'), play = read('play-us.js');
   assert.match(games, /const art = scena\(r\.game_family, 96\);\s+const face = art \|\| duo\(34/, 'Vi aspetta: the scene of the game, the two faces when it has none');
-  assert.match(games, /const art = big \|\| scheda \? scena\(id, big \? 176 : 148\) : '';/, 'the cards of Oggi per voi and of Tutti i giochi');
+  assert.match(games, /const art = big \|\| scheda \? scena\(id, big \? 140 : 76\) : '';/, 'the cards of Oggi per voi and the rows of Tutti i giochi (18/12/2026)');
   assert.match(games, /\$\{art \|\| gameArt\(id\)\}/, 'the icon stays when the scene cannot be drawn');
-  assert.match(games, /const pic = scena\(`tema_\$\{key\}`, 148\);/, 'the themes of Di cosa parlare');
-  assert.match(play, /S\.image\('play_us', \[tu, pa\], 166\)/, 'the card of Play Us');
+  assert.match(games, /const pic = scena\(`tema_\$\{key\}`, 100\);/, 'the themes of Di cosa parlare');
+  assert.match(play, /const scena = \(width = 166\) =>[\s\S]*?S\.image\('play_us', \[tu, pa\], width\)/, 'the card of Play Us');
+  assert.match(play, /const pic = scena\(76\);/, 'and its row in Tutti i giochi');
   const index = read('index.html');
   assert.ok(index.indexOf('/avatar.js?') < index.indexOf('/gioca-scene.js?') && index.indexOf('/gioca-scene.js?') < index.indexOf('/games.js?'), 'after the avatar, before Gioca');
   for (const f of ['service-worker.js', 'scripts/build-cloudflare-pages.mjs', 'scripts/build-capacitor-web.mjs']) assert.match(read(f), /gioca-scene\.js/, f);

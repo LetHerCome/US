@@ -33,11 +33,11 @@
   // laptop or a suitcase in the maze): mood '' keeps the game face. Drawings, never live heads.
   const character = (role, size, reaction, expr) => { try { return w.UsPersonaggi?.character?.(role, { size, mood: '', thing: '', ...(reaction ? { reaction } : {}), ...(expr ? { expr } : {}) }) || ''; } catch (_) { return ''; } };
   // The card's picture (gioca-scene.js): '' when the scenes or one of the two looks are not there.
-  const scena = () => {
+  const scena = (width = 166) => {
     try {
       const S = w.UsGiocaScene, P = w.UsPersonaggi;
       const tu = P?.liveConfig?.(myRole()), pa = P?.liveConfig?.(otherRole());
-      return S && tu && pa ? S.image('play_us', [tu, pa], 166) : '';
+      return S && tu && pa ? S.image('play_us', [tu, pa], width) : '';
     } catch (_) { return ''; }
   };
   // Drawn on a canvas (maze, stickers) an SVG has no page CSS: its theme colours are written in.
@@ -155,8 +155,9 @@
     if (!show) { slot.innerHTML = ''; return false; }
     const left = plusDay() ? dayLeft() : 0;
     const line = left ? `Ancora ${left} oggi` : 'Domani di nuovo';
-    // Selezione A (08/12/2026): the same card as the other games.
-    slot.innerHTML = `<button type="button" class="us-gv2-game us-play-tile is-scheda" data-play="${left ? 'invite' : 'played'}" data-us-feedback="tap" data-gv2-chip="${left ? 'ready' : 'tomorrow'}" aria-label="Play Us: ${esc(line)}"><span class="us-gv2-game-copy"><b>Play Us</b><small>${esc(line)}</small></span><span class="us-gv2-carta-foot" aria-hidden="true"><span class="us-gv2-carta-meta">8 tappe · 6 min</span><span class="us-gv2-carta-cta" data-cost="false">${left ? 'Gioca' : 'Domani'}</span></span></button>`;
+    // «Gioca a schede piccole» (18/12/2026, scelta B): a row like the other games, with its scene.
+    const pic = scena(76);
+    slot.innerHTML = `<button type="button" class="us-gv2-game us-play-tile is-scheda${pic ? ' has-scena' : ''}" data-play="${left ? 'invite' : 'played'}" data-us-feedback="tap" data-gv2-chip="${left ? 'ready' : 'tomorrow'}" aria-label="Play Us: ${esc(line)}">${pic ? `<span class="us-gv2-game-top"><span class="us-gv2-glyph is-scena" aria-hidden="true">${pic}</span></span>` : ''}<span class="us-gv2-game-copy"><b>Play Us</b><small>${esc(line)}</small></span></button>`;
     return true;
   }
   function paintCard() {

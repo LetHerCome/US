@@ -70,7 +70,7 @@ test('Pacchetto del mese: first in the giostra with Plus and plays the pack; fir
     // Selezione A (08/12/2026): the pack is the first locked theme, «Nuovo».
     const locked = await free.page.evaluate(() => [...document.querySelectorAll('#quizHub .us-gv2-temi[data-gv2-temi="locked"] .us-gv2-tema')].map((b) => ({ theme: b.dataset.gv2Theme, text: b.innerText.replace(/\s+/g, ' ').trim() })));
     assert.equal(locked[0].theme, 'annonuovo', JSON.stringify(locked));
-    assert.match(locked[0].text, /^Buon anno nuovo .*Nuovo · 5 domande · con Plus$/);
+    assert.match(locked[0].text, /^Buon anno nuovo .*Nuovo · con Plus$/);
     assert.equal(locked[1].theme, 'piccante');
     assert.equal(await free.page.evaluate(() => document.querySelectorAll('#quizHub .us-gv2-plus').length), 0, 'no vetrina any more');
     assert.deepEqual(free.errors, []);
