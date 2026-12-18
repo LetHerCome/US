@@ -31,6 +31,7 @@ Elenco completo dei bug trovati (confermati, dei revisori, sospetti) nelle note 
   - Migrazione: `20261218134452_play_us_abbandono_salvato` (solo `private.play_us_tidy`). **Da applicare su US-STAGING col via del founder**; niente Edge, niente web.
 - **Evento «ogni anno» del 29 febbraio (server):** negli anni senza 29 febbraio l'app lo mostra il 28 con «Segna come vissuto», ma il server voleva lo stesso giorno e mese e rispondeva «Non riesco a completarlo»: un compleanno del 29 febbraio non si poteva mai segnare (né dava punti) tre anni su quattro. Ora il 28 conta per lui quando febbraio non ha il 29; negli anni bisestili resta il 29. Provato su PGlite (`tests/evento-29-febbraio-db.test.js`, rosso senza la migrazione).
   - Migrazione: `20261218134455_evento_29_febbraio` (solo `public.complete_shared_event`, il resto identico a `20261214090000_punti_data_vera`). **Da applicare su US-STAGING col via del founder**; niente Edge, niente web.
+- **Profilo, il mesiversario al giorno giusto:** la riga «Insieme da … · mesiversario tra N giorni» era indietro di un giorno ogni giorno (il giorno del mesiversario diceva «mesiversario domani», mai «oggi»); per chi ha iniziato il 29, 30 o 31 nei mesi corti puntava al 1° del mese dopo, mentre il server festeggia l'ultimo giorno del mese. Ora conta i giorni di calendario con la stessa regola del server. Solo web (`settings.js`), `tests/profilo-mesiversario.test.js`.
 
 ## Uscita del 17/12/2026: Accedi con Apple e pagina App Store
 

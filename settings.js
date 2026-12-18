@@ -59,13 +59,18 @@ function daysTogether(startedOn){
   const today=Date.UTC(now.getFullYear(),now.getMonth(),now.getDate());
   return Math.max(0,Math.floor((today-start)/86400000));
 }
-function nextRelationshipLabel(startedOn){
+// Bug hunting 18/12/2026: calendar days, so the day itself says «oggi»; a start on
+// the 29th–31st counts on the last day of shorter months, like the server
+// (_shared/relationship-milestones.mjs).
+function nextRelationshipLabel(startedOn,now=new Date()){
   if(!startedOn)return '';
-  const [,m,d]=startedOn.split('-').map(Number);
-  const now=new Date();
-  let target=new Date(now.getFullYear(),now.getMonth(),d,12);
-  if(target<new Date(now.getFullYear(),now.getMonth(),now.getDate(),0))target=new Date(now.getFullYear(),now.getMonth()+1,d,12);
-  const delta=Math.max(0,Math.ceil((target-new Date(now.getFullYear(),now.getMonth(),now.getDate(),0))/86400000));
+  const [,,d]=startedOn.split('-').map(Number);
+  const y=now.getFullYear(),mo=now.getMonth();
+  const dayIn=(year,month)=>Date.UTC(year,month,Math.min(d,new Date(Date.UTC(year,month+1,0)).getUTCDate()));
+  const today=Date.UTC(y,mo,now.getDate());
+  let target=dayIn(y,mo);
+  if(target<today)target=dayIn(y,mo+1);
+  const delta=Math.round((target-today)/86400000);
   return delta===0?'mesiversario oggi':delta===1?'mesiversario domani':`mesiversario tra ${delta} giorni`;
 }
 function formatDate(value){
