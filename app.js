@@ -955,6 +955,9 @@ async function clearPrivateDeviceState(profileId=window.usProfile?.id||''){
     US_HOME_BOOT_CACHE_KEY,
     'us:home-photo:boot:v1',
     'us:home-photo-bands:v1',
+    // 18/12/2026: the location consent is the person's, not the phone's. Left here,
+    // the next account on this phone shared its position without ever saying yes.
+    'us:location:consent',
     // L'apertura che accoglie: the two characters of the opening, and your names for its hello.
     'us:launch-duo:v1',
     'us:launch-duo-png:v1',
