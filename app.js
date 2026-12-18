@@ -6005,6 +6005,9 @@ function usOnCoupleSync(payload){
   if(kind==='stories')return window.usRefreshStories?.();
   // 27/11/2026: the other one changed colour, shape or outfit.
   if(kind==='looks')return refreshUsCoupleLooks();
+  // Bug hunting 18/12/2026: the partner answered the question of the day (their
+  // row is not readable, so Realtime never brings it; this signal does).
+  if(kind==='daily')return scheduleUsRealtimeRefresh('daily');
 }
 function startUsRealtime(){
   if(!window.usProfile)return;

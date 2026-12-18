@@ -116,7 +116,8 @@
     "20261216090000_inglese_play_us_archivio_gioca.sql",
     "20261217100000_apple_sign_in_tokens.sql",
     "20261218134452_play_us_abbandono_salvato.sql",
-    "20261218134455_evento_29_febbraio.sql"
+    "20261218134455_evento_29_febbraio.sql",
+    "20261218135111_risposta_partner_tempo_reale.sql"
   ],
   "forward_migrations": [
     "20261004110718_f2c_edge_cron_source_of_truth.sql",
@@ -228,7 +229,8 @@
     "20261216090000_inglese_play_us_archivio_gioca.sql",
     "20261217100000_apple_sign_in_tokens.sql",
     "20261218134452_play_us_abbandono_salvato.sql",
-    "20261218134455_evento_29_febbraio.sql"
+    "20261218134455_evento_29_febbraio.sql",
+    "20261218135111_risposta_partner_tempo_reale.sql"
   ],
   "counts": {
     "repo_files": 47,
