@@ -2785,7 +2785,10 @@ for(const [id,statusId] of [['usAppleSignIn','loginStatus'],['usAppleSignUp','us
 })();
 
 let usIncomingThink=null;
-let usThinkOperationId=null;
+// The id of a Ti penso whose answer was lost serves a prompt retry only (bug hunting
+// 18/12/2026): kept for ever, the next Ti penso, even hours later, was the same send.
+let usThinkOperationId=null,usThinkOperationAt=0;
+const US_THINK_RETRY_MS=2*60*1000;
 let usThinkReactionFinal=null;
 let usThinkReactionInFlight=false;
 // Ti penso ricevuto (tavola del 25/11/2026): the reply chosen at the tap, so the characters answer before the server does.
@@ -5841,7 +5844,8 @@ async function usSendThinkNow(taps){
   const btn=document.getElementById('thinkButton');
   const profiles=await getCoupleProfiles(),partner=partnerFromProfiles(profiles);
   if(!partner){toast('La tua persona non è ancora collegata');return false;}
-  if(!usThinkOperationId)usThinkOperationId=globalThis.crypto?.randomUUID?.()||String(Date.now())+'-'+Math.random().toString(16).slice(2);
+  if(usThinkOperationId&&Date.now()-usThinkOperationAt>US_THINK_RETRY_MS)usThinkOperationId=null;
+  if(!usThinkOperationId){usThinkOperationId=globalThis.crypto?.randomUUID?.()||String(Date.now())+'-'+Math.random().toString(16).slice(2);usThinkOperationAt=Date.now();}
   let {data,error}=await sb.rpc('send_think',n>1?{operation_id:usThinkOperationId,p_taps:n}:{operation_id:usThinkOperationId});
   // A server without 20261127141307 knows only operation_id: the combo still leaves, as one Ti penso.
   if(error&&n>1&&(error.code==='PGRST202'||/p_taps/.test(String(error.message||''))))({data,error}=await sb.rpc('send_think',{operation_id:usThinkOperationId}));
