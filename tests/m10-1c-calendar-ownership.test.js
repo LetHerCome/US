@@ -215,7 +215,8 @@ test('M10.1C: the week view shows each commitment in the colour of whose it is, 
   const week = noi.match(/function weekMarkup\(index\) \{[\s\S]*?\n\}/)?.[0] || '';
   assert.match(week, /chipMarkup\(day,item\)/);
   assert.match(week, /Sera libera/);
-  assert.match(noi, /aria-label="\$\{esc\(item\.title\)\}, \$\{esc\(ownerLabel\(item\)\)\}, \$\{esc\(item\.time\)\}"/, 'each chip names its owner for assistive tech');
+  // Antigravity 18/12/2026: busyText(item) is the title, or «Busy» for a phone slot in English.
+  assert.match(noi, /aria-label="\$\{esc\(busyText\(item\)\)\}, \$\{esc\(ownerLabel\(item\)\)\}, \$\{esc\(item\.time\)\}"/, 'each chip names its owner for assistive tech');
 });
 
 test('M10.1C: free time together still comes from computeFreeTogether, unchanged', () => {

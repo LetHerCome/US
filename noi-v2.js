@@ -316,8 +316,8 @@ function freeEvenings(index,days){
   if(typeof reader!=='function'||!snapshot)return new Set();
   const now=today(),dates=days.filter(day=>day>=now),eventTimesByDate={};
   for(const day of dates)eventTimesByDate[day]=(index.get(day)||[]).filter(item=>item.kind==='event'&&clockOf(item.time)).map(item=>item.time);
-  const phoneBusy=(snapshot.phone||[]).map(p=>({...p,entry_type:'personal'}));
-  try{return new Set(reader({appointments:[...(snapshot.appointments||[]),...phoneBusy],profiles:snapshot.profiles||[],dates,eventTimesByDate}));}
+  // «Liberi insieme» stays with the couple's own commitments (decision: rimandata).
+  try{return new Set(reader({appointments:snapshot.appointments||[],profiles:snapshot.profiles||[],dates,eventTimesByDate}));}
   catch(e){console.warn('[US Noi V2] free evenings',e);return new Set();}
 }
 function weekSummary(count){
