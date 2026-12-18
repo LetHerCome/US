@@ -10,6 +10,15 @@ const ROOT = path.resolve(__dirname, '..');
 const read = (file) => fs.readFileSync(path.join(ROOT, file), 'utf8');
 const L = require('../left-for-you.js');
 
+// Bug hunting 18/12/2026: a failed send left its uploaded file in storage, one more at every «Riprova».
+test('a failed send: the file goes when the server refused the row, stays for the retry when the answer was lost', () => {
+  assert.equal(L.sendLeftNoRow({ code: '42501', message: 'new row violates row-level security policy' }), true);
+  assert.equal(L.sendLeftNoRow({ code: 'P0001', message: 'capsule_day_invalid' }), true);
+  assert.equal(L.sendLeftNoRow({ code: '', message: 'TypeError: Failed to fetch' }), false, 'no answer: the row may be there');
+  assert.equal(L.sendLeftNoRow(new TypeError('Failed to fetch')), false);
+  assert.equal(L.sendLeftNoRow(null), false);
+});
+
 const XMAS = Date.parse('2026-12-25T08:00:00Z'); // 9:00 in Rome
 const at = (iso) => Date.parse(iso);
 
@@ -27,6 +36,11 @@ test('capsula app: the countdown, in days, then hours and minutes on the day', (
   assert.equal(L.capsuleCountdown(XMAS, at('2026-12-25T06:50:00Z')), 'manca 1 ora e 10 minuti');
   assert.equal(L.capsuleCountdown(XMAS, at('2026-12-25T07:59:30Z')), 'manca 1 minuto');
   assert.equal(L.capsuleCountdown(XMAS, XMAS), 'si apre adesso');
+  // Bug hunting 18/12/2026: never «2 ore e 1 minuto» at exactly 2 hours, nor «1 ora e 60 minuti».
+  assert.equal(L.capsuleCountdown(XMAS, at('2026-12-25T06:00:00Z')), 'mancano 2 ore');
+  assert.equal(L.capsuleCountdown(XMAS, at('2026-12-25T06:00:30Z')), 'mancano 2 ore');
+  assert.equal(L.capsuleCountdown(XMAS, at('2026-12-25T07:00:00Z')), 'manca 1 ora');
+  assert.equal(L.capsuleCountdown(XMAS, at('2026-12-25T06:59:30Z')), 'manca 1 ora e 1 minuto');
   assert.equal(L.capsuleSealText(XMAS, at('2026-12-13T18:00:00Z')), '12g');
   assert.equal(L.capsuleSealText(XMAS, at('2026-12-25T05:00:00Z')), 'oggi');
 });

@@ -1987,6 +1987,13 @@
     return (fromType || 'bin').replace(/[^a-z0-9]/gi, '') || 'bin';
   }
 
+  // Bug hunting 18/12/2026: the file goes up before the row. A server that answered
+  // with an error code wrote no row, so the file can go; with no answer (network)
+  // the row may be there, so the file stays and «Riprova» sends the same one
+  // (composer.uploaded) instead of one more copy.
+  function sendLeftNoRow(error) {
+    return Boolean(error && typeof error.code === 'string' && error.code.trim());
+  }
   async function uploadComposerMedia(file, kind, capsule = false) {
     const client = getClient();
     const me = window.usProfile;
@@ -2105,8 +2112,12 @@
     let uploaded = '';
     try {
       if (kind === 'photo' || kind === 'audio' || kind === 'video') {
-        mediaPath = await uploadComposerMedia(file, kind, Boolean(capsuleDay));
+        const again = composer.uploaded;
+        mediaPath = again && again.file === file && again.capsule === Boolean(capsuleDay)
+          ? again.path
+          : await uploadComposerMedia(file, kind, Boolean(capsuleDay));
         uploaded = mediaPath;
+        composer.uploaded = { file, capsule: Boolean(capsuleDay), path: mediaPath };
       }
       const { data: inserted, error } = await client.from('left_for_you').insert({
         couple_id: me.couple_id,
@@ -2119,6 +2130,7 @@
         ...(capsuleDay ? { opens_at: `${capsuleDay}T12:00:00Z` } : {}),
       }).select('id').single();
       if (error) throw error;
+      composer.uploaded = null;
       if (inserted?.id) window.sendWebPushEvent?.('left_for_you', inserted.id).catch?.(() => {});
       window.UsPlus?.noteGesture?.();
       if (PLUS_MEDIA.has(kind)) window.UsPlus?.refresh?.();
@@ -2130,9 +2142,12 @@
       setTimeout(() => { if (!composer.sending) closeComposer(); }, 1100);
     } catch (error) {
       console.warn('[US Left for You] send', error);
+      // Refused by the server (the quota too): the uploaded file goes, nothing stays half sent.
+      if (uploaded && (sendLeftNoRow(error) || window.UsPlus?.quotaFromError?.(error))) {
+        client.storage.from('us-media').remove([uploaded]).catch?.(() => {});
+        composer.uploaded = null;
+      }
       if (window.UsPlus?.quotaFromError?.(error)) {
-        // Refused by the quota: the uploaded file goes too, nothing stays half sent.
-        if (uploaded) client.storage.from('us-media').remove([uploaded]).catch?.(() => {});
         plusStop(error);
         return;
       }
@@ -2206,11 +2221,15 @@
     const days = daysBetween(romeDay(nowMs), romeDay(opensMs));
     if (days >= 2) return `mancano ${days} giorni`;
     if (days === 1) return 'si apre domani';
-    const h = Math.floor(left / 36e5);
-    const m = Math.max(1, Math.ceil((left % 36e5) / 6e4));
+    // Whole minutes first, then hours (bug hunting 18/12/2026: 2 h exactly said
+    // «2 ore e 1 minuto», 1 h 59 min 30 s «1 ora e 60 minuti»).
+    const total = Math.max(1, Math.ceil(left / 6e4));
+    const h = Math.floor(total / 60);
+    const m = total % 60;
     const mins = `${m} ${m === 1 ? 'minuto' : 'minuti'}`;
+    const hours = `${h} ${h === 1 ? 'ora' : 'ore'}`;
     // The verb follows the first number: «manca 1 ora e…», «mancano 20 minuti».
-    if (h) return `${h === 1 ? 'manca' : 'mancano'} ${h} ${h === 1 ? 'ora' : 'ore'} e ${mins}`;
+    if (h) return `${h === 1 ? 'manca' : 'mancano'} ${hours}${m ? ` e ${mins}` : ''}`;
     return `${m === 1 ? 'manca' : 'mancano'} ${mins}`;
   }
   // On the seal: «12g», «1g», «oggi».
@@ -2524,7 +2543,7 @@
     refreshLastOutcome, lastOutcomeText, openedWhen,
     tap, applyEnvelopeState, updateEntry, envelopeStateFor, envelopeIsResolved, subscribeRealtime, handleIncoming, alignCurrentToRenderedItem,
     setComposerKind, openComposer, closeComposer, send, updateComposerValidity, composerCanSend,
-    refreshCapsules, setCapsule, capsuleChoice, capsuleDayLabel, capsuleCountdown, capsuleSealText, defaultCapsuleDay, capsuleBounds,
+    sendLeftNoRow, refreshCapsules, setCapsule, capsuleChoice, capsuleDayLabel, capsuleCountdown, capsuleSealText, defaultCapsuleDay, capsuleBounds,
     startRecording, stopRecording, discardRecording, toggleVoiceRecording,
     bindAudioStepPlayer, paintAudioStepPlayer, stopActiveAudioPlayer,
     openCamera, pickFile, closeCamera, switchCamera, captureCameraPhoto, useCameraPhoto, retakeCameraPhoto, discardCameraCapture, composer,

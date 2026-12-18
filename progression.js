@@ -802,11 +802,14 @@ function renderRhythm(next = state) {
   const segments = Array.from($('usProgressionRhythmDays')?.children || []);
   const last = next.rhythm_today ? segments.length - 1 : segments.length - 2;
   segments.forEach((segment, i) => segment.classList?.toggle?.('on', i <= last && i > last - days));
-  // The seven days end today: each knows its weekday (L M M G V S D), today is marked.
+  // The seven days end today: each knows its weekday (L M M G V S D), today is marked;
+  // the initials follow the app's language (S M T W T F S in English).
   const today = new Date();
+  let initial = (d) => 'DLMMGVS'[d.getDay()];
+  try { const f = new Intl.DateTimeFormat(window.UsI18n?.tag || 'it-IT', { weekday: 'narrow' }); initial = (d) => f.format(d); } catch (_) { /* the Italian letters */ }
   segments.forEach((segment, i) => {
     const day = new Date(today.getFullYear(), today.getMonth(), today.getDate() - (segments.length - 1 - i));
-    segment.dataset && (segment.dataset.day = 'DLMMGVS'[day.getDay()]);
+    segment.dataset && (segment.dataset.day = initial(day));
     segment.classList?.toggle?.('today', i === segments.length - 1);
   });
   const hub = $('noiHubResonanceMeta');

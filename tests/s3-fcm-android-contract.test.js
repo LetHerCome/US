@@ -141,7 +141,8 @@ test('Android service never re-creates the partner channel with different name o
   assert.ok(ensure.indexOf('if (existing != null) return existing;') < ensure.indexOf('createNotificationChannel('), 'create only when missing');
   assert.match(ensure, /UsPushChannels\.ALL/);
   const channels = read(CHANNELS);
-  assert.match(channels, /new Channel\(PARTNER, "Dalla tua persona", "[^"]+", IMPORTANCE_HIGH\)/);
+  // 18/12/2026: the English name and description too (phones that are not Italian).
+  assert.match(channels, /new Channel\(PARTNER, "Dalla tua persona", "[^"]+",\s*"From your person", "[^"]+", IMPORTANCE_HIGH\)/);
 });
 
 test('Android service fails closed on legacy, unknown or foreign-installation packets', () => {
