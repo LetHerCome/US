@@ -215,10 +215,10 @@ test('«L\'avete fatto?»: the server tells a proposal from a lived idea; only a
   assert.equal(await run(null), false);
   const notes = read('couple-notes.js');
   assert.ok(notes.includes("fatto={...f,step:ok==='proposed'?'waiting':'photo'};"));
-  assert.ok(notes.includes('<h2 class="us-fatto-title" translate="no">Ora manca ${esc(partnerName())}</h2>'));
+  assert.ok(notes.includes('<h2 class="us-fatto-title" translate="no">${esc(w.usT?w.usT(\'Ora manca {name}\',{name:partnerName()}):`Ora manca ${partnerName()}`)}</h2>'), 'the name stays as written, «Ora manca» in the app\'s language');
   const waiting = notes.slice(notes.indexOf("if(f.step==='waiting')"), notes.indexOf("if(f.step==='photo')"));
   assert.doesNotMatch(waiting, /data-fatto-photo|foto/, 'no photo while the other yes is missing');
-  assert.ok(notes.includes("${f.partnerSaid?'Con il tuo sì l’idea è fatta e US vi propone una foto in Ricordi.':`Dopo il tuo sì manca quello di ${esc(partnerName())}: con tutti e due l’idea è fatta.`} Ve lo chiede una volta sola."));
+  assert.ok(notes.includes("${f.partnerSaid?'Con il tuo sì l’idea è fatta e US vi propone una foto in Ricordi. Ve lo chiede una volta sola.':`Dopo il tuo sì manca quello di ${esc(partnerName())}: con tutti e due l’idea è fatta. Ve lo chiede una volta sola.`}"));
   assert.doesNotMatch(notes, /Con un sì l’idea diventa fatta/);
 });
 

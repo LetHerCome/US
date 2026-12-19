@@ -168,6 +168,8 @@ function itemsByDate(data=snapshot,span=nearMonths()) {
   for(const list of map.values())list.sort((a,b)=>a.sort.localeCompare(b.sort));
   return map;
 }
+// A day's label is built from pieces: each one in the app's language (fix 1.7.2, 19/12/2026).
+const trLabel=(text)=>globalThis.usT?.(text)??text;
 function dayLabel(day){return dateOf(day).toLocaleDateString((globalThis.UsI18n?.tag||'it-IT'),{weekday:'long',day:'numeric',month:'long'});}
 // The chosen day's heading carries the year only outside this year.
 function dayTitle(day){
@@ -278,7 +280,7 @@ function calendarMarkup(index) {
     const bars=items.slice(0,BAR_MAX).map(item=>`<span class="us-noi-v2-bar${item.kind==='relationship'?' is-milestone':item.kind==='phone'?' is-phone':''}" data-owner="${ownerOf(item)}"${item.kind==='relationship'||item.busy?'':' translate="no"'}>${esc(cellLabel(item))}</span>`).join('');
     const more=items.length>BAR_MAX?`<span class="us-noi-v2-more">+${items.length-BAR_MAX}</span>`:'';
     const plans=items.length===1?'1 impegno':items.length?`${items.length} impegni`:'niente in programma';
-    return `<button type="button" class="us-noi-v2-day${active?' is-selected':''}${photo?' has-photo':''}${todayFlag?' is-today':''}${day<now?' is-past':''}" data-noi-day="${day}" aria-pressed="${active}" ${todayFlag?'aria-current="date"':''} aria-label="${esc(dayLabel(day))}${todayFlag?', oggi':''}${photo?', con un Ricordo':''}, ${plans}">
+    return `<button type="button" class="us-noi-v2-day${active?' is-selected':''}${photo?' has-photo':''}${todayFlag?' is-today':''}${day<now?' is-past':''}" data-noi-day="${day}" aria-pressed="${active}" ${todayFlag?'aria-current="date"':''} aria-label="${esc([dayLabel(day),todayFlag&&trLabel('oggi'),photo&&trLabel('con un Ricordo'),trLabel(plans)].filter(Boolean).join(', '))}">
       ${photo?`<img class="us-noi-v2-day-photo" src="${esc(photo.thumb)}" alt="" loading="lazy" decoding="async">`:''}<span class="us-noi-v2-day-number">${n}</span><span class="us-noi-v2-day-bars" aria-hidden="true">${bars}${more}</span>
     </button>`;
   }).join('');
@@ -338,7 +340,7 @@ function weekMarkup(index) {
     const evening=free.has(day)?'<span class="us-noi-v2-chip us-noi-v2-free" data-owner="noi">Sera libera</span>':'';
     const lane=items.length||evening?sortedForBoard(items).map(item=>chipMarkup(day,item)).join('')+evening:'<small class="us-noi-v2-week-empty">Libero</small>';
     return `<section class="us-noi-v2-week-row${active?' is-selected':''}${isToday?' is-today':''}">
-      <button type="button" class="us-noi-v2-list-date" data-noi-day="${day}" aria-pressed="${active}" aria-label="${esc(dayLabel(day))}${isToday?', oggi':''}"><b>${when.getDate()}</b><small>${esc(weekdays[(when.getDay()+6)%7][1].slice(0,3))}</small></button>
+      <button type="button" class="us-noi-v2-list-date" data-noi-day="${day}" aria-pressed="${active}" aria-label="${esc(dayLabel(day))}${isToday?`, ${esc(trLabel('oggi'))}`:''}"><b>${when.getDate()}</b><small>${esc(weekdays[(when.getDay()+6)%7][1].slice(0,3))}</small></button>
       <div class="us-noi-v2-week-lane">${lane}</div>
     </section>`;
   }).join('');

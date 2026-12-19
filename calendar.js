@@ -5,9 +5,9 @@
 (() => {
 'use strict';
 
-const MONTHS_IT = ['Gennaio', 'Febbraio', 'Marzo', 'Aprile', 'Maggio', 'Giugno', 'Luglio', 'Agosto', 'Settembre', 'Ottobre', 'Novembre', 'Dicembre'];
-const WEEKDAYS_IT = ['Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab', 'Dom'];
-const WEEKDAY_LONG_IT = ['lunedì', 'martedì', 'mercoledì', 'giovedì', 'venerdì', 'sabato', 'domenica'];
+// Days and months in the app's language (Intl gives the same Italian as the
+// old fixed lists: «3 marzo», «martedì 3 marzo», «mar 3 mar»).
+const calDateFmt = (opts) => { try { return new Intl.DateTimeFormat(globalThis.UsI18n?.tag || 'it-IT', opts); } catch (_) { return new Intl.DateTimeFormat('it-IT', opts); } };
 // Fixed, never re-derived from the viewer's own identity — both partners'
 // devices must resolve the same lane/palette for the same person.
 const ROLE_ORDER = ['beatrice', 'francesco'];
@@ -259,7 +259,8 @@ function tempoWindowLabel(startISO, endISO, dayStartISO, dayEndISO) {
 }
 
 function formatDateRangeLabel(startISO, endISO) {
-  const fmtOne = (iso) => { const d = parseISODate(iso); return `${d.getDate()} ${MONTHS_IT[d.getMonth()].toLowerCase()}`; };
+  const fmt = calDateFmt({ day: 'numeric', month: 'long' });
+  const fmtOne = (iso) => fmt.format(parseISODate(iso));
   return startISO === endISO ? fmtOne(startISO) : `${fmtOne(startISO)} → ${fmtOne(endISO)}`;
 }
 
@@ -1038,7 +1039,7 @@ function toggleAllDayFields() {
 }
 function longDayLabel(dateISO) {
   const d = parseISODate(dateISO);
-  return `${capitalize(WEEKDAY_LONG_IT[(d.getDay() + 6) % 7])} ${d.getDate()} ${MONTHS_IT[d.getMonth()].toLowerCase()}`;
+  return capitalize(calDateFmt({ weekday: 'long', day: 'numeric', month: 'long' }).format(d));
 }
 // M9C — il giorno scelto e ciò che c'è già: ogni impegno resta toccabile e
 // apre il suo dettaglio (mai una creazione al suo posto).
@@ -1461,7 +1462,7 @@ function calendarWhenLabel(entry) {
   const dateISO = entry.is_all_day ? entry.start_date : localDateFromInstant(entry.starts_at);
   if (!dateISO) return '';
   const d = parseISODate(dateISO);
-  const day = `${WEEKDAYS_IT[(d.getDay() + 6) % 7].toLowerCase()} ${d.getDate()} ${MONTHS_IT[d.getMonth()].slice(0, 3).toLowerCase()}`;
+  const day = calDateFmt({ weekday: 'short', day: 'numeric', month: 'short' }).format(d);
   if (entry.is_all_day) return day;
   const s = new Date(entry.starts_at);
   return `${day}, ${pad2(s.getHours())}:${pad2(s.getMinutes())}`;

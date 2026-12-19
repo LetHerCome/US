@@ -294,7 +294,7 @@ function install(w){
     if(f.step==='waiting')return `<li class="us-fatto" data-fatto>
       <span class="us-fatto-grab" aria-hidden="true"></span>
       <div class="us-fatto-duo" aria-hidden="true">${duo}</div>
-      <h2 class="us-fatto-title" translate="no">Ora manca ${esc(partnerName())}</h2>
+      <h2 class="us-fatto-title" translate="no">${esc(w.usT?w.usT('Ora manca {name}',{name:partnerName()}):`Ora manca ${partnerName()}`)}</h2>
       <p class="us-fatto-q">Quando dice di sì anche ${esc(partnerName())}, «${esc(f.title)}» va tra le idee fatte.</p>
       <div class="us-fatto-actions"><button type="button" class="us-fatto-yes" data-focus-close>Va bene</button></div>
     </li>`;
@@ -311,7 +311,7 @@ function install(w){
       <h2 class="us-fatto-title" translate="no">${esc(label)}, ${esc(f.title)}</h2>
       <p class="us-fatto-q">${f.partnerSaid?`L’avete fatto? ${esc(partnerName())} dice di sì.`:'L’avete fatto?'}</p>
       <div class="us-fatto-actions"><button type="button" class="us-fatto-yes" data-fatto-yes>Sì, l’abbiamo fatto</button><button type="button" class="us-fatto-no" data-fatto-later>Non ancora, scegliamo un altro giorno</button></div>
-      <p class="us-fatto-note">${f.partnerSaid?'Con il tuo sì l’idea è fatta e US vi propone una foto in Ricordi.':`Dopo il tuo sì manca quello di ${esc(partnerName())}: con tutti e due l’idea è fatta.`} Ve lo chiede una volta sola.</p>
+      <p class="us-fatto-note">${f.partnerSaid?'Con il tuo sì l’idea è fatta e US vi propone una foto in Ricordi. Ve lo chiede una volta sola.':`Dopo il tuo sì manca quello di ${esc(partnerName())}: con tutti e due l’idea è fatta. Ve lo chiede una volta sola.`}</p>
     </li>`;
   }
   let askTimer=0;

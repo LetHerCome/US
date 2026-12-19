@@ -15,7 +15,7 @@ const ROOT = path.resolve(__dirname, '..');
 const read = (file) => fs.readFileSync(path.join(ROOT, file), 'utf8');
 const collapse = (text) => text.replace(/\s+/g, ' ').trim();
 // Words that read the same in English (names of things, the brand).
-const SAME = new Set(['account', 'email', 'US', 'US Plus', 'PLUS', 'Widget', 'Home', 'Video']);
+const SAME = new Set(['account', 'email', 'US', 'US Plus', 'PLUS', 'Widget', 'Home', 'Video', 'Password', 'ELIMINA', 'App:']);
 const decode = (text) => text.replace(/&#x([0-9a-f]+);/gi, (all, hex) => String.fromCodePoint(parseInt(hex, 16))).replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&rsquo;/g, '’');
 
 // The keys of `const EN = { … }` in source order: a small tokenizer that
@@ -79,4 +79,22 @@ test('index.html: headings and buttons split by <em>/<br> have every piece in En
     }
   }
   assert.deepEqual([...new Set(missing)], [], `pezzi senza inglese:\n${[...new Set(missing)].join('\n')}`);
+});
+
+test('public pages /invito and /elimina-account: every text has its English and the dictionary is loaded', () => {
+  const dict = I18n.compile(EN);
+  const missing = [];
+  for (const file of ['invito.html', 'elimina-account.html']) {
+    const html = read(file);
+    assert.match(html, /<script src="\/i18n\.js" data-us-en="\/i18n-en\.js"><\/script>/, `${file} loads i18n.js before the body`);
+    const body = html.slice(html.indexOf('<body')).replace(/<!--[\s\S]*?-->/g, '').replace(/<(\w+)[^>]*translate="no"[^>]*>[\s\S]*?<\/\1>/g, ' ');
+    const pieces = body.split(/<[^>]+>/);
+    for (const m of body.matchAll(/\s(?:aria-label|placeholder|title|alt)="([^"]+)"/g)) pieces.push(m[1]);
+    for (const piece of pieces) {
+      const text = collapse(decode(piece));
+      if (!/[A-Za-zÀ-ÿ]{2}/.test(text) || SAME.has(text) || /^[—–-]$/.test(text)) continue;
+      if (I18n.lookup(dict, text) === null) missing.push(`${file}: «${text}»`);
+    }
+  }
+  assert.deepEqual([...new Set(missing)], [], `senza inglese:\n${[...new Set(missing)].join('\n')}`);
 });

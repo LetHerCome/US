@@ -790,12 +790,11 @@ function renderRhythm(next = state) {
   const block = $('usProgressionRhythm');
   if (block && block.hidden !== !SINTONIA_SHOW_RITMO) block.hidden = !SINTONIA_SHOW_RITMO;
   const days = Math.max(0, Number(next.rhythm_days) || 0);
-  const compact = days === 1 ? '1 giorno' : `${days} giorni`;
   const value = $('usProgressionRhythmValue');
   const copy = $('usProgressionRhythmCopy');
   // La vostra settimana (Il vostro angolo, 25/11/2026): «3 giorni di fila»,
   // a heart for each day; with none, an invitation, never an empty score.
-  setText(value, days > 0 ? `${compact} di fila` : '');
+  setText(value, days > 0 ? (days === 1 ? '1 giorno di fila' : `${days} giorni di fila`) : '');
   setText(copy, next.rhythm_today
     ? 'Oggi c’eravate.'
     : days > 0 ? 'Una piccola cosa oggi mantiene il Ritmo.' : 'Iniziate oggi: basta una risposta alla domanda.');
