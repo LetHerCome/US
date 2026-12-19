@@ -97,7 +97,20 @@ const daysMonthiversaryEdit = (text) => DAYS_MONTHIVERSARY.reduce((out, [from, t
   return out.replace(from, to);
 }, text);
 
-test('F2A.1 monthiversary-job: repo source is the deployed v4 bytes plus only the F2C VAPID edit, the N2 dispatcher edit, the US 1.0 date/copy edit and the days milestones', () => {
+// Patch 1.7.2 (A3): the cron key is compared in constant time (sameSecret) and
+// each push carries a stable dedupeKey (one per person, couple and day).
+const A3_MONTHIVERSARY = [
+  ['import { nativeTransport } from "../_shared/native-push-env.ts";\n',
+    'import { nativeTransport } from "../_shared/native-push-env.ts";\nimport { sameSecret } from "../_shared/same-secret.mjs";\n'],
+  ['if(keyError||!expected||supplied!==expected)return', 'if(keyError||!expected||!(await sameSecret(supplied,expected)))return'],
+  ['recipientIds:[id],coupleId:couple.id,eventType:kind,', 'recipientIds:[id],coupleId:couple.id,dedupeKey:`relationship:${couple.id}:${today}:${id}`,eventType:kind,'],
+];
+const a3MonthiversaryEdit = (text) => A3_MONTHIVERSARY.reduce((out, [from, to]) => {
+  assert.equal(out.split(from).length, 2, `A3 edit applies exactly once: ${from.slice(0, 60)}`);
+  return out.replace(from, to);
+}, text);
+
+test('F2A.1 monthiversary-job: repo source is the deployed v4 bytes plus only the F2C VAPID edit, the N2 dispatcher edit, the US 1.0 date/copy edit, the days milestones and the 1.7.2 key/dedupe edit', () => {
   const deployed = F2A.monthiversary_job;
   assert.equal(deployed.slug, 'monthiversary-job');
   assert.equal(deployed.version, 4);
@@ -106,7 +119,7 @@ test('F2A.1 monthiversary-job: repo source is the deployed v4 bytes plus only th
   assert.deepEqual(names, ['deno.json', 'index.ts']);
   for (const file of deployed.files) {
     const local = fs.readFileSync(path.join(ROOT, 'supabase/functions/monthiversary-job', file.name)).toString('utf8');
-    const expected = file.name === 'index.ts' ? daysMonthiversaryEdit(us10MonthiversaryEdit(n2MonthiversaryEdit(f2cMonthiversaryEdit(file.content)))) : file.content;
+    const expected = file.name === 'index.ts' ? a3MonthiversaryEdit(daysMonthiversaryEdit(us10MonthiversaryEdit(n2MonthiversaryEdit(f2cMonthiversaryEdit(file.content))))) : file.content;
     if (file.name === 'index.ts') {
       assert.notEqual(f2cMonthiversaryEdit(file.content), file.content, 'the F2C edit applies to the recovered bytes');
       assert.notEqual(n2MonthiversaryEdit(f2cMonthiversaryEdit(file.content)), f2cMonthiversaryEdit(file.content), 'the N2 edit applies on top of F2C');

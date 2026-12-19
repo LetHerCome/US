@@ -4,6 +4,7 @@ import webpush from "npm:web-push@3.6.7";
 import { vapidSubject } from "../_shared/web-push-vapid.mjs";
 import { buildNotification, deliverNotification, recipientLocales } from "../_shared/notification-core.mjs";
 import { nativeTransport } from "../_shared/native-push-env.ts";
+import { sameSecret } from "../_shared/same-secret.mjs";
 import { dueMilestones } from "../_shared/relationship-milestones.mjs";
 const VAPID_PUBLIC_KEY="BChjUsr-rF5fq-qgLrbsFn76z9GQaWJ7-a-_UX0gzU6hkSRC4r4GLwmQLtkuad_ntDBE6Fhr76jr_r7OBQdfuss";
 function secretKey(){const modern=Deno.env.get("SUPABASE_SECRET_KEYS");if(modern){try{const p=JSON.parse(modern);if(p?.default)return p.default;const first=Object.values(p||{})[0];if(typeof first==="string")return first;}catch(_){}}return Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")||"";}
@@ -15,7 +16,7 @@ Deno.serve(async(req:Request)=>{
     const url=Deno.env.get("SUPABASE_URL")||"",key=secretKey();if(!url||!key)return new Response("Server config missing",{status:500});
     const admin=createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false}});
     const supplied=req.headers.get("x-us-cron-key")||"";const {data:expected,error:keyError}=await admin.rpc("get_internal_monthiversary_cron_key");
-    if(keyError||!expected||supplied!==expected)return new Response("Unauthorized",{status:401});
+    if(keyError||!expected||!(await sameSecret(supplied,expected)))return new Response("Unauthorized",{status:401});
     const now=romeParts();if(now.hour!==9)return Response.json({skipped:true,reason:"outside-local-hour"});const today=iso(now.year,now.month,now.day);
     const {data:couples,error:couplesError}=await admin.from("couples").select("id,started_on");if(couplesError)throw couplesError;
     const {data:vapidPrivate,error:vapidError}=await admin.rpc("get_internal_vapid_private_key");if(vapidError||!vapidPrivate)throw new Error("VAPID unavailable");webpush.setVapidDetails(vapidSubject(),VAPID_PUBLIC_KEY,vapidPrivate as string);
@@ -30,7 +31,7 @@ Deno.serve(async(req:Request)=>{
       const {data:profiles}=await admin.from("profiles").select("id").eq("couple_id",couple.id);let ids=(profiles||[]).map((p:{id:string})=>p.id);if(!ids.length)continue;
       const {data:prefs}=await admin.from("notification_preferences").select("user_id,relationship").in("user_id",ids);const prefMap=new Map((prefs||[]).map((p:any)=>[p.user_id,p.relationship]));ids=ids.filter(id=>prefMap.has(id)?Boolean(prefMap.get(id)):true);if(!ids.length)continue;
       const locales=await recipientLocales(admin,ids);
-      for(const id of ids){const result=await deliverNotification(admin,{notification:buildNotification("relationship",{kind,months,days,tag:`relationship-${today}`,locale:locales.get(id)}),recipientIds:[id],coupleId:couple.id,eventType:kind,web:{send:(s:unknown,p:string,o:unknown)=>webpush.sendNotification(s as any,p,o as any)},native:nativeTransport()});delivered+=result.delivered||0;}
+      for(const id of ids){const result=await deliverNotification(admin,{notification:buildNotification("relationship",{kind,months,days,tag:`relationship-${today}`,locale:locales.get(id)}),recipientIds:[id],coupleId:couple.id,dedupeKey:`relationship:${couple.id}:${today}:${id}`,eventType:kind,web:{send:(s:unknown,p:string,o:unknown)=>webpush.sendNotification(s as any,p,o as any)},native:nativeTransport()});delivered+=result.delivered||0;}
     }
     return Response.json({ok:true,awarded,delivered,date:today});
   }catch(error){console.error(error);return Response.json({error:"job failed"},{status:500});}

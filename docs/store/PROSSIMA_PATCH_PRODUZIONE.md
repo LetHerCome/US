@@ -106,6 +106,14 @@ Corretto da Claude prima di unirlo:
   - ripresa dell'apertura dimenticata all'uscita;
   - file di un'altra build solo offline.
 
+### Server dalla revisione di Antigravity, Blocco A2–A4 (ramo `claude/fix-1-7-2-server`, 19/12/2026)
+
+Le Carte del mese in inglese (A1) restano fuori: si rivedono con Francesco.
+
+- **Promemoria del calendario in inglese (A2):** chi ha l'app in inglese riceve «In one hour: …», «Tomorrow at 20:30: …», «<nome> reminds you: Dinner, tomorrow at 20:30 ♡» (senza nome «Your person»), titolo «US. · Calendar». La lingua è quella del destinatario (`profiles.locale`); l'italiano non cambia. Edge: `calendar-reminders-worker` (con `_shared/calendar-reminder-copy.mjs`).
+- **Worker delle notifiche più resistenti (A3):** `us-ricorda-push-worker` e `invite-reminder-job` leggono la chiave VAPID solo quando parte davvero un Web Push: un problema del Web Push non blocca più le notifiche ad Android e iPhone (FCM/APNs). `monthiversary-job` confronta la chiave del cron a tempo costante (`sameSecret`) e dà a ogni notifica una chiave stabile (`relationship:<coppia>:<giorno>:<persona>`), così se il cron riparte nessuno la riceve due volte; la chiave VAPID resta letta prima dei premi (regola F2C). Edge: `us-ricorda-push-worker`, `invite-reminder-job`, `monthiversary-job`. Test: `tests/vapid-pigro-1-7-2.test.js`, `tests/m6d-reminders.test.js`.
+- **Controlli SQL (A4):** migrazione `20261219183554_controlli_server_1_7_2`, **da applicare su US-STAGING col via di Francesco**. (1) `set_member_status` restituisce anche `reply_gesture` e `reply_at`: il gesto dell'altra persona sparisce subito quando cambi stato (il server lo toglieva già, il telefono lo teneva fino al ricaricamento). (2) Chi lascia la coppia o cancella l'account si porta via anche la copia della lavagna e dei post-it per i widget (`widget_board_state` della coppia). Già a posto, senza modifiche: il link musicale di Lasciato per te accetta solo `https://` anche nel database (vincolo `left_for_you_music_contract_check`); telefoni (`device_push_tokens`) e credenziali dei widget (`widget_action_tokens`) di chi esce spariscono col suo profilo. `us-widget-state` (vecchia) non è pubblicata da nessun workflow automatico, ma il workflow manuale `supabase-edge-deploy.yml` la accetterebbe se qualcuno ne scrivesse il nome: non va pubblicata. Test: `tests/controlli-server-1-7-2-db.test.js` (rosso senza la migrazione per i punti 1 e 2).
+
 ### Bug hunting prima dell'uscita pubblica (ramo `claude/bug-hunting-1-7-2`, 18/12/2026)
 
 Elenco completo dei bug trovati (confermati, dei revisori, sospetti) nelle note della sessione; qui solo le correzioni approvate da Francesco, una per commit.

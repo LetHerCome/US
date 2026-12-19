@@ -35,10 +35,17 @@ Deno.serve(async (req: Request) => {
     const richiamiHour = force === "richiami" ? Number(body?.hour) : force ? NaN : hour;
     const richiami = Number.isInteger(richiamiHour) && richiamiHour >= FIRST_RICHIAMO_HOUR && richiamiHour <= CATCH_UP_LAST_HOUR;
     if (!slot && !catchUp.length && !richiami) return Response.json({ skipped: true, reason: "outside-local-hour" });
-    const { data: vapidPrivate, error: vapidError } = await admin.rpc("get_internal_vapid_private_key");
-    if (vapidError || !vapidPrivate) throw new Error("VAPID unavailable");
-    webpush.setVapidDetails(vapidSubject(), VAPID_PUBLIC_KEY, vapidPrivate as string);
-    const web = { send: (s: unknown, p: string, o: unknown) => webpush.sendNotification(s as any, p, o as any) };
+    // 1.7.2: VAPID is loaded only when a Web Push is about to go out (as in
+    // calendar-reminders-worker): a Web Push problem never stops FCM/APNs.
+    let vapidReady = false;
+    const ensureVapid = async () => {
+      if (vapidReady) return;
+      const { data: vapidPrivate, error: vapidError } = await admin.rpc("get_internal_vapid_private_key");
+      if (vapidError || !vapidPrivate) throw new Error("push_configuration_unavailable");
+      webpush.setVapidDetails(vapidSubject(), VAPID_PUBLIC_KEY, vapidPrivate as string);
+      vapidReady = true;
+    };
+    const web = { ensure: ensureVapid, send: (s: unknown, p: string, o: unknown) => webpush.sendNotification(s as any, p, o as any) };
     const native = nativeTransport();
     // The dated lines at 10 and 18 first (and the ones that waited), then the richiami:
     // one daily key for both, so whoever got a line here gets no richiamo.
