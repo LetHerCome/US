@@ -132,11 +132,38 @@ test('Android guarded service and server transport agree on protocol, copy, tag 
   assert.match(read('android/app/src/main/AndroidManifest.xml'), new RegExp(`default_notification_channel_id"\\s+android:value="${ANDROID_CHANNELS.partner}"`));
 });
 
+// 1.7.2 (B6): the phone files each kind where the server files its types.
+test('Android: promemoria, ricorrenze and richiami post on us_reminders, as the server files them', async () => {
+  const { ANDROID_NOTICE_KINDS, ANDROID_RICHIAMO_KINDS, ANDROID_CHANNELS } = await load(TRANSPORT);
+  const { buildNotification, NOTIFICATION_TYPES } = await load(CORE);
+  const channelsOf = new Map();
+  const add = (kind, channel) => channelsOf.set(kind, new Set([...(channelsOf.get(kind) || []), channel]));
+  for (const type of NOTIFICATION_TYPES) {
+    const { channel } = buildNotification(type, { senderName: 'X', messageId: REF, questionId: REF, questId: REF, itemId: REF, sessionId: REF, reminderId: 'r', entryId: REF, title: 'T', body: 'B', tag: 't' });
+    add(ANDROID_NOTICE_KINDS[type], channel);
+    if (type.startsWith('richiamo_')) for (const kind of Object.values(ANDROID_RICHIAMO_KINDS)) add(kind, channel);
+  }
+  const reminders = [...channelsOf].filter(([, set]) => set.size === 1 && set.has('reminders')).map(([kind]) => kind).sort();
+  assert.ok(reminders.includes('calendar') && reminders.includes('anniversary') && reminders.includes('richiamo_foto'), reminders.join());
+  assert.ok(!reminders.includes('daily_turn'), 'a kind the partner also sends stays on the partner channel');
+  const service = read(SERVICE);
+  const list = service.match(/REMINDER_KINDS = java\.util\.Arrays\.asList\(([\s\S]*?)\);/)?.[1];
+  assert.ok(list, 'REMINDER_KINDS missing');
+  assert.deepEqual([...list.matchAll(/"([a-z_]+)"/g)].map((m) => m[1]).sort(), reminders);
+  assert.match(read(CHANNELS), new RegExp(`REMINDERS = "${ANDROID_CHANNELS.reminders}"`));
+  assert.match(service, /return kind != null && REMINDER_KINDS\.contains\(kind\) \? UsPushChannels\.REMINDERS : CHANNEL;/, 'an unknown kind stays on the partner channel');
+  const post = service.slice(service.indexOf('private void postPrivateSafeNotice('), service.indexOf('private void postPlayInvite('));
+  assert.match(post, /final String channelId = channelFor\(kind\);/);
+  assert.match(post, /ensureChannel\(manager, channelId\)/);
+  assert.match(post, /new NotificationCompat\.Builder\(this, channelId\)/);
+});
+
 test('Android service never re-creates the partner channel with different name or importance (audit M-02)', () => {
   const service = read(SERVICE);
   assert.doesNotMatch(service, /new NotificationChannel\(\s*CHANNEL\s*,\s*"/, 'no hard-coded channel spec in the service');
   assert.doesNotMatch(service, /IMPORTANCE_DEFAULT|IMPORTANCE_LOW|IMPORTANCE_MIN/);
-  const ensure = service.slice(service.indexOf('private static NotificationChannel ensureChannel('));
+  const ensure = service.slice(service.indexOf('private static NotificationChannel ensureChannel(NotificationManager manager, String id)'));
+  assert.ok(service.includes('private static NotificationChannel ensureChannel(NotificationManager manager, String id)'));
   assert.ok(ensure.indexOf('if (existing != null) return existing;') >= 0);
   assert.ok(ensure.indexOf('if (existing != null) return existing;') < ensure.indexOf('createNotificationChannel('), 'create only when missing');
   assert.match(ensure, /UsPushChannels\.ALL/);

@@ -36,6 +36,20 @@ public final class UsGuardedMessagingService extends MessagingService {
     // contract.test.js keeps them equal. TITLE/BODY are the fallback when the
     // kind is missing (older server) or unknown.
     private static final String CHANNEL = UsPushChannels.PARTNER;
+    // 1.7.2 (B6): promemoria, ricorrenze and richiami go to the «Promemoria»
+    // channel, as the server files them (notification-core.mjs, channel
+    // 'reminders'), so each one can be quieted without the other. A kind the
+    // server also uses for the partner (daily_turn) stays on CHANNEL. The
+    // contract test keeps this list equal to the server's.
+    static final java.util.List<String> REMINDER_KINDS = java.util.Arrays.asList(
+        "test", "daily_new", "game_weekly_turn", "calendar", "anniversary", "challenge", "challenge_reminder",
+        "invite_reminder", "birthday_week", "birthday", "anniversary_week", "year_ago", "bacheca",
+        "richiamo_risposta", "richiamo_foto", "richiamo_postit", "richiamo_domanda", "richiamo_ricordi",
+        "richiamo_trovami", "richiamo_capsula", "richiamo_play_us", "richiamo_lasciato");
+
+    static String channelFor(String kind) {
+        return kind != null && REMINDER_KINDS.contains(kind) ? UsPushChannels.REMINDERS : CHANNEL;
+    }
     private static final String TITLE = "US.";
     private static final String BODY = "Apri US per vedere le novità.";
     private static final String NOTICE_TAG = "us-private-notice";
@@ -108,8 +122,9 @@ public final class UsGuardedMessagingService extends MessagingService {
         final NotificationManager manager = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
         if (manager == null || !manager.areNotificationsEnabled()) return;
         final boolean isTouch = "touch".equals(kind);
+        final String channelId = channelFor(kind);
         if (!isTouch) {
-            final NotificationChannel channel = ensureChannel(manager);
+            final NotificationChannel channel = ensureChannel(manager, channelId);
             if (channel == null || channel.getImportance() == NotificationManager.IMPORTANCE_NONE) return;
         }
         if (!UsPushOwnerGate.accepts(this, installation)) return;
@@ -138,7 +153,7 @@ public final class UsGuardedMessagingService extends MessagingService {
                 intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
                 final PendingIntent action = PendingIntent.getActivity(
                     this, 1701, intent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-                final Notification notification = new NotificationCompat.Builder(this, CHANNEL)
+                final Notification notification = new NotificationCompat.Builder(this, channelId)
                     .setSmallIcon(R.drawable.us_adaptive_foreground_v1)
                     .setContentTitle(known ? notice.title : TITLE)
                     .setContentText(known ? notice.body : BODY)
@@ -257,18 +272,18 @@ public final class UsGuardedMessagingService extends MessagingService {
      * UsPushChannels spec: re-creating an existing channel would rename it
      * and could lower its importance, and the user's own choices must stay.
      */
-    private static NotificationChannel ensureChannel(NotificationManager manager) {
-        final NotificationChannel existing = manager.getNotificationChannel(CHANNEL);
+    private static NotificationChannel ensureChannel(NotificationManager manager, String id) {
+        final NotificationChannel existing = manager.getNotificationChannel(id);
         if (existing != null) return existing;
         final boolean en = UsPushNotices.english(Locale.getDefault());
         for (UsPushChannels.Channel spec : UsPushChannels.ALL) {
-            if (!CHANNEL.equals(spec.id)) continue;
+            if (!id.equals(spec.id)) continue;
             final NotificationChannel channel = new NotificationChannel(spec.id, spec.name(en), spec.importance);
             channel.setDescription(spec.description(en));
             channel.setShowBadge(true);
             manager.createNotificationChannel(channel);
         }
-        return manager.getNotificationChannel(CHANNEL);
+        return manager.getNotificationChannel(id);
     }
 
     // onNewToken() intentionally inherited from Capacitor's MessagingService:
