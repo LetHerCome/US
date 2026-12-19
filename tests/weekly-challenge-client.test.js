@@ -128,7 +128,7 @@ test('the photo: the Ricordi composer with the title, then the server closes it;
   assert.match(app, /function setMomentComposerSource\(source\)\{[\s\S]*?source\?\.kind==='challenge'/);
   assert.match(app, /if\(source\.kind==='challenge'\)await window\.UsWeeklyChallenge\?\.photoAdded\?\.\(\{challengeId:source\.ref,momentId:created\.id,announce:false\}\);\s*else\{/);
   // The composer says the challenge's line instead of its own "Ricordo aggiunto ♡".
-  assert.match(app, /const challengeNote=source\?\.kind==='challenge'&&!failed\?window\.UsWeeklyChallenge\?\.takeNote\?\.\(\):'';\s*toast\(challengeNote\|\|/);
+  assert.match(app, /const challengeNote=source\?\.kind==='challenge'&&!failed\?window\.UsWeeklyChallenge\?\.takeNote\?\.\(\):'';\s*if\(!\(quota&&window\.UsPlus\?\.handleError\?\.\(quota,\{reason:'foto'\}\)\)\)toast\(challengeNote\|\|/);
   const quiet = wc.create({ usProfile: { id: 'f' }, sb: { rpc: async () => ({ data: base({ completed_at: '2026-11-11T12:00:00Z', xp_awarded: 60 }), error: null }) }, toast: (t) => calls.push(['loud', t]) });
   await quiet.photoAdded({ challengeId: ID, momentId: M, announce: false });
   assert.equal(calls.some((c) => c[0] === 'loud'), false, 'no toast of its own');

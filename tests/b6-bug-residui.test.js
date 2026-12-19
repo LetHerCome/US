@@ -193,3 +193,63 @@ test('settings: Stato US writes its checks only into its own sheet, still open',
   await third;
   assert.match(h.body.innerHTML, /us-settings2-status-list/);
 });
+
+// ---------------------------------------------------------------- moments-albums.js / app.js
+
+const between = (src, from, to) => { const a = src.indexOf(from); const b = src.indexOf(to, a + from.length); assert.ok(a >= 0 && b > a, `${from} … ${to}`); return src.slice(a, b); };
+
+test('album: a secondary photo that cannot be signed never takes «Elimina» away', async () => {
+  const albums = read('moments-albums.js');
+  const source = between(albums, 'async function loadAlbum(momentId){', '\n// M8A') + between(albums, 'function canDeleteCurrentAlbum(){', 'function momentCardById(');
+  const rows = [{ id: 'p1', created_by: 'u', storage_path: 'a.webp' }, { id: 'p2', created_by: 'u', storage_path: 'b.webp' }];
+  const query = (data) => { const b = { select: () => b, eq: () => b, order: () => b, then: (res) => Promise.resolve({ data, error: null }).then(res) }; return b; };
+  const sandbox = {
+    window: { usProfile: { id: 'u', couple_id: 'c' }, usGetSignedUrls: async () => new Map([['a.webp', 'https://x/a']]) },
+    document: { getElementById: () => null },
+    sb: { from: (t) => query(t === 'moment_photos' ? rows : [{ id: 'u', display_name: 'Tu' }]) },
+    paintDeleteControl() {}, renderAlbum() {}, console,
+  };
+  vm.runInNewContext(`let albumLoadSeq=0,albumLoaded=false,albumRows=[],currentAlbum={id:'m',owner:'u'};${source};globalThis.t={loadAlbum,canDeleteCurrentAlbum,rows:()=>albumRows};`, sandbox);
+  await sandbox.t.loadAlbum('m');
+  assert.equal(sandbox.t.rows().length, 1, 'the photo without a link is only not shown');
+  assert.equal(sandbox.t.canDeleteCurrentAlbum(), true);
+});
+
+test('album: uploadPhoto tells its caller why it failed (onError), and still answers false', async () => {
+  const albums = read('moments-albums.js');
+  const source = between(albums, 'window.UsMomentAlbums=Object.freeze({', '\n});') + '\n});';
+  const quota = { message: 'plus quota reached', details: 'quota=foto;limit=40' };
+  const sandbox = { window: {}, console: { warn() {} }, uploadAlbumPhoto: async () => { throw quota; } };
+  vm.runInNewContext(source, sandbox);
+  const seen = [];
+  assert.equal(await sandbox.window.UsMomentAlbums.uploadPhoto('m', {}, { onError: (e) => seen.push(e) }), false);
+  assert.deepEqual(seen, [quota]);
+  assert.equal(await sandbox.window.UsMomentAlbums.uploadPhoto('m', {}), false, 'without onError as before (La sfida della settimana)');
+});
+
+test('a new memory with more photos: past the 40 of US Plus the rest are not tried and Plus says why', async () => {
+  const app = read('app.js');
+  const source = between(app, 'async function uploadMoment(){', '\nwindow.uploadMoment=uploadMoment;');
+  const quota = { message: 'plus quota reached', details: 'quota=foto;limit=40' };
+  const tried = [], toasts = [], plus = [];
+  const btn = { disabled: false, textContent: '' };
+  const insert = { select: () => ({ single: async () => ({ data: { id: 'm1' }, error: null }) }) };
+  const sandbox = {
+    window: {
+      usProfile: { id: 'u', couple_id: 'c' },
+      UsMomentAlbums: { uploadPhoto: async (id, file, o) => { tried.push(file); if (file !== 'x1') { o.onError(quota); return false; } return true; } },
+      UsPlus: { atLimit: () => false, quotaFromError: (e) => (/plus quota reached/.test(e?.message) ? { reason: 'foto' } : null), handleError: (e, ctx) => { plus.push(ctx.reason); return true; }, refresh() {}, noteGesture() {} },
+    },
+    document: { getElementById: (id) => (id === 'momentUploadBtn' ? btn : id === 'momentCaption' ? { value: '' } : null) },
+    pendingMomentFile: 'main', pendingMomentExtras: ['x1', 'x2', 'x3'], pendingMomentSource: null, pendingMomentDate: '', pendingMomentPlace: null,
+    validMomentDate: () => '2026-12-19', localDateISO: () => '2026-12-19', momentUpBar() {}, compressImageVariants: async () => ['a', 'b'],
+    crypto: { randomUUID: () => 'r' }, sb: { storage: { from: () => ({ upload: async () => ({ error: null }), remove: async () => ({}) }) }, from: () => ({ insert: () => insert }) },
+    markFreshRicordo() {}, resetMomentComposer() {}, hydrateMoments: async () => {}, homePhotoPath: 'x', hydrateHomePhoto: async () => {},
+    toast: (m) => toasts.push(m), console: { warn() {} }, Date,
+  };
+  vm.runInNewContext(`${source};globalThis.run=uploadMoment;`, sandbox);
+  await sandbox.run();
+  assert.deepEqual(tried, ['x1', 'x2'], 'x3 is not tried after the quota');
+  assert.deepEqual(plus, ['foto'], 'US Plus speaks (its sheet, or «Avete 40 foto…»)');
+  assert.deepEqual(toasts, [], 'no second message over it');
+});
