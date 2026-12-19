@@ -217,3 +217,37 @@ test('M6D (12): review fixes hold — savedId declared before the branch, cronKe
   assert.match(css(), /.us-cal-field>span{display:block}/);
   assert.doesNotMatch(css(), /.us-cal-reminder-target>span,.us-cal-field>span/);
 });
+
+// (13) 1.7.2: the reminder speaks the recipient's language (profiles.locale).
+test('M6D (13): English copy for an English recipient, Italian unchanged by default', () => inUtc(async () => {
+  const { reminderBody, humanOffset } = await copyModule();
+  const base = { requesterName: 'Alex', allDay: false, startDate: null, locale: 'en' };
+  assert.equal(humanOffset(1440, 'en'), 'Tomorrow');
+  assert.equal(humanOffset(60, 'en'), 'In one hour');
+  assert.equal(humanOffset(30, 'en'), 'In 30 minutes');
+  assert.equal(humanOffset(60), 'Tra un’ora', 'Italian stays the default');
+  assert.equal(reminderBody({ ...base, selfRecipient: true, title: 'Exam',
+    startsAt: '2026-11-20T08:00:00.000Z', offsetMinutes: 60, nowMs: Date.parse('2026-11-20T07:00:00.000Z') }), 'In one hour: Exam');
+  assert.equal(reminderBody({ ...base, selfRecipient: true, title: 'Dinner',
+    startsAt: '2026-11-20T19:30:00.000Z', offsetMinutes: 1440, nowMs: Date.parse('2026-11-19T19:30:00.000Z') }), 'Tomorrow at 20:30: Dinner');
+  assert.equal(reminderBody({ ...base, selfRecipient: false, title: 'Dinner',
+    startsAt: '2026-07-10T18:30:00.000Z', offsetMinutes: 60, nowMs: Date.parse('2026-07-10T17:30:00.000Z') }), 'Alex reminds you: Dinner at 20:30 ♡');
+  assert.equal(reminderBody({ ...base, selfRecipient: false, title: 'Dinner',
+    startsAt: '2026-11-20T19:30:00.000Z', offsetMinutes: 1440, nowMs: Date.parse('2026-11-19T19:30:00.000Z') }), 'Alex reminds you: Dinner, tomorrow at 20:30 ♡');
+  assert.equal(reminderBody({ ...base, selfRecipient: false, requesterName: '', title: 'Mum’s birthday', allDay: true,
+    startsAt: null, startDate: '2026-11-20', offsetMinutes: 1440, nowMs: Date.parse('2026-11-19T17:00:00.000Z') }), 'Your person reminds you: Mum’s birthday, tomorrow ♡');
+  assert.equal(reminderBody({ ...base, locale: 'it', selfRecipient: false, requesterName: '', title: 'Cena',
+    startsAt: '2026-11-20T19:30:00.000Z', offsetMinutes: 1440, nowMs: Date.parse('2026-11-19T19:30:00.000Z') }), 'La tua persona ti ricorda: Cena, domani alle 20:30 ♡');
+}));
+
+test('M6D (14): the worker reads the recipients\' language and passes it to the text and the notification', async () => {
+  const w = worker();
+  assert.match(w, /recipientLocales\(admin, dueRows\.map/);
+  assert.match(w, /reminderBody\(\{[\s\S]*?\blocale,\n\s*\}\)/);
+  assert.match(w, /buildNotification\("calendar_reminder", \{[^}]*\blocale \}\)/);
+  assert.match(w, /"Your person"/);
+  const { buildNotification } = await import('../supabase/functions/_shared/notification-core.mjs');
+  const n = buildNotification('calendar_reminder', { reminderId: 'r1', entryId: null, body: 'In one hour: Exam', locale: 'en' });
+  assert.equal(n.title, 'US. · Calendar');
+  assert.equal(buildNotification('calendar_reminder', { reminderId: 'r1', body: 'x' }).title, 'US. · Calendario');
+});
