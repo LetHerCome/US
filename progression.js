@@ -1578,7 +1578,8 @@ function syncIdentityLook() {
   if (!key) {
     state = null;
     const root = document.documentElement;
-    for (const name of ['usTheme', 'usAccent', 'usEffect', 'usRing', 'usSticker']) delete root.dataset[name];
+    // 1.7.2 (B6): the Ti penso effect too, never the previous person's.
+    for (const name of ['usTheme', 'usAccent', 'usEffect', 'usRing', 'usSticker', 'usThinkFx']) delete root.dataset[name];
     syncSplashTheme('');
     applyLook(null);
     return;

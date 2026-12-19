@@ -301,3 +301,89 @@ test('post-it «Le vostre idee»: the line under the title ends in an ellipsis, 
   assert.match(css, /\.us-postit-lines span\{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%\}/);
   assert.match(css, /\.us-postit-pin\{display:flex;flex-direction:column;align-items:flex-start;[^}]*width:100%;min-width:0/);
 });
+
+// ---------------------------------------------------------------- logout and Escape
+
+test('progression: logging out takes the Ti penso effect away with the other looks', () => {
+  const src = read('progression.js');
+  const source = between(src, 'let lookIdentity = null;', "window.addEventListener?.('us-identity-change'");
+  const dataset = { usTheme: 'notte', usThinkFx: 'cuori', usAccent: 'rosa' };
+  let key = 'u';
+  const sandbox = { document: { documentElement: { dataset } }, devicePreferenceKey: () => key, state: {}, syncSplashTheme() {}, applyLook() {}, earlyPreferences: () => null };
+  vm.runInNewContext(`${source};globalThis.sync=syncIdentityLook;`, sandbox);
+  sandbox.sync();
+  key = '';
+  sandbox.sync();
+  assert.deepEqual(Object.keys(dataset), []);
+});
+
+test('ricordi inline: a change of account forgets the signed links, and a late one is not kept', async () => {
+  const src = read('ricordi-inline-carousel.js');
+  const source = between(src, '  const urlCache = new Map();', '  function createButton(direction)');
+  const listeners = {};
+  const gates = [];
+  let signed = 0;
+  const window = {
+    addEventListener: (type, fn) => { listeners[type] = fn; },
+    usGetSignedUrls: async (paths) => { signed += 1; const g = deferred(); gates.push(g); await g.promise; return new Map(paths.map((p) => [p, `https://x/${p}?n=${signed}`])); },
+  };
+  const sandbox = { window, console: { warn() {} }, IntersectionObserver: undefined };
+  vm.runInNewContext(`${source};globalThis.get=requestedPhotoUrl;`, sandbox);
+  const first = sandbox.get('a.webp');
+  await tick();
+  gates[0].resolve();
+  assert.equal(await first, 'https://x/a.webp?n=1');
+  assert.equal(await sandbox.get('a.webp'), 'https://x/a.webp?n=1', 'cached');
+
+  const late = sandbox.get('b.webp');
+  await tick();
+  listeners['us-identity-change']();
+  gates[1].resolve();
+  assert.equal(await late, null, 'signed for the old account: dropped');
+  const again = sandbox.get('a.webp');
+  await tick();
+  gates[2].resolve();
+  assert.equal(await again, 'https://x/a.webp?n=3', 'signed again for the new account');
+});
+
+test('Il vostro anno: Escape closes it', () => {
+  const R = require('../year-recap.js');
+  const node = (id) => ({ id, hidden: false, innerHTML: '', classes: new Set(), classList: { add(c) { this.owner.classes.add(c); }, remove(c) { this.owner.classes.delete(c); }, contains(c) { return this.owner.classes.has(c); } }, setAttribute() {}, addEventListener() {} });
+  const nodes = {};
+  const get = (id) => { if (!nodes[id]) { nodes[id] = node(id); nodes[id].classList.owner = nodes[id]; } return nodes[id]; };
+  const keys = [];
+  const w = { document: { getElementById: get, addEventListener: (type, fn) => { if (type === 'keydown') keys.push(fn); } }, setInterval: () => 1, UsYearRecap: {} };
+  R.install(w);
+  get('usRecapSheet').classList.add('open');
+  let prevented = false;
+  keys.forEach((fn) => fn({ key: 'Escape', preventDefault() { prevented = true; } }));
+  assert.equal(get('usRecapSheet').classList.contains('open'), false);
+  assert.ok(prevented);
+});
+
+test('Dove (the place sheet): Escape closes it, stops there, and is let go once closed', async () => {
+  const listeners = [];
+  const el = () => ({ value: '', textContent: '', hidden: false, replaceChildren() {}, focus() {}, querySelector: () => null, setAttribute() {}, classList: { add() {}, remove() {} } });
+  const parts = { '#ricordiPlaceInput': el(), '#ricordiPlaceResults': el(), '#ricordiPlaceStatus': el(), '#ricordiPlaceRemove': el() };
+  const overlay = { ...el(), querySelector: (sel) => parts[sel] };
+  const window = {
+    document: {
+      body: { insertAdjacentHTML() {} }, getElementById: () => overlay,
+      addEventListener: (type, fn, capture) => listeners.push({ type, fn, capture }),
+      removeEventListener: (type, fn) => { const i = listeners.findIndex((l) => l.fn === fn); if (i >= 0) listeners.splice(i, 1); },
+    },
+  };
+  const sandbox = { window, console, setTimeout: () => 1, clearTimeout() {}, AbortController };
+  sandbox.module = undefined;
+  vm.runInNewContext(read('ricordi-place.js'), sandbox, { filename: 'ricordi-place.js' });
+  const chosen = window.UsRicordiPlace.choose({});
+  const esc = listeners.find((l) => l.type === 'keydown');
+  assert.ok(esc && esc.capture === true, 'listened on the document, before the memory under it');
+  let stopped = false;
+  esc.fn({ key: 'a', preventDefault() {}, stopPropagation() { stopped = true; } });
+  assert.equal(stopped, false, 'other keys pass');
+  esc.fn({ key: 'Escape', preventDefault() {}, stopPropagation() { stopped = true; } });
+  assert.equal(await chosen, undefined, 'closed, nothing chosen');
+  assert.ok(stopped);
+  assert.equal(listeners.filter((l) => l.type === 'keydown').length, 0);
+});
