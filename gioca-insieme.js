@@ -46,12 +46,9 @@
     if (compared < MIN_COMPARED) {
       // Only choices you both made count: free answers and guesses about the
       // other don't, so a finished Per voi round may add just one. Once you
-      // have played, say how many are missing instead of «play a few games».
-      const played = Object.values(data?.families || {}).some((f) => f?.last_at);
-      const missing = MIN_COMPARED - compared;
-      const line = !played && !compared ? 'Giocate qualche partita e qui vedrete la vostra intesa'
-        : missing === 1 ? 'Ancora una domanda a scelta e qui vedrete la vostra intesa'
-        : `Ancora ${missing} domande a scelta e qui vedrete la vostra intesa`;
+      // have played, «ancora qualche partita» instead of «play a few games».
+      const played = compared > 0 || Object.values(data?.families || {}).some((f) => f?.last_at);
+      const line = played ? 'Ancora qualche partita e qui vedrete la vostra intesa' : 'Giocate qualche partita e qui vedrete la vostra intesa';
       return { ready: false, compared, same, line };
     }
     const line = same === 0 ? `Su ${compared} domande avete scelto sempre in modo diverso` : `Su ${compared} domande avete risposto uguale ${times(same)}`;

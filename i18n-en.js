@@ -2846,8 +2846,7 @@
     'Per ricordare': 'To remember',
     // Gioca più piena (grill del 27/11/2026): Voi due, the days together, Cosa avete scoperto.
     'Giocate qualche partita e qui vedrete la vostra intesa': 'Play a few games and you’ll see how in sync you are here',
-    'Ancora una domanda a scelta e qui vedrete la vostra intesa': 'One more multiple-choice question and you’ll see how in sync you are here',
-    'Ancora {n} domande a scelta e qui vedrete la vostra intesa': '{n} more multiple-choice questions and you’ll see how in sync you are here',
+    'Ancora qualche partita e qui vedrete la vostra intesa': 'A few more games and you’ll see how in sync you are here',
     'Su {n} domande avete risposto uguale {m} volte': 'Out of {n} questions you answered the same {m} times',
     'Su {n} domande avete risposto uguale {m} volta': 'Out of {n} questions you answered the same {m} time',
     'Su {n} domande avete scelto sempre in modo diverso': 'Out of {n} questions you always chose differently',
