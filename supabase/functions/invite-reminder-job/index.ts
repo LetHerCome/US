@@ -23,11 +23,18 @@ Deno.serve(async (req: Request) => {
     if (keyError || !expected || !(await sameSecret(supplied, expected))) return new Response("Unauthorized", { status: 401 });
     const body = await req.json().catch(() => ({}));
     if (!shouldRun(romeParts(new Date()), body?.force === true)) return Response.json({ skipped: true, reason: "outside-local-hour" });
-    const { data: vapidPrivate, error: vapidError } = await admin.rpc("get_internal_vapid_private_key");
-    if (vapidError || !vapidPrivate) throw new Error("VAPID unavailable");
-    webpush.setVapidDetails(vapidSubject(), VAPID_PUBLIC_KEY, vapidPrivate as string);
+    // 1.7.2: VAPID is loaded only when a Web Push is about to go out (as in
+    // calendar-reminders-worker): a Web Push problem never stops FCM/APNs.
+    let vapidReady = false;
+    const ensureVapid = async () => {
+      if (vapidReady) return;
+      const { data: vapidPrivate, error: vapidError } = await admin.rpc("get_internal_vapid_private_key");
+      if (vapidError || !vapidPrivate) throw new Error("push_configuration_unavailable");
+      webpush.setVapidDetails(vapidSubject(), VAPID_PUBLIC_KEY, vapidPrivate as string);
+      vapidReady = true;
+    };
     return Response.json(await runInviteReminderJob(admin, {
-      web: { send: (s: unknown, p: string, o: unknown) => webpush.sendNotification(s as any, p, o as any) },
+      web: { ensure: ensureVapid, send: (s: unknown, p: string, o: unknown) => webpush.sendNotification(s as any, p, o as any) },
       native: nativeTransport(),
     }));
   } catch (error) {

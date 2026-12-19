@@ -77,3 +77,13 @@ granted is told, once per person (`relationship` with kind `days` + days).
 tests/f2a1-production-baseline.test.js applies this edit after US 1.0.
 DAYS_INDEX_TS_SHA256:
 26233c569d67d7ad058c0d4152167647c064ac1b8a4e87f355e9d26543656f07
+
+Patch 1.7.2 (A3, not deployed) changed index.ts in exactly one more way: the
+cron key is compared in constant time (`../_shared/same-secret.mjs`
+`sameSecret`, as the other cron jobs) and each push carries a stable
+`dedupeKey` (`relationship:<couple>:<day>:<person>`), so a second run of the
+cron never tells anyone twice. The VAPID load stays before the awards (F2C
+rule: no prize without a push configuration).
+tests/f2a1-production-baseline.test.js applies this edit after the days one.
+A3_INDEX_TS_SHA256:
+a7e7e59fbee755e6b5344a43c572020009013340d89d7992b37cf0b72b72855f
