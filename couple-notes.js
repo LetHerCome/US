@@ -521,14 +521,30 @@ function install(w){
     if(data){notes=notes.map(v=>v.id===data.id?data:v);if(editing?.id===data.id)editing.revision=data.revision;}
   }
 
-  // Ticked on the post-it, saved at once.
-  async function tick(noteId,itemId,done){
+  // Ticked on the post-it, saved at once. 1.7.2 (B6): the ticks of one post-it
+  // are saved one after the other, each from the note the last save left, so
+  // two quick ticks never overwrite each other.
+  const tickQueues=new Map();
+  function tick(noteId,itemId,done){
+    const n=notes.find(x=>x.id===noteId),item=n&&items(n).find(i=>i.id===itemId);
+    if(item){item.done=done;repaintTile(noteId);}
+    const run=(tickQueues.get(noteId)||Promise.resolve()).then(()=>saveTick(noteId,itemId,done));
+    tickQueues.set(noteId,run);
+    const release=()=>{if(tickQueues.get(noteId)===run)tickQueues.delete(noteId);};
+    run.then(release,release);
+    return run;
+  }
+  async function saveTick(noteId,itemId,done){
     const n=notes.find(x=>x.id===noteId),client=db();
     const item=n&&items(n).find(i=>i.id===itemId);
     if(!item||!client)return;
-    item.done=done;repaintTile(noteId);
+    if(item.done!==done){item.done=done;repaintTile(noteId);}
     const {data,error}=await client.from('couple_notes').update({items:payload(n).items}).eq('id',noteId).select(cols()).maybeSingle();
-    if(error||!data){console.warn('[US Note] tick',error);item.done=!done;repaintTile(noteId);return;}
+    if(error||!data){
+      console.warn('[US Note] tick',error);
+      const now=notes.find(x=>x.id===noteId),back=now&&items(now).find(i=>i.id===itemId);
+      if(back)back.done=!done;repaintTile(noteId);return;
+    }
     notes=notes.map(x=>x.id===data.id?data:x);repaintTile(noteId);
   }
   // A new item written at the foot of a list, saved at once.

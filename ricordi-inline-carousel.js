@@ -8,6 +8,9 @@
   const states = new WeakMap();
   const urlCache = new Map();
   const urlRequests = new Map();
+  // 1.7.2 (B6): signed links belong to one account; a change of account forgets them.
+  let urlEpoch = 0;
+  window.addEventListener?.('us-identity-change', () => { urlEpoch += 1; urlCache.clear(); urlRequests.clear(); });
   const observer = typeof IntersectionObserver === 'function'
     ? new IntersectionObserver(entries => {
         entries.forEach(entry => {
@@ -23,18 +26,20 @@
     if (!storagePath) return Promise.resolve(null);
     if (urlCache.has(storagePath)) return Promise.resolve(urlCache.get(storagePath));
     if (urlRequests.has(storagePath)) return urlRequests.get(storagePath);
+    const epoch = urlEpoch;
     const request = Promise.resolve().then(async () => {
       if (typeof window.usGetSignedUrls !== 'function') return null;
       const urls = await window.usGetSignedUrls([storagePath],window.US_MEDIA_URL_TTL_S);
       // Allow Map-like URL caches from another JavaScript realm (native WebView
       // bridges/tests) without requiring instanceof to match our realm.
       const url = urls && typeof urls.get === 'function' ? urls.get(storagePath) : null;
+      if (epoch !== urlEpoch) return null;
       if (url) urlCache.set(storagePath,url);
       return url || null;
     }).catch(error => {
       console.warn('[US Ricordi inline] private photo',error);
       return null;
-    }).finally(() => urlRequests.delete(storagePath));
+    }).finally(() => { if (urlRequests.get(storagePath) === request) urlRequests.delete(storagePath); });
     urlRequests.set(storagePath,request);
     return request;
   }

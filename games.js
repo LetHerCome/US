@@ -1009,6 +1009,7 @@ async function load() {
     home = data || null;
     if (weeklyJustCreated === 'pending') weeklyJustCreated = true;
     if (view === 'hub') renderHub();
+    else if (view === 'reveal') paintRoundXp();
     checkPerVoiQuestion();
     loadInsieme();
     // Once per opening (and after a real absence), never with every 45 s refresh of the hub.
@@ -1710,12 +1711,37 @@ function revealHead(groups){
 // D4: a finished round gives the couple's level the points the server
 // already awarded (progression_award 'game', 15, once per round).
 const GAME_XP=15;
+// 1.7.2 (B6): the server gives 15, 8, 8 then 0 to the rounds of one Europe/Rome
+// day (bilanciamento_v1). Its number when the session carries one; else worked
+// out from the hub's last rounds, only when they hold the whole day; else null.
+function roundXp(state){
+  const given=state?.xp_awarded??state?.xp;
+  if(given!=null&&Number.isFinite(Number(given)))return Number(given);
+  const recent=Array.isArray(home?.recent)?home.recent:[];
+  const at=Date.parse(state?.completed_at||''),day=romeDayOf(state?.completed_at);
+  if(!Number.isFinite(at)||!day||!recent.some(r=>r?.id===state.id))return null;
+  const before=recent.filter(r=>r?.id!==state.id&&Date.parse(r?.completed_at||'')<at);
+  const oldest=before.reduce((min,r)=>Math.min(min,Date.parse(r.completed_at)),Infinity);
+  if(recent.length>=6&&!(romeDayOf(oldest)&&romeDayOf(oldest)<day))return null;
+  const earlier=before.filter(r=>romeDayOf(r.completed_at)===day).length;
+  return earlier===0?GAME_XP:earlier<=2?8:0;
+}
+const xpLine=xp=>xp>0?`<p class="us-gv5-livello"><span aria-hidden="true">${icon('heart-straight-fill')}</span><span>+${xp} per il vostro livello</span></p>`:'';
+// The reveal right after the last answer comes before the hub lists the round:
+// when load() brings it, the line joins in place (no second staging of the answers).
+function paintRoundXp(){
+  const root=panel()?.querySelector?.('[data-gv5-reveal]');
+  if(!root||root.querySelector('.us-gv5-livello'))return;
+  const line=xpLine(roundXp(current));
+  if(line)root.querySelector('.us-gv2-actions')?.insertAdjacentHTML?.('beforebegin',line);
+}
 function renderCompactReveal({first=false,swipe=false}={}){
   const groups={same:[],different:[],open:[]};
   const ordered=[];
   for(const [i,item] of current.items.entries()){const kind=revealKind(item);groups[kind].push({item,number:i+1});ordered.push({item,number:i+1,kind});}
   const reading=readingLine(current.items);
   const row=swipe?revealSwipeItem:revealCompactItem;
+  const xp=roundXp(current);
   const root=showPanel(`<article class="us-gv2-reveal us-gv5-reveal${swipe?' is-swipe':''}${first?' is-first-reveal':''}" data-gv5-reveal>
     ${swipe?'':`<div class="us-gv5-reveal-duo">${duo(44,groups.same.length*2>=Math.max(1,groups.same.length+groups.different.length)?'cuore':undefined)}</div>`}
     <div class="us-gv5-reveal-groups">
@@ -1724,7 +1750,7 @@ function renderCompactReveal({first=false,swipe=false}={}){
     </div>
     ${reading?`<p class="us-gv5-reading">${esc(reading)}</p>`:''}
     ${revealMove(groups)}
-    <p class="us-gv5-livello"><span aria-hidden="true">${icon('heart-straight-fill')}</span><span>+${GAME_XP} per il vostro livello</span></p>
+    ${xpLine(xp)}
     <div class="us-gv2-actions is-single"><button type="button" class="primary" data-gv2-action="back">Torna a Gioca</button></div>
   </article>`,{kicker:'LE VOSTRE SCELTE',title:revealHead(groups),label:familyName(current.game_family),tone:swipe?'ambra':'menta'});
   // The mockup's reveal: each answer rises in turn (first reveal only).

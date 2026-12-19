@@ -618,12 +618,15 @@ async function nativePushAction(state){
   if(state.kind==='inactive')await window.enableWebPush?.();
 }
 
-async function notificationsModal(){
+// still(): 1.7.2 (B6), the refresh after the switch is drawn only if the same
+// sheet is still open (never over another one, never reopened after a close).
+async function notificationsModal(still){
   const state=await pushState();
   const {data:prefs}=await sb.rpc('get_notification_preferences');
   const p=prefs||{think:true,today:true,bond:true,relationship:true,left_for_you:true,games:true,lavagna:true,ricorda:true,consigli:true};
   // The characters' switches as the server keeps them, not as Oggi last loaded them.
   const ricorda=await window.UsRicorda?.loadMutes?.()||null;
+  if(typeof still==='function'&&!still())return;
   openModal('Notifiche',`
     ${pushMasterMarkup(state)}
     <p class="us-settings2-group-label">Cosa ricevere</p>
@@ -647,7 +650,10 @@ async function notificationsModal(){
     const btn=$('usSettingsPushAction');btn.disabled=true;
     if(state.native)await nativePushAction(state);
     else if(state.active)await window.disableWebPush?.();else await window.enableWebPush?.();
-    closeModal();setTimeout(()=>{hydrateUsSettings();notificationsModal();},250);
+    // Updated in place: no close and reopen 250 ms later over whatever is open then.
+    const still=()=>Boolean($('usSettingsOverlay')?.classList.contains('open')&&$('usSettingsModalBody')?.contains(btn));
+    hydrateUsSettings();
+    if(still())notificationsModal(still);
   });
 
   $('usSettingsModalBody').querySelector('[data-us-voci]')?.addEventListener('click',async e=>{
@@ -681,6 +687,10 @@ async function notificationsModal(){
 
 async function syncStatusModal(){
   openModal('Stato US','<div class="us-settings-loading">Controllo…</div>','SINCRONIZZAZIONE');
+  // 1.7.2 (B6): the checks land only in their own sheet, still open: a second tap
+  // or another sheet opened meanwhile is never overwritten.
+  const loading=$('usSettingsModalBody')?.querySelector('.us-settings-loading');
+  const still=()=>Boolean(loading&&$('usSettingsOverlay')?.classList.contains('open')&&$('usSettingsModalBody')?.contains(loading));
   const [loc,push,profilesRes]=await Promise.all([
     locationState(),
     pushState(),
@@ -689,6 +699,7 @@ async function syncStatusModal(){
   const profiles=profilesRes.data||[];
   // Mockup set-stato: four checks and "Tutto aggiornato · US 1.5.0" (appVersion).
   const version=await appVersion();
+  if(!still())return;
   const rows=[
     ['Rete',navigator.onLine?'Online':'Offline',navigator.onLine],
     ['Coppia',`${profiles.length} di 2 profili collegati`,profiles.length>=2],
