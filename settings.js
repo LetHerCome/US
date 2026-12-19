@@ -141,7 +141,8 @@ async function hydrateUsSettings(){
     pushState(),
     sb.rpc('get_notification_preferences'),
     // Colori a scelta: only while the couple has US Plus (D4); unreadable = hidden.
-    sb.rpc('get_couple_plus')
+    // US Plus has one authority (plus.js, get_plus_v2): its state, read once.
+    Promise.resolve(window.UsPlus?.current?.()||window.UsPlus?.refresh?.()).catch(()=>null)
   ]);
 
   if(window.usProfile!==identityProfile||window.usProfile?.couple_id!==cid)return;
@@ -150,13 +151,14 @@ async function hydrateUsSettings(){
   settingsSnapshot={couple,profiles,loc,push,prefs:prefsRes.data||{think:true,today:true,bond:true,relationship:true,left_for_you:true,games:true,lavagna:true,ricorda:true,consigli:true}};
   // Colori a scelta (founder, 29/10): with Plus the colour; without it the
   // row stays, locked, to show that Plus unlocks it.
-  const plusActive=plusRes?.data?.active===true;
+  const plusActive=plusRes?.active===true;
   settingsSnapshot.plusActive=plusActive;
-  // In beta (US Plus not on sale) the colour is free for everyone (founder, 29/10/2026).
-  const colorsOpen=plusActive||plusRes?.data?.colors_free===true;
+  // In beta (US Plus not on sale) the colour is free for everyone (founder, 29/10/2026):
+  // the server's colors_free was «not on sale», the same switch as quotas_on.
+  const colorsOpen=plusActive||plusRes?.quotas_on===false;
   settingsSnapshot.colorsOpen=colorsOpen;
   const colorRow=$('usPersonColorSetting');
-  if(colorRow){colorRow.hidden=Boolean(plusRes?.error)||!plusRes?.data;colorRow.dataset.locked=colorsOpen?'false':'true';}
+  if(colorRow){colorRow.hidden=!plusRes;colorRow.dataset.locked=colorsOpen?'false':'true';}
   const colorValue=$('usPersonColorValue');
   if(colorValue)colorValue.textContent=colorsOpen?(window.UsPersonColors?.nameOf?.(profiles,identityProfile.id)||''):'US Plus';
 
@@ -308,42 +310,8 @@ function distanceModal(){
 
 // Colori a scelta (US Plus, 29/10/2026): one of 8, never the other person's;
 // the server checks Plus and the colour again (set_my_color).
-// Without Plus: the 8 colours, locked. Nothing to buy while Plus is not on
-// sale (D4: the closed test sees no payments).
-function personColorLockedModal(){
-  const list=window.UsPersonColors?.choices?.(settingsSnapshot?.profiles||[],window.usProfile?.id)||[];
-  openModal('Il tuo colore',`<p class="us-person-color-locked">Si sblocca con US Plus: scegli il tuo colore tra 8, e lo vede anche l’altra persona.</p><div class="us-setting-choice us-person-colors is-locked">${list.map(c=>`<button type="button" aria-disabled="true" data-person-color-locked><span><i class="us-person-swatch" style="background:${esc(c.hex)}" aria-hidden="true"></i>${esc(c.name)}</span><b>${c.mine?'Il tuo':''}</b></button>`).join('')}</div>`,'US PLUS');
-  $('usSettingsModalBody').querySelectorAll('[data-person-color-locked]').forEach(btn=>btn.addEventListener('click',()=>toast('Si sblocca con US Plus')));
-}
-// US Plus, in arrivo (13/11/2026, verso l'uscita pubblica): what Plus will
-// unlock (D4 §5) and «Avvisami». Nothing to buy and no price yet; the
-// answer is saved for this account only (plus_waitlist).
-const PLUS_SOON=['Partite illimitate a Gioca','«Il vostro anno» completo','L’archivio delle domande passate','Pacchetti di domande a tema'];
-async function plusSoonModal(){
-  const overlay=$('usSettingsOverlay');if(overlay?.dataset)overlay.dataset.usSettingsSheet='plus';
-  openModal('In arrivo',`<div class="us-plus-soon"><p class="us-plus-soon-lead">Un abbonamento per la coppia: se ne paga uno, vale per voi due.</p><ul class="us-plus-soon-list">${PLUS_SOON.map(t=>`<li><span class="us-icon" data-us-icon="sparkle" aria-hidden="true"></span><span>${esc(t)}</span></li>`).join('')}</ul><p class="us-plus-soon-free">Quello che usate oggi resta gratis, per sempre.</p><button type="button" class="primary us-plus-soon-cta" data-plus-soon-join disabled>Avvisami quando arriva</button><p class="us-plus-soon-state" data-plus-soon-state hidden>Ti avviseremo qui su US ♡</p><button type="button" class="us-ob-link us-plus-soon-leave" data-plus-soon-leave hidden>Non avvisarmi più</button></div>`,'US PLUS');
-  const body=$('usSettingsModalBody');
-  const join=body.querySelector('[data-plus-soon-join]'),state=body.querySelector('[data-plus-soon-state]'),leave=body.querySelector('[data-plus-soon-leave]');
-  const paint=joined=>{join.hidden=joined;join.disabled=false;state.hidden=!joined;leave.hidden=!joined;};
-  const ask=async value=>{
-    const{data,error}=await sb.rpc('plus_waitlist',{join:value});
-    if(error)throw error;
-    return data?.joined===true;
-  };
-  try{paint(await ask(null));}catch(error){console.warn(error);paint(false);}
-  join.addEventListener('click',async()=>{
-    join.disabled=true;
-    try{paint(await ask(true));toast('Ti avviseremo quando arriva ♡');}
-    catch(error){console.warn(error);join.disabled=false;toast('Non riesco a salvarlo. Riprova.');}
-  });
-  leave.addEventListener('click',async()=>{
-    leave.disabled=true;
-    try{paint(await ask(false));}
-    catch(error){console.warn(error);toast('Non riesco a salvarlo. Riprova.');}
-    finally{leave.disabled=false;}
-  });
-}
-window.UsPlusSoon={open:()=>(window.UsPlus?.openScreen?window.UsPlus.openScreen():plusSoonModal())};
+// Without Plus the row opens the US Plus sheet (plus.js, the one Plus authority;
+// Antigravity B3, 19/12/2026), as the other locked rows do.
 function personColorModal(){
   const profiles=settingsSnapshot?.profiles||[],meId=window.usProfile?.id;
   const me=profiles.find(p=>p.id===meId),partner=profiles.find(p=>p.id!==meId)?.display_name||'la tua persona';
@@ -819,7 +787,7 @@ async function accountDeletionModal(){
   openModal('Elimina account',`
     <div class="us-settings-copy us-account-delete-copy">
       <p><b>È definitivo.</b> Dopo la conferma non si può annullare: l’eliminazione parte subito e si completa entro 30 giorni.</p>
-      <p><b>Cosa viene eliminato</b> · il tuo account e il profilo, la foto profilo, le tue risposte alla domanda di oggi, il tuo «Come stai», la posizione e la batteria, le preferenze di notifica, i dispositivi collegati e i widget, le Stories, i tuoi impegni personali e i promemoria del calendario, i Lasciato per te che hai mandato e che la tua persona non ha conservato, i messaggi programmati non ancora consegnati, gli errori tecnici dell’app e l’iscrizione ad «Avvisami».</p>
+      <p><b>Cosa viene eliminato</b> · il tuo account e il profilo, la foto profilo, le tue risposte alla domanda di oggi, il tuo «Come stai», la posizione e la batteria, le preferenze di notifica, i dispositivi collegati e i widget, i tuoi impegni personali e i promemoria del calendario, i Lasciato per te che hai mandato e che la tua persona non ha conservato, i messaggi programmati non ancora consegnati, gli errori tecnici dell’app e l’iscrizione ad «Avvisami».</p>
       <p><b>Cosa resta alla tua persona</b> · quello che avete condiviso, senza il tuo nome: i Ricordi e le loro foto, le domande conservate nei Ricordi con le risposte di tutti e due, i Ti penso e gli altri messaggi già consegnati, gli impegni condivisi e gli Eventi, le vostre idee, i post-it, i disegni sulla lavagna, le partite dei giochi, i Lasciato per te che ha conservato e i progressi della Sintonia. Non riceve notifiche e continua a usare l’app con i ricordi condivisi; nello spazio non potrà entrare nessun altro.</p>
       <p>Se nella coppia ci sei solo tu, viene eliminato tutto lo spazio di coppia, foto comprese.</p>
       <p><b>Vuoi una copia dei tuoi dati?</b> Prima di eliminare scrivi a <b>${support}</b>: la ricevi entro 30 giorni.</p>
@@ -949,7 +917,7 @@ async function leaveCoupleModal(){
   openModal('Esci dalla coppia',`
     <div class="us-settings-copy us-account-delete-copy">
       <p><b>Non potrai più entrare in questo spazio.</b> Dopo la conferma non si può annullare. Il tuo account resta: potrai creare un nuovo spazio o accettare un invito.</p>
-      <p><b>Cosa viene eliminato</b> · il tuo profilo in questa coppia e la foto profilo, le tue risposte alla domanda di oggi, il tuo «Come stai», la posizione e la batteria, le preferenze di notifica, i dispositivi collegati e i widget, le Stories, i tuoi impegni personali e i promemoria del calendario, i Lasciato per te che hai mandato e che la tua persona non ha conservato e i messaggi programmati non ancora consegnati.</p>
+      <p><b>Cosa viene eliminato</b> · il tuo profilo in questa coppia e la foto profilo, le tue risposte alla domanda di oggi, il tuo «Come stai», la posizione e la batteria, le preferenze di notifica, i dispositivi collegati e i widget, i tuoi impegni personali e i promemoria del calendario, i Lasciato per te che hai mandato e che la tua persona non ha conservato e i messaggi programmati non ancora consegnati.</p>
       <p><b>Cosa resta alla tua persona</b> · quello che avete condiviso, senza il tuo nome: i Ricordi e le loro foto, le domande conservate nei Ricordi con le risposte di tutti e due, i Ti penso e gli altri messaggi già consegnati, gli impegni condivisi e gli Eventi, le vostre idee, i post-it, i disegni sulla lavagna, le partite dei giochi, i Lasciato per te che ha conservato e i progressi della Sintonia. Continua a usare l’app con i ricordi condivisi; nello spazio non potrà entrare nessun altro.</p>
       <p>Se nella coppia ci sei solo tu, viene eliminato tutto lo spazio di coppia, foto comprese.</p>
       <p><b>Vuoi una copia dei tuoi dati?</b> Prima di uscire scrivi a <b>${esc(api.US_SUPPORT_EMAIL)}</b>.</p>
@@ -1133,11 +1101,11 @@ async function action(name){
   // Which sheet is open: dc-settings.css gives each one the mockup's blocks.
   const overlay=$('usSettingsOverlay');if(overlay?.dataset&&name!=='app-lock'&&name!=='tab-swipe')overlay.dataset.usSettingsSheet=name;
   if(name==='relationship-date')return relationshipDateModal();
-  // US Plus (02/12/2026): its own screen (plus.js); the old sheet only without it.
-  if(name==='plus')return window.UsPlus?.openScreen?window.UsPlus.openScreen():plusSoonModal();
+  // US Plus (02/12/2026): its own screen (plus.js).
+  if(name==='plus')return window.UsPlus?.openScreen?.();
   if(name==='together-mode')return window.UsDistance?.open?.();
   if(name==='status-form')return window.UsMemberStatus?.open?.('form');
-  if(name==='person-color'){if(!settingsSnapshot?.colorsOpen)return personColorLockedModal();return personColorModal();}
+  if(name==='person-color'){if(!settingsSnapshot?.colorsOpen)return window.UsPlus?.openSheet?.('plus');return personColorModal();}
   if(name==='profile-photo'){closeModal();window.pickProfilePhoto?.();return;}
   if(name==='home-photo')return homePhotoModal();
   if(name==='story-archive')return showStoryArchive();

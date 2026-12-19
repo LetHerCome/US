@@ -42,8 +42,8 @@ public final class UsPushChannels {
     }
 
     public static final List<Channel> ALL = Collections.unmodifiableList(Arrays.asList(
-        new Channel(PARTNER, "Dalla tua persona", "Ti penso, Lasciato per te, risposte, quest e giochi.",
-            "From your person", "Thinking of you, Left for you, answers, quests and games.", IMPORTANCE_HIGH),
+        new Channel(PARTNER, "Dalla tua persona", "Ti penso, Lasciato per te, risposte e giochi.",
+            "From your person", "Thinking of you, Left for you, answers and games.", IMPORTANCE_HIGH),
         new Channel(REMINDERS, "Promemoria", "Domanda del giorno, calendario e ricorrenze.",
             "Reminders", "Question of the day, calendar and special dates.", IMPORTANCE_DEFAULT)
     ));
