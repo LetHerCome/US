@@ -29,6 +29,17 @@ test('intesa: the last comparable answers as «su N domande … uguale M volte»
   for (const word of ['vinto', 'punti', 'gara', 'battuto', 'meglio']) assert.doesNotMatch(G.intesa({ compared: 20, same: 3 }).line, new RegExp(word), 'never a competition');
 });
 
+test('intesa: after rounds played but too few choice answers, it says how many are missing, not «giocate qualche partita»', () => {
+  // A finished Per voi round on staging: 5 questions, but only 1 choice both answered
+  // (free answers and guesses about the other do not count for the intesa).
+  const played = { per_voi: { last_at: '2026-11-28T10:00:00Z', compared: 1, same: 1 } };
+  assert.deepEqual(G.intesa({ compared: 1, same: 1, families: played }), { ready: false, compared: 1, same: 1, line: 'Ancora 4 domande a scelta e qui vedrete la vostra intesa' });
+  assert.equal(G.intesa({ compared: 0, same: 0, families: { scopritevi: { last_at: '2026-11-28T10:00:00Z', compared: 0, same: 0 } } }).line, 'Ancora 5 domande a scelta e qui vedrete la vostra intesa', 'only free answers so far');
+  assert.equal(G.intesa({ compared: 4, same: 2, families: played }).line, 'Ancora una domanda a scelta e qui vedrete la vostra intesa');
+  assert.equal(G.intesa({ compared: 0, same: 0, families: {} }).line, 'Giocate qualche partita e qui vedrete la vostra intesa', 'a couple that never finished a round');
+  assert.equal(G.intesa({ compared: 0, same: 0, families: { swipe: { last_at: null } } }).line, 'Giocate qualche partita e qui vedrete la vostra intesa');
+});
+
 // -------------------------------------------------------- days together (D4)
 
 test('week dots: seven days from Monday, lit when you finished a round together, today marked, no penalty', () => {
@@ -211,6 +222,12 @@ test('hub: a new couple sees the gentle intesa line and no discoveries; nothing 
   assert.match(html, /data-gv2-intesa="empty"[\s\S]*Giocate qualche partita e qui vedrete la vostra intesa/);
   assert.doesNotMatch(html, /us-gv2-scoperte|us-gv2-rileggete|us-gv2-intesa"/);
   assert.match(html, /<small>Giocate insieme e qui si accende il giorno<\/small>/);
+});
+
+test('hub: a couple with a finished round but one choice answer sees how many are missing', async () => {
+  const html = await hub({ home: homeOf(), intesa: { compared: 1, same: 1, week_start: '2026-11-23', days: [], families: { per_voi: { last_at: '2026-11-26T09:00:00Z', compared: 1, same: 1 } } } }).html();
+  assert.match(html, /data-gv2-intesa="empty"[\s\S]*Ancora 4 domande a scelta e qui vedrete la vostra intesa/);
+  assert.doesNotMatch(html, /Giocate qualche partita/);
 });
 
 test('hub: an older server without the intesa RPC asks once, then reads the week from the recent rounds', async () => {
