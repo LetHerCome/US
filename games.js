@@ -628,8 +628,9 @@ function cardAction(card, id) {
 }
 // big: a card of the giostra (description, length, the button and its cost);
 // otherwise the small tile of «Tutti i giochi», as before.
-// scheda: the card of «Tutti i giochi» (selezione A, 08/12/2026): icon and
-// name, a line, how long it is and the button, without the big stage.
+// scheda: a row of «Tutti i giochi» (tavola «Gioca a schede piccole», founder
+// 18/12/2026: «per me righe»): the scene, the name and one line; the whole row
+// is the button, so no length, no bar and no button of its own.
 function gameCard({ id, name, kind, action, extraClass = '', status, line: own = '', attrs = '', big = false, scheda = false, badge = '', meta = [] }) {
   const card = cardState(status);
   const locked = card.state === 'locked';
@@ -640,13 +641,12 @@ function gameCard({ id, name, kind, action, extraClass = '', status, line: own =
   const first = card.tone === 'ready' || card.tone === 'turn' ? ' data-gv2-first' : '';
   const slide = big ? ` data-gv2-slide="${esc(id)}"${first}` : '';
   const chip = card.chip === 'ready' ? '' : `<span class="us-gv2-stato" aria-hidden="true">${card.chip === 'played' ? CHIP_CHECK : ''}${CHIP_TEXT[card.chip]}</span>`;
-  const art = big || scheda ? scena(id, big ? 176 : 148) : '';
+  const art = big || scheda ? scena(id, big ? 140 : 76) : '';
   const found = big || scheda ? discoveryOf(id) : null;
   const metaText = found ? (id === 'swipe' ? '8 nuove ogni partita · 2 min' : '5 nuove ogni partita · 3 min') : (GAME_META[id] || '5 domande · 3 min');
-  const progress = found ? `<span class="us-gv2-scoperte"><span class="us-gv2-scoperte-bar" aria-hidden="true"><i style="width:${Math.max(found.seen ? 4 : 0, Math.round((100 * found.seen) / found.total))}%"></i></span><small>${found.seen >= found.total ? `${found.total} di ${found.total}: ora tornano` : `${found.seen} di ${found.total} scoperte`}</small></span>` : '';
-  const extra = big || scheda ? `${big ? `
-      <span class="us-gv2-carta-desc" aria-hidden="true">${esc(GAME_DESC[id] || '')}</span>` : ''}
-      <span class="us-gv2-carta-foot" aria-hidden="true"><span class="us-gv2-carta-meta">${esc(metaText)}${progress}</span><span class="us-gv2-carta-cta" data-cost="${act.cost}">${esc(act.text)}${act.cost ? TOKEN_MINI : ''}</span></span>` : '';
+  const extra = big ? `
+      <span class="us-gv2-carta-desc" aria-hidden="true">${esc(GAME_DESC[id] || '')}</span>
+      <span class="us-gv2-carta-foot" aria-hidden="true"><span class="us-gv2-carta-meta">${esc(metaText)}</span><span class="us-gv2-carta-cta" data-cost="${act.cost}">${esc(act.text)}${act.cost ? TOKEN_MINI : ''}</span></span>` : '';
   return `<button type="button" data-us-tile data-us-feedback="tap" class="us-gv2-game${scheda ? ' is-scheda' : ''}${art ? ' has-scena' : ''}${extraClass}" ${data} data-gv2-mode-state="${esc(card.state)}" data-gv2-chip="${card.chip}"${round}${attrs}${locked ? ' aria-disabled="true"' : ''} aria-label="${esc(name)}: ${esc(kind)}. ${esc(card.text)}${found ? `. ${found.seen} di ${found.total} domande scoperte` : ''}"${act.cost ? ' aria-description="Usa un gettone"' : ''}${slide}>
       <span class="us-gv2-game-top">${badge ? `<span class="us-gv2-carta-badge" aria-hidden="true">${esc(badge)}</span>` : ''}<span class="us-gv2-glyph${art ? ' is-scena' : ''}" aria-hidden="true">${art || gameArt(id)}</span>${chip}</span>
       <span class="us-gv2-game-copy"><b>${esc(name)}</b><small>${esc(line)}</small>${meta.length ? `<span class="us-gv2-game-meta">${meta.map((m) => `<i>${esc(m)}</i>`).join('')}</span>` : ''}</span>${extra}
@@ -677,7 +677,7 @@ const PLAY_US_TILE = '<div id="usPlayUsTile" class="us-play-tile-slot"></div>';
 // chapter, «Come giocare»; the themes follow in «Di cosa parlare».
 const CHAPTER_GAMES = '<div class="us-gv2-chapter-head"><h4 class="us-gv2-chapter">Come giocare</h4></div>';
 function allGames(tiles) {
-  const grid = (list, lead = '') => `<div class="us-gv2-game-grid" data-s>${lead}${list.map((t) => t.html).join('')}</div>`;
+  const grid = (list, lead = '') => `<div class="us-gv2-game-grid us-gv2-righe" data-s>${lead}${list.map((t) => t.html).join('')}</div>`;
   if (tiles.length <= GENRE_SPLIT_AT) return CHAPTER_GAMES + grid(tiles, PLAY_US_TILE);
   return CHAPTER_GAMES + grid([], PLAY_US_TILE) + GENRES.map((g) => {
     const list = tiles.filter((t) => t.genre === g.id);
@@ -800,7 +800,8 @@ function renderHub() {
  // you answered the same, once the server knows.
  const fam=(id)=>intesaData?.families?.[id]||null;
  const metaOf=(id)=>{const f=fam(id);if(!f||!G)return[];return[G.lastPlayedLine(f.last_at,new Date()),G.sameShare(f)].filter(Boolean);};
- const tiles=OFFERED.map(f=>({genre:f.genre,html:gameCard({id:f.id,name:f.name,kind:f.kind,status:tileStatus(f),meta:metaOf(f.id),scheda:true})}));
+ // The game of the day is already in the giostra: the list holds the others (18/12/2026).
+ const tiles=OFFERED.filter(f=>f.id!==pick.id).map(f=>({genre:f.genre,html:gameCard({id:f.id,name:f.name,kind:f.kind,status:tileStatus(f),meta:metaOf(f.id),scheda:true})}));
  // Gioca con una gerarchia (founder, 07/12/2026: «il resto può avere
  // dimensioni differenti in base all'importanza»; tavola approvata): the
  // tokens go up in the head; Play Us first (one a day), what waits for you,
@@ -935,7 +936,8 @@ function plusThemes(items, packKey = '') {
 // Without Plus they are seen with the lock and a dashed edge, and a tap opens
 // US Plus; the old box of the locked questions is gone, a row closes the
 // chapter instead. The pack of the month has its own card with Plus.
-const THEMES_IN_SIGHT = 6;
+// Since «Gioca a schede piccole» (18/12/2026, scelta B) every theme sits in one
+// row you slide: the scene and the name, a word when it waits for you.
 function themeList(fam) {
   const d = plusPreview.data;
   if (!d || !Array.isArray(d.items) || !d.items.length) return [];
@@ -950,19 +952,20 @@ function themeCard([key, n], tileStatus, open) {
   const t = themeOf(`tema_${key}`);
   const name = key === d?.pack?.key && d.pack?.title ? d.pack.title : t.name;
   const hot = HOT_THEMES.has(key) ? ' is-hot' : '';
-  const pic = scena(`tema_${key}`, 148);
+  const pic = scena(`tema_${key}`, 100);
   const art = `<span class="us-gv2-glyph${pic ? ' is-scena' : ''}" aria-hidden="true">${pic || gameArt(`tema_${key}`)}</span>`;
   if (!open) {
     return `<button type="button" data-us-feedback="tap" class="us-gv2-tema is-locked${hot}" data-gv2-action="plus-join" data-gv2-theme="${esc(key)}" aria-label="${esc(name)}: ${esc(t.line)}. Con US Plus">
-      <span class="us-gv2-tema-head${pic ? ' has-scena' : ''}">${art}<b>${esc(name)}</b></span><small>${esc(t.line)}</small>
-      <span class="us-gv2-tema-foot" aria-hidden="true"><i>${icon('lock-simple')}${key === d?.pack?.key ? 'Nuovo · ' : ''}5 domande · con Plus</i></span>
+      <span class="us-gv2-tema-head${pic ? ' has-scena' : ''}">${art}<b>${esc(name)}</b></span>
+      <span class="us-gv2-tema-stato is-lock" aria-hidden="true">${icon('lock-simple')}${key === d?.pack?.key ? 'Nuovo · con Plus' : 'Con Plus'}</span>
     </button>`;
   }
   const card = cardState(tileStatus({ id: `tema_${key}` }));
   const act = cardAction(card, `tema_${key}`);
+  const word = card.state === 'open' ? act.text : card.chip !== 'ready' ? CHIP_TEXT[card.chip] : '';
   return `<button type="button" data-us-tile data-us-feedback="tap" class="us-gv2-tema${hot}" data-gv2-family="tema_${esc(key)}" data-gv2-mode-state="${esc(card.state)}"${card.session ? ` data-gv2-session="${esc(card.session)}" data-tone="${esc(card.tone || '')}"` : ''}${card.state === 'locked' ? ' aria-disabled="true"' : ''} aria-label="${esc(name)}: ${esc(t.line)}. ${n} domande. ${esc(card.text)}"${act.cost ? ' aria-description="Usa un gettone"' : ''}>
-      <span class="us-gv2-tema-head${pic ? ' has-scena' : ''}">${art}<b>${esc(name)}</b></span><small>${esc(t.line)}</small>
-      <span class="us-gv2-tema-foot" aria-hidden="true"><i>5 domande · 3 min</i><span class="us-gv2-carta-cta" data-cost="${act.cost}">${esc(act.text)}${act.cost ? TOKEN_MINI : ''}</span></span>
+      <span class="us-gv2-tema-head${pic ? ' has-scena' : ''}">${art}<b>${esc(name)}</b></span>${word ? `
+      <span class="us-gv2-tema-stato" aria-hidden="true">${esc(word)}</span>` : ''}
     </button>`;
 }
 function temiSection(tileStatus, fam) {
@@ -972,15 +975,13 @@ function temiSection(tileStatus, fam) {
   const open = Boolean(d.has_plus);
   const spent = Boolean(allowance() && !freeLeft());
   const cards = (rows) => rows.map((row) => themeCard(row, tileStatus, open)).join('');
-  const rest = list.slice(THEMES_IN_SIGHT);
-  const more = rest.length ? `<details class="us-gv2-temi-more"><summary>Altri ${rest.length} temi</summary><div class="us-gv2-temi-grid">${cards(rest)}</div></details>` : '';
   const sale = window.UsPlus?.mode?.() === 'sale';
   const plusRow = open ? '' : `<div class="us-gv2-temi-plus"><span><b>${sale ? 'I temi sono di US Plus' : 'US Plus arriva presto'}</b><small>I temi e 3 partite di Play Us al giorno</small></span><button type="button" class="us-gv2-plus-go" data-gv2-action="plus-join">${sale ? 'Scopri US Plus' : 'Avvisatemi'}</button></div>`;
   const note = open ? (spent ? 'tornano domani' : '5 domande a tema') : 'con US Plus';
   return `<div class="us-gv2-temi" data-gv2-temi="${open ? 'plus' : 'locked'}">
     <div class="us-gv2-chapter-head"><h4 class="us-gv2-chapter">Di cosa parlare</h4><small>${note}</small></div>
-    <div class="us-gv2-temi-grid" data-s>${cards(list.slice(0, THEMES_IN_SIGHT))}</div>
-    ${more}${plusRow}
+    <div class="us-gv2-temi-fila" data-s role="group" aria-label="I temi: scorri per vederli tutti">${cards(list)}</div>
+    ${plusRow}
    </div>`;
 }
 async function joinPlusWaitlist(button) {
@@ -1485,8 +1486,12 @@ function renderPlay({ dir = 1 } = {}) {
     ? `<label class="us-gv2-sr" for="usGv2Answer">La tua risposta</label><textarea id="usGv2Answer" maxlength="1000" rows="3" placeholder="Scrivi…">${esc(value ?? '')}</textarea>`
     : `<fieldset class="us-gv2-choices"><legend class="us-gv2-sr">${item.my_item_role === 'predictor' ? 'La tua previsione' : 'La tua scelta'}</legend>${(item.options || []).map((o, i) => `<label class="us-gv2-choice"><input type="radio" name="gv2choice" value="${i}" ${Number(value) === i && value !== null && value !== undefined ? 'checked' : ''}><i class="us-gv2-choice-key" aria-hidden="true">${key(i)}</i><span${asWritten(coupleWritten(item))}>${esc(o)}</span></label>`).join('')}</fieldset>`;
   const last = index === total - 1;
+  // «Ne avete scoperte 12 su 84» (18/12/2026): no longer on the cards of Gioca,
+  // a quiet line on the first question, the count from before this round.
+  const found = index === 0 ? discoveryOf(current.game_family) : null;
+  const scoperte = found ? `<p class="us-gv2-scoperte-nota">${found.seen >= found.total ? `Le avete scoperte tutte e ${found.total}: ora tornano` : `${total} domande nuove · ne avete già scoperte ${found.seen} di ${found.total}`}</p>` : '';
   const root = showPanel(`<article class="us-gv2-play" data-gv2-family="${esc(item.family || current.game_family)}">
-    ${pathMarkup(total)}
+    ${pathMarkup(total)}${scoperte}
     ${contextChip(item)}${authorChip(item)}
     ${hint ? `<p class="us-gv2-hint">${esc(hint)}</p>` : ''}
     <h2 class="us-gv2-question"${asWritten(coupleWritten(item))}>${esc(item.my_prompt || item.question_text)}</h2>

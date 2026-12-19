@@ -55,7 +55,10 @@ test('Le vostre categorie: one tile per theme with Plus, plays that theme; none 
     assert.deepEqual(tiles.map((x) => x.family), ['tema_piccante', 'tema_desideri', 'tema_casa', 'tema_viaggi'], JSON.stringify(tiles));
     assert.match(tiles[0].text, /Piccante/);
     assert.match(tiles[0].label, /21 domande/, 'the Questo o quello cards are not counted');
-    assert.match(tiles[0].text, /5 domande · 3 min/);
+    // Gioca a schede piccole (18/12/2026, «per me righe»): a theme is its scene and its name, in one row you slide.
+    assert.doesNotMatch(tiles[0].text, /5 domande|Gioca/);
+    const row = await plus.page.evaluate(() => { const f = document.querySelector('#quizHub .us-gv2-temi-fila'); return { tops: new Set([...f.querySelectorAll('.us-gv2-tema')].map((b) => Math.round(b.getBoundingClientRect().top))).size, slides: f.scrollWidth > f.clientWidth, more: Boolean(document.querySelector('#quizHub .us-gv2-temi-more')) }; });
+    assert.deepEqual(row, { tops: 1, slides: true, more: false }, 'every theme in one row that slides, no «Altri N temi»');
     assert.ok(tiles.every((x) => x.art), 'every theme has its own scene with the two of you (12/12/2026)');
     assert.ok(tiles[0].hot && tiles[1].hot && !tiles[2].hot);
     assert.match(tiles[1].text, /Rispondi/, 'the open round of a category shows on its tile');
@@ -83,7 +86,7 @@ test('Le vostre categorie: one tile per theme with Plus, plays that theme; none 
     // «Di cosa parlare»; a tap opens US Plus; the old vetrina is gone.
     const locked = await free.page.evaluate(() => [...document.querySelectorAll('#quizHub .us-gv2-all .us-gv2-temi[data-gv2-temi="locked"] .us-gv2-tema')].map((b) => ({ theme: b.dataset.gv2Theme, family: b.dataset.gv2Family || '', action: b.dataset.gv2Action, text: b.innerText })));
     assert.deepEqual(locked.map((x) => x.theme), ['piccante', 'desideri', 'casa', 'viaggi'], JSON.stringify(locked));
-    assert.ok(locked.every((x) => x.action === 'plus-join' && !x.family && /con Plus/.test(x.text)), 'locked, they never start a round');
+    assert.ok(locked.every((x) => x.action === 'plus-join' && !x.family && /con Plus/i.test(x.text)), 'locked, they never start a round');
     assert.match(await free.page.evaluate(() => document.querySelector('#quizHub .us-gv2-temi-plus').innerText), /US Plus arriva presto[\s\S]*Avvisatemi/);
     assert.equal(await free.page.evaluate(() => document.querySelectorAll('#quizHub .us-gv2-plus').length), 0, 'no vetrina any more');
     assert.deepEqual(free.errors, []);

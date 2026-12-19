@@ -91,8 +91,8 @@ test('Play Us on top, light and named, until today’s game; then the first tile
         }));
         assert.equal(s.card, '', 'after today’s game the big card leaves the top');
         assert.equal(s.first, 'usPlayUsTile');
-        // Selezione A (08/12/2026): the same card as the other games.
-        assert.equal(s.tile, 'Play Us Domani di nuovo 8 tappe · 6 min Domani');
+        // Gioca a schede piccole (18/12/2026): a row like the other games, its line says when.
+        assert.equal(s.tile, 'Play Us Domani di nuovo');
         assert.ok(s.height >= 44, 'a 44 px target');
         await page.click('#usPlayUsTile .us-play-tile');
         if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `gioca-dopo-${light ? 'giorno' : 'notte'}.png`), fullPage: true });
@@ -102,7 +102,7 @@ test('Play Us on top, light and named, until today’s game; then the first tile
     }
     // US Plus: three a day; after the first the tile says how many are left.
     const { page, ctx } = await gioca(h, { played: 1, limit: 3 });
-    assert.equal(await page.evaluate(() => document.querySelector('#usPlayUsTile .us-play-tile')?.innerText.replace(/\s+/g, ' ').trim()), 'Play Us Ancora 2 oggi 8 tappe · 6 min Gioca');
+    assert.equal(await page.evaluate(() => document.querySelector('#usPlayUsTile .us-play-tile')?.innerText.replace(/\s+/g, ' ').trim()), 'Play Us Ancora 2 oggi');
     await ctx.close();
   } finally { await h.close(); }
 });
