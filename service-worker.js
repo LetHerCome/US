@@ -273,6 +273,7 @@ self.addEventListener("install", (event) => {
       await fetch(new Request("/", { cache: "reload" }))
     );
     if (!documentResponse) throw new Error("app document unavailable during install");
+    const vendor = usPrecacheVendor(documentResponse);
     const cache = await caches.open(CACHE_NAME);
     const requests = APP_SHELL
       .filter((url) => !APP_DOCUMENTS.has(url))
@@ -280,9 +281,33 @@ self.addEventListener("install", (event) => {
     await cache.addAll(requests);
     await cache.put("/", documentResponse.clone());
     await cache.put("/index.html", documentResponse);
+    await vendor;
     await self.skipWaiting();
   })());
 });
+
+// 1.7.2 (B6): a fresh install also keeps the pinned supabase-js (the file the
+// app document names), so a PWA just installed on iOS still opens offline when
+// WebKit empties its HTTP cache. Best effort: it never fails the install and
+// waits at most 5 s; the fetch handler below keeps the copy up to date.
+function usPrecacheVendor(documentResponse) {
+  const work = (async () => {
+    try {
+      const html = await documentResponse.clone().text();
+      const src = html.match(/https:\/\/cdn\.jsdelivr\.net\/npm\/@supabase\/supabase-js@[^"'\s]+/)?.[0];
+      if (!src || !US_VENDOR_SUPABASE.test(new URL(src).pathname)) return;
+      const cache = await caches.open(VENDOR_CACHE_NAME);
+      if (await cache.match(src, { ignoreVary: true })) return;
+      const response = await fetch(new Request(src, { mode: "cors", credentials: "omit" }));
+      if (!response.ok || response.type !== "cors") return;
+      await cache.put(src, response);
+      for (const old of await cache.keys()) if (old.url !== src) await cache.delete(old);
+    } catch (_) { /* only an optimization */ }
+  })();
+  let timer = 0;
+  const limit = new Promise((resolve) => { timer = setTimeout(resolve, 5000); });
+  return Promise.race([work, limit]).finally(() => clearTimeout(timer));
+}
 
 self.addEventListener("message", (event) => {
   if (event.data?.type === "US_SKIP_WAITING") self.skipWaiting();
