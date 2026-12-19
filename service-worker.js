@@ -51,7 +51,6 @@ const APP_SHELL = [
   versioned("/ui-foundation.js"),
   versioned("/fix4.css"),
   versioned("/fix4.js"),
-  versioned("/fastboot2.js"),
   versioned("/events.css"),
   versioned("/events.js"),
   versioned("/moments-albums.css"),

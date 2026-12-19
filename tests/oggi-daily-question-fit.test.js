@@ -33,7 +33,6 @@ test('daily question: long and very long questions get smaller type and more lin
 
 test('Oggi photo: it fills the screen again, no whole-photo backdrop', () => {
   assert.doesNotMatch(read('index.html'), /homePhotoBackdrop/);
-  assert.doesNotMatch(read('fastboot2.js'), /UsHomePhotoFit|HOME_PHOTO_CROP_LIMIT/);
   assert.doesNotMatch(read('dc-oggi.css'), /data-us-photo-whole|home-photo-backdrop/);
   assert.match(read('styles.css'), /\.home-photo-layer\{[^}]*background-size:cover/);
   // The widget photo keeps reusing the HTTP cache (egress), kept from #207.

@@ -174,6 +174,8 @@ test('wired in: the module is loaded and cached, Realtime its lines; hidden from
   const games = read('games.js');
   // Redesign definitivo (D10): the challenge is hidden, its data stays: no slot, no paint, no dot.
   assert.doesNotMatch(games, /data-wc-slot|UsWeeklyChallenge/);
+  // Antigravity B2 (19/12/2026): coming back to Gioca does not ask the server for a hidden card.
+  assert.doesNotMatch(read('weekly-challenge.js'), /visibilitychange/);
   const app = read('app.js');
   assert.doesNotMatch(app, /Sfida · scade domenica|action==='challenge'/);
   assert.doesNotMatch(app, /UsWeeklyChallenge\?\.todayPriority|challenge:challenge/);

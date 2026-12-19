@@ -61,8 +61,10 @@ test('wired: profiles carry the colour, the page applies it, Settings changes it
   assert.match(app, /sb\.from\('profiles'\)\.select\('id,display_name,role,couple_id,person_color'\)\.eq\('couple_id',coupleId\)\.order\('created_at',\{ascending:true\}\)/);
   assert.match(app, /window\.UsPersonColors\?\.applyCoupleColors\?\.\(usCoupleContextState\.profiles\)/);
   const settings = read('settings.js');
-  assert.match(settings, /if\(name==='person-color'\)\{if\(!settingsSnapshot\?\.colorsOpen\)return personColorLockedModal\(\);return personColorModal\(\);\}/);
-  assert.match(settings, /sb\.rpc\('get_couple_plus'\)/);
+  assert.match(settings, /if\(name==='person-color'\)\{if\(!settingsSnapshot\?\.colorsOpen\)return window\.UsPlus\?\.openSheet\?\.\('plus'\);return personColorModal\(\);\}/);
+  // Antigravity B3 (19/12/2026): Plus is read from its one authority (plus.js, get_plus_v2).
+  assert.doesNotMatch(settings, /get_couple_plus/);
+  assert.match(settings, /Promise\.resolve\(window\.UsPlus\?\.current\?\.\(\)\|\|window\.UsPlus\?\.refresh\?\.\(\)\)\.catch\(\(\)=>null\)/);
   assert.match(settings, /sb\.rpc\('set_my_color',\{p_color:/);
   const html = read('index.html');
   assert.match(html, /data-us-setting="person-color" id="usPersonColorSetting" hidden>/);
@@ -71,30 +73,21 @@ test('wired: profiles carry the colour, the page applies it, Settings changes it
   assert.match(read('service-worker.js'), /versioned\("\/person-colors\.js"\)/);
 });
 
-// In beta (US Plus not on sale) the server says the colours are free (colors_free):
-// open for everyone (founder, 29/10/2026). The lock below is for when Plus is on sale.
-test('in beta the colour is open for everyone: Plus or colors_free', () => {
-  assert.match(read('settings.js'), /const colorsOpen=plusActive\|\|plusRes\?\.data\?\.colors_free===true;/);
+// In beta (US Plus not on sale) the colours are free: open for everyone
+// (founder, 29/10/2026). The server's old colors_free was «not on sale», the
+// same switch get_plus_v2 gives as quotas_on. The lock below is for when Plus is on sale.
+test('in beta the colour is open for everyone: Plus or Plus not on sale', () => {
+  assert.match(read('settings.js'), /const colorsOpen=plusActive\|\|plusRes\?\.quotas_on===false;/);
+  assert.match(read('settings.js'), /const plusActive=plusRes\?\.active===true;/);
 });
 
-test('without Plus the row is there, locked: it shows that Plus unlocks it, with nothing to buy yet', () => {
+test('without Plus the row is there, locked: a tap opens the US Plus sheet, like the other locked rows', () => {
   const settings = read('settings.js');
   // Shown once Plus can be read; hidden only when it cannot (server not ready).
-  assert.match(settings, /if\(colorRow\)\{colorRow\.hidden=Boolean\(plusRes\?\.error\)\|\|!plusRes\?\.data;colorRow\.dataset\.locked=colorsOpen\?'false':'true';\}/);
+  assert.match(settings, /if\(colorRow\)\{colorRow\.hidden=!plusRes;colorRow\.dataset\.locked=colorsOpen\?'false':'true';\}/);
   assert.match(settings, /if\(colorValue\)colorValue\.textContent=colorsOpen\?\(window\.UsPersonColors\?\.nameOf\?\.\(profiles,identityProfile\.id\)\|\|''\):'US Plus';/);
-  assert.match(settings, /if\(!settingsSnapshot\?\.colorsOpen\)return personColorLockedModal\(\);/);
-  const locked = settings.slice(settings.indexOf('function personColorLockedModal'), settings.indexOf('function personColorModal'));
-  assert.match(locked, /Si sblocca con US Plus/);
-  assert.doesNotMatch(locked, /acquist|compra|prezzo|€|abbonati/i, 'no purchase while Plus is not on sale');
+  assert.match(settings, /if\(!settingsSnapshot\?\.colorsOpen\)return window\.UsPlus\?\.openSheet\?\.\('plus'\);/);
+  assert.doesNotMatch(settings, /personColorLockedModal|plusSoonModal|UsPlusSoon/);
   assert.match(read('index.html'), /<span class="us-setting-value" id="usPersonColorValue"><\/span><span class="us-icon us-person-color-lock" data-us-icon="lock" aria-hidden="true"><\/span>/);
   assert.match(read('dc-settings.css'), /#usPersonColorSetting:not\(\[data-locked="true"\]\) \.us-person-color-lock\{display:none\}/);
-});
-
-test('locked colours look locked, and a tap says why', () => {
-  const settings = read('settings.js');
-  const locked = settings.slice(settings.indexOf('function personColorLockedModal'), settings.indexOf('function personColorModal'));
-  assert.match(locked, /<div class="us-setting-choice us-person-colors is-locked">/);
-  assert.match(locked, /<button type="button" aria-disabled="true" data-person-color-locked>/);
-  assert.match(locked, /querySelectorAll\('\[data-person-color-locked\]'\)\.forEach\(btn=>btn\.addEventListener\('click',\(\)=>toast\('Si sblocca con US Plus'\)\)\)/);
-  assert.match(read('dc-settings.css'), /#usSettingsModalBody \.us-person-colors\.is-locked button::before\{display:none\}/);
 });

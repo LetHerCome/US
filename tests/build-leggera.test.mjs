@@ -77,7 +77,7 @@ test('assets: what is not shipped is approved (kept on purpose) or a master, and
     assert.equal(manifest.assets.find((asset) => asset.path === entry)?.status, 'APPROVED', `${entry} is approved, so it stays in the repository`);
     assert.ok(fs.existsSync(path.join(ROOT, entry)), entry);
   }
-  const runtime = fs.readdirSync(ROOT).filter((name) => /\.(js|css|html|webmanifest)$/.test(name) && name !== 'sky.js');
+  const runtime = fs.readdirSync(ROOT).filter((name) => /\.(js|css|html|webmanifest)$/.test(name));
   const offenders = [];
   for (const name of runtime) {
     const source = read(name);

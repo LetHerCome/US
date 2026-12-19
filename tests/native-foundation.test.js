@@ -115,45 +115,6 @@ test('registrazione Service Worker resta web-only', async () => {
   });
 });
 
-test('fastboot native non prova il pseudo endpoint della cache PWA', async () => {
-  const attempts = [];
-  const profile = { id: 'user-1', couple_id: 'couple-1' };
-  const cached = {
-    path: 'couple-1/user-1/photo.webp',
-    coupleId: 'couple-1',
-    url: 'https://media.example.test/signed-photo',
-    expiresAt: Date.now() + 60000
-  };
-  const layer = { style: {}, classList: { add() {} } };
-  class ImageStub {
-    set src(value) {
-      attempts.push(value);
-      queueMicrotask(() => this.onload?.());
-    }
-  }
-  const sandbox = {
-    console: { info() {} },
-    Image: ImageStub,
-    localStorage: {
-      getItem(key) {
-        if (key === 'us:fix4:last-profile') return JSON.stringify(profile);
-        if (key === 'us:home-photo:boot:v1') return JSON.stringify(cached);
-        return null;
-      }
-    },
-    document: {
-      getElementById: () => layer,
-      body: { classList: { add() {} } }
-    },
-    UsPlatform: { canUsePrivateWebMediaCache: false }
-  };
-  sandbox.window = sandbox;
-  vm.runInContext(read('fastboot2.js'), vm.createContext(sandbox), { filename: 'fastboot2.js' });
-  await new Promise((resolve) => setImmediate(resolve));
-
-  assert.deepEqual(attempts, ['https://media.example.test/signed-photo']);
-});
-
 test('update checker PWA non installa listener o timer nel container native', () => {
   const source = read('fix4.js');
   const blocks = [

@@ -380,7 +380,9 @@
         if (action === 'mine') pickMine();
         if (action === 'change') change();
       });
-      doc.addEventListener('visibilitychange', () => { if (!doc.hidden && doc.querySelector?.('#quiz.active') && !globalThis.UsForeground?.shortAway?.()) load(); });
+      // 19/12/2026 (Antigravity B2): the challenge is off and Gioca has no card
+      // for it, so coming back to Gioca no longer asks get_weekly_challenge.
+      // What stays alive is the «Sfida» sign on the Ricordi of past challenges.
       const start = () => { if (!watchRicordi()) setTimeout(start, 1000); };
       if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', start, { once: true }); else start();
     }
