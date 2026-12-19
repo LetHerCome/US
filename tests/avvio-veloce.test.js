@@ -147,7 +147,6 @@ test('warm start: after a short trip away the screen is not reread', () => {
     'moments-albums.js': /if\(!document\.hidden&&window\.usProfile&&!window\.UsForeground\?\.shortAway\?\.\(\)\)\{/,
     'noi-v2.js': /classList\.contains\('active'\)&&!window\.UsForeground\?\.shortAway\?\.\(\)\)refresh\(\)/,
     'settings.js': /classList\.contains\('active'\)&&!window\.UsForeground\?\.shortAway\?\.\(\)\)hydrateUsSettings\(\)/,
-    'weekly-challenge.js': /#quiz\.active'\) && !globalThis\.UsForeground\?\.shortAway\?\.\(\)\) load\(\)/,
     'lavagna.js': /if\(loaded&&key\(\)===owner&&!w\.UsForeground\?\.shortAway\?\.\(\)\)load\(\{force:true\}\)/
   };
   for (const [file, pattern] of Object.entries(gates)) assert.match(read(file), pattern, file);

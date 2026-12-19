@@ -159,6 +159,8 @@ function install(w){
   });
   d.addEventListener('keydown',event=>{
     if(!opened())return;
+    // 1.7.2 (B6): Escape closes, as the other sheets of US.
+    if(event.key==='Escape'){event.preventDefault();close();return;}
     if(event.key==='ArrowRight'){event.preventDefault();go(1);}
     if(event.key==='ArrowLeft'){event.preventDefault();go(-1);}
   });

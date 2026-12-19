@@ -222,6 +222,7 @@
         done = true;
         clearTimeout(timer); controller?.abort();
         input.oninput = null; list.onclick = null; remove.onclick = null; overlay.onclick = null; input.onkeydown = null;
+        w.document.removeEventListener?.('keydown', onEscape, true);
         const close = () => { overlay.classList.remove('show'); overlay.setAttribute('aria-hidden', 'true'); };
         if (w.UsUiFoundation?.exitSurface) w.UsUiFoundation.exitSurface(overlay, close); else close();
         resolve(value);
@@ -250,6 +251,9 @@
       };
       remove.onclick = () => finish(null);
       overlay.onclick = (event) => { if (event.target.closest('[data-place-close]')) finish(undefined); };
+      // 1.7.2 (B6): Escape closes the sheet (and only it, not the memory under it).
+      function onEscape(event) { if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); finish(undefined); } }
+      w.document.addEventListener?.('keydown', onEscape, true);
     });
   }
 

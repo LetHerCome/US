@@ -172,7 +172,7 @@ async function openEventEditor(id,occurrenceDate,{from='surface',date='',title='
 }
 function hydrateNoiEvents(){
   if(!window.usProfile)return Promise.resolve();
-  if(loadedAt&&Date.now()-loadedAt<30000){render();return Promise.resolve();}
+  if(loadedAt&&loadedFor===identityOf()&&Date.now()-loadedAt<30000){render();return Promise.resolve();}
   return hydrateEvents();
 }
 function bindSurface(){
@@ -197,35 +197,42 @@ function render(){
   const dueSection=$('usEventsDueSection'),dueList=$('usEventsDueList');if(dueSection)dueSection.hidden=!due.length;if(dueList)dueList.innerHTML=due.map(row=>eventButton(row,{due:true})).join('');dueList?.querySelectorAll('[data-id]').forEach(btn=>btn.addEventListener('click',()=>editEvent(btn.dataset.id,btn.dataset.occurrence)));
   const doneSection=$('usEventsDoneSection'),doneList=$('usEventsDoneList');if(doneSection)doneSection.hidden=!done.length;if(doneList)doneList.innerHTML=done.map(row=>eventButton(row,{done:true})).join('');doneList?.querySelectorAll('[data-id]').forEach(btn=>btn.addEventListener('click',()=>editEvent(btn.dataset.id,btn.dataset.occurrence)));
 }
+// 1.7.2 (B6): whose events these are. A read that comes back for another account
+// (logout, a new couple) is dropped, and the change of account empties the list.
+let loadedFor='';
+const identityOf=()=>{const p=window.usProfile;return p?`${p.id}:${p.couple_id}`:'';};
 async function loadEventsData(){
   if(!window.usProfile)return false;
+  const who=identityOf();
   const [eventsRes,completionRes,coupleRes,milestoneRes]=await Promise.all([
     sb.from('shared_events').select('id,couple_id,created_by,title,event_date,event_time,location,note,recurs_yearly,created_at,updated_at').eq('couple_id',window.usProfile.couple_id).order('event_date',{ascending:true}),
     sb.from('shared_event_completions').select('id,event_id,occurrence_date,completed_by,xp_awarded,completed_at').eq('couple_id',window.usProfile.couple_id).order('completed_at',{ascending:false}),
     sb.from('couples').select('started_on').eq('id',window.usProfile.couple_id).maybeSingle(),
     sb.from('relationship_milestones').select('milestone_date,kind,months_together,days_together,xp_awarded,awarded_at').eq('couple_id',window.usProfile.couple_id).order('milestone_date',{ascending:false}).limit(24)
   ]);
+  if(identityOf()!==who)return false;
   if(eventsRes.error)throw eventsRes.error;if(completionRes.error)throw completionRes.error;if(coupleRes.error)throw coupleRes.error;if(milestoneRes.error)throw milestoneRes.error;
-  rows=eventsRes.data||[];loadedAt=Date.now();completions=completionRes.data||[];coupleStartedOn=coupleRes.data?.started_on||null;milestones=milestoneRes.data||[];
+  loadedFor=who;rows=eventsRes.data||[];loadedAt=Date.now();completions=completionRes.data||[];coupleStartedOn=coupleRes.data?.started_on||null;milestones=milestoneRes.data||[];
   return true;
 }
 async function hydrateEvents(){
-  if(!window.usProfile)return;const list=$('usEventsList');
-  try{await loadEventsData();render();}
-  catch(error){console.warn('[US Events] load',error);const failed='<div class="us-events-empty">Non riesco a caricare gli eventi. Controlla la connessione e riprova.</div>';if(list)list.innerHTML=failed;const surface=$('noiEventsBody');if(surface&&!loadedAt){surfaceSignature='';surface.innerHTML=failed;}}
+  if(!window.usProfile)return;const list=$('usEventsList'),who=identityOf();
+  try{if(await loadEventsData()===false)return;render();}
+  catch(error){if(identityOf()!==who)return;console.warn('[US Events] load',error);const failed='<div class="us-events-empty">Non riesco a caricare gli eventi. Controlla la connessione e riprova.</div>';if(list)list.innerHTML=failed;const surface=$('noiEventsBody');if(surface&&!loadedAt){surfaceSignature='';surface.innerHTML=failed;}}
 }
 // Oggi refreshes that land together (Daily, Ti penso, foreground) share one
 // in-flight read; a realtime Events change always asks for a fresh one.
 let prioritySourceLoad=null;
 async function getTodayEventPrioritySource({fresh=false}={}){
   if(!window.usProfile)return null;
+  const who=identityOf();
   let load=prioritySourceLoad;
   if(fresh||!load){
     load=loadEventsData();prioritySourceLoad=load;
     const release=()=>{if(prioritySourceLoad===load)prioritySourceLoad=null;};
     load.then(release,release);
   }
-  await load;
+  if(await load===false||identityOf()!==who)return null;
   return upcomingRows().find(row=>row.days_left>=0&&row.days_left<=2)||null;
 }
 // Oggi's "Prossimo impegno" pill follows a save, a delete or a "Fatto" at once,
@@ -300,6 +307,10 @@ function flushDeepLink(){if(deepLinkPending&&window.usProfile){deepLinkPending=f
 {const input=$('usEventTimeInput');input?.addEventListener('input',(event)=>window.UsQuickTime?.mask(event));input?.addEventListener('blur',()=>{const t=window.UsQuickTime?.normalize(input.value);if(t)input.value=t;});}
 window.hydrateNoiEvents=hydrateNoiEvents;window.openEventEditor=openEventEditor;window.openEvents=openEvents;window.closeEvents=closeEvents;window.beginAddEvent=beginAddEvent;window.editEvent=editEvent;window.cancelEventEdit=cancelEventEdit;window.hydrateEvents=hydrateEvents;window.getTodayEventPrioritySource=getTodayEventPrioritySource;window.completeEvent=completeEvent;
 $('usEventForm')?.addEventListener('submit',saveEvent);$('usEventDeleteBtn')?.addEventListener('click',deleteEvent);$('usEventEditBtn')?.addEventListener('click',editEventFields);$('usEventCompleteBtn')?.addEventListener('click',completeEvent);document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('usEventsOverlay')?.classList.contains('open'))closeEvents();});document.addEventListener('visibilitychange',()=>{if(!document.hidden&&$('usEventsOverlay')?.classList.contains('open'))hydrateEvents();});window.addEventListener('online',()=>{if($('usEventsOverlay')?.classList.contains('open'))hydrateEvents();});
+window.addEventListener('us-identity-change',()=>{
+  if(loadedFor===identityOf())return;
+  rows=[];completions=[];milestones=[];coupleStartedOn=null;loadedAt=0;loadedFor='';surfaceSignature='';prioritySourceLoad=null;
+});
 bindSurface();captureDeepLink();const bootTimer=setInterval(()=>{flushDeepLink();if(window.usProfile)clearInterval(bootTimer);},300);setTimeout(()=>clearInterval(bootTimer),30000);setInterval(()=>{if(!document.hidden&&$('usEventsOverlay')?.classList.contains('open')&&window.usProfile)hydrateEvents();},60000);
 console.info('[US Events] eventi e ricorrenze attivi');
 })();

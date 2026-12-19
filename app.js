@@ -1081,7 +1081,6 @@ function usInvalidateAuth({revokePush=true,keepDevice=false}={}){
   }
   homePhotoRequestId++;
   homePhotoPath='';homePhotoHourKey='';homePhotoHasPainted=false;if(typeof usHomePhotoMeta!=='undefined')usHomePhotoMeta=null;if(typeof renderOggiCaption==='function')renderOggiCaption(null);if(typeof renderOggiNext==='function')renderOggiNext(null);
-  document.body.classList.remove('us-fastboot-photo');
   if(!keepDevice)clearPrivateDeviceState(previousId).catch(()=>{});
   for(const id of ['homePhotoLayerA','homePhotoLayerB']){
     const layer=document.getElementById(id);if(layer)layer.style.backgroundImage='';
@@ -4158,11 +4157,14 @@ async function uploadMoment(){
       }catch(error){console.warn('[US Ricordi] link source',error);}
     }
     // R1 — the other photos join the memory's album, in the order they were picked.
-    let failed=0;
+    // 1.7.2 (B6): past the 40 photos of US Plus the next ones are not tried, and Plus says why.
+    let failed=0,quota=null;
     for(let i=0;i<extras.length;i++){
+      if(quota){failed++;continue;}
       btn.textContent=`Carico ${i+2} di ${total}…`;
       let ok=false;
-      try{ok=Boolean(created?.id)&&await window.UsMomentAlbums?.uploadPhoto?.(created.id,extras[i],{position:i+1})===true;}
+      const onError=error=>{if(window.UsPlus?.quotaFromError?.(error))quota=error;};
+      try{ok=Boolean(created?.id)&&await window.UsMomentAlbums?.uploadPhoto?.(created.id,extras[i],{position:i+1,onError})===true;}
       catch(error){console.warn('[US Ricordi] album photo',error);}
       if(!ok)failed++;
     }
@@ -4172,7 +4174,7 @@ async function uploadMoment(){
     window.UsPlus?.refresh?.();
     // La sfida della settimana: its own line (points, or who is missing) instead of ours.
     const challengeNote=source?.kind==='challenge'&&!failed?window.UsWeeklyChallenge?.takeNote?.():'';
-    toast(challengeNote||(failed?`Ricordo aggiunto. ${failed} foto non sono entrate: riprova dall’album`:total>1?`Ricordo aggiunto con ${total} foto ♡`:'Ricordo aggiunto ♡'));
+    if(!(quota&&window.UsPlus?.handleError?.(quota,{reason:'foto'})))toast(challengeNote||(failed?`Ricordo aggiunto. ${failed} foto non sono entrate: riprova dall’album`:total>1?`Ricordo aggiunto con ${total} foto ♡`:'Ricordo aggiunto ♡'));
     await hydrateMoments();
     if(!homePhotoPath)await hydrateHomePhoto(true);
   }catch(err){console.warn(err);window.UsFeedback?.error?.();if(window.UsPlus?.handleError?.(err,{reason:'foto'}))return;toast(err?.message==='SOURCE_TOO_LARGE'?'Foto troppo grande: massimo 20 MB':'Caricamento non riuscito');}

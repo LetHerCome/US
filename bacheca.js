@@ -153,6 +153,8 @@
     const partnerName = () => { try { const n = w.usIdentity?.()?.partnerName; return n && n !== 'La tua persona' ? n : 'La tua persona'; } catch (_) { return 'La tua persona'; } };
     const T = (text, vars) => (typeof w.usT === 'function' ? w.usT(text, vars) : String(text).replace(/\{(\w+)\}/g, (all, k) => (vars && k in vars ? vars[k] : all)));
     let data = null, loading = null, failed = false, loads = 0;
+    // 1.7.2 (B6): a read that comes back after a change of account is dropped.
+    let epoch = 0;
     let sel = null;
     // openOn(): the favourite to show at the next drawing.
     let focus = null;
@@ -163,14 +165,16 @@
     async function load() {
       if (!me() || !db()) return null;
       if (loading) return loading;
+      const mine = epoch;
       loading = (async () => {
         try {
           const { data: res, error } = await db().rpc('get_bacheca_v1');
+          if (mine !== epoch) return null;
           if (error) throw error;
           data = res && typeof res === 'object' ? res : { pins: [], limit: 12, plus: false };
           failed = false; loads += 1;
           return data;
-        } catch (error) { console.warn('[US Preferiti]', error); failed = true; return null; } finally { loading = null; }
+        } catch (error) { if (mine !== epoch) return null; console.warn('[US Preferiti]', error); failed = true; return null; } finally { if (mine === epoch) loading = null; }
       })();
       return loading;
     }
@@ -624,7 +628,7 @@
       if (a) { if (a.dataset.ubAct === 'close') closeSheet(); else act(a.dataset.ubAct); }
     });
     // Ready for the open memory, and fresh when the couple changes.
-    w.addEventListener?.('us-identity-change', () => { data = null; if (me()) setTimeout(() => { load().then(paintFavButtons).catch(() => {}); }, 1200); });
+    w.addEventListener?.('us-identity-change', () => { epoch += 1; data = null; loading = null; failed = false; if (me()) setTimeout(() => { load().then(paintFavButtons).catch(() => {}); }, 1200); });
     api.show = async () => { draw(); await load(); draw(); };
     api.refresh = async () => { await load(); if (boardOpen()) draw(); paintFavButtons(); };
     api.news = news;

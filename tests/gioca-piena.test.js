@@ -29,6 +29,19 @@ test('intesa: the last comparable answers as «su N domande … uguale M volte»
   for (const word of ['vinto', 'punti', 'gara', 'battuto', 'meglio']) assert.doesNotMatch(G.intesa({ compared: 20, same: 3 }).line, new RegExp(word), 'never a competition');
 });
 
+test('intesa: after rounds played but too few choice answers, «ancora qualche partita», not «giocate qualche partita»', () => {
+  // A finished Per voi round on staging: 5 questions, but only 1 choice both answered
+  // (free answers and guesses about the other do not count for the intesa).
+  const more = 'Ancora qualche partita e qui vedrete la vostra intesa';
+  const played = { per_voi: { last_at: '2026-11-28T10:00:00Z', compared: 1, same: 1 } };
+  assert.deepEqual(G.intesa({ compared: 1, same: 1, families: played }), { ready: false, compared: 1, same: 1, line: more });
+  assert.equal(G.intesa({ compared: 0, same: 0, families: { scopritevi: { last_at: '2026-11-28T10:00:00Z', compared: 0, same: 0 } } }).line, more, 'only free answers so far');
+  assert.equal(G.intesa({ compared: 4, same: 2, families: played }).line, more);
+  assert.equal(G.intesa({ compared: 2, same: 1 }).line, more, 'answers compared mean you played, even without families');
+  assert.equal(G.intesa({ compared: 0, same: 0, families: {} }).line, 'Giocate qualche partita e qui vedrete la vostra intesa', 'a couple that never finished a round');
+  assert.equal(G.intesa({ compared: 0, same: 0, families: { swipe: { last_at: null } } }).line, 'Giocate qualche partita e qui vedrete la vostra intesa');
+});
+
 // -------------------------------------------------------- days together (D4)
 
 test('week dots: seven days from Monday, lit when you finished a round together, today marked, no penalty', () => {
@@ -139,6 +152,7 @@ const seen = (id, family, completed) => ({ id, game_family: family, item_count: 
 const SESSIONS = {
   w: round('w', 'swipe', [choice('w1', 'Sushi o pizza?', ['Sushi', 'Pizza'], 0, 1), choice('w2', 'Mare o montagna?', ['Mare', 'Montagna'], 0, 0)], { completed_at: '2026-11-26T09:00:00Z' }),
   r: round('r', 'ridete', [choice('r1', 'Chi si perde prima in un IKEA?', ['Io', 'Tu'], 0, 1)], { completed_at: '2026-11-25T09:00:00Z' }),
+  x: round('x', 'swipe', [choice('x1', 'Mare o montagna?', ['Mare', 'Montagna'], 0, 0)], { completed_at: '2026-11-26T09:00:00Z', xp_awarded: 8 }),
 };
 const INTESA = { compared: 20, same: 14, week_start: '2026-11-23', days: ['2026-11-23', '2026-11-26'], families: { ridete: { last_at: '2026-11-25T09:00:00Z', compared: 10, same: 7 } } };
 
@@ -213,6 +227,12 @@ test('hub: a new couple sees the gentle intesa line and no discoveries; nothing 
   assert.match(html, /<small>Giocate insieme e qui si accende il giorno<\/small>/);
 });
 
+test('hub: a couple with a finished round but one choice answer reads «ancora qualche partita»', async () => {
+  const html = await hub({ home: homeOf(), intesa: { compared: 1, same: 1, week_start: '2026-11-23', days: [], families: { per_voi: { last_at: '2026-11-26T09:00:00Z', compared: 1, same: 1 } } } }).html();
+  assert.match(html, /data-gv2-intesa="empty"[\s\S]*Ancora qualche partita e qui vedrete la vostra intesa/);
+  assert.doesNotMatch(html, /Giocate qualche partita/);
+});
+
 test('hub: an older server without the intesa RPC asks once, then reads the week from the recent rounds', async () => {
   const h = hub({ home: homeOf({ recent: [seen('w', 'swipe', '2026-11-26T09:00:00Z')] }), intesaError: { code: 'PGRST202', message: 'Could not find the function public.get_game_intesa_v1' } });
   const html = await h.html();
@@ -260,14 +280,55 @@ test('Vi aspetta: both characters, happy when the answers are ready', async () =
 });
 
 test('reveal (D4): the end of a result says +15 for your level, the points the server already gave', async () => {
-  const h = hub({ home: homeOf() });
+  const h = hub({ home: homeOf({ recent: [seen('w', 'swipe', '2026-11-26T09:00:00Z'), seen('r', 'ridete', '2026-11-25T09:00:00Z')] }) });
   await tick();
   await h.api.openSession('w');
   await tick();
   const panel = h.nodes.usGameV2Panel.innerHTML;
   assert.match(panel, /<p class="us-gv5-livello">[\s\S]*<span>\+15 per il vostro livello<\/span><\/p>\s*<div class="us-gv2-actions is-single">/);
   assert.match(read('games.js'), /const GAME_XP=15;/);
-  assert.match(read('supabase/migrations/20261004000000_us_2_0_baseline.sql'), /progression_award\(new\.couple_id, null, 'game', new\.id::text, 15,/, 'the same 15 the server awards');
+  assert.match(read('supabase/migrations/20261128104932_bilanciamento_v1.sql'), /case when before_today = 0 then 15 when before_today <= 2 then 8 else 0 end/, 'the 15/8/8/0 the server awards');
+});
+
+// 1.7.2 (B6): the second and third round of a Rome day give 8, the next ones 0.
+test('reveal (B6): never «+15» when the server gave 8 or 0; nothing when the hub cannot tell', async () => {
+  const xpOf = async (recent, id = 'w') => {
+    const h = hub({ home: homeOf({ recent }) });
+    await tick();
+    await h.api.openSession(id);
+    await tick();
+    return h.nodes.usGameV2Panel.innerHTML.match(/<span>\+(\d+) per il vostro livello<\/span>/)?.[1] || null;
+  };
+  const w = seen('w', 'swipe', '2026-11-26T09:00:00Z');
+  const sameDay = (id, at) => seen(id, 'ridete', `2026-11-26T${at}:00Z`);
+  assert.equal(await xpOf([w, sameDay('a', '08:00')]), '8', 'the second round of the day');
+  assert.equal(await xpOf([sameDay('c', '10:00'), w, sameDay('a', '08:00'), sameDay('b', '08:30')]), '8', 'the third; a later round does not count');
+  assert.equal(await xpOf([w, sameDay('a', '06:00'), sameDay('b', '07:00'), sameDay('c', '08:00')]), null, 'the fourth gives 0: no line');
+  assert.equal(await xpOf([w, seen('y', 'ridete', '2026-11-25T23:30:00Z')]), '8', '23:30Z of the 25th is already the 26th in Rome');
+  assert.equal(await xpOf([w, seen('v', 'ridete', '2026-11-25T22:30:00Z')]), '15', '22:30Z of the 25th is still the 25th in Rome');
+  assert.equal(await xpOf([]), null, 'the hub does not list the round yet');
+  const later = ['10', '11', '12', '13', '14'].map((h, i) => sameDay(`l${i}`, h));
+  assert.equal(await xpOf([...later, w]), null, 'six rounds and this one the oldest: earlier ones may be missing');
+  assert.equal(await xpOf([...later.slice(1), w, seen('z', 'ridete', '2026-11-25T09:00:00Z')]), '15', 'the list reaches the day before: the whole day is there');
+  assert.equal(await xpOf([], 'x'), '8', 'the server\'s own number when the session carries it');
+});
+
+test('reveal (B6): the line joins in place when the hub lists the round after the last answer', async () => {
+  const home = homeOf({ recent: [] });
+  const h = hub({ home });
+  await tick();
+  await h.api.openSession('w');
+  await tick();
+  assert.doesNotMatch(h.nodes.usGameV2Panel.innerHTML, /us-gv5-livello/);
+  const added = [];
+  const actions = { insertAdjacentHTML: (where, html) => added.push([where, html]) };
+  const reveal = { querySelector: (sel) => (sel === '.us-gv2-actions' ? actions : null) };
+  h.nodes.usGameV2Panel.querySelector = (sel) => (sel === '[data-gv5-reveal]' ? reveal : null);
+  home.recent = [seen('w', 'swipe', '2026-11-26T09:00:00Z')];
+  await h.api.load();
+  assert.equal(added.length, 1);
+  assert.equal(added[0][0], 'beforebegin');
+  assert.match(added[0][1], /<span>\+15 per il vostro livello<\/span>/);
 });
 
 test('the new module is shipped like every script: index, precache and both builds', () => {

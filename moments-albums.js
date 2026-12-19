@@ -275,7 +275,8 @@ async function uploadAlbumPhoto(momentId,file,{caption='',position=1,onStage}={}
 window.UsMomentAlbums=Object.freeze({
   uploadPhoto:async(momentId,file,options)=>{
     try{return await uploadAlbumPhoto(momentId,file,options);}
-    catch(error){console.warn('[US Albums] upload',error);return false;}
+    // 1.7.2 (B6): the caller may want the reason (the 40 photos of US Plus).
+    catch(error){console.warn('[US Albums] upload',error);try{options?.onError?.(error);}catch(_){}return false;}
   }
 });
 
@@ -343,7 +344,9 @@ async function loadAlbum(momentId){
     hydrated.push({...row,url:signedUrl,author:names.get(row.created_by)||'Noi',own:row.created_by===window.usProfile.id,orphan:row.created_by==null});
   }
   albumRows=hydrated;
-  albumLoaded=(rows||[]).length===hydrated.length;
+  // 1.7.2 (B6): the album was read. A photo whose link cannot be signed now is
+  // only not shown: it never takes «Elimina» away (delete-moment cleans every file).
+  albumLoaded=true;
   renderAlbum();
 }
 

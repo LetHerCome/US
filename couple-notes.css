@@ -144,7 +144,8 @@
 .us-postits.is-board .us-postit.is-ideas{position:absolute;left:auto;top:-2px;right:-2px;min-height:0;pointer-events:auto;width:clamp(92px,28%,120px);max-height:none;padding:12px 11px 12px;transform:none;cursor:pointer}
 .us-postits.is-board .us-postit.is-ideas::before{content:"";position:absolute;left:50%;top:4px;width:10px;height:10px;margin-left:-5px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#ff9fb5,#c62f4a 70%);box-shadow:0 1px 2px rgba(0,0,0,.35)}
 .us-postits.is-board .us-postit.is-ideas .us-postit-heading{font:700 12.5px/1.2 var(--us-font-ui)}
-.us-postit-lines{display:flex;flex-direction:column;gap:1px;min-width:0;font-size:11.5px;line-height:1.35;color:#5a4a40}
+/* 1.7.2 (B6): as wide as the post-it, never its text: «Le cose da fare insieme» ends in «…», not cut. */
+.us-postit-lines{display:flex;flex-direction:column;align-self:stretch;gap:1px;min-width:0;max-width:100%;font-size:11.5px;line-height:1.35;color:#5a4a40}
 .us-postit-lines span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
 .us-postits.is-board .us-notes-empty{position:absolute;left:12px;right:12px;bottom:12px;pointer-events:auto}
 /* On the full-screen lavagna the post-its move with a finger. */

@@ -294,7 +294,7 @@ function install(w){
     if(f.step==='waiting')return `<li class="us-fatto" data-fatto>
       <span class="us-fatto-grab" aria-hidden="true"></span>
       <div class="us-fatto-duo" aria-hidden="true">${duo}</div>
-      <h2 class="us-fatto-title" translate="no">Ora manca ${esc(partnerName())}</h2>
+      <h2 class="us-fatto-title" translate="no">${esc(w.usT?w.usT('Ora manca {name}',{name:partnerName()}):`Ora manca ${partnerName()}`)}</h2>
       <p class="us-fatto-q">Quando dice di sì anche ${esc(partnerName())}, «${esc(f.title)}» va tra le idee fatte.</p>
       <div class="us-fatto-actions"><button type="button" class="us-fatto-yes" data-focus-close>Va bene</button></div>
     </li>`;
@@ -311,7 +311,7 @@ function install(w){
       <h2 class="us-fatto-title" translate="no">${esc(label)}, ${esc(f.title)}</h2>
       <p class="us-fatto-q">${f.partnerSaid?`L’avete fatto? ${esc(partnerName())} dice di sì.`:'L’avete fatto?'}</p>
       <div class="us-fatto-actions"><button type="button" class="us-fatto-yes" data-fatto-yes>Sì, l’abbiamo fatto</button><button type="button" class="us-fatto-no" data-fatto-later>Non ancora, scegliamo un altro giorno</button></div>
-      <p class="us-fatto-note">${f.partnerSaid?'Con il tuo sì l’idea è fatta e US vi propone una foto in Ricordi.':`Dopo il tuo sì manca quello di ${esc(partnerName())}: con tutti e due l’idea è fatta.`} Ve lo chiede una volta sola.</p>
+      <p class="us-fatto-note">${f.partnerSaid?'Con il tuo sì l’idea è fatta e US vi propone una foto in Ricordi. Ve lo chiede una volta sola.':`Dopo il tuo sì manca quello di ${esc(partnerName())}: con tutti e due l’idea è fatta. Ve lo chiede una volta sola.`}</p>
     </li>`;
   }
   let askTimer=0;
@@ -521,14 +521,30 @@ function install(w){
     if(data){notes=notes.map(v=>v.id===data.id?data:v);if(editing?.id===data.id)editing.revision=data.revision;}
   }
 
-  // Ticked on the post-it, saved at once.
-  async function tick(noteId,itemId,done){
+  // Ticked on the post-it, saved at once. 1.7.2 (B6): the ticks of one post-it
+  // are saved one after the other, each from the note the last save left, so
+  // two quick ticks never overwrite each other.
+  const tickQueues=new Map();
+  function tick(noteId,itemId,done){
+    const n=notes.find(x=>x.id===noteId),item=n&&items(n).find(i=>i.id===itemId);
+    if(item){item.done=done;repaintTile(noteId);}
+    const run=(tickQueues.get(noteId)||Promise.resolve()).then(()=>saveTick(noteId,itemId,done));
+    tickQueues.set(noteId,run);
+    const release=()=>{if(tickQueues.get(noteId)===run)tickQueues.delete(noteId);};
+    run.then(release,release);
+    return run;
+  }
+  async function saveTick(noteId,itemId,done){
     const n=notes.find(x=>x.id===noteId),client=db();
     const item=n&&items(n).find(i=>i.id===itemId);
     if(!item||!client)return;
-    item.done=done;repaintTile(noteId);
+    if(item.done!==done){item.done=done;repaintTile(noteId);}
     const {data,error}=await client.from('couple_notes').update({items:payload(n).items}).eq('id',noteId).select(cols()).maybeSingle();
-    if(error||!data){console.warn('[US Note] tick',error);item.done=!done;repaintTile(noteId);return;}
+    if(error||!data){
+      console.warn('[US Note] tick',error);
+      const now=notes.find(x=>x.id===noteId),back=now&&items(now).find(i=>i.id===itemId);
+      if(back)back.done=!done;repaintTile(noteId);return;
+    }
     notes=notes.map(x=>x.id===data.id?data:x);repaintTile(noteId);
   }
   // A new item written at the foot of a list, saved at once.

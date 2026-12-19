@@ -830,20 +830,6 @@
 .us-person-color-reset{display:block;margin:14px auto 0}
 #usPersonColorSetting:not([data-locked="true"]) .us-person-color-lock{display:none}
 #usPersonColorSetting .us-person-color-lock{width:14px;height:14px;margin-left:6px;opacity:.7}
-.us-person-color-locked{margin:0 0 12px;color:var(--us-color-text-2);line-height:1.45}
-#usSettingsModalBody .us-person-colors.is-locked button::before{display:none}
-#usSettingsModalBody .us-person-colors.is-locked button{opacity:.6}
-
-/* US Plus, in arrivo (13/11/2026) */
-.us-plus-soon{display:grid;gap:14px}
-.us-plus-soon-lead,.us-plus-soon-free,.us-plus-soon-state{margin:0;line-height:1.45;color:var(--us-color-text-2)}
-.us-plus-soon-list{display:grid;gap:10px;margin:0;padding:0;list-style:none}
-.us-plus-soon-list li{display:flex;align-items:center;gap:10px;color:var(--us-color-text)}
-.us-plus-soon-list .us-icon{flex:none;width:18px;height:18px;color:var(--us-tu)}
-.us-plus-soon-free{font-size:14px}
-.us-plus-soon-cta{width:100%}
-.us-plus-soon-state{color:var(--us-color-text)}
-.us-plus-soon-leave{justify-self:center}
 
 /* ---------- Interruttori (founder, 25/11/2026): a clear edge when off, the main colour when on, a white knob ---------- */
 #settings .us-settings2-page .us-settings2-switch,#usSettingsModalBody .us-settings2-toggle-row>i{box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--us-color-text) 32%,transparent)}

@@ -22,7 +22,7 @@ function cacheKey(input) {
   return input.url;
 }
 
-function createServiceWorkerHarness({ failPrecachePath = null, redirectRefresh = false, userAgent = '', failMediaCachePut = false, failRuntimeCachePut = false } = {}) {
+function createServiceWorkerHarness({ failPrecachePath = null, redirectRefresh = false, userAgent = '', failMediaCachePut = false, failRuntimeCachePut = false, documentHtml = null, vendor = 'cors' } = {}) {
   const source = WORKER_SOURCE;
   const listeners = new Map();
   const cacheBuckets = new Map();
@@ -50,6 +50,13 @@ function createServiceWorkerHarness({ failPrecachePath = null, redirectRefresh =
     if (redirectRefresh && url.searchParams.has('us-refresh')) {
       return Response.redirect(`${ORIGIN}/index.html`, 302);
     }
+    if (url.origin === 'https://cdn.jsdelivr.net') {
+      if (vendor === 'offline') throw new Error('vendor offline');
+      const response = new Response(`vendor:${url.pathname}`, { status: 200 });
+      if (vendor === 'cors') Object.defineProperty(response, 'type', { value: 'cors' });
+      return response;
+    }
+    if (documentHtml && url.pathname === '/') return new Response(documentHtml, { status: 200, headers: { 'Content-Type': 'text/html' } });
     if (url.pathname === '/app.js') {
       return new Response(rawApp, {
         status: 200,
@@ -136,7 +143,9 @@ function createServiceWorkerHarness({ failPrecachePath = null, redirectRefresh =
     URL,
     Request: AbsoluteRequest,
     Response,
-    console
+    console,
+    setTimeout,
+    clearTimeout
   });
   vm.runInContext(source, context, { filename: 'service-worker.js' });
 
@@ -501,6 +510,30 @@ test('installazione pulita precachea l’intero runtime statico prima di skipWai
   assert.equal(shell.has(v('/ti-penso-widget.js')), false);
   assert.ok(shell.has(`${ORIGIN}/assets/third-party/spotify/spotify-full-logo-white.svg`));
   assert.equal(harness.skipWaitingCalls, 1);
+});
+
+// 1.7.2 (B6): the pinned supabase-js joins us-vendor-v1 at install, best effort.
+test('installazione: supabase-js dell’index entra in us-vendor-v1, senza mai bloccare l’install', async () => {
+  const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  const src = html.match(/https:\/\/cdn\.jsdelivr\.net\/npm\/@supabase\/supabase-js@[^"]+/)[0];
+  const harness = createServiceWorkerHarness({ documentHtml: html });
+  harness.cacheBuckets.set('us-vendor-v1', new Map([['https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.0.0/dist/umd/supabase.js', new Response('old')]]));
+  await harness.dispatchExtendable('install');
+  assert.deepEqual([...harness.cacheBuckets.get('us-vendor-v1').keys()], [src], 'the pinned file, the old version gone');
+  assert.equal(await harness.cacheBuckets.get('us-vendor-v1').get(src).text(), `vendor:${new URL(src).pathname}`);
+  assert.equal(harness.skipWaitingCalls, 1);
+  assert.ok(harness.cacheBuckets.get(CURRENT_SHELL).has(`${ORIGIN}/`), 'the document is still the shell one');
+
+  for (const vendor of ['offline', 'opaque']) {
+    const other = createServiceWorkerHarness({ documentHtml: html, vendor });
+    await other.dispatchExtendable('install');
+    assert.equal(other.skipWaitingCalls, 1, `${vendor}: the install goes on`);
+    assert.equal(other.cacheBuckets.get('us-vendor-v1')?.size || 0, 0, `${vendor}: nothing stored`);
+  }
+  const plain = createServiceWorkerHarness();
+  await plain.dispatchExtendable('install');
+  assert.equal(plain.cacheBuckets.get('us-vendor-v1')?.size || 0, 0, 'a document without the script: nothing to keep');
+  assert.equal(plain.skipWaitingCalls, 1);
 });
 
 test('upgrade sullo stesso origin elimina la shell legacy ma preserva la cache privata', async () => {

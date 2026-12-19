@@ -212,7 +212,6 @@
 :root[data-us-luce="giorno"] #leftForYouOverlay .left-for-you-kind{color:color-mix(in srgb,var(--us-partner) 45%,#231b1d)!important}
 :root[data-us-luce="giorno"] .auth-overlay .auth-card h2 em,:root[data-us-luce="giorno"] .us-setup h2 em{color:inherit!important}
 :root[data-us-luce="giorno"] #leftForYouOverlay #leftForYouKind{color:color-mix(in srgb,var(--us-partner) 45%,#231b1d)!important}
-:root[data-us-luce="giorno"] .us-plus-soon-list .us-icon{color:color-mix(in srgb,var(--us-tu) 45%,#231b1d)!important}
 :root[data-us-luce="giorno"] .us-event-datebox small{color:color-mix(in srgb,var(--us-color-rose-2) 45%,#231b1d)!important}
 :root[data-us-luce="giorno"] .us-event-add span{color:color-mix(in srgb,var(--us-color-rose-2) 45%,#231b1d)!important}
 :root[data-us-luce="giorno"] .us-event-delete{color:color-mix(in srgb,var(--us-color-rose-2) 45%,#231b1d)!important}

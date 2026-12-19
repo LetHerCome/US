@@ -38,7 +38,8 @@ test('a member picks a state for twelve hours; the partner reads it with the for
   assert.equal(saved.status, 'innamorato');
   assert.ok(Math.abs(Date.now() - Date.parse(saved.set_at)) < 60000, 'server time');
   assert.equal(Date.parse(saved.expires_at) - Date.parse(saved.set_at), 12 * 3600 * 1000);
-  assert.deepEqual(Object.keys(saved).sort(), ['expires_at', 'form', 'set_at', 'status']);
+  // Patch 1.7.2: the partner's answer travels with the state (null after a change).
+  assert.deepEqual(Object.keys(saved).sort(), ['expires_at', 'form', 'reply_at', 'reply_gesture', 'set_at', 'status']);
   await setForm(h.B, 'f');
   assert.deepEqual(await seen(h.F), [{ user_id: h.B, status: 'innamorato', form: 'f' }]);
   const [row] = await q('select couple_id from public.member_status where user_id = $1', [h.B]);

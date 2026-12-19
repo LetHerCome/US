@@ -3,7 +3,7 @@ import { createClient } from "npm:@supabase/supabase-js@2.112.4";
 import webpush from "npm:web-push@3.6.7";
 import { vapidSubject } from "../_shared/web-push-vapid.mjs";
 import { supabaseSecretKey } from "../_shared/supabase-secret.ts";
-import { buildNotification, deliverNotification } from "../_shared/notification-core.mjs";
+import { buildNotification, deliverNotification, recipientLocales } from "../_shared/notification-core.mjs";
 import { nativeTransport } from "../_shared/native-push-env.ts";
 import { reminderBody } from "../_shared/calendar-reminder-copy.mjs";
 
@@ -141,14 +141,15 @@ Deno.serve(async (request) => {
     const entryById = new Map((entries || []).map((e: EntryRow) => [e.id, e]));
 
     // Nome del richiedente per la copia "X ti ricorda: …" (display name
-    // reale dal profilo, mai hardcoded).
+    // reale dal profilo, mai hardcoded; senza nome il fallback nella lingua
+    // del destinatario).
     const requesterIds = [...new Set(rows.map((r) => r.requested_by))];
     const { data: requesters, error: requestersError } = await admin
       .from("profiles")
       .select("id,display_name")
       .in("id", requesterIds);
     if (requestersError) throw requestersError;
-    const nameByRequester = new Map((requesters || []).map((p: { id: string; display_name: string | null }) => [p.id, p.display_name || "La tua persona"]));
+    const nameByRequester = new Map((requesters || []).map((p: { id: string; display_name: string | null }) => [p.id, p.display_name || ""]));
 
     let delivered = 0;
     let failed = 0;
@@ -177,6 +178,9 @@ Deno.serve(async (request) => {
       vapidReady = true;
     };
     const native = nativeTransport();
+    // 1.7.2: la lingua di ogni destinatario (profiles.locale); errore o riga
+    // mancante = italiano, il promemoria parte comunque.
+    const locales = await recipientLocales(admin, dueRows.map(({ reminder }) => reminder.recipient_id));
     const markSent = (id: string) => admin.from("calendar_reminders").update({ sent_at: new Date().toISOString() }).eq("id", id);
 
     // Dedupe a livello evento: push_event_log con chiave stabile
@@ -184,10 +188,11 @@ Deno.serve(async (request) => {
     // reminder già inviato non viene mai duplicato. Native Notifications V1:
     // la consegna (Web Push + app native) passa dal dispatcher condiviso.
     for (const { reminder, entry } of dueRows) {
-      const requesterName = nameByRequester.get(reminder.requested_by) || "La tua persona";
+      const locale = locales.get(reminder.recipient_id) || "it";
+      const requesterName = nameByRequester.get(reminder.requested_by) || (locale === "en" ? "Your person" : "La tua persona");
       // Copia (ora e «domani» nel fuso di Roma): se il destinatario È il
-      // richiedente → "Tra un’ora: Titolo"; se è l'altro → "Francesco ti
-      // ricorda: Cena, domani alle 20:30 ♡".
+      // richiedente → "Tra un’ora: Titolo"; se è l'altro → "<nome> ti
+      // ricorda: Cena, domani alle 20:30 ♡" (in inglese "<name> reminds you: …").
       const body = reminderBody({
         selfRecipient: reminder.recipient_id === reminder.requested_by,
         requesterName,
@@ -198,10 +203,11 @@ Deno.serve(async (request) => {
         offsetMinutes: reminder.offset_minutes,
         nowMs,
         timeZone: TIMEZONE,
+        locale,
       });
 
       const result = await deliverNotification(admin, {
-        notification: buildNotification("calendar_reminder", { reminderId: reminder.id, entryId: entry.id, body }),
+        notification: buildNotification("calendar_reminder", { reminderId: reminder.id, entryId: entry.id, body, locale }),
         recipientIds: [reminder.recipient_id],
         coupleId: reminder.couple_id,
         senderId: reminder.requested_by,
