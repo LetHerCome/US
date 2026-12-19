@@ -116,3 +116,80 @@ test('bacheca: the favourites read for the old couple never land on the new one'
   await late;
   assert.deepEqual(Array.from(h.api.favorites(), (p) => p.id), ['p-B'], 'the old read comes back and writes nothing');
 });
+
+// ---------------------------------------------------------------- settings.js
+
+function settingsHarness() {
+  const settings = read('settings.js');
+  const source = settings.slice(settings.indexOf('async function notificationsModal'), settings.indexOf('async function privacyModal'));
+  const opened = [];
+  let gen = 0;
+  const overlay = { open: false, classList: { contains: (c) => c === 'open' && overlay.open } };
+  const body = {
+    innerHTML: '', items: {},
+    contains: (el) => Boolean(el && el.gen === gen),
+    querySelector: (sel) => body.items[sel] || null,
+    querySelectorAll: () => [],
+  };
+  const openModal = (title, html) => {
+    gen += 1; overlay.open = true; body.innerHTML = html; opened.push(title);
+    const item = (extra = {}) => ({ gen, disabled: false, handlers: {}, addEventListener(type, fn) { this.handlers[type] = fn; }, ...extra });
+    body.items = { '.us-settings-loading': html.includes('us-settings-loading') ? item() : null, '#usSettingsPushAction': html.includes('usSettingsPushAction') ? item() : null };
+  };
+  const nodes = { usSettingsOverlay: overlay, usSettingsModalBody: body };
+  const waits = [];
+  const later = () => { const d = deferred(); waits.push(d); return d.promise; };
+  const sandbox = {
+    window: { usProfile: { couple_id: 'c' }, UsLocation: { isSharing: () => true }, disableWebPush: async () => {}, enableWebPush: async () => {} },
+    $: (id) => (id === 'usSettingsPushAction' ? body.items['#usSettingsPushAction'] : nodes[id] || null),
+    openModal, closeModal: () => { overlay.open = false; }, hydrated: 0, hydrateUsSettings() { sandbox.hydrated += 1; },
+    pushState: async () => ({ native: false, active: false, permission: 'default' }),
+    pushMasterMarkup: () => '<button id="usSettingsPushAction"></button>', preferenceToggle: () => '', vociToggle: () => '', vociKindsToggles: () => '',
+    sb: { rpc: async () => ({ data: null }), from: () => ({ select: () => ({ eq: () => later().then(() => ({ data: [{ id: 'a' }, { id: 'b' }] })) }) }) },
+    locationState: async () => 'granted', appVersion: async () => 'US', navigator: { onLine: true }, esc: String, currentBuild: () => '',
+    toast() {}, nativePushAction: async () => {}, settingsSnapshot: null, setTimeout: () => { throw new Error('no timer'); }, console,
+  };
+  vm.runInNewContext(`${source};globalThis.api={notificationsModal,syncStatusModal};`, sandbox);
+  return { api: sandbox.api, sandbox, overlay, body, opened, waits, openModal };
+}
+
+test('settings: the push switch refreshes Notifiche in place, never closes and reopens it after 250 ms', async () => {
+  const h = settingsHarness();
+  await h.api.notificationsModal();
+  const button = h.body.items['#usSettingsPushAction'];
+  await button.handlers.click();
+  await tick();
+  assert.deepEqual(h.opened, ['Notifiche', 'Notifiche'], 'drawn again in place, the sheet never closed');
+  assert.equal(h.overlay.open, true);
+  assert.equal(h.sandbox.hydrated, 1);
+
+  // Closed (or another sheet opened) while the switch was working: nothing reopens.
+  const again = h.body.items['#usSettingsPushAction'];
+  h.sandbox.window.enableWebPush = async () => { h.openModal('Stato US', '<div class="us-settings-loading"></div>'); };
+  await again.handlers.click();
+  await tick();
+  assert.deepEqual(h.opened, ['Notifiche', 'Notifiche', 'Stato US']);
+});
+
+test('settings: Stato US writes its checks only into its own sheet, still open', async () => {
+  const h = settingsHarness();
+  const first = h.api.syncStatusModal();
+  await tick();
+  h.openModal('Notifiche', '<p>altro</p>');
+  h.waits.shift().resolve();
+  await first;
+  assert.equal(h.body.innerHTML, '<p>altro</p>', 'another sheet opened meanwhile stays as it is');
+
+  const second = h.api.syncStatusModal();
+  await tick();
+  h.overlay.open = false;
+  h.waits.shift().resolve();
+  await second;
+  assert.match(h.body.innerHTML, /us-settings-loading/, 'closed: nothing written');
+
+  const third = h.api.syncStatusModal();
+  await tick();
+  h.waits.shift().resolve();
+  await third;
+  assert.match(h.body.innerHTML, /us-settings2-status-list/);
+});
