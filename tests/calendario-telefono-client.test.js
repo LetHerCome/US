@@ -82,7 +82,7 @@ test('account label: Google, the phone, or the account name', () => {
 
 // ---- The runtime, in a small fake page (its objects come from another realm).
 const plain = (value) => JSON.parse(JSON.stringify(value));
-function fakePage({ native = null, profile = { id: 'me', couple_id: 'c1' }, store = {} } = {}) {
+function fakePage({ native = null, profile = { id: 'me', couple_id: 'c1' }, store = {}, rpc = null } = {}) {
   const elements = {};
   const el = (id) => elements[id] || (elements[id] = {
     id, hidden: true, textContent: '', innerHTML: '', attrs: {}, listeners: {},
@@ -93,7 +93,7 @@ function fakePage({ native = null, profile = { id: 'me', couple_id: 'c1' }, stor
   });
   for (const id of ['usNoiV2PhoneCal', 'usPhoneCalIntro', 'usPhoneCalSheet', 'usPhoneCalBody', 'usPhoneCalIntroText', 'bond']) el(id);
   const calls = [];
-  const sb = { rpc: async (name, args) => { calls.push({ name, args }); return name === 'phone_calendar_between' ? { data: [{ user_id: 'partner', event_key: 'p1', title: 'Lavoro', is_all_day: false, starts_at: '2026-12-08T08:00:00Z', ends_at: '2026-12-08T16:00:00Z' }], error: null } : { data: 1, error: null }; } };
+  const sb = { rpc: async (name, args) => { calls.push({ name, args }); if (rpc) return rpc(name, args); return name ==='phone_calendar_between' ? { data: [{ user_id: 'partner', event_key: 'p1', title: 'Lavoro', is_all_day: false, starts_at: '2026-12-08T08:00:00Z', ends_at: '2026-12-08T16:00:00Z' }], error: null } : { data: 1, error: null }; } };
   const window = {
     usProfile: profile,
     UsPlatform: { isNative: Boolean(native), isPluginAvailable: (name) => Boolean(native) && name === 'UsPhoneCalendar', getNativePlugin: () => native },
@@ -162,6 +162,75 @@ test('app: unlinking deletes what was sent', async () => {
   const page = fakePage({ native: nativePlugin(), store: { 'us:phone-calendar:v1:me': JSON.stringify({ asked: true, enabled: true, calendars: ['3'] }) } });
   assert.equal(await page.api.clearServer(), true);
   assert.equal(page.calls.at(-1).name, 'phone_calendar_clear');
+});
+
+// ---- Blocco D4 (piano Antigravity, 18/12/2026): a sync in flight must not swallow the
+// switch to «Solo Impegno», nor bring back the rows after «Scollega».
+const flush = async (times = 8) => { for (let i = 0; i < times; i += 1) await new Promise((resolve) => setImmediate(resolve)); };
+const onPrefs = (extra = {}) => ({ 'us:phone-calendar:v1:me': JSON.stringify({ asked: true, enabled: true, calendars: ['3'], titles: 'full', ...extra }) });
+
+test('D4 «Solo Impegno» scelto mentre un sync è in volo: il sync forzato va in coda e parte subito dopo, senza titoli', async () => {
+  const replaces = [];
+  const rpc = (name, args) => (name === 'phone_calendar_replace' ? new Promise((resolve) => replaces.push({ args, resolve })) : { data: 1, error: null });
+  const page = fakePage({ native: nativePlugin(), rpc, store: onPrefs() });
+  const first = page.api.sync();
+  await flush();
+  assert.equal(replaces.length, 1, 'il primo invio è in volo');
+  assert.ok(replaces[0].args.p_events.some((e) => e.title === 'Palestra'), 'partito con «Titolo e orario»');
+
+  // Impostazioni: «Solo Impegno», poi chiudi il foglio (closeSettings → sync forzato).
+  await page.api.openSettings();
+  const sheet = page.el('usPhoneCalSheet');
+  await sheet.listeners.change[0]({ target: { value: 'busy', matches: (s) => s === 'input[name="usPhoneCalTitles"]' } });
+  sheet.listeners.click[0]({ target: { closest: (s) => (s === '[data-phone-cal-close]' ? {} : null) } });
+  await flush();
+  assert.equal(replaces.length, 1, 'mai due invii insieme');
+  assert.equal(page.api.readPrefs().titles, 'busy');
+
+  replaces[0].resolve({ data: 2, error: null });
+  assert.equal(await first, true);
+  await flush();
+  assert.equal(replaces.length, 2, 'il sync forzato in coda parte appena finisce il primo');
+  const sent = replaces[1].args.p_events;
+  assert.ok(sent.length && sent.every((e) => e.title === null), 'con la preferenza nuova: nessun titolo');
+  assert.ok(!JSON.stringify(replaces[1].args).includes('Palestra'));
+  replaces[1].resolve({ data: 2, error: null });
+  await flush();
+  assert.equal(replaces.length, 2, 'una sola ripetizione');
+});
+
+test('D4 clearServer() durante una phone_calendar_replace in volo: i dati non tornano dopo', async () => {
+  const server = { rows: [{ key: 'vecchio' }] };
+  const landing = [];
+  const rpc = (name, args) => {
+    if (name === 'phone_calendar_replace') return new Promise((resolve) => landing.push(() => { server.rows = args.p_events; resolve({ data: args.p_events.length, error: null }); }));
+    if (name === 'phone_calendar_clear') { server.rows = []; return { data: 1, error: null }; }
+    return { data: 1, error: null };
+  };
+  const page = fakePage({ native: nativePlugin(), rpc, store: onPrefs() });
+  const run = page.api.sync();
+  await flush();
+  assert.equal(landing.length, 1, 'la sostituzione è partita');
+  assert.equal(await page.api.clearServer(), true);
+  assert.deepEqual(server.rows, []);
+  landing[0](); // the replace reaches the server after the clear
+  assert.equal(await run, false, 'il sync superato non conta come riuscito');
+  await flush();
+  assert.deepEqual(plain(server.rows), [], 'dopo la cancellazione gli impegni non tornano');
+  assert.equal(page.calls.at(-1).name, 'phone_calendar_clear', 'l’ultima parola è la cancellazione');
+  assert.equal(page.api.readPrefs().lastSyncAt, 0, 'nessun sync segnato come fatto');
+});
+
+test('D4 clearServer() mentre il telefono si legge: nessuna phone_calendar_replace parte', async () => {
+  let release;
+  const page = fakePage({ native: nativePlugin({ events: () => new Promise((resolve) => { release = () => resolve({ events }); }) }), store: onPrefs() });
+  const run = page.api.sync();
+  await flush();
+  assert.equal(typeof release, 'function', 'il telefono si sta leggendo');
+  assert.equal(await page.api.clearServer(), true);
+  release();
+  assert.equal(await run, false);
+  assert.ok(!page.calls.some((c) => c.name === 'phone_calendar_replace'), 'niente ripopola il server');
 });
 
 test('Noi: the calendar read carries the phone commitments; Noi shows them apart, read only', () => {
