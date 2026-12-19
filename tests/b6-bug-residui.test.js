@@ -253,3 +253,51 @@ test('a new memory with more photos: past the 40 of US Plus the rest are not tri
   assert.deepEqual(plus, ['foto'], 'US Plus speaks (its sheet, or «Avete 40 foto…»)');
   assert.deepEqual(toasts, [], 'no second message over it');
 });
+
+// ---------------------------------------------------------------- couple-notes.js
+
+test('post-it: two quick ticks on one note are saved one after the other, and both stay', async () => {
+  const notesSrc = read('couple-notes.js');
+  const source = between(notesSrc, '  const tickQueues=new Map();', '  // A new item written at the foot of a list');
+  const sent = [];
+  const gates = [];
+  const client = {
+    from: () => ({ update: (patch) => ({ eq: () => ({ select: () => ({ maybeSingle: async () => {
+      const items = patch.items.map((i) => ({ ...i }));
+      sent.push(items.map((i) => `${i.id}:${i.done}`).join(','));
+      const gate = deferred(); gates.push(gate); await gate.promise;
+      return { data: { id: 'n1', items }, error: null };
+    } }) }) }) }),
+  };
+  const painted = [];
+  const sandbox = {
+    notes: [{ id: 'n1', items: [{ id: 'a', text: 'Pane', done: false }, { id: 'b', text: 'Latte', done: false }] }],
+    db: () => client, repaintTile: (id) => painted.push(id), cols: () => '*', console: { warn() {} },
+    items: (n) => (Array.isArray(n?.items) ? n.items.filter((i) => i && typeof i.text === 'string') : []),
+    payload: (n) => ({ items: n.items }),
+  };
+  vm.runInNewContext(`${source};globalThis.tick=tick;globalThis.state=()=>notes;`, sandbox);
+  const first = sandbox.tick('n1', 'a', true);
+  const second = sandbox.tick('n1', 'b', true);
+  await tick();
+  assert.deepEqual(sent, ['a:true,b:true'], 'the second waits for the first');
+  gates[0].resolve();
+  await first;
+  await tick();
+  assert.equal(sent.length, 2);
+  assert.equal(sent[1], 'a:true,b:true', 'from the note the first save left, with both ticks');
+  gates[1].resolve();
+  await second;
+  assert.deepEqual(Array.from(sandbox.state()[0].items, (i) => i.done), [true, true]);
+});
+
+test('post-it «Le vostre idee»: the line under the title ends in an ellipsis, never cut', () => {
+  const css = read('couple-notes.css');
+  const lines = css.match(/\.us-postit-lines\{[^}]*\}/)[0];
+  // In the pin (a flex column aligned at the start) the lines took their text's width and the post-it cut it.
+  assert.match(lines, /align-self:stretch/);
+  assert.match(lines, /min-width:0/);
+  assert.match(lines, /max-width:100%/);
+  assert.match(css, /\.us-postit-lines span\{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%\}/);
+  assert.match(css, /\.us-postit-pin\{display:flex;flex-direction:column;align-items:flex-start;[^}]*width:100%;min-width:0/);
+});
