@@ -66,3 +66,69 @@ test('prima di eliminare l’account: l’avviso sull’abbonamento viene prima 
   assert.ok(start > 0);
   assert.match(settings.slice(start, start + 300), /window\.UsPlus\.beforeDeleteAccount\(\)/);
 });
+
+// ---- Blocco D3 (piano Antigravity, 18/12/2026): choosing «Mensile» changes the button and
+// the legal line, in the sheet and in the full screen. plus.js in a small fake page
+// (tests/helpers/mini-dom.js), no browser.
+const vm = require('node:vm');
+const { createDocument, fire, flush } = require('./helpers/mini-dom');
+
+function plusPage() {
+  const document = createDocument();
+  const store = {};
+  const sandbox = {
+    console: { warn() {}, info() {}, log() {} },
+    document,
+    sb: { rpc: async (name) => (name === 'get_plus_v2' ? { data: { active: false, sale: { android: true, ios: true }, quotas_on: true, quotas: {} }, error: null } : { data: null, error: null }) },
+    usProfile: { id: 'me', couple_id: 'c1' },
+    UsPlatform: { platformName: 'android' },
+    UsPlusPurchase: { ready: () => true, prices: () => ({ annual: '24,99 €', monthly: '4,99 €' }) },
+    localStorage: { getItem: (k) => store[k] ?? null, setItem: (k, v) => { store[k] = String(v); } },
+    setTimeout: () => 0, clearTimeout() {},
+    CustomEvent: class { constructor(type, init) { this.type = type; this.detail = init?.detail; } },
+    addEventListener() {}, dispatchEvent() { return true; }
+  };
+  sandbox.window = sandbox;
+  vm.runInContext(read('plus.js'), vm.createContext(sandbox), { filename: 'plus.js' });
+  const sheet = () => document.getElementById('usPlusSheet');
+  const buyText = () => sheet().querySelector('[data-us-plus-act="buy"]').textContent;
+  const fineText = () => sheet().querySelector('.us-plus-fine').textContent;
+  const choose = (plan) => fire(sheet().querySelector(`[data-us-plus-plan="${plan}"] b`), 'click');
+  return { api: sandbox.UsPlus, sheet, buyText, fineText, choose };
+}
+
+function assertPlanTexts(page, where) {
+  assert.equal(page.buyText(), 'Prova 7 giorni gratis', `${where}: all’inizio l’annuale`);
+  assert.equal(page.fineText(), 'Poi 24,99 € l’anno. Disdici quando vuoi da Google Play.');
+
+  page.choose('monthly');
+  const monthly = page.sheet().querySelector('[data-us-plus-plan="monthly"]');
+  assert.equal(monthly.getAttribute('aria-checked'), 'true', `${where}: il mensile è scelto`);
+  assert.equal(page.buyText(), 'Attiva a 4,99 €/mese', `${where}: il bottone dice il prezzo del mese`);
+  assert.equal(page.fineText(), '4,99 € al mese. Disdici quando vuoi da Google Play.', `${where}: la riga legale del mese`);
+  for (const text of [page.buyText(), page.fineText()]) {
+    assert.doesNotMatch(text, /7 giorni gratis/, `${where}: niente prova gratis sul mensile`);
+    assert.doesNotMatch(text, /24,99/, `${where}: niente prezzo annuale sul mensile`);
+  }
+
+  page.choose('annual');
+  assert.equal(page.buyText(), 'Prova 7 giorni gratis', `${where}: tornando all’annuale torna la prova`);
+  assert.equal(page.fineText(), 'Poi 24,99 € l’anno. Disdici quando vuoi da Google Play.');
+}
+
+test('D3 piano mensile nel foglio: «Attiva a 4,99 €/mese» e «4,99 € al mese…», senza prova né prezzo annuale', async () => {
+  const page = plusPage();
+  await page.api.refresh();
+  assert.equal(page.api.mode(), 'sale');
+  assert.equal(page.api.openSheet('gioca'), true);
+  assertPlanTexts(page, 'foglio');
+});
+
+test('D3 piano mensile nella schermata intera: stessi testi del foglio', async () => {
+  const page = plusPage();
+  await page.api.refresh();
+  await page.api.openScreen();
+  await flush();
+  assert.equal(page.sheet().dataset.reason, 'screen');
+  assertPlanTexts(page, 'schermata');
+});
