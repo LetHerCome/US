@@ -26,7 +26,8 @@ test('the migration exists and is in the cutoff', () => {
 });
 
 test('an answer moves couple_sync daily; the partner reads the signal, never the answer', async () => {
-  const qid = (await q("insert into public.daily_questions(question_date, question, category) values ('2026-12-18', 'Domanda?', 'x') returning id"))[0].id;
+  // Today's question: an older one is the archive, Plus only (it failed from 20/12/2026 on).
+  const qid = (await q("insert into public.daily_questions(question_date, question, category) values ((now() at time zone 'Europe/Rome')::date, 'Domanda?', 'x') returning id"))[0].id;
   assert.equal(await revision(), 0);
   await h.as(db, h.F, 'insert into public.daily_answers(question_id, user_id, couple_id, answer) values ($1, $2, $3, $4) returning 1 r', [qid, h.F, h.A, 'sì']);
   assert.equal(await revision(), 1);
