@@ -433,6 +433,18 @@
   const AV_SIZE = Object.freeze({ pill: 32, top: 44, card: 64 });
 
   // ---------------------------------------------------------------- you, top right
+  // The same drawing as the last one written (its ids aside) is left where it is, as the
+  // wardrobe and Come stai already do. Written again, avatar-vivo takes the live head out
+  // and puts it back, and a head put back starts over (bot-avatar reset: size, layers):
+  // about a quarter of the island's tap on the emulator (20/12/2026).
+  function put(el, html) {
+    const sig = String(html).replace(/uav\d+/g, 'uav');
+    if (el.__usHtml === sig && (el.childElementCount || !html)) return false;
+    el.innerHTML = html;
+    el.__usHtml = sig;
+    return true;
+  }
+
   // D6: your character top right on the four pages opens the Profilo, and the
   // Profilo starts with your card (character, name, shape, colour, Come stai).
   function paintMe() {
@@ -441,10 +453,10 @@
     const signedIn = Boolean(w.usProfile?.id);
     d.querySelectorAll('[data-us-self]').forEach((el) => {
       el.hidden = !signedIn;
-      el.innerHTML = signedIn ? character(role, { size: AV_SIZE.top, react: true }) : '';
+      put(el, signedIn ? character(role, { size: AV_SIZE.top, react: true }) : '');
     });
     const big = d.getElementById('usProfileChar');
-    if (big) big.innerHTML = signedIn ? character(role, { size: 96 }) : '';
+    if (big) put(big, signedIn ? character(role, { size: 96 }) : '');
     let identity = {};
     try { identity = w.UsIdentity?.current?.() || {}; } catch (_) { identity = {}; }
     const name = d.getElementById('usProfileName');
@@ -475,9 +487,9 @@
     const name = (role) => identity.nameForRole?.(role) || (role === myRole() ? 'Tu' : 'La tua persona');
     d.querySelectorAll('[data-us-duo]').forEach((el) => {
       const big = el.dataset.usDuo === 'big';
-      if (!both || !w.usProfile?.id) { el.innerHTML = ''; if (!big) el.hidden = true; return; }
+      if (!both || !w.usProfile?.id) { put(el, ''); if (!big) el.hidden = true; return; }
       el.hidden = false;
-      el.innerHTML = ['francesco', 'beatrice'].map((role) => `<span class="us-duo-one">${character(role, { size: big ? 96 : 58, react: true })}${big ? `<span class="us-duo-name" translate="no">${esc(name(role))}</span>` : ''}</span>`).join('');
+      put(el, ['francesco', 'beatrice'].map((role) => `<span class="us-duo-one">${character(role, { size: big ? 96 : 58, react: true })}${big ? `<span class="us-duo-name" translate="no">${esc(name(role))}</span>` : ''}</span>`).join(''));
     });
   }
 
@@ -711,7 +723,7 @@
     const mine = myRole(), duoRoles = [mine, mine === 'beatrice' ? 'francesco' : 'beatrice'];
     // Receiving the hearts, the other person keeps their heart eyes (and their hop) until the island closes.
     if (!duo || (receiving && duo.dataset.receiving)) return;
-    duo.innerHTML = duoRoles.map((role) => character(role, { size: AV ? AV_SIZE.pill : 38, live: true, ...(receiving && role !== mine ? { reaction: 'cuore' } : reaction ? { reaction } : { react: true }) })).join('');
+    put(duo, duoRoles.map((role) => character(role, { size: AV ? AV_SIZE.pill : 38, live: true, ...(receiving && role !== mine ? { reaction: 'cuore' } : reaction ? { reaction } : { react: true }) })).join(''));
     if (receiving) duo.dataset.receiving = '1'; else delete duo.dataset.receiving;
   }
   function labelIsola() {

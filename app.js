@@ -64,6 +64,10 @@ function go(id,options={}){
     return;
   }
   if(current==='bond')window.closeNoiSection?.();
+  // Read before the pages change: already at the top, the new page needs no scroll, and a
+  // scrollTo after the change made the phone style the whole new page there and then,
+  // once more than its first frame does (20/12/2026: the Profilo, ~1000 elements).
+  const scrolled=(window.scrollY||document.scrollingElement?.scrollTop||0)>0;
   // Il Profilo (redesign definitivo, D6) opens from all four pages: its back
   // arrow returns there (settings.js) and the bar keeps that page marked.
   if(id==='settings'&&current&&current!=='settings'){window.usSettingsFrom=current;document.documentElement.dataset.usFrom=current;window.usPaintSettingsBack?.();}
@@ -81,7 +85,7 @@ function go(id,options={}){
   if(options.nav&&!options.motionCommit&&direction)animatePageEntry(document.getElementById(id),direction);
   document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===id));
   if(options.swipe&&!options.motionCommit)setTimeout(()=>document.getElementById(id)?.classList.remove('swipe-next','swipe-prev'),190);
-  scrollTo({top:0,behavior:(options.swipe||options.motionCommit)?'auto':'smooth'});
+  if(scrolled)scrollTo({top:0,behavior:(options.swipe||options.motionCommit)?'auto':'smooth'});
   schedulePageHydration(id);
 }
 // Rientro (13/12/2026, index.html UsForeground.resumed): US closed by the phone

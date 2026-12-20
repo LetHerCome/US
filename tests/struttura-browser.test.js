@@ -192,3 +192,47 @@ test('the couple arriving off Gioca leaves the hub for when Gioca opens', async 
     await h.close();
   }
 });
+
+// The rallentamenti (20/12/2026): the same drawing is not written again (a live head put back
+// starts over), a page already at the top is not scrolled, Come stai measures only what changed.
+test('a repaint with nothing new leaves the avatars, the scroll and the pill alone', async (t) => {
+  const h = await start();
+  if (!h) return t.skip('Playwright unavailable');
+  try {
+    const { page, ctx, errors } = await pageFor(h, { width: 393, height: 852 });
+    await page.waitForFunction(() => document.querySelector('.app>.top [data-us-self]')?.firstElementChild);
+    const same = await page.evaluate(() => {
+      const holder = document.querySelector('.app>.top [data-us-self]');
+      const before = holder.firstElementChild;
+      window.dispatchEvent(new CustomEvent('us:think-updated'));
+      return holder.firstElementChild === before;
+    });
+    assert.equal(same, true, 'the same avatar stays in place');
+    const calls = await page.evaluate(() => {
+      let n = 0;
+      const real = window.scrollTo;
+      window.scrollTo = function (...a) { n += 1; return real.apply(this, a); };
+      window.go('bond', { nav: true, motionCommit: true });
+      window.go('home', { nav: true, motionCommit: true });
+      window.scrollTo = real;
+      return n;
+    });
+    assert.equal(calls, 0, 'at the top already: no scrollTo');
+    const scrolled = await page.evaluate(async () => {
+      window.go('bond', { motionCommit: true });
+      document.body.style.minHeight = '4000px';
+      window.scrollTo(0, 600);
+      await new Promise((r) => setTimeout(r, 50));
+      window.go('home', { motionCommit: true });
+      await new Promise((r) => setTimeout(r, 50));
+      const y = window.scrollY;
+      document.body.style.minHeight = '';
+      return y;
+    });
+    assert.equal(scrolled, 0, 'scrolled down: back to the top');
+    assert.deepEqual(errors, []);
+    await ctx.close();
+  } finally {
+    await h.close();
+  }
+});

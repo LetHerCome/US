@@ -177,17 +177,24 @@
   // I got (1), the gesture's word (2), then the name (3: the face says who).
   const LEVELS = '123', FIT_MAX = 3, MIN_READABLE = 104;
   let fitting = false;
+  // What the last fit was for: the pill's content and the room of its row. The same again
+  // (a page change, its own resize after the fit): nothing to measure. Each fit measures
+  // the pill once per level, 8 style passes in a row on every tab change (20/12/2026).
+  let fitFor = '';
   const widthOf = (group, fitLevels) => {
     group.dataset.fit = fitLevels;
     // The content plus the pill's own border (scrollWidth leaves it out).
     return Math.ceil(group.scrollWidth + (group.offsetWidth - group.clientWidth)) + 1;
   };
-  function fit() {
+  function fit({ force = false } = {}) {
     const group = $('usOggiStatusGroup');
     if (!group || group.hidden || fitting) return;
+    const row = group.parentElement;
+    const key = `${row ? row.clientWidth : 0}|${sameHtml(group.innerHTML)}`;
+    if (!force && key === fitFor) return;
+    fitFor = key;
     fitting = true;
     try {
-      const row = group.parentElement;
       // The pill's own widths, measured free: the richest form and the readable one.
       group.style.flex = '0 0 auto';
       group.style.minWidth = '0px';
@@ -626,9 +633,10 @@
     d.addEventListener('keydown', (event) => { if (event.key === 'Escape' && personOpened()) closePerson(); });
     const group = $('usOggiStatusGroup');
     if (group && typeof w.ResizeObserver === 'function') new w.ResizeObserver(() => fit()).observe(group);
-    else w.addEventListener('resize', fit);
-    try { d.fonts?.ready?.then(() => fit()); d.fonts?.addEventListener?.('loadingdone', () => fit()); } catch (_) { /* old webview */ }
-    w.addEventListener('us:aspetto', () => w.setTimeout(fit, 0));
+    else w.addEventListener('resize', () => fit());
+    // New letters or a new look change the widths with the same words: measured again.
+    try { d.fonts?.ready?.then(() => fit({ force: true })); d.fonts?.addEventListener?.('loadingdone', () => fit({ force: true })); } catch (_) { /* old webview */ }
+    w.addEventListener('us:aspetto', () => w.setTimeout(() => fit({ force: true }), 0));
   }
   // Signed out or a different couple: nothing of the old one stays.
   w.addEventListener('us-identity-change', (event) => {
