@@ -36,7 +36,7 @@ const frontIn = (svg, traced) => {
 test('the sizes: 32 in the pills, 44 at the top, 64 in the cards', () => {
   const P = read('personaggi.js');
   assert.match(P, /const AV_SIZE = Object\.freeze\(\{ pill: 32, top: 44, card: 64 \}\);/);
-  assert.match(P, /el\.innerHTML = signedIn \? character\(role, \{ size: AV_SIZE\.top, react: true \}\) : '';/);
+  assert.match(P, /put\(el, signedIn \? character\(role, \{ size: AV_SIZE\.top, react: true \}\) : ''\);/);
   assert.match(P, /character\(role, \{ size: AV \? AV_SIZE\.pill : 38, live: true,/);
   assert.match(P, /return Object\.freeze\(\{ AV_SIZE, /);
   assert.match(read('member-status.js'), /faceOf\(w\.UsPersonaggi\?\.AV_SIZE\?\.pill \|\| 32\)/);

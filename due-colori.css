@@ -202,21 +202,6 @@ body:has(#homeHero.us-oggi-focus) .us-nav.us-nav-premium{translate:0 120px}
    (its own short fade would show it translucent in the growing circle). */
 .page.us-marea-in{animation:none!important}
 
-/* ---------- Settings over Noi (due-colori.js slide, mockup UP.push/pop) ----------
-   The page that leaves stays painted where it was, out of the flow; the one
-   that slides on top is opaque (a mockup view has the night behind it) and
-   casts the mockup's shadow to the left. The veil is brightness .6 as a
-   composited 40 % black layer between the two. */
-.page.us-slide-ghost{display:block!important;position:fixed!important;left:var(--us-ghost-left)!important;top:var(--us-ghost-top)!important;width:var(--us-ghost-width)!important;margin:0!important;pointer-events:none!important;animation:none!important}
-.page.us-slide-ghost.is-under{z-index:1}
-.page.us-slide-live.is-under{position:relative;z-index:1;animation:none!important}
-.page.us-slide-live.is-over{position:relative;z-index:3;isolation:isolate;animation:none!important}
-.page.us-slide-ghost.is-over{z-index:3;isolation:isolate}
-/* The page sliding over carries the Atmosfera with it, lined up with the screen
-   (--us-slide-top: where the page starts on screen, due-colori.js), never a flat panel. */
-.page.us-slide-live.is-over::before,.page.us-slide-ghost.is-over::before{content:"";position:absolute;z-index:-1;inset:-100vh -32px;background:var(--us-atmo);background-color:var(--us-color-bg);background-size:100% 100vh;background-repeat:no-repeat;background-position:0 calc(100vh - var(--us-slide-top,0px));box-shadow:-30px 0 60px rgba(0,0,0,.45);pointer-events:none}
-.us-slide-veil{position:fixed;inset:0;z-index:2;background:#000;opacity:0;pointer-events:none}
-
 /* ---------- Focus Photo (mockup .screen.is-focus): the top bar fades away ---------- */
 .app>.top.us-premium-top{transition:opacity .45s var(--us-ease-standard)}
 body:has(#homeHero.us-oggi-focus) .app>.top.us-premium-top{opacity:0;pointer-events:none}
