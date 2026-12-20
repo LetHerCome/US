@@ -215,6 +215,8 @@ test('get_carte_v1: the pack of last month is made once, the same for both; anot
 });
 
 test('the golden pack of the year arrives on 31 December, not before', async () => {
+  // Since 20/12/2026 only with the recap switched on (pacchetto-anno-chiuso-db.test.js).
+  await q("insert into private.feature_launches(feature) values ('recap_anno')");
   await q("update public.couples set created_at = '2026-03-10T10:00:00Z' where id = $1", [h.A]);
   await moment(h.F, '2026-05-02', { caption: 'Maggio' });
   await q("select private.us_mese_ensure($1, '2026-12-30')", [h.A]);
