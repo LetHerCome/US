@@ -35,6 +35,8 @@ async function hydrateActivePage(id,{force=false}={}){
   if(id==='moments')work.push(Promise.resolve(hydrateMoments()));
   if(id==='bond'){work.push(Promise.resolve(hydrateBondSummary()));work.push(Promise.resolve(hydrateNoiIdeas()));}
   if(id==='settings')work.push(Promise.resolve(window.hydrateUsSettings?.()));
+  // Gioca's hub, if the couple changed while another page was on screen (games.js).
+  if(id==='quiz')work.push(Promise.resolve(window.USGameV2?.paintIfStale?.()));
   if(id==='home'){work.push(Promise.resolve(window.refreshOggiCalendarWidget?.()));work.push(Promise.resolve(window.UsOggiNext?.refresh?.({event:'read',calendar:'read'})));}
   if(!work.length)return;
   await Promise.allSettled(work);

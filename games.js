@@ -772,8 +772,15 @@ function perVoiStatus(state) {
 // (Per voi and the five families, Questo o quello under them), then La vostra
 // domanda. No weekly challenge (it is hidden, its data stays), no week strip
 // and no Domanda di oggi (Oggi has it).
+// The hub waits for Gioca to be on screen (20/12/2026, the opening on the Xiaomi 17: the
+// couple's arrival rebuilt it, about a fifth of the longest freeze, with Oggi in front).
+let hubStale=false;
+function paintIfStale() {
+  if (hubStale && view === 'hub') renderHub();
+}
 function renderHub() {
  const root=byId('quizHub');if(!root)return;
+ hubStale=false;
  const pv=perVoiCopy(),pvState=home?.per_voi?.state||'idle';
  const onTiles=new Set();
  const tileStatus=(f)=>{const r=tileRound(f.id);if(r)onTiles.add(r.id);return modeStatus(f,r);};
@@ -1946,7 +1953,7 @@ function boot() {
 }
 
 window.USGameV2 = {
-  load, refresh, showHub, openPerVoi, startRound, startSwipe, openSession, chooseMode, chooseSwipe,
+  load, refresh, showHub, openPerVoi, startRound, startSwipe, openSession, chooseMode, chooseSwipe, paintIfStale,
   isOpen: () => view !== 'hub',
   close: showHub,
 };
@@ -1962,7 +1969,12 @@ window.addEventListener('us-identity-change', (event) => {
     clearPanel();
     byId('quizHub')?.classList.remove('hidden');
   }
-  if(view==='hub')renderHub();
+  // Off Gioca a new couple waits for the page (app.js paints it as Gioca opens); a
+  // signed-out one is emptied at once.
+  if(view==='hub'){
+    if(!event.detail?.identityKey||byId('quiz')?.classList.contains('active'))renderHub();
+    else hubStale=true;
+  }
   else if(view==='waiting')renderWaiting();
   else if(view==='reveal')renderReveal();
   else if(view==='play'){

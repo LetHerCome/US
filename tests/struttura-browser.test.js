@@ -166,3 +166,29 @@ test('Oggi keeps its top bar through the Profilo slide, and the Profilo arrives 
     await h.close();
   }
 });
+
+// L'apertura (20/12/2026, Xiaomi 17): the couple arriving rebuilt Gioca's hub with Oggi on
+// screen, part of the longest freeze. Off Gioca the hub waits; opening Gioca paints it.
+test('the couple arriving off Gioca leaves the hub for when Gioca opens', async (t) => {
+  const h = await start();
+  if (!h) return t.skip('Playwright unavailable');
+  try {
+    const { page, ctx, errors } = await pageFor(h, { width: 393, height: 852 });
+    await page.waitForFunction(() => document.querySelector('#quizHub')?.firstElementChild);
+    const mark = () => page.evaluate(() => { const el = document.querySelector('#quizHub').firstElementChild; el.dataset.qaOld = '1'; });
+    const old = () => page.evaluate(() => Boolean(document.querySelector('#quizHub [data-qa-old]')));
+    await mark();
+    await page.evaluate(() => window.UsCoupleContext.hydrate());
+    assert.equal(await old(), true, 'off Gioca the hub is not rebuilt');
+    await page.evaluate(() => window.go('quiz', { nav: true }));
+    await page.waitForFunction(() => !document.querySelector('#quizHub [data-qa-old]') && document.querySelector('#quizHub')?.firstElementChild, null, { timeout: 10000 });
+    // On Gioca the couple's arrival rebuilds it at once, as before.
+    await mark();
+    await page.evaluate(() => window.UsCoupleContext.hydrate());
+    assert.equal(await old(), false, 'on Gioca the hub follows the couple at once');
+    assert.deepEqual(errors, []);
+    await ctx.close();
+  } finally {
+    await h.close();
+  }
+});
