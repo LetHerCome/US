@@ -310,14 +310,17 @@ function retarget(button, self, id, options) {
 
 // ---------- Sub-page: the Profilo over the page you came from (mockup UP.push / pop) ----------
 // Settings enters from the right (480 ms, E.io) while Noi moves back 24 %
-// and darkens (brightness .6 = a 40 % black veil, composited); its blocks
-// rise 140 ms + 50 ms apart. Back to Noi (the "Noi" button, the Noi tab,
-// Back): Settings leaves to the right (440 ms) and Noi comes forward. The
-// page that leaves stays painted where it was, out of the flow, until the
-// motion ends; the page that arrives is the live one.
+// and darkens (brightness .6 = a 40 % black veil, composited). Back to Noi
+// (the "Noi" button, the Noi tab, Back): Settings leaves to the right
+// (440 ms) and Noi comes forward. The page that leaves stays painted where it
+// was, out of the flow, until the motion ends; the page that arrives is the
+// live one. The Profilo slides in already whole: its blocks no longer rise one
+// by one behind the panel (founder, 20/12/2026: it came in empty, «tagliata e
+// bruttissima»). Oggi's top bar (envelope, logo, your character) goes with
+// Oggi: top-chrome.css hides it as soon as Oggi is not the active page, and it
+// vanished in 190 ms while Oggi was still on screen.
 const PUSH_MS = 480;
 const POP_MS = 440;
-const PUSH_STAGGER = 140;
 // Il Profilo is a sub-page of the four pages (your character is top right on
 // each, redesign definitivo D6): it slides in over the page you came from and back.
 const TABS = new Set(['home', 'bond', 'moments', 'quiz']);
@@ -333,6 +336,16 @@ function finishSlide() {
   job.live?.classList.remove('us-slide-live', 'is-under', 'is-over');
   job.ghost.style.removeProperty('--us-slide-top');
   job.live?.style.removeProperty('--us-slide-top');
+  if (job.bar) {
+    // Back to top-chrome.css at once: under the Profilo its own 190 ms fade
+    // would show the bar over the Profilo for a moment.
+    const bar = job.bar;
+    bar.style.transition = 'none';
+    bar.classList.remove('us-slide-bar', 'is-pinned');
+    ['--us-bar-left', '--us-bar-top', '--us-bar-width'].forEach((name) => bar.style.removeProperty(name));
+    void bar.offsetWidth;
+    requestAnimationFrame(() => bar.style.removeProperty('transition'));
+  }
   job.veil.remove();
   busy = false;
   drainAfter();
@@ -351,11 +364,22 @@ async function slide(kind, self, id, options) {
   ghost.style.setProperty('--us-ghost-width', `${r.width}px`);
   ghost.classList.add('us-slide-ghost', push ? 'is-under' : 'is-over');
   live.classList.add('us-slide-live', push ? 'is-over' : 'is-under');
+  // Oggi's top bar is part of Oggi in this motion: pinned where it is and
+  // moved with Oggi, under the veil and the Profilo (due-colori.css).
+  const bar = (ghost.id === 'home' || live.id === 'home') ? doc.querySelector('.app>.top.us-premium-top') : null;
+  if (bar) {
+    bar.classList.add('us-slide-bar'); // shown as on Oggi, still in its place
+    const b = bar.getBoundingClientRect();
+    bar.style.setProperty('--us-bar-left', `${b.left - sb.x}px`);
+    bar.style.setProperty('--us-bar-top', `${b.top - sb.y}px`);
+    bar.style.setProperty('--us-bar-width', `${b.width}px`);
+    bar.classList.add('is-pinned');
+  }
   const veil = doc.createElement('div');
   veil.className = 'us-slide-veil';
   veil.setAttribute('aria-hidden', 'true');
   doc.body.appendChild(veil);
-  const job = { ghost, live, veil, anims: [] };
+  const job = { ghost, live, veil, bar, anims: [] };
   slideJob = job;
   switching = true;
   try { original.call(self, id, { ...options, motionCommit: true }); } finally { switching = false; }
@@ -367,12 +391,13 @@ async function slide(kind, self, id, options) {
   const under = push ? ghost : live;
   // Its Atmosfera panel lines up with the screen's (due-colori.css).
   over.style.setProperty('--us-slide-top', `${Math.round(over.getBoundingClientRect().top)}px`);
-  if (push) stagger(live, PUSH_STAGGER);
+  const underFrames = [{ translate: push ? '0 0' : `${back}px 0` }, { translate: push ? `${back}px 0` : '0 0' }];
   job.anims.push(
     over.animate([{ translate: push ? `${W}px 0` : '0 0' }, { translate: push ? '0 0' : `${W}px 0` }], timing),
-    under.animate([{ translate: push ? '0 0' : `${back}px 0` }, { translate: push ? `${back}px 0` : '0 0' }], timing),
+    under.animate(underFrames, timing),
     veil.animate([{ opacity: push ? 0 : 0.4 }, { opacity: push ? 0.4 : 0 }], timing)
   );
+  if (bar) job.anims.push(bar.animate(underFrames, timing));
   try { await Promise.all(job.anims.map((animation) => animation.finished)); } catch (_) { /* cancelled */ }
   if (slideJob === job) finishSlide();
 }

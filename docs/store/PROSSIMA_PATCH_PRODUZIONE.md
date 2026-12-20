@@ -119,6 +119,10 @@ Corretto da Claude prima di unirlo:
   - ripresa dell'apertura dimenticata all'uscita;
   - file di un'altra build solo offline.
 
+### Passaggio a Profilo (ramo `claude/profilo-scorrimento`, 20/12/2026)
+
+- **Profilo che entrava tagliato (20/12/2026, Francesco: «tagliato e bruttissimo»):** dall'avatar in alto Profilo scorre da destra sopra la pagina di prima (`due-colori.js`). Da Oggi la barra in alto (busta, logo, avatar) spariva in 190 ms appena si toccava l'avatar, perché `top-chrome.css` la nasconde su ogni pagina che non è Oggi, mentre Oggi restava a schermo per mezzo secondo: si vedeva Oggi senza testa. E Profilo entrava quasi vuoto, coi blocchi che salivano uno alla volta dietro al pannello. Ora la barra resta su Oggi per tutto lo scorrimento, ferma dov'era e spostata insieme a Oggi sotto il velo, e alla fine se ne va di colpo sotto Profilo; al ritorno torna con Oggi. Profilo arriva già intero. Solo web, niente migrazioni né Edge. Test nel browser in `tests/struttura-browser.test.js` (fallisce col codice di prima). Da vedere sul telefono: fluidità dello scorrimento da Oggi, Noi, Ricordi e Gioca, e il ritorno.
+
 ### Server dalla revisione di Antigravity, Blocco A2–A4 (ramo `claude/fix-1-7-2-server`, 19/12/2026)
 
 Le Carte del mese in inglese (A1) restano fuori: si rivedono con Francesco.

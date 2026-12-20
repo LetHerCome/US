@@ -119,3 +119,50 @@ test('the heart in the middle of the bar sends a Ti penso with one tap, on every
     await h.close();
   }
 });
+
+// Passaggio a Profilo (founder, 20/12/2026: «tagliato e bruttissimo»). From Oggi the
+// top bar (envelope, logo, your character) stays on Oggi for the whole slide, pinned and
+// moving with it, then goes at once; the Profilo slides in whole, no block rising behind
+// it. Back to Oggi the bar comes back with Oggi. Animations slowed 10x through CDP.
+test('Oggi keeps its top bar through the Profilo slide, and the Profilo arrives whole', async (t) => {
+  const h = await start();
+  if (!h) return t.skip('Playwright unavailable');
+  try {
+    const { page, ctx, errors } = await pageFor(h, { width: 393, height: 852 });
+    const cdp = await ctx.newCDPSession(page);
+    await cdp.send('Animation.enable');
+    await cdp.send('Animation.setPlaybackRate', { playbackRate: 0.1 });
+    const bar = () => page.evaluate(() => {
+      const top = document.querySelector('.app>.top.us-premium-top');
+      const c = getComputedStyle(top);
+      const s = document.getElementById('settings');
+      return {
+        opacity: Number(c.opacity), visibility: c.visibility, sliding: top.classList.contains('us-slide-bar'),
+        blocks: [...s.querySelectorAll('[data-s]')].filter((el) => el.getAnimations().length).length
+      };
+    });
+    await page.evaluate(() => window.go('settings', { nav: true }));
+    await page.waitForTimeout(2500); // half of the slowed slide
+    const mid = await bar();
+    assert.equal(mid.sliding, true);
+    assert.equal(mid.opacity, 1, 'the bar is still there while Oggi is on screen');
+    assert.equal(mid.visibility, 'visible');
+    assert.equal(mid.blocks, 0, 'no Profilo block rises behind the panel');
+    await page.waitForFunction(() => !document.querySelector('.us-slide-ghost'), null, { timeout: 15000 });
+    const end = await bar();
+    assert.equal(end.sliding, false);
+    assert.equal(end.opacity, 0, 'on the Profilo the bar is gone at once, no fade over it');
+
+    await page.evaluate(() => window.go('home', { nav: true }));
+    await page.waitForTimeout(2200);
+    const back = await bar();
+    assert.equal(back.sliding, true);
+    assert.equal(back.opacity, 1, 'back to Oggi the bar comes with Oggi');
+    await page.waitForFunction(() => !document.querySelector('.us-slide-ghost'), null, { timeout: 15000 });
+    assert.equal((await bar()).opacity, 1);
+    assert.deepEqual(errors, []);
+    await ctx.close();
+  } finally {
+    await h.close();
+  }
+});
