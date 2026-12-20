@@ -169,7 +169,10 @@ function usIdentity(){
   return resolveUsIdentity(ready?{viewerId:profile.id,coupleId:profile.couple_id,profiles:usCoupleContextState.profiles}:{});
 }
 window.UsIdentity=Object.freeze({resolve:resolveUsIdentity,current:usIdentity});
-function refreshUsIdentityLabels(){
+// Who the last us-identity-change spoke for: the opening (20/12/2026, Xiaomi 17) sent it
+// twice for an empty couple nobody had seen yet, and each one repainted the whole app.
+let usAnnouncedProfileId='';
+function refreshUsIdentityLabels({announce=true}={}){
   const identity=usIdentity();
   // A real name stays as written (translate="no"); only the Tu / La tua persona / Voi due placeholders follow the language.
   for(const role of ['francesco','beatrice']){
@@ -183,10 +186,14 @@ function refreshUsIdentityLabels(){
   const pair=document.getElementById('usCoupleNames');if(pair){pair.textContent=identity.pairLabel;pair.translate=identity.pairLabel==='Voi due';}
   const ownInitial=document.getElementById('profileAvatarFallback');if(ownInitial)ownInitial.textContent=identity.initialForRole(window.usProfile?.role);
   const title=document.getElementById('thinkArrivalTitle');if(title)title.textContent=`${identity.partnerName} ti pensa`;
+  if(!announce)return;
+  usAnnouncedProfileId=window.usProfile?.id||'';
   window.dispatchEvent(new CustomEvent('us-identity-change',{detail:{identityKey:usCoupleContextState.identityKey}}));
 }
 const usCoupleContextState={couple:null,profiles:[],identityKey:'',generation:0};
 function clearUsCoupleContext(){
+  // Nothing to take away and nobody new: the labels only, no us-identity-change.
+  const had=Boolean(usCoupleContextState.identityKey||usCoupleContextState.couple||usCoupleContextState.profiles.length)||usAnnouncedProfileId!==(window.usProfile?.id||'');
   usCoupleContextState.generation++;
   usCoupleContextState.couple=null;
   usCoupleContextState.profiles=[];
@@ -201,14 +208,16 @@ function clearUsCoupleContext(){
   if(profileImage){profileImage.hidden=true;profileImage.removeAttribute('src');}
   const profileInitial=document.getElementById('profileAvatarFallback');if(profileInitial)profileInitial.textContent='·';
   window.UsPersonColors?.applyCoupleColors?.([]);
-  refreshUsIdentityLabels();
+  refreshUsIdentityLabels({announce:had});
 }
 async function hydrateUsCoupleContext(){
   const profile=window.usProfile;
   const coupleId=profile?.couple_id;
   if(!profile?.id||!coupleId){clearUsCoupleContext();return null;}
   const identityKey=`${profile.id}:${coupleId}`;
-  if(usCoupleContextState.identityKey!==identityKey)clearUsCoupleContext();
+  // Another couple's context goes first; an empty one (the boot) has nothing to clear, and
+  // the couple is announced once, when it arrives.
+  if(usCoupleContextState.identityKey!==identityKey&&(usCoupleContextState.identityKey||usCoupleContextState.couple||usCoupleContextState.profiles.length))clearUsCoupleContext();
   const generation=++usCoupleContextState.generation;
   let coupleResult,profilesResult;
   try{

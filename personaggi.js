@@ -491,7 +491,7 @@
     const sheet = angolo();
     if (!sheet || !w.usProfile?.couple_id) return false;
     paintDuo();
-    paintWardrobe();
+    paintWardrobeNow();
     refreshLookUnlocks().then(paintWardrobe);
     // Cambia look (Profilo) opens the Guardaroba; anything else opens Voi.
     showTab(place === 'look' ? 'look' : 'voi', { focus: false });
@@ -617,10 +617,18 @@
       + `<div class="us-look-row"><b>Sul viso o al collo</b><div class="us-look-chips">${[null, ...LOOK_FACE.filter((k) => lookInSeason(k))].map((k) => chip('face', k)).join('')}</div></div>`
       + nextRow;
   }
+  // The wardrobe is painted only where it is seen (20/12/2026, the opening on the Xiaomi 17:
+  // every us-identity-change rebuilt it, a chip per look, inside the closed angolo).
+  // openAngolo paints it as it opens; without a couple it is emptied at once.
   function paintWardrobe() {
     const root = d?.getElementById('usAngoloLook');
     if (!root) return;
     if (!w.usProfile?.couple_id) { root.innerHTML = ''; return; }
+    if (!angolo()?.classList.contains('open')) return;
+    paintWardrobeNow(root);
+  }
+  function paintWardrobeNow(root = d?.getElementById('usAngoloLook')) {
+    if (!root || !w.usProfile?.couple_id) return;
     const rows = [...root.querySelectorAll('.us-look-chips')].map((row) => row.scrollLeft);
     // The chip with the keyboard focus keeps it across the repaint (a pick, the points growing).
     const had = d.activeElement && root.contains(d.activeElement) ? d.activeElement : null;
