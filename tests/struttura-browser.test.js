@@ -124,7 +124,7 @@ test('the heart in the middle of the bar sends a Ti penso with one tap, on every
 // top bar (envelope, logo, your character) stays on Oggi for the whole slide, pinned and
 // moving with it, then goes at once; the Profilo slides in whole, no block rising behind
 // it. Back to Oggi the bar comes back with Oggi. Animations slowed 10x through CDP.
-test('Oggi keeps its top bar through the Profilo slide, and the Profilo arrives whole', async (t) => {
+test('the Profilo opens with your colour from your character, and the page comes back from there', async (t) => {
   const h = await start();
   if (!h) return t.skip('Playwright unavailable');
   try {
@@ -132,34 +132,33 @@ test('Oggi keeps its top bar through the Profilo slide, and the Profilo arrives 
     const cdp = await ctx.newCDPSession(page);
     await cdp.send('Animation.enable');
     await cdp.send('Animation.setPlaybackRate', { playbackRate: 0.1 });
-    const bar = () => page.evaluate(() => {
-      const top = document.querySelector('.app>.top.us-premium-top');
-      const c = getComputedStyle(top);
-      const s = document.getElementById('settings');
-      return {
-        opacity: Number(c.opacity), visibility: c.visibility, sliding: top.classList.contains('us-slide-bar'),
-        blocks: [...s.querySelectorAll('[data-s]')].filter((el) => el.getAnimations().length).length
-      };
+    const flood = () => page.evaluate(() => {
+      const layer = document.querySelector('.us-flood');
+      const disc = layer?.querySelector('.us-flood-disc');
+      if (!disc || layer.dataset.on !== '1') return null;
+      return { x: parseFloat(disc.style.left) + 240, y: parseFloat(disc.style.top) + 240, color: disc.style.getPropertyValue('--us-flood').trim() };
     });
-    await page.evaluate(() => window.go('settings', { nav: true }));
-    await page.waitForTimeout(2500); // half of the slowed slide
-    const mid = await bar();
-    assert.equal(mid.sliding, true);
-    assert.equal(mid.opacity, 1, 'the bar is still there while Oggi is on screen');
-    assert.equal(mid.visibility, 'visible');
-    assert.equal(mid.blocks, 0, 'no Profilo block rises behind the panel');
-    await page.waitForFunction(() => !document.querySelector('.us-slide-ghost'), null, { timeout: 15000 });
-    const end = await bar();
-    assert.equal(end.sliding, false);
-    assert.equal(end.opacity, 0, 'on the Profilo the bar is gone at once, no fade over it');
+    const me = await page.evaluate(() => {
+      const el = document.querySelector('.app>.top [data-us-self]');
+      const b = el.getBoundingClientRect();
+      const css = getComputedStyle(document.documentElement);
+      return { x: Math.round(b.left + b.width / 2), y: Math.round(b.top + b.height / 2), tu: css.getPropertyValue('--us-tu').trim() };
+    });
+    await page.click('.app>.top [data-us-self]');
+    const open = await flood();
+    assert.ok(open, 'the colour is on');
+    assert.equal(open.color, me.tu, 'my colour');
+    assert.ok(Math.abs(open.x - me.x) <= 1 && Math.abs(open.y - me.y) <= 1, `from the character (${open.x},${open.y} vs ${me.x},${me.y})`);
+    assert.equal(await page.evaluate(() => document.querySelectorAll('.us-slide-ghost,.us-slide-veil').length), 0, 'no slide');
+    await page.waitForFunction(() => document.getElementById('settings').classList.contains('active') && document.querySelector('.us-flood')?.dataset.on !== '1', null, { timeout: 20000 });
 
-    await page.evaluate(() => window.go('home', { nav: true }));
-    await page.waitForTimeout(2200);
-    const back = await bar();
-    assert.equal(back.sliding, true);
-    assert.equal(back.opacity, 1, 'back to Oggi the bar comes with Oggi');
-    await page.waitForFunction(() => !document.querySelector('.us-slide-ghost'), null, { timeout: 15000 });
-    assert.equal((await bar()).opacity, 1);
+    const homeColor = await page.evaluate(() => getComputedStyle(document.querySelector('.us-nav button[data-page="home"]')).getPropertyValue('--us-nav-c').trim());
+    await page.evaluate(() => history.back());
+    await page.waitForFunction(() => document.querySelector('.us-flood')?.dataset.on === '1', null, { timeout: 5000 });
+    const back = await flood();
+    assert.equal(back.color, homeColor, 'the colour of the page it goes back to');
+    assert.ok(Math.abs(back.x - me.x) <= 1 && Math.abs(back.y - me.y) <= 1, 'from where the character is');
+    await page.waitForFunction(() => document.getElementById('home').classList.contains('active') && document.querySelector('.us-flood')?.dataset.on !== '1', null, { timeout: 20000 });
     assert.deepEqual(errors, []);
     await ctx.close();
   } finally {

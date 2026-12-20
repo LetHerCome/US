@@ -64,7 +64,7 @@ test('tab change: the production tide, with the soft-edged colour', () => {
   assert.match(js, /const REVEAL_MS = 340;/);
   assert.match(js, /const IO = 'cubic-bezier\(\.7,0,\.2,1\)';/);
   assert.match(js, /const STAGGER_DELAY = 160;\nconst STAGGER_STEP = 50;\nconst STAGGER_MS = 460;/);
-  assert.match(js, /if \(button && busy && !slideJob && retarget\(button, this, id, options\)\) return undefined;/);
+  assert.match(js, /if \(button && busy && retarget\(button, this, id, options\)\) return undefined;/);
   assert.match(js, /function retarget\(button, self, id, options\) \{[\s\S]*?if \(id === current\.from\) \{[\s\S]*?current\.cover\?\.reverse\(\)/, 'the tab it left turns the colour back');
   assert.match(js, /disc\.style\.setProperty\('--us-flood', tabColor\(button\)\);\n    return true;/, 'while it rises the colour turns to the new tab');
   assert.doesNotMatch(js, /function rush\(|const discs = \[\]/);

@@ -206,28 +206,31 @@ function stagger(page, delay) {
 
 // Where the colour opens from: the tab's centre, on screen.
 function origin(button) {
-  const sb = stageBox();
   const box = button.getBoundingClientRect();
-  const vx = box.left + box.width / 2;
+  return originAt(box.left + box.width / 2, box.top + box.height / 2);
+}
+function originAt(vx, vy) {
+  const sb = stageBox();
   const x = Math.round(vx - sb.x);
-  const y = Math.round(box.top + box.height / 2 - sb.y);
+  const y = Math.round(vy - sb.y);
   const w = Math.round(sb.w);
   const h = Math.round(sb.h);
   return { vx, x, y, w, h, radius: Math.ceil(Math.hypot(Math.max(x, w - x), Math.max(y, h - y))) };
 }
 
-async function flood(button, self, id, options) {
+async function flood(button, self, id, options, how = {}) {
   const ticket = ++run;
   busy = true;
   const el = floodLayer();
   // Read everything first (the tap point, the screen, the colour), then
   // write: no forced style pass in the tap.
   const from = doc.querySelector('.page.active')?.id || 'home';
-  const at = origin(button);
-  const color = tabColor(button);
+  const at = how.at || origin(button);
+  const color = how.color || tabColor(button);
+  const mark = how.at ? how.mark : button;
   clear();
-  markNav(button);
-  bounce(button);
+  if (mark) markNav(mark);
+  if (!how.at) bounce(button);
   disc.style.setProperty('--us-flood', color);
   const grown = placeDisc(at);
   el.dataset.on = '1';
@@ -308,98 +311,53 @@ function retarget(button, self, id, options) {
   return true;
 }
 
-// ---------- Sub-page: the Profilo over the page you came from (mockup UP.push / pop) ----------
-// Settings enters from the right (480 ms, E.io) while Noi moves back 24 %
-// and darkens (brightness .6 = a 40 % black veil, composited). Back to Noi
-// (the "Noi" button, the Noi tab, Back): Settings leaves to the right
-// (440 ms) and Noi comes forward. The page that leaves stays painted where it
-// was, out of the flow, until the motion ends; the page that arrives is the
-// live one. The Profilo slides in already whole: its blocks no longer rise one
-// by one behind the panel (founder, 20/12/2026: it came in empty, «tagliata e
-// bruttissima»). Oggi's top bar (envelope, logo, your character) goes with
-// Oggi: top-chrome.css hides it as soon as Oggi is not the active page, and it
-// vanished in 190 ms while Oggi was still on screen.
-const PUSH_MS = 480;
-const POP_MS = 440;
-// Il Profilo is a sub-page of the four pages (your character is top right on
-// each, redesign definitivo D6): it slides in over the page you came from and back.
+// ---------- Sub-page: the Profilo from your character ----------
+// The Profilo (redesign definitivo D6: your character is top right on each of
+// the four pages) used to slide in from the right over the page you came from.
+// Founder, 20/12/2026: «non mi piace che quando passo al profilo parta lo
+// slide», «colore dell'avatar che parte proprio dal cerchietto del profilo
+// come gli altri cambi di pagina». Now it is the tabs' tide: your colour grows
+// from the character you tapped, the Profilo opens under it from there. Back
+// to a page (Back, the arrow, a tab) the colour of that page grows from the
+// same place, where its character is, and opens it.
 const TABS = new Set(['home', 'bond', 'moments', 'quiz']);
 const subOf = (child, parent) => child === 'settings' && TABS.has(parent);
-let slideJob = null;
-function finishSlide() {
-  const job = slideJob;
-  if (!job) return;
-  slideJob = null;
-  job.anims.forEach((animation) => { try { animation.cancel(); } catch (_) { /* gone */ } });
-  job.ghost.classList.remove('us-slide-ghost', 'is-under', 'is-over');
-  ['--us-ghost-left', '--us-ghost-top', '--us-ghost-width'].forEach((name) => job.ghost.style.removeProperty(name));
-  job.live?.classList.remove('us-slide-live', 'is-under', 'is-over');
-  job.ghost.style.removeProperty('--us-slide-top');
-  job.live?.style.removeProperty('--us-slide-top');
-  if (job.bar) {
-    // Back to top-chrome.css at once: under the Profilo its own 190 ms fade
-    // would show the bar over the Profilo for a moment.
-    const bar = job.bar;
-    bar.style.transition = 'none';
-    bar.classList.remove('us-slide-bar', 'is-pinned');
-    ['--us-bar-left', '--us-bar-top', '--us-bar-width'].forEach((name) => bar.style.removeProperty(name));
-    void bar.offsetWidth;
-    requestAnimationFrame(() => bar.style.removeProperty('transition'));
+// The character just tapped (its click handler calls go()).
+let selfTap = null;
+doc.addEventListener('click', (event) => {
+  const el = event.target?.closest?.('[data-us-self]');
+  if (el) selfTap = el;
+}, true);
+// Where the last Profilo opened from: back goes there.
+let selfAt = null;
+function characterAt() {
+  const tapped = selfTap?.isConnected ? selfTap : null;
+  selfTap = null;
+  const list = tapped ? [tapped] : Array.from(doc.querySelectorAll('.page.active [data-us-self], .app>.top [data-us-self]'));
+  for (const el of list) {
+    const box = el.getBoundingClientRect();
+    if (box.width > 0 && box.height > 0) return originAt(box.left + box.width / 2, box.top + box.height / 2);
   }
-  job.veil.remove();
-  busy = false;
-  drainAfter();
+  return null;
 }
-async function slide(kind, self, id, options) {
-  const ghost = doc.querySelector('.page.active');
-  const live = doc.getElementById(id);
-  if (!ghost || !live) { original.call(self, id, options); return; }
-  busy = true;
-  // Read first: where the leaving page is now on screen.
-  const sb = stageBox();
-  const r = ghost.getBoundingClientRect();
-  const push = kind === 'push';
-  ghost.style.setProperty('--us-ghost-left', `${r.left - sb.x}px`);
-  ghost.style.setProperty('--us-ghost-top', `${r.top - sb.y}px`);
-  ghost.style.setProperty('--us-ghost-width', `${r.width}px`);
-  ghost.classList.add('us-slide-ghost', push ? 'is-under' : 'is-over');
-  live.classList.add('us-slide-live', push ? 'is-over' : 'is-under');
-  // Oggi's top bar is part of Oggi in this motion: pinned where it is and
-  // moved with Oggi, under the veil and the Profilo (due-colori.css).
-  const bar = (ghost.id === 'home' || live.id === 'home') ? doc.querySelector('.app>.top.us-premium-top') : null;
-  if (bar) {
-    bar.classList.add('us-slide-bar'); // shown as on Oggi, still in its place
-    const b = bar.getBoundingClientRect();
-    bar.style.setProperty('--us-bar-left', `${b.left - sb.x}px`);
-    bar.style.setProperty('--us-bar-top', `${b.top - sb.y}px`);
-    bar.style.setProperty('--us-bar-width', `${b.width}px`);
-    bar.classList.add('is-pinned');
+// Top right, where the character always is, when none can be measured.
+const cornerAt = () => originAt(stageBox().w - 36, 44);
+// My colour (--us-tu), read once per look.
+function selfColor() {
+  const key = `tu|${root.dataset.usMe || ''}|${root.dataset.usLuce || ''}|${root.dataset.usTheme || ''}`;
+  if (!colors.has(key)) colors.set(key, getComputedStyle(root).getPropertyValue('--us-tu').trim() || getComputedStyle(root).getPropertyValue('--us-noi').trim());
+  return colors.get(key);
+}
+function subFlood(kind, self, id, options) {
+  if (kind === 'push') {
+    const at = characterAt() || selfAt || cornerAt();
+    selfAt = at;
+    flood(null, self, id, options, { at, color: selfColor(), mark: null });
+    return;
   }
-  const veil = doc.createElement('div');
-  veil.className = 'us-slide-veil';
-  veil.setAttribute('aria-hidden', 'true');
-  doc.body.appendChild(veil);
-  const job = { ghost, live, veil, bar, anims: [] };
-  slideJob = job;
-  switching = true;
-  try { original.call(self, id, { ...options, motionCommit: true }); } finally { switching = false; }
-  const W = Math.round(sb.w);
-  const back = Math.round(sb.w * -0.24);
-  const T = push ? PUSH_MS : POP_MS;
-  const timing = { duration: T, easing: GLIDE, fill: 'forwards' };
-  const over = push ? live : ghost;
-  const under = push ? ghost : live;
-  // Its Atmosfera panel lines up with the screen's (due-colori.css).
-  over.style.setProperty('--us-slide-top', `${Math.round(over.getBoundingClientRect().top)}px`);
-  const underFrames = [{ translate: push ? '0 0' : `${back}px 0` }, { translate: push ? `${back}px 0` : '0 0' }];
-  job.anims.push(
-    over.animate([{ translate: push ? `${W}px 0` : '0 0' }, { translate: push ? '0 0' : `${W}px 0` }], timing),
-    under.animate(underFrames, timing),
-    veil.animate([{ opacity: push ? 0 : 0.4 }, { opacity: push ? 0.4 : 0 }], timing)
-  );
-  if (bar) job.anims.push(bar.animate(underFrames, timing));
-  try { await Promise.all(job.anims.map((animation) => animation.finished)); } catch (_) { /* cancelled */ }
-  if (slideJob === job) finishSlide();
+  const tab = doc.querySelector(`.us-nav button[data-page="${id}"]`);
+  const color = tab ? tabColor(tab) : getComputedStyle(root).getPropertyValue('--us-noi').trim();
+  flood(tab, self, id, options, { at: selfAt || cornerAt(), color, mark: tab });
 }
 
 function fadeIn(id) {
@@ -413,9 +371,8 @@ if (typeof original === 'function') {
     const button = options && options.nav && !options.swipe && !options.motionCommit
       ? doc.querySelector(`.us-nav button[data-page="${id}"]`)
       : null;
-    if (button && busy && !slideJob && retarget(button, this, id, options)) return undefined;
+    if (button && busy && retarget(button, this, id, options)) return undefined;
     if (pending) { run += 1; job = null; clear(); busy = false; flushPending(); drainAfter(); }
-    if (slideJob) finishSlide(); // a programmatic go() lands the slide at once
     const sub = id && id !== from && !doc.hidden && !options?.swipe && !options?.motionCommit
       ? (subOf(id, from) ? 'push' : (subOf(from, id) ? 'pop' : null))
       : null;
@@ -425,7 +382,7 @@ if (typeof original === 'function') {
         fadeIn(id);
         return result;
       }
-      slide(sub, this, id, options);
+      subFlood(sub, this, id, options);
       return undefined;
     }
     if (!button || !id || id === from || doc.hidden) {
@@ -459,11 +416,11 @@ window.UsDueColori = Object.freeze({
   // nothing moves). app.js schedules each page's hydration through it.
   afterMotion,
   // True while a motion swaps the page out of sight of the motion itself
-  // (under the full colour, or before a sub-page slides): app.js fills the
+  // (under the full colour): app.js fills the
   // new page right then, so it opens complete and the motion stays free.
   switching: () => switching,
-  // A sub-page step (the Profilo over a page, either way): navigation.js lets Back
-  // take it through go() so it slides as the mockup's pop().
+  // A sub-page step (the Profilo and a page, either way): navigation.js lets Back
+  // take it through go() so it gets its colour too.
   isSubPage: (from, to) => Boolean(from && to && (subOf(to, from) || subOf(from, to))),
   // The blocks of a page rise in (mockup UP.stagger), e.g. Oggi right after
   // the intro of "Entra in US". Nothing under reduced motion.
