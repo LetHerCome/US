@@ -1046,8 +1046,34 @@
     state.collection = data; state.year = data.year;
     paintCollection(box, data);
   }
+  // Whole months from one day to another (ISO dates), null without both.
+  function monthsBetween(from, to) {
+    const a = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(from || '')), b = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(to || ''));
+    if (!a || !b) return null;
+    const n = (b[1] - a[1]) * 12 + (b[2] - a[2]) - (Number(b[3]) < Number(a[3]) ? 1 : 0);
+    return n >= 0 ? n : null;
+  }
+  // «Insieme da 11 anni · su US da 2 mesi» (grill del recap, D5, 20/12/2026): the years
+  // from the day they set (as Oggi), the months from the day they came to US. A server
+  // without the two dates keeps the old line.
+  function sinceLine(data, together, opened) {
+    if (!data.joined_on) return [together === 1 ? '1 mese insieme' : `${together} mesi insieme`, opened === 1 ? '1 pacchetto aperto' : `${opened} pacchetti aperti`];
+    const parts = [];
+    const sm = monthsBetween(data.started_on, data.today);
+    if (sm >= 12) parts.push(Math.floor(sm / 12) === 1 ? T('Insieme da 1 anno') : T('Insieme da {n} anni', { n: Math.floor(sm / 12) }));
+    else if (sm >= 1) parts.push(sm === 1 ? T('Insieme da 1 mese') : T('Insieme da {n} mesi', { n: sm }));
+    const um = monthsBetween(data.joined_on, data.today);
+    if (um >= 1) parts.push(um === 1 ? T('su US da 1 mese') : T('su US da {n} mesi', { n: um }));
+    else {
+      const days = Math.max(0, Math.round((Date.parse(`${String(data.today).slice(0, 10)}T12:00:00Z`) - Date.parse(`${String(data.joined_on).slice(0, 10)}T12:00:00Z`)) / 864e5) || 0);
+      parts.push(days === 0 ? T('su US da oggi') : days === 1 ? T('su US da 1 giorno') : T('su US da {n} giorni', { n: days }));
+    }
+    parts[0] = parts[0].charAt(0).toUpperCase() + parts[0].slice(1);
+    return parts;
+  }
   function paintCollection(box, data) {
-    const months = data.months || [];
+    // The months before US are not places of the album (D5); an older server still sends them.
+    const months = (data.months || []).filter((m) => m.state !== 'before');
     const years = data.years || [data.year];
     const yi = years.indexOf(data.year);
     const opened = months.filter((m) => m.state === 'opened').length;
@@ -1056,7 +1082,6 @@
     const slot = (m) => {
       const name = MONTHS[m.month - 1];
       const next = LOWER[m.month % 12];
-      if (m.state === 'before') return `<div class="slot before" aria-label="${esc(T('{month}: prima di voi', { month: T(name) }))}"><span class="when">prima di voi</span><span class="lbl">${esc(name)}</span></div>`;
       if (m.state === 'future') return `<div class="slot future"><span class="when"><span>arriva il</span><br><span>1° ${esc(next)}</span></span><span class="lbl">${esc(name)}</span></div>`;
       if (m.state === 'empty') return `<div class="slot empty"><span class="when">nessuna carta</span><span class="lbl">${esc(name)}</span></div>`;
       if (m.state === 'closed') return `<button type="button" class="slot closed" data-uc-open="${esc(m.pack)}" aria-label="${esc(T('{month}: da aprire', { month: T(name) }))}"><span class="new">Da aprire</span><span class="lbl">${esc(name)}</span></button>`;
@@ -1069,7 +1094,7 @@
     const gold = g.state === 'closed' || g.state === 'opened'
       ? `<button type="button" class="uc-gold" data-uc-${g.state === 'closed' ? 'open' : 'month'}="${esc(g.pack)}"><span class="g" aria-hidden="true"></span><span><b>L’anno ${esc(data.year)}</b><span>${g.state === 'closed' ? 'Il pacchetto d’oro è arrivato: le carte più belle dell’anno.' : 'Le carte più belle dell’anno.'}</span></span></button>`
       : `<div class="uc-gold"><span class="g" aria-hidden="true"></span><span><b>L’anno ${esc(data.year)}</b><span>Il pacchetto d’oro arriva il 31 dicembre: le 10 carte più belle dell’anno.</span></span></div>`;
-    box.innerHTML = `<div class="uc-year"><div class="uc-yearnav"><button type="button" data-uc-year="-1" aria-label="Anno prima"${yi <= 0 ? ' disabled' : ''}>‹</button><b>${esc(data.year)}</b><button type="button" data-uc-year="1" aria-label="Anno dopo"${yi < 0 || yi >= years.length - 1 ? ' disabled' : ''}>›</button></div><span><span>${esc(together === 1 ? '1 mese insieme' : `${together} mesi insieme`)}</span> · <span>${esc(opened === 1 ? '1 pacchetto aperto' : `${opened} pacchetti aperti`)}</span></span></div>
+    box.innerHTML = `<div class="uc-year"><div class="uc-yearnav"><button type="button" data-uc-year="-1" aria-label="Anno prima"${yi <= 0 ? ' disabled' : ''}>‹</button><b>${esc(data.year)}</b><button type="button" data-uc-year="1" aria-label="Anno dopo"${yi < 0 || yi >= years.length - 1 ? ' disabled' : ''}>›</button></div><span class="uc-since">${sinceLine(data, together, opened).map((part) => `<span>${esc(part)}</span>`).join(' · ')}</span></div>
       <div class="uc-grid">${months.map(slot).join('')}</div>${gold}<p class="uc-note">Un pacchetto non aperto vi aspetta per sempre. Ognuno apre il suo quando vuole.</p>`;
     box.onclick = (e) => {
       const t = e.target.closest?.('[data-uc-open],[data-uc-month],[data-uc-year]');

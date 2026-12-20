@@ -20,7 +20,10 @@ test('the pack: torn by a drag, ten cards, the rare one last, the fan; one card 
   try {
     const { page, errors } = await mesePage(h, { width: 390, height: 844 });
     await openCarte(page);
-    assert.equal(await page.locator('#ricordiCarte .slot.before').count(), 2, 'the months before the couple, light');
+    // D5 (20/12/2026): the months before US are not in the album, even from an older server.
+    assert.equal(await page.locator('#ricordiCarte .slot.before').count(), 0, 'no «prima di voi»');
+    assert.equal(await page.locator('#ricordiCarte .uc-grid > *').count(), 10, 'from March');
+    assert.match(await page.locator('#ricordiCarte .uc-since').innerText(), /^Insieme da \d+ anni · su US da (\d+ mes[ei]|\d+ giorn[oi]|oggi)$/);
     assert.equal(await page.locator('#ricordiCarte .slot.closed').count(), 1, 'last month waits to be opened');
     assert.match(await page.locator('#ricordiCarte .uc-gold').innerText(), /31 dicembre/);
     assert.equal(await page.evaluate(() => document.querySelector('#moments .ricordi-story-head h3').textContent), 'Le vostre carte');

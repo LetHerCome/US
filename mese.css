@@ -224,6 +224,8 @@
 #ricordiCarte .uc-year{display:flex;justify-content:space-between;align-items:center;gap:10px}
 #ricordiCarte .uc-year b{font:italic 600 22px var(--um-display)}
 #ricordiCarte .uc-year span{font:600 12px var(--um-ui);color:var(--us-color-text-2)}
+#ricordiCarte .uc-year .uc-since{text-align:right;line-height:1.35}
+#ricordiCarte .uc-year .uc-since>span{white-space:nowrap}
 #ricordiCarte .uc-yearnav{display:flex;align-items:center;gap:4px}
 #ricordiCarte .uc-yearnav button{width:44px;height:44px;border:0;border-radius:50%;background:color-mix(in srgb,var(--us-color-text) 6%,transparent);color:var(--us-color-text);font:700 16px var(--um-ui);cursor:pointer}
 #ricordiCarte .uc-yearnav button[disabled]{opacity:.3;cursor:default}

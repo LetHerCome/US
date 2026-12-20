@@ -11,6 +11,12 @@ Ogni cambio provato su staging si scrive qui, con le migrazioni e le funzioni Ed
   - Controllo dopo: `select count(*) from public.us_mese_pacchi where kind = 'anno'` resta 0 anche dopo il 31/12; `select * from private.feature_launches where feature = 'recap_anno'` vuoto.
   - Test: `tests/pacchetto-anno-chiuso-db.test.js`.
 
+### Le vostre carte dal primo mese su US (ramo `claude/carte-dal-primo-mese`, sopra `claude/pacchetto-anno-chiuso`, 20/12/2026, grill del recap D5)
+
+- **Album delle carte senza «prima di voi» (server + web):** in Ricordi → Carte l'anno in cui la coppia è arrivata su US aveva le caselle «prima di voi» per i mesi precedenti, e in alto «2 mesi insieme» anche per chi sta insieme dal 2015. Ora l'album parte dal primo mese su US e in alto dice «Insieme da 11 anni · su US da 2 mesi»: gli anni da `couples.started_on` (come Oggi), i mesi su US da `couples.created_at` (meno di un mese: «su US da N giorni»). L'app nuova nasconde i mesi «prima di voi» anche con un server senza la migrazione; l'app vecchia con la migrazione vede solo i mesi da quello d'arrivo.
+  - Migrazione: `20261220193000_carte_dal_primo_mese` (ridefinisce solo `public.get_carte_v1`, con dentro il pacchetto d'oro chiuso della migrazione prima). **Da applicare su US-STAGING col via di Francesco, dopo `20261220190000_pacchetto_anno_chiuso`.** Poi un nuovo APK di staging da provare.
+  - Test: `tests/carte-dal-primo-mese-db.test.js`, `tests/il-vostro-mese-browser.test.js`.
+
 ### Patch 1.7.2 «day one» (PR #380 unita in staging il 18/12; poi ramo `claude/apertura-avatar-interi`)
 
 - **Password dimenticata (17/12/2026):** il link dell'email di recupero chiede sempre la nuova password prima di aprire US: l'app riconosce `type=recovery` dall'indirizzo prima che supabase-js lo legga (supabase-js annuncia `PASSWORD_RECOVERY` solo dopo aver ripristinato la sessione). Un link scaduto o già usato (`#error=…&error_code=otp_expired`) non apre più in silenzio l'account già salvato nel browser: apre «Password dimenticata» con «Questo link non è più valido…» per chiederne uno nuovo; «Indietro» riprende l'avvio normale. Riprodotto in Chromium con supabase-js 2.112.4 vero (`tests/recupero-password-browser.test.js`). Solo web (`public-auth.js`, `app.js`, `i18n-en.js`): niente migrazioni né Edge.
