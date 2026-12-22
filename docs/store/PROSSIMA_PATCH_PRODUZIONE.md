@@ -119,6 +119,48 @@ Corretto da Claude prima di unirlo:
   - ripresa dell'apertura dimenticata all'uscita;
   - file di un'altra build solo offline.
 
+### Il primo giorno, correzioni sicure (ramo `claude/opus-app-review-b4f5f8`, 22/12/2026, censimento `docs/audit/2026-12-22-opus/BUG.md`)
+
+Solo app: nessuna migrazione, nessuna Edge. Da provare su Android e iPhone veri la barra di stato.
+
+- **Ora e batteria leggibili in Giorno (1):** l'app dice al telefono se sotto la barra c'è carta (icone scure) o una foto o un foglio scuro (icone chiare), con `SystemBars.setStyle` (`aspetto.js`). Su iPhone si tocca solo la barra di stato: lì il plugin ignora quale barra gli si chiede.
+- **Oggi senza foto (2):** via il velo scuro finché non c'è davvero una foto, anche mentre carica; le parole diventano d'inchiostro (`giorno.css`, classe `has-home-photo` da `app.js`).
+- **US Plus (4, 7, 9, 10, 16):** «Quello che usate oggi resta gratis» diventa «Ti penso, la domanda di oggi, i widget e il calendario restano gratis, per sempre.», detta una volta sola; pulsante leggibile; capelli non più sul titolo; l'etichetta PLUS sulle domande passate compare solo quando si può comprare.
+- **Ricordi (5):** «Nessun ricordo» solo a lettura finita.
+- **Inglese (6):** «Mesiversario ♡» e «Anniversario ♡» tradotti nella riga di Oggi.
+- **Piccoli (8, 11, 13, 14, 15):** niente avviso «Distanza attiva» sopra l'intro; una data impossibile dice che è la data; stella decorativa lontana da ricerca e frecce; tessere del guardaroba senza vuoto; Esc chiude Come stai.
+
+### Il primo giorno, le schermate (stesso ramo, 22/12/2026, tavola «US · Il primo giorno (1.7.2)» approvata da Francesco)
+
+Solo app: nessuna migrazione, nessuna Edge. `app.js` legge `character_avatar` anche nel primo profilo (colonna già in produzione dalla 1.7.0).
+
+- **Personaggio da sbloccare (3):** senza avatar non si è più «Lui» o «Lei» a seconda di chi ha creato la coppia, ma un personaggio neutro col «?», nel proprio colore (`personaggi.js` `mistero`, `locked`). Vale in tutta l'app e nelle teste dei widget. Vale anche per chi usa già US e non ha mai fatto l'avatar. Quando l'avatar arriva, sul telefono di entrambi il «?» gira e compare il viso (una volta sola; con Riduci movimento cambia e basta).
+- **Come sei?:** Lui, Lei o Da zero. «Più tardi» non salva niente.
+- **Chi aspetta da solo:** l'avatar fatto prima che entri l'altra persona si vede subito in «Chi sei» e nell'invito (prima restava il viso di partenza).
+- **Oggi senza foto:** i due avatar al posto della foto, con «Aggiungi la prima foto» o «Crea il tuo avatar». Si stringono con lo spazio; sotto i 670 px d'altezza circa resta solo il pulsante. Su carta i tondi in alto sono chiari.
+- **Intro in 4 tappe (12):** domanda, Ti penso, notifiche (solo al primo accesso e se spente), saluto. Avatar e colore si chiedono una volta sola. Il resto lo dice US vi ricorda, una cosa al giorno. La posizione si accende da «Attiva posizione» su Oggi. Chi ha già visto l'intro non la rivede.
+- **Invito:** un solo pulsante, «Manda l'invito»; codice, copia, codice nuovo e annulla sotto «Altre opzioni». Se US è stata chiusa e il codice non si conosce più, il pulsante dice «Manda un nuovo invito» e avvisa che il vecchio smette di funzionare.
+- **Trovati provando:** l'intro saluta subito anche se la domanda di oggi non è ancora arrivata; la goccia di colore di «Chi sei» non resta più sopra l'invito se si tocca subito «Invita la tua persona».
+- **Da provare su telefoni veri:** l'animazione di sblocco sui due telefoni, la condivisione dell'invito, i widget con il «?».
+
+### Nomi più chiari (stesso ramo, 22/12/2026, Francesco: «si falli… metterei tutto nella 1.7.2»)
+
+- **«Per voi» diventa «Un po’ di tutto»** («A bit of everything»), in Gioca, in «tocca a te» e nelle notifiche. **Edge:** `_shared/game-v2-push-core.mjs` cambia il nome nel testo della notifica: va ridistribuita la funzione che lo usa.
+- **Via la parola «Sintonia»:** resta «Il vostro angolo» per il posto e «livello» per il numero, in italiano e in inglese (niente più «Sync»). Aggiornate anche privacy ed eliminazione dell'account, solo nel nome.
+- Nome negli store proposto per la scheda della 1.7.2: «US Couple: il posto per due».
+
+### La svolta (stesso ramo, 22/12/2026, tavola «US · La svolta (1.7.2)», https://claude.ai/artifact/WwEN8uS5E3j5t9ESEhfYos)
+
+Solo app: nessuna migrazione, nessuna Edge nuova. L'icona resta quella attuale (scelta di Francesco).
+
+- **Voi due al posto del logo:** la lunetta in alto mostra le due testoline, ognuna sul suo colore, 96×46 da chiusa; ogni 9 secondi circa sbattono gli occhi. Toccata si allarga come prima (livello, poi «Il vostro angolo»). Finché manca una delle due persone resta il logo. Battito, Costellazione, Due colori e Lucine sono ridisegnati attorno alla pillola; nei premi il loro posto si chiama «Voi due, in alto». Le testoline chiuse non tengono acceso l'avatar vivo.
+- **«Prepara US»:** chi aspetta trova la data già spuntata (è obbligatoria per creare la coppia), la prima foto (va nei Ricordi e su Oggi) e un post-it (va sulla lavagna di Noi). Il server lo permetteva già. Se la lettura non riesce, la schermata resta «Manca solo la tua persona».
+- **Invito:** con foto o post-it il messaggio dice «Ti ho lasciato una cosa su US ♡ / Entra e la trovi.»; altrimenti resta quello di prima.
+- **«… ti ha preparato US»:** chi entra, dopo «Chi sei», vede post-it, giorni insieme e prima foto. Compare solo se c'è una foto o un post-it, e non aspetta la rete più di 4 secondi.
+- **Da provare su telefoni veri:** scelta della foto dall'invito, condivisione del messaggio, lunetta sotto la fotocamera, occhi che si chiudono.
+- **«Una cosa al giorno» su Oggi:** solo per le coppie nuove, nei primi sette giorni da quando entra la seconda persona. Il primo giorno l'etichetta «Cominciate da qui» sta sulla domanda; poi una riga sopra la domanda con la cosa del giorno e sette puntini: prima foto, una partita, un post-it, un Ti penso, i compleanni, la prima settimana. Quello già fatto si salta, quello lasciato indietro torna, all'ottavo giorno sparisce. La finestra la dà il server (`cosa_di_oggi`, `week.started_on`, in produzione dal 14/11); cosa è già fatto si legge dalle righe della coppia, uguale sui due telefoni. Se una lettura non riesce non si mostra niente. I personaggi di «US vi ricorda» non ripetono gli stessi primi passi.
+- **Noi e Gioca restano tutte aperte:** «Cominciate da qui» sulla lavagna fino al primo post-it e su «Un po’ di tutto» fino alla prima partita (in quei giorni è la prima della giostra, anche prima di Natale).
+
 ### Passaggio a Profilo e fluidità (ramo `claude/profilo-scorrimento`, 20/12/2026)
 
 - **Profilo col colore dall'avatar (20/12/2026, Francesco: lo scorrimento era «tagliato e bruttissimo», poi «non mi piace che quando passo al profilo parta lo slide», «colore dell'avatar che parte proprio dal cerchietto del profilo come gli altri cambi di pagina»):** tolto lo scorrimento da destra (`due-colori.js`, `due-colori.css`). Toccando il tuo avatar, il tuo colore (`--us-tu`) si allarga dal cerchietto toccato come nei cambi di scheda e Profilo si apre da lì coi blocchi che salgono. Tornando a una pagina (Indietro, la freccia o una scheda) il colore di quella pagina parte dallo stesso punto, dove c'è il suo avatar. Spariscono anche il velo, la barra di Oggi fissata durante lo scorrimento e la testa che spariva. Solo web, niente migrazioni né Edge. Test nel browser in `tests/struttura-browser.test.js`.

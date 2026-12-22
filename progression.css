@@ -293,9 +293,33 @@
 :root[data-us-motion="reduced"] .us-top-brand::after{animation:none}
 @media (prefers-reduced-motion:reduce){.us-cos-logo[data-effect="pulse"] img,:is(.us-gioca-sintonia,#usProgressionUnlock) .logo-wrap[data-fx="pulse"] .og-logo,:is(.us-gioca-sintonia,#usProgressionUnlock) .logo-wrap[data-fx="duo"]::after{animation:none}}
 
+/* Patch 1.7.2 (tavola «US · La svolta», 22/12/2026): with the two of you in place of the symbol, its three
+   effects are yours. Battito beats the lunetta, Due colori runs your colours behind you, Costellazione lights
+   its stars around you. Only closed: open, the lunetta speaks. */
+.app>.top.us-premium-top.has-duo .us-top-brand::before,.app>.top.us-premium-top.has-duo .us-top-brand::after{animation:none;box-shadow:none;background:none;-webkit-mask:none;mask:none}
+:root:is([data-us-effect="duo"],[data-us-effect="shimmer"]) .app>.top.us-premium-top.has-duo .us-top-brand::after{content:none}
+:root[data-us-effect="constellation"] .app>.top.us-premium-top.has-duo .us-top-brand::before{box-shadow:-49px -17px 0 1.2px #fff,-49px -17px 5px 2px rgba(255,214,246,.5),51px 15px 0 1px #fff,51px 15px 5px 2px rgba(214,200,255,.45);animation:us-cos-twinkle 5.2s ease-in-out infinite}
+:root[data-us-effect="constellation"] .app>.top.us-premium-top.has-duo .us-top-brand::after{box-shadow:44px -24px 0 1.1px #fff,44px -24px 5px 2px rgba(255,200,230,.45);animation:us-cos-twinkle 5.2s 1.7s ease-in-out infinite}
+:root[data-us-effect="pulse"] .us-isola[aria-expanded="false"],.us-lun[data-fx="pulse"]{animation:us-lun-beat 2.6s ease-in-out infinite}
+@keyframes us-lun-beat{0%,40%,100%{scale:1}8%{scale:1.09}16%{scale:1}24%{scale:1.06}}
+:root[data-us-effect="duo"] .us-isola-window,.us-lun[data-fx="duo"]{background:linear-gradient(115deg,var(--a),var(--b),var(--a),var(--b),var(--a)) 0 0/300% 100%;animation:us-cos-duo 7s linear infinite}
+:root[data-us-effect="duo"] .us-isola[aria-expanded="true"] .us-isola-window{animation-play-state:paused}
+/* The same lunetta, small, in the premi. */
+:is(.us-gioca-sintonia,#usProgressionUnlock) .logo-wrap.is-lun{width:78px;height:38px}
+.us-lun{--a:color-mix(in srgb,var(--us-tu) 58%,#fffdf8);--b:color-mix(in srgb,var(--us-partner) 58%,#fffdf8);display:flex;align-items:flex-end;justify-content:center;box-sizing:border-box;width:78px;height:38px;border:2px solid #fffdf8;border-radius:999px;overflow:hidden;background:linear-gradient(90deg,var(--a) 50%,var(--b) 50%)}
+.us-lun .us-char{display:block;flex:none}
+:is(.us-gioca-sintonia,#usProgressionUnlock) .logo-wrap.is-lun::after{display:none}
+.us-gioca-sintonia .us-progression-reward .logo-pv .logo-wrap.is-lun{scale:1}
+#usProgressionUnlock .logo-pv .logo-wrap.is-lun{scale:1.6}
+:root[data-us-visibility="hidden"] :is(.us-isola,.us-isola-window,.us-lun),:root[data-us-visibility="hidden"] .has-duo .us-top-brand::before{animation-play-state:paused}
+:root[data-us-motion="reduced"] :is(.us-isola,.us-isola-window,.us-lun){animation:none!important}
+@media (prefers-reduced-motion:reduce){:is(.us-isola,.us-isola-window,.us-lun),.app>.top.us-premium-top.has-duo .us-top-brand::before,.app>.top.us-premium-top.has-duo .us-top-brand::after{animation:none!important}}
+
 /* Le feste (tavola «Buon anno nuovo», approvata il 02/12/2026; feste.js): the
    Lucine on the US symbol, the crests in the angolo and the moment they arrive. */
 .us-top-brand.has-lucine{pointer-events:auto;cursor:pointer;touch-action:manipulation}
+/* Over the lunetta the garland never takes its tap (feste.js lights them all from the button). */
+.has-duo .us-top-brand.has-lucine{pointer-events:none}
 .us-lucine{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
 .us-lucine .us-lucina-glow{opacity:.12;filter:blur(5px);transition:opacity .35s}
 .us-lucine .us-lucina.on .us-lucina-glow{opacity:.75}

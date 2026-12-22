@@ -109,7 +109,7 @@
     lasciato: { title: 'Le parole restano sempre libere', text: 'Questo mese hai lasciato 10 cose con foto, voce, video o musica. Con US Plus non c’è limite, per tutti e due. Un biglietto scritto puoi lasciarlo anche adesso.', alt: 'Scrivi un biglietto' },
     foto: { title: 'I vostri ricordi, tutti', text: 'Avete 40 foto nei Ricordi. Con US Plus non c’è limite, per tutti e due; quelle che avete restano sempre vostre.' },
     icone: { title: 'L’icona che volete', text: 'Con US Plus scegliete l’icona di US sul telefono, e i vestiti in più per i vostri avatar.' },
-    plus: { title: 'Di più, per voi due', text: 'Una persona paga, vale per tutti e due. Quello che usate oggi resta gratis, per sempre.' },
+    plus: { title: 'Di più, per voi due', text: 'Una persona paga, vale per tutti e due.' },
   });
   const copyOf = (reason) => COPY[reason] || COPY.plus;
 
@@ -123,6 +123,8 @@
     ['L’archivio delle vostre risposte', 'tutte le domande, rilette quando volete'],
     ['Colori, icone e vestiti in più', 'per i vostri avatar e per l’app'],
   ];
+  // Only what no quota will ever touch: photos, Lasciato per te and Gioca have one (22/12/2026).
+  const FREE_FOREVER = 'Ti penso, la domanda di oggi, i widget e il calendario restano gratis, per sempre.';
   const ALWAYS_FREE = 'Ti penso, la domanda di oggi, Come stai, i biglietti scritti, il calendario, Noi, i widget, la cosa di oggi, Trovami, i premi e i vostri avatar.';
 
   const pure = { RULES, COUNTER_FROM, PRICE, COPY, canAutoSheet, modeOf, counterLine, quotaFromError, romeParts, saving };
@@ -168,6 +170,7 @@
       try { w.dispatchEvent(new CustomEvent('us:plus-changed', { detail: { state } })); } catch (_) {}
       paintSettingsRow();
       paintSlots();
+      paintArchiveEntry();
       return state;
     })();
     return loading;
@@ -184,6 +187,18 @@
     const q = quota(name);
     return Boolean(state?.quotas_on && !active() && q && q.limit != null && Number(q.used) >= Number(q.limit));
   };
+
+  // The door to the past questions, under today's: «PLUS» is said only when it
+  // can be bought (22/12/2026). Free: the questions and who answered.
+  function paintArchiveEntry() {
+    const entry = d.querySelector('[data-us-plus-archive]');
+    if (!entry) return;
+    const sale = !active() && mode() === 'sale';
+    const small = entry.querySelector('small'), tag = entry.querySelector('i');
+    const text = active() ? 'Le vostre risposte, e quelle perse' : sale ? 'Le risposte, e quelle perse, con US Plus' : 'Giorno per giorno, chi ha risposto';
+    if (small && small.textContent !== text) small.textContent = text;
+    if (tag) tag.hidden = !sale;
+  }
 
   // ---- Righe ----------------------------------------------------------------
 
@@ -261,7 +276,7 @@
         <h2 class="us-plus-title" id="usPlusSheetTitle">${esc(c.title)}</h2>
         <p class="us-plus-text">${esc(c.text)}</p>
         ${sale ? plansHtml() : checks}
-        ${sale ? '' : '<p class="us-plus-free">Quello che usate oggi resta gratis, per sempre.</p>'}
+        ${sale && reason !== 'plus' ? '' : `<p class="us-plus-free">${FREE_FOREVER}</p>`}
         ${sale ? `<button type="button" class="us-plus-primary" data-us-plus-act="buy">${esc(buyCtaText('annual'))}</button>${legalHtml('annual')}`
     : `<button type="button" class="us-plus-primary" data-us-plus-act="waitlist">Avvisatemi quando arriva</button><p class="us-plus-joined" hidden>Ti avviseremo quando arriva ♡</p>`}
         ${lock}
@@ -495,7 +510,7 @@
         <div class="us-plus-duo" aria-hidden="true">${duo(76)}</div>
         <p class="us-plus-kicker">${active() || sale ? 'US PLUS' : 'US PLUS · IN ARRIVO'}</p>
         <h2 class="us-plus-title" id="usPlusSheetTitle">Di più, per voi due</h2>
-        <p class="us-plus-text">Una persona paga, vale per tutti e due. Quello che usate oggi resta gratis, per sempre.</p>
+        <p class="us-plus-text">Una persona paga, vale per tutti e due.</p>
         ${active() ? activeHtml() : ''}
         <h3 class="us-plus-h">Cosa sblocca</h3>
         <ul class="us-plus-unlocks">${list}</ul>

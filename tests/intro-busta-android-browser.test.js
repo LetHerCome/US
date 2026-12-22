@@ -11,7 +11,12 @@ test('intro on a 360 px phone: the dots centred on their own row, Salta and the 
   if (!h) return t.skip('Playwright unavailable');
   try {
     const { page, ctx, errors } = await pageFor(h, { width: 360, height: 780 });
-    await page.evaluate(() => window.UsIntro.start({ force: true }));
+    // The first entry, notifications off: the four stops, «Non ora» and «Attiva le notifiche» too.
+    await page.evaluate(() => {
+      window.UsNotifications = { ...window.UsNotifications, supported: () => true, getState: async () => ({ kind: 'inactive' }), enable: async () => ({ ok: true }) };
+      window.UsIntro.start({ firstRun: true });
+    });
+    const labels = [];
     for (let i = 0; i < 4; i += 1) {
       await page.waitForTimeout(900);
       const m = await page.evaluate(() => {
@@ -20,11 +25,16 @@ test('intro on a 360 px phone: the dots centred on their own row, Salta and the 
         return { b, next: R('.us-intro-next'), skip: R('.us-intro-skip'), dotsL: dots[0].left, dotsR: dots[dots.length - 1].right, label: document.querySelector('.us-intro-next').textContent };
       });
       assert.ok(m.next.right <= m.b.right - 12 && m.next.left >= m.b.left, `«${m.label}» inside the bubble: ${m.next.left}–${m.next.right} in ${m.b.left}–${m.b.right}`);
-      assert.ok(m.skip.left >= m.b.left, 'Salta inside the bubble');
-      assert.ok(m.next.top >= m.skip.top - 1 && m.next.bottom <= m.skip.bottom + 1, 'Salta and the button on one row');
+      labels.push(m.label);
+      // The last stop has only its button.
+      if (m.skip.width) {
+        assert.ok(m.skip.left >= m.b.left, 'Salta inside the bubble');
+        assert.ok(m.next.top >= m.skip.top - 1 && m.next.bottom <= m.skip.bottom + 1, 'Salta and the button on one row');
+      }
       assert.ok(Math.abs((m.dotsL + m.dotsR) / 2 - (m.b.left + m.b.right) / 2) <= 2, 'the dots centred');
       await page.evaluate(() => document.querySelector('.us-intro-next').click());
     }
+    assert.deepEqual(labels, ['Avanti', 'Avanti', 'Attiva le notifiche', 'Entra in US']);
     assert.deepEqual(errors, []);
     await ctx.close();
   } finally {

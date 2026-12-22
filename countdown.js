@@ -400,7 +400,7 @@ function install(w){
   $('usCountdownStyles')?.addEventListener('click',event=>{
     const pick=event.target.closest('[data-countdown-style-pick]');if(!pick||!draft||busy)return;
     const s=STYLES.find(s=>s.id===pick.dataset.countdownStylePick);if(!s)return;
-    if(!available(s.id,progression())){w.toast?.(`Si sblocca al livello ${s.level} di Sintonia`,{quiet:true,icon:'lock-simple'});return;}
+    if(!available(s.id,progression())){w.toast?.(`Si sblocca al livello ${s.level}`,{quiet:true,icon:'lock-simple'});return;}
     draft.style=s.id;touched=true;styleTiles();
     // Since 13/12/2026 every style has its own drawing: the sample is rebuilt, then pops (mockup).
     preview();const art=$('usCountdownPreview').querySelector('.us-countdown-art');
@@ -426,7 +426,7 @@ function install(w){
     event.preventDefault();if(!draft||busy||!state)return;
     // A style not (or no longer) unlocked would be refused by the server: said here instead.
     const style=STYLES.find(s=>s.id===draft.style);
-    if(style?.reward&&!available(style.id,progression()))return fieldError(`Si sblocca al livello ${style.level} di Sintonia`);
+    if(style?.reward&&!available(style.id,progression()))return fieldError(`Si sblocca al livello ${style.level}`);
     let next=copy();
     if(draft.id==='together')next={...next,together_style:draft.style,active_id:'together'};
     else{

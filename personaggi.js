@@ -164,9 +164,19 @@
   const profiles = () => {
     try { return w?.UsCoupleContext?.snapshot?.()?.profiles || []; } catch (_) { return []; }
   };
-  const profileOf = (role) => profiles().find((p) => p?.role === role) || null;
+  // Who created the space and waits is in no couple the app has read yet (usProfile, the couple's
+  // profiles): the first run says who they are (onboarding.js), or their own avatar, just built,
+  // stayed «Lui» until the other one came in (22/12/2026). The couple's profiles always win.
+  let alone = null;
+  function aspetta(profile) {
+    if (profile === undefined) return alone;
+    const same = profile?.id && profile.id === alone?.id;
+    alone = profile?.id ? { ...profile, ...(same && !profile.character_avatar && alone.character_avatar ? { character_avatar: alone.character_avatar } : {}) } : null;
+    return alone;
+  }
+  const profileOf = (role) => profiles().find((p) => p?.role === role) || (alone?.role === role ? alone : null);
   const roleOf = (profile) => (profile?.role === 'beatrice' ? 'beatrice' : 'francesco');
-  function myRole() { return roleOf(w?.usProfile); }
+  function myRole() { return roleOf(w?.usProfile || alone); }
   function shapeOf(role) {
     const own = profileOf(role)?.character_shape;
     return SHAPES[own] ? own : (role === 'beatrice' ? 'quadrato' : 'palla');
@@ -274,6 +284,22 @@
   }
   // Did this person build their avatar? (the editor opens once for whoever has not)
   const hasAvatar = (role) => avatarValid(profileOf(role)?.character_avatar);
+  // Il personaggio da sbloccare (founder, 22/12/2026, tavola «Il primo giorno»): whoever has not
+  // built their avatar is a neutral head with a «?», in their colour, never a face chosen for
+  // them. Only where the server has avatars; a profile not read yet keeps the usual drawing.
+  const locked = (role) => { const p = AV && role ? profileOf(role) : null; return Boolean(p && 'character_avatar' in p && !avatarValid(p.character_avatar)); };
+  const blend = (hex, base, t) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * t + parseInt(base.slice(i, i + 2), 16) * (1 - t)).toString(16).padStart(2, '0')).join('');
+  const LOCKED_HEAD = 'M60 14C92 14 107 34 107 60C107 86 87 101 60 101C33 101 13 86 13 60C13 34 28 14 60 14Z';
+  const LOCKED_HAIR = 'M58 10C60 4 66 1 72 4C69 6 68 8 69 11C97 14 113 34 110 66C109 72 104 74 102 69C99 62 97 57 92 53C84 53 74 49 68 41C60 50 44 56 29 55C24 59 21 64 18 70C16 74 11 72 10 66C7 33 27 11 58 10Z';
+  // The «?» is Fraunces' own, as a shape: drawn as an image an SVG has no fonts of the page.
+  const LOCKED_ASK = 'M57.2 78.8 57.5 81.2Q57.7 81.8 58.1 82.2Q58.4 82.5 59.1 82.5Q59.7 82.5 60.1 82.2Q60.4 81.8 60.7 81.1L61 78.9Q61.1 78.4 61.3 78.1Q61.4 77.8 62 77.7L62.8 77.4Q66 76.6 67.3 74.9Q68.7 73.2 68.7 70.6Q68.7 67.4 66.5 65.7Q64.3 64 60.1 64Q57.6 64 55.6 64.9Q53.7 65.8 52.6 67.2Q51.4 68.6 51.4 70.3Q51.4 71.7 52.2 72.5Q52.9 73.2 54.1 73.2Q55.6 73.2 56.3 72.4Q57.1 71.5 57.1 70V68.8Q57.1 67.7 57.8 67Q58.4 66.4 59.8 66.4Q61.1 66.4 62 67.4Q62.8 68.3 62.8 70.2Q62.8 72 62.2 73.3Q61.5 74.5 59.8 75.4L58.6 76.1Q57.7 76.6 57.3 77.3Q57 77.9 57.2 78.8ZM58.9 91.4Q58 91.4 57.3 90.9Q56.5 90.5 56.1 89.7Q55.7 89 55.7 88.1Q55.7 87.2 56.1 86.4Q56.5 85.7 57.3 85.2Q58 84.8 58.9 84.8Q59.8 84.8 60.6 85.2Q61.3 85.7 61.7 86.4Q62.2 87.2 62.2 88.1Q62.2 89 61.7 89.7Q61.3 90.5 60.6 90.9Q59.8 91.4 58.9 91.4Z';
+  // color: a CSS colour or a hex; none for the person who has not arrived (neutral).
+  function mistero(size = 56, { color = '', role = '', label = '', className = '' } = {}) {
+    const c = color ? colorHex(color, role) : '';
+    const [hair, face, ask] = c ? [blend(c, '#7a6a72', .62), blend(c, '#f0f0f5', .25), blend(c, '#3c162d', .4)] : ['#b0a194', '#e2d7c9', '#6f6058'];
+    return `<svg class="us-char us-avatar us-mistero${className ? ` ${esc(className)}` : ''}" xmlns="http://www.w3.org/2000/svg"${role ? ` data-chi="${role}"` : ''} viewBox="${AV_BOX.join(' ')}" overflow="visible" style="--av-size:${size}px;--av-below:0px" width="${size}" height="${Math.round(size * AV_BOX[3] / AV_BOX[2])}"${label ? ` role="img" aria-label="${esc(label)}"` : ' aria-hidden="true"'} focusable="false">`
+      + `<g stroke="none" transform="translate(4 20.5) scale(1.6)"><path d="${LOCKED_HEAD}" fill="${face}"/><path d="${LOCKED_HAIR}" fill="${hair}"/><path d="${LOCKED_ASK}" fill="${ask}"/></g></svg>`;
+  }
   // Someone who is not a member yet ({ shape } of the intro and the tour): Lui for the
   // first one, Lei for the second, as the shapes were (palla / quadrato).
   const avatarForShape = (shape) => ({ ...(shape === 'quadrato' || shape === 'goccia' ? AVATAR_START.beatrice : AVATAR_START.francesco) });
@@ -326,7 +352,7 @@
   // The look a live head is built from (avatar-vivo.js): the avatar, its outfit and its accent.
   const liveCfg = (a, accent, head, face) => ({ ...a, color: accent, ...(head ? { headItem: head } : {}), ...(face ? { faceItem: face } : {}) });
   function liveConfig(role) {
-    if (!AV || !role) return null;
+    if (!AV || !role || locked(role)) return null;
     const worn = lookOf(role);
     return liveCfg(avatarOf(role), colorHex(colorVar(role), role), worn.head, worn.face);
   }
@@ -354,7 +380,7 @@
     const parts = avThing && AV.thing ? AV.thing({ ...a, color: accent }, avThing) : null;
     const prop = parts ? `<g class="us-char-thing" data-thing="${thing}">${parts.on}${parts.by}</g>` : '';
     const aria = label ? ` role="img" aria-label="${esc(label)}"` : ' aria-hidden="true"';
-    return `<svg class="us-char us-avatar${size >= 90 ? ' is-big' : ''}${AV_BELOW[a && a.hair] ? ' is-long' : ''}${className ? ` ${esc(className)}` : ''}" xmlns="http://www.w3.org/2000/svg"${reaction ? ` data-reaction="${reaction}"` : ''} viewBox="${AV_BOX.join(' ')}" overflow="visible" style="--av-size:${size}px;--av-below:${Math.round(size * (AV_BELOW[a && a.hair] || 0) / 180)}px" width="${size}" height="${Math.round(size * AV_BOX[3] / AV_BOX[2])}"${aria} focusable="false"${liveAttrs}>`
+    return `<svg class="us-char us-avatar${size >= 90 ? ' is-big' : ''}${AV_BELOW[a && a.hair] ? ' is-long' : ''}${className ? ` ${esc(className)}` : ''}" xmlns="http://www.w3.org/2000/svg"${role ? ` data-chi="${role}"` : ''}${reaction ? ` data-reaction="${reaction}"` : ''} viewBox="${AV_BOX.join(' ')}" overflow="visible" style="--av-size:${size}px;--av-below:${Math.round(size * (AV_BELOW[a && a.hair] || 0) / 180)}px" width="${size}" height="${Math.round(size * AV_BOX[3] / AV_BOX[2])}"${aria} focusable="false"${liveAttrs}>`
       + back + inner.replace(/UAVQ/g, uid) + wave + coccola + prop + '</svg>';
   }
 
@@ -365,6 +391,7 @@
   function character(who, o = {}) {
     if (!AV) return shapeCharacter(who, o);
     const role = typeof who === 'string' ? who : '';
+    if (!o.avatar && locked(role)) return mistero(o.size || 56, { color: o.color || colorVar(role), role, label: o.label || '', className: o.className || '' });
     const a = o.avatar && avatarValid(o.avatar) ? avatarClean(o.avatar)
       : who?.avatar && avatarValid(who.avatar) ? avatarClean(who.avatar)
         : role ? avatarOf(role) : avatarForShape(o.shape || who?.shape);
@@ -430,7 +457,7 @@
   // Patch 1.7.2 (tavola approvata il 18/12/2026): three sizes for the small avatars, never below
   // 32 px: in the pills (the chip of Come stai, the daily question, the window of the angolo),
   // at the top right (the round button of the Profilo), in the cards of the pages.
-  const AV_SIZE = Object.freeze({ pill: 32, top: 44, card: 64 });
+  const AV_SIZE = Object.freeze({ pill: 32, isola: 36, top: 44, card: 64 });
 
   // ---------------------------------------------------------------- you, top right
   // The same drawing as the last one written (its ids aside) is left where it is, as the
@@ -583,6 +610,7 @@
       if (avatar) {
         const r = await db.rpc('set_my_avatar', { p_avatar: avatarClean(avatar) });
         if (r?.error) throw r.error;
+        if (alone) alone.character_avatar = avatarClean(avatar);
       }
       const now = lookOf(myRole());
       if (look && (look.head !== now.head || look.face !== now.face)) {
@@ -609,12 +637,12 @@
       const free = item === null || open.has(item);
       const name = item === null ? 'Niente' : LOOK_NAMES[item];
       const lock = free ? '' : lockOf(item);
-      const preview = character(role, { size: 44, reaction: '', thing: '', head: slot === 'head' ? item : mine.head, face: slot === 'face' ? item : mine.face });
+      const preview = character(role, { avatar: avatarOf(role), size: 44, reaction: '', thing: '', head: slot === 'head' ? item : mine.head, face: slot === 'face' ? item : mine.face });
       return `<button type="button" class="us-look-chip${free ? '' : ' is-locked'}" data-us-look="${slot}:${item || ''}" aria-pressed="${on}"${free ? '' : ' aria-disabled="true"'} aria-label="${esc(free ? name : /^Livello \d+$/.test(lock) ? `${name}: si sblocca al livello ${lock.slice(8)}` : `${name}: si sblocca con ${lock}`)}">${preview}<span class="us-look-name">${esc(name)}</span>${lock ? `<small>${esc(lock)}</small>` : ''}</button>`;
     };
     const shapeChip = (shape) => `<button type="button" class="us-look-chip" data-us-shape="${shape}" aria-pressed="${shape === shapeNow}">${character(role, { size: 44, reaction: '', thing: '', shape })}<span class="us-look-name">${esc(SHAPE_NAMES[shape])}</span></button>`;
     const next = Object.entries(LOOK_LEVELS).filter(([item]) => !open.has(item)).sort((x, y) => x[1] - y[1])[0];
-    let nextRow = '<p class="us-look-next"><b>Avete sbloccato tutto il guardaroba della Sintonia</b></p>';
+    let nextRow = '<p class="us-look-next"><b>Avete sbloccato tutto il guardaroba</b></p>';
     const need = next ? levelStart(next[1]) : null;
     if (next && need !== null) {
       // The bar runs from the level of the accessory before to the level of this one.
@@ -654,7 +682,7 @@
     if (focusKey) root.querySelector(focusKey)?.focus({ preventScroll: true });
   }
   function pickLook(button) {
-    if (button.getAttribute('aria-disabled') === 'true') { const lock = button.querySelector('small')?.textContent || '', n = /^(?:Livello|Level) (\d+)$/.exec(lock)?.[1]; w.toast?.(n ? `Si sblocca al livello ${n}` : `Si sblocca con ${lock || 'la Sintonia'}`); return; }
+    if (button.getAttribute('aria-disabled') === 'true') { const lock = button.querySelector('small')?.textContent || '', n = /^(?:Livello|Level) (\d+)$/.exec(lock)?.[1]; w.toast?.(n ? `Si sblocca al livello ${n}` : lock ? `Si sblocca con ${lock}` : 'Si sblocca salendo di livello'); return; }
     const [slot, item] = String(button.dataset.usLook).split(':');
     const now = lookOf(myRole());
     const next = slot === 'head' ? { head: item || null, face: now.face } : { head: now.head, face: item || null };
@@ -691,19 +719,30 @@
   // it closes after 6 s. It opens by itself once, the first time, and again
   // when you reach a new level (with a party). Not for a phone without the
   // couple yet: then it is only the symbol.
-  // struttura.css: the two's window takes ISOLA_DUO_W in the row (80 px, 4 px of air each side
-  // left out), then the gap, then the words. Patch 1.7.2: 8 px wider for the 32 px avatars
-  // (AV_SIZE.pill), so the room on each side of the island stays the same.
-  const ISOLA_MS = 6000, PEEK_MS = 4200, ISOLA_DUO_W = 72, ISOLA_GAP = 8, ISOLA_GROUP_W = 185;
+  // Patch 1.7.2 (tavola «US · La svolta», 22/12/2026): the two are always there, in place of
+  // the symbol, on the coloured side of the island (struttura.css: --us-isola-duo-w, 96 px);
+  // open, the words come beside them. ISOLA_THEM: the other person's centre, from its left.
+  const ISOLA_MS = 6000, PEEK_MS = 4200, ISOLA_OPEN_W = 236, ISOLA_THEM = 71.5;
   const isola = () => d?.getElementById('usIsola');
-  // The two and the words are one block centred in the island (01/12/2026): its width,
-  // on the bar as --us-isola-group-w, places the «×N» and the bubble's tail (struttura.css).
-  function measureIsola(button = isola()) {
-    const win = button?.querySelector?.('[data-us-isola-duo]'), words = button?.querySelector?.('.us-isola-words');
-    const width = ISOLA_DUO_W + ISOLA_GAP + (words?.offsetWidth || 0);
-    if (!win?.offsetWidth || !words?.offsetWidth) return ISOLA_GROUP_W;
-    button.closest?.('.top')?.style?.setProperty?.('--us-isola-group-w', `${width}px`);
-    return width;
+  // Closed, now and then they blink: the same drawing with its eyes shut, laid over them for a
+  // moment. The live heads (avatar-vivo.js) work only while the island is open.
+  const BLINK_EVERY = 9000, BLINK_MS = 150;
+  function blinkIsola() {
+    const button = isola();
+    if (!AV || !d || d.hidden || !button || button.hidden || button.getAttribute('aria-expanded') === 'true' || reducedMotion() || !isolaInVista()) return;
+    const mine = myRole();
+    button.querySelectorAll('[data-us-isola-duo] .us-char').forEach((head, i) => {
+      const role = i ? (mine === 'beatrice' ? 'francesco' : 'beatrice') : mine;
+      const reaction = head.getAttribute('data-reaction') || '';
+      if (locked(role) || reaction || moodOf(role).status) return; // a face of its own keeps it
+      const box = d.createElement('span');
+      box.className = 'us-isola-blink';
+      const at = head.getBoundingClientRect(), win = head.parentElement.getBoundingClientRect();
+      box.style.transform = `translate(${at.left - win.left}px,${at.top - win.top}px)`;
+      box.innerHTML = character(role, { size: AV_SIZE.isola, expr: 'chiusi', reaction: '' });
+      head.parentElement.appendChild(box);
+      setTimeout(() => box.remove(), BLINK_MS);
+    });
   }
   let isolaTimer = 0, receiving = null, hopAt = 0;
   const paired = () => Boolean(w.usProfile?.couple_id) && ['francesco', 'beatrice'].every((role) => profiles().some((p) => p?.role === role));
@@ -713,17 +752,17 @@
     if (!button) return;
     const on = paired();
     button.hidden = !on;
+    button.closest?.('.top')?.classList?.toggle('has-duo', on);
     if (!on) { setIsola(false); return; }
     const level = levelNow();
     const words = button.querySelector('[data-us-isola-level]');
     if (words) words.textContent = level ? `Livello ${level} · tocca qui` : 'Tocca qui';
-    measureIsola(button);
     labelIsola();
     const duo = button.querySelector('[data-us-isola-duo]');
     const mine = myRole(), duoRoles = [mine, mine === 'beatrice' ? 'francesco' : 'beatrice'];
     // Receiving the hearts, the other person keeps their heart eyes (and their hop) until the island closes.
     if (!duo || (receiving && duo.dataset.receiving)) return;
-    put(duo, duoRoles.map((role) => character(role, { size: AV ? AV_SIZE.pill : 38, live: true, ...(receiving && role !== mine ? { reaction: 'cuore' } : reaction ? { reaction } : { react: true }) })).join(''));
+    put(duo, duoRoles.map((role) => character(role, { size: AV ? AV_SIZE.isola : 38, live: true, ...(receiving && role !== mine ? { reaction: 'cuore' } : reaction ? { reaction } : { react: true }) })).join(''));
     if (receiving) duo.dataset.receiving = '1'; else delete duo.dataset.receiving;
   }
   function labelIsola() {
@@ -737,10 +776,8 @@
     const top = button.closest('.top');
     const was = button.getAttribute('aria-expanded') === 'true';
     if (open && !paired()) open = false;
-    // Painted closed first, then opened: the characters rise from below.
+    // Painted closed first, then opened.
     if (open && !was) { paintIsola({ reaction }); void button.offsetWidth; }
-    // Measured again at each opening: the fonts or the English words may have come since.
-    if (open) measureIsola(button);
     button.setAttribute('aria-expanded', String(open));
     if (top?.dataset) { if (open) top.dataset.usIsola = 'open'; else delete top.dataset.usIsola; }
     if (open) { labelIsola(); isolaTimer = setTimeout(() => setIsola(false), ms); }
@@ -775,16 +812,12 @@
   function cuoriVerso() {
     const at = isolaInVista({ open: Boolean(receiving) });
     if (!at) return null;
-    // The other person, measured when the island is open and drawn; otherwise their place
-    // in the block centred in the island (struttura.css since 01/12/2026: the window 72 px
-    // first, two characters of 38 px overlapping by 12, the block starting with the first
-    // one): 26 + 19 px in from the block's left.
+    // The other person, measured when the island is open and drawn; otherwise their place in it once open.
     const them = at.button?.getAttribute?.('aria-expanded') === 'true' ? at.button.querySelectorAll?.('[data-us-isola-duo] .us-char')?.[1] : null;
     const r = them?.getBoundingClientRect?.();
     if (r && r.width && r.height) return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) };
-    // Avatars (11/12/2026): two of 28 px, 8.4 px apart (avatar-editor.css): 36.4 + 14 px in.
-    // Patch 1.7.2: two of 32 px (AV_SIZE.pill) in the 80 px window, the second centred 57 px in.
-    return { x: Math.round(at.x - measureIsola(at.button) / 2 + (AV ? 57 : 26 + 19)), y: Math.round(at.y - 2) };
+    const vw = d.documentElement?.clientWidth || w.innerWidth || 390;
+    return { x: Math.round(at.x - Math.min(ISOLA_OPEN_W, vw - 100) / 2 + ISOLA_THEM), y: Math.round(at.y - 2) };
   }
   // Free for a moment of its own: there to see, no hearts arriving, no bubble, not in Impostazioni.
   function isolaLibera(options) {
@@ -830,7 +863,7 @@
   let eccotiWas = null;
   function endEccoti() {
     const b = isola()?.querySelector('.us-isola-words b');
-    if (eccotiWas !== null && b) { b.textContent = eccotiWas; measureIsola(); }
+    if (eccotiWas !== null && b) { b.textContent = eccotiWas; }
     eccotiWas = null;
   }
   const nameOf = (role) => String(profileOf(role)?.display_name || (role === myRole() ? w.usProfile?.display_name : '') || '').replace(/\s+/g, ' ').trim().slice(0, 40);
@@ -845,7 +878,6 @@
     if (b) {
       eccotiWas = b.textContent;
       b.textContent = typeof w.usT === 'function' ? w.usT('Eccoti, {name}', { name }) : `Eccoti, ${name}`;
-      measureIsola(button);
     }
     if (reducedMotion()) return true;
     button.animate?.(squeeze('1.08', 0.4), { duration: 460, easing: 'cubic-bezier(.22,1.45,.36,1)' });
@@ -1099,7 +1131,76 @@
       try { if (w.localStorage.getItem('us:launch-duo:v1') === duo) w.localStorage.setItem('us:launch-duo-png:v1', JSON.stringify({ me, them })); } catch (_) {}
     }));
   }
-  const paintAll = () => { paintMe(); paintDuo(); paintWardrobe(); paintIsola(); keepLaunchDuo(); };
+  // Oggi before the first photo (tavola «Il primo giorno», 22/12/2026): the two of you, big, in the
+  // photo's place; one thing to do, your avatar if it is still to unlock, else the first photo.
+  function paintVuota() {
+    const host = d?.getElementById('homeEmptyDuo');
+    if (!host) return;
+    const me = myRole(), them = me === 'beatrice' ? 'francesco' : 'beatrice', mine = locked(me), name = nameOf(me);
+    const one = (role) => `<span class="home-empty-one" style="--us-c:${colorVar(role)}">${character(role, { size: 118, reaction: '', mood: '', thing: '' })}</span>`;
+    if (put(host, one(me) + one(them))) w.layoutOggiEmptyState?.();
+    const say = d.getElementById('homeEmptySay'), go = d.getElementById('homeEmptyAction');
+    if (say) say.textContent = !mine ? 'La vostra prima foto prende il nostro posto' : name && name !== 'Tu' ? `${name}, il tuo personaggio è da sbloccare` : 'Il tuo personaggio è da sbloccare';
+    if (go) {
+      go.querySelector('span:last-child').textContent = mine ? 'Crea il tuo avatar' : 'Aggiungi la prima foto';
+      go.querySelector('.us-icon').hidden = mine;
+      go.dataset.go = mine ? 'avatar' : 'foto';
+    }
+  }
+  // Someone you knew as «?» has their avatar now (theirs or yours): the «?» spins and the face
+  // comes out, once, the first time their head is on screen with nothing over it.
+  const TO_UNLOCK = () => `us:da-sbloccare:v1:${w.usProfile?.id || ''}`;
+  let unlockTimer = 0, unlockTries = 0;
+  function spinOut(svg) {
+    const box = d.createElement('div');
+    box.innerHTML = mistero(56, { color: colorVar(svg.dataset.chi), role: svg.dataset.chi });
+    const ask = box.querySelector('g'), face = [...svg.children];
+    if (!ask || typeof svg.animate !== 'function') return;
+    face.forEach((n) => { n.style.visibility = 'hidden'; });
+    svg.append(ask);
+    svg.animate([{ transform: 'rotateY(0)' }, { transform: 'rotateY(450deg)' }], { duration: 720, easing: 'cubic-bezier(.5,0,.75,.6)' }).finished.catch(() => {}).then(() => {
+      ask.remove();
+      face.forEach((n) => { n.style.visibility = ''; });
+      if (svg.isConnected) svg.animate([{ transform: 'rotateY(-90deg) scale(.9)' }, { transform: 'rotateY(0) scale(1.12)', offset: .6 }, { transform: 'none' }], { duration: 460, easing: 'cubic-bezier(.2,.7,.3,1)' });
+    });
+  }
+  function checkUnlock() {
+    clearTimeout(unlockTimer);
+    if (!AV || !w.usProfile?.couple_id) return;
+    let waiting = [];
+    try { waiting = JSON.parse(w.localStorage.getItem(TO_UNLOCK()) || '[]'); } catch (_) { return; }
+    if (!Array.isArray(waiting)) waiting = [];
+    const keep = (list) => { try { w.localStorage.setItem(TO_UNLOCK(), JSON.stringify(list)); } catch (_) { /* private mode: no animation */ } };
+    const now = ['francesco', 'beatrice'].filter(locked), more = now.filter((r) => !waiting.includes(r));
+    if (more.length) keep(waiting = [...waiting, ...more]);
+    const open = waiting.filter(hasAvatar);
+    if (!open.length) { unlockTries = 0; return; }
+    const html = d.documentElement;
+    const free = !d.hidden && !['us-ave-open', 'us-launch-play', 'us-intro-open'].some((c) => html.classList.contains(c));
+    const heads = free ? [...d.querySelectorAll('svg.us-avatar[data-chi]')].filter((el) => {
+      if (!open.includes(el.dataset.chi)) return false;
+      const r = el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+      if (r.width < 20 || y < 0 || y > w.innerHeight || x < 0 || x > w.innerWidth) return false;
+      const over = d.elementFromPoint(x, y);
+      return !over || over.contains(el) || el.contains(over) || Boolean(el.closest('button,section,div')?.contains(over));
+    }) : [];
+    if (heads.length) {
+      const done = new Set(heads.map((el) => el.dataset.chi));
+      keep(waiting.filter((r) => !done.has(r)));
+      unlockTries = 0;
+      const still = html.dataset.usMotion === 'reduced' || Boolean(w.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
+      if (!still) heads.forEach(spinOut);
+      return;
+    }
+    if (unlockTries++ < 120) unlockTimer = setTimeout(checkUnlock, 120); else unlockTries = 0;
+  }
+  const paintAll = () => { paintMe(); paintDuo(); paintWardrobe(); paintIsola(); paintVuota(); keepLaunchDuo(); clearTimeout(unlockTimer); unlockTimer = setTimeout(checkUnlock, 60); };
+  d?.addEventListener?.('click', (e) => {
+    const go = e.target?.closest?.('#homeEmptyAction');
+    if (!go) return;
+    if (go.dataset.go === 'avatar' && w.UsAvatarEditor?.open?.({ mode: 'first' })) return;
+    w.openMemoryComposer?.('');
+  });
   if (d && w.addEventListener) {
     // The couple's profiles arrive after boot, and change with the account.
     let seenLevel = coupleLevel();
@@ -1182,6 +1283,7 @@
       const wait = () => { paintAll(); maybePeek(); if (!w.usProfile?.couple_id && tries++ < 40) setTimeout(wait, 500); };
       wait();
       // Come stai turns twelve hours old while US stays open; the open angolo keeps its focus.
+      setInterval(blinkIsola, BLINK_EVERY);
       setInterval(() => {
         if (d.hidden) return;
         paintMe(); paintIsola();
@@ -1193,5 +1295,5 @@
     w.UsAngolo = Object.freeze({ open: openAngolo, close: closeAngolo, tab: showTab, isola: setIsola, parla, cuoriVerso, riceviCuori, cuoriArrivo, accogli, eccoti });
   }
 
-  return Object.freeze({ AV_SIZE, SHAPES: Object.keys(SHAPES), SHAPE_NAMES, THING, thingSvg, LOOK_HEAD, LOOK_FACE, LOOK_NAMES, LOOK_LEVELS, LOOK_MOMENTS, LOOK_SEASON, lookInSeason, character, slot, shapeOf, lookOf, avatarOf, liveConfig, hasAvatar, avatarValid, AVATAR_START, avatarSvg, saveAvatar, refreshLookUnlocks, wideBox, colorName, myRole, reactionOf, unlockedLook, paintMe, paintDuo, paintWardrobe });
+  return Object.freeze({ AV_SIZE, SHAPES: Object.keys(SHAPES), SHAPE_NAMES, THING, thingSvg, LOOK_HEAD, LOOK_FACE, LOOK_NAMES, LOOK_LEVELS, LOOK_MOMENTS, LOOK_SEASON, lookInSeason, character, slot, shapeOf, lookOf, avatarOf, liveConfig, hasAvatar, avatarValid, AVATAR_START, avatarSvg, saveAvatar, refreshLookUnlocks, wideBox, colorName, myRole, reactionOf, unlockedLook, mistero, locked, aspetta, paintMe, paintDuo, paintWardrobe });
 });

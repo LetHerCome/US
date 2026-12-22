@@ -1049,8 +1049,19 @@ let usInitCloudInFlight=null;
 let usAuthEpoch=0;
 let usAuthUserId='';
 let usInitCloudAgain=false;
+async function usReadGifts(profile){
+  const couple=profile.couple_id;
+  const [c,m,n]=await usWithDeadline(Promise.all([
+    sb.from('couples').select('started_on').eq('id',couple).maybeSingle(),
+    sb.from('moments').select('id,storage_path,thumbnail_path').eq('couple_id',couple).order('created_at',{ascending:true}).limit(1),
+    sb.from('couple_notes').select('id,body').eq('couple_id',couple).order('created_at',{ascending:true}).limit(1)
+  ]),5000);
+  if(c.error||m.error||n.error)throw c.error||m.error||n.error;
+  const photo=m.data?.[0],note=n.data?.[0];
+  return {startedOn:c.data?.started_on||'',photo:Boolean(photo),photoPath:photo?.thumbnail_path||photo?.storage_path||'',note:note?{id:note.id,body:String(note.body||'')}:null};
+}
 const usOnboarding=window.UsOnboarding.mount({
-  readProfile:id=>usWithDeadline(sb.from('profiles').select('id,display_name,role,couple_id,avatar_path,character_shape').eq('id',id).maybeSingle(),5000),
+  readProfile:id=>usWithDeadline(sb.from('profiles').select('id,display_name,role,couple_id,avatar_path,character_shape,character_avatar').eq('id',id).maybeSingle(),5000),
   // The first-run colour picker reads both of you, to leave the partner's colour taken.
   readCouple:coupleId=>usWithDeadline(sb.from('profiles').select('id,role,person_color,character_shape').eq('couple_id',coupleId),5000),
   // A mutation retains its guard until the real request settles: a local timer
@@ -1070,6 +1081,22 @@ const usOnboarding=window.UsOnboarding.mount({
     question:async()=>{await usContentLocaleReady();return usWithDeadline(sb.rpc('get_or_create_daily_question'),5000);},
     readAnswer:(questionId,userId)=>usWithDeadline(sb.from('daily_answers').select('answer').eq('question_id',questionId).eq('user_id',userId).maybeSingle(),5000),
     saveAnswer:row=>sb.from('daily_answers').upsert({...row,updated_at:new Date().toISOString()},{onConflict:'question_id,user_id'})
+  },
+  // «Prepara US» (22/12/2026): who waits leaves the first photo and a post-it; who enters finds them
+  // (gift: the same reading, with the photo to show). Rows and files as Ricordi and the lavagna make them.
+  prepara:{
+    read:profile=>usReadGifts(profile),
+    gift:async profile=>{
+      const found=await usReadGifts(profile);
+      return {...found,photoUrl:found.photoPath?await usGetSignedUrl(found.photoPath).catch(()=>null):null};
+    },
+    savePhoto:async(profile,file)=>storeMoment(profile,file,{date:validMomentDate(await detectMomentDate(file))||localDateISO()}),
+    saveNote:async(profile,{id,body})=>{
+      const table=sb.from('couple_notes');
+      const {data,error}=await (id?table.update({body}).eq('id',id):table.insert({id:crypto.randomUUID(),couple_id:profile.couple_id,title:'',body,items:[],color:'yellow'})).select('id').single();
+      if(error)throw error;
+      return data;
+    }
   },
   signOut:async()=>{
     const revocation=revokeCurrentDevice();
@@ -1100,6 +1127,7 @@ function usInvalidateAuth({revokePush=true,keepDevice=false}={}){
   for(const id of ['homePhotoLayerA','homePhotoLayerB']){
     const layer=document.getElementById(id);if(layer)layer.style.backgroundImage='';
   }
+  document.getElementById('homeHero')?.classList.remove('has-home-photo');
   usOnboarding.reset();
   usOnboarding.setup?.close?.();
   resetNoiIdeasForIdentityChange();
@@ -2284,6 +2312,8 @@ function crossfadeHomePhoto(url,{path='',hourKey='',allowRetry=true}={}){
       next.classList.add('active');
       current.classList.remove('active');
       homePhotoActiveLayer=nextKey;
+      // By day the page is paper until a photo is really there (giorno.css, 22/12/2026).
+      hero.classList.toggle('has-home-photo',Boolean(url));
       if(url){
         homePhotoHasPainted=true;
         if(path){
@@ -2433,7 +2463,9 @@ function oggiNextEventViewModel(source){
   }
   if(!day)return null;
   const kind=source.kind==='calendar'?'calendar':source.system?'relationship':'event';
-  return {id:String(source.id),kind,date:String(source.effective_date),day,time,when:time?`${day}, ${time}`:day,title:String(source.title)};
+  // The title sits in a translate="no" span (yours stay as written): US's own is translated here.
+  const title=source.system?window.UsI18n?.t?.(String(source.title))||String(source.title):String(source.title);
+  return {id:String(source.id),kind,date:String(source.effective_date),day,time,when:time?`${day}, ${time}`:day,title};
 }
 // The nearest of the candidates (a shared event, a Noi calendar commitment):
 // what has not started yet comes first, by day and time; one already started
@@ -2641,8 +2673,8 @@ document.querySelector?.('.app>.top')?.addEventListener?.('click',event=>{
 
 // M10A — the empty-state invitation is a passive widget: it sits in the free
 // band between the countdown (1.0: visible without a photo too) and the dock
-// above the nav, and drops its secondary lines when that band is short, so it
-// never slides under either.
+// above the nav; the two of you shrink with it, and leave the button alone when it is
+// too short, so it never slides under either.
 function layoutOggiEmptyState(){
   const hero=document.getElementById('homeHero'),empty=document.getElementById('homeEmptyState'),stack=document.getElementById('usOggiStack');
   if(!hero||!empty||!stack||empty.hidden)return;
@@ -2664,11 +2696,14 @@ function layoutOggiEmptyState(){
     const rect=el&&!el.hidden?el.getBoundingClientRect():null;
     if(rect?.height)bottom=Math.min(bottom,rect.top-box.top-gap);
   }
-  empty.classList.remove('is-compact','is-tiny');
-  if(empty.offsetHeight>bottom-top)empty.classList.add('is-compact');
-  // Very short phones (320x568) with a countdown: even compact it covered the time and the
-  // daily card. Only the button stays; the invitation says the same thing (26/11/2026).
-  if(empty.offsetHeight>bottom-top)empty.classList.add('is-tiny');
+  // The two of you take the room there is (22/12/2026): 150 px each at most, 72 at least.
+  empty.classList.remove('is-tiny');
+  empty.style.setProperty('--duo','0px');
+  const duo=Math.min(150,Math.floor(bottom-top-empty.offsetHeight));
+  if(duo>=72)empty.style.setProperty('--duo',`${duo}px`);
+  // Very short phones (320x568) with a countdown: the two would cover the time and the
+  // daily card. Only the button stays (26/11/2026).
+  else empty.classList.add('is-tiny');
   const half=empty.offsetHeight/2,preferred=box.height*.48;
   const center=top+half<=bottom-half?Math.min(Math.max(preferred,top+half),bottom-half):(top+bottom)/2;
   empty.style.top=`${Math.round(center)}px`;
@@ -3097,6 +3132,8 @@ function renderDailyRitual(model){
   if(card.hidden||card.usDailyHtml!==same){card.innerHTML=html;card.usDailyHtml=same;}
   card.hidden=false;
   if(typeof paintDailyRitualClose==='function')paintDailyRitualClose(card);
+  // «Una cosa al giorno»: the first day it is this card (cosa-di-oggi.js).
+  window.UsCosaDiOggi?.paintWeek?.();
   // I just sent my answer: the characters tell it, once; if the other had
   // already answered, the two come close (redesign definitivo, D2).
   const answered=usDailyRitualAnswerPending&&(before==='answer'||before==='invited')&&['waiting','ready','revealed'].includes(model.state);
@@ -3274,7 +3311,7 @@ function readGameTurnFromHub(){
   if(!hub||hub.classList.contains('hidden'))return;
   const row=hub.querySelector('[data-gv2-session][data-tone="turn"]');
   const perVoi=hub.querySelector('[data-gv2-action="per-voi"][data-gv2-state="pending"]');
-  const next=row?{game:row.querySelector('b')?.textContent?.trim()||'Gioca',session:row.dataset.gv2Session}:perVoi?{game:'Per voi',perVoi:true}:null;
+  const next=row?{game:row.querySelector('b')?.textContent?.trim()||'Gioca',session:row.dataset.gv2Session}:perVoi?{game:'Un po’ di tutto',perVoi:true}:null;
   const key=turn=>turn?`${turn.session||''}:${turn.game}:${turn.perVoi?1:0}`:'';
   if(key(next)===key(usOggiGameTurn))return;
   usOggiGameTurn=next;
@@ -4129,35 +4166,7 @@ async function uploadMoment(){
   if(window.UsPlus?.atLimit?.('foto')){if(!window.UsPlus.offer?.('foto'))toast('Avete 40 foto: con US Plus non c’è limite');return;}
   btn.disabled=true;btn.textContent='Ottimizzo…';momentUpBar('optimize');
   try{
-    const [compressed,thumbnail]=await compressImageVariants(file,[{maxDimension:1920,quality:.82},{maxDimension:720,quality:.72}]);
-    const safeName=`${Date.now()}-${crypto.randomUUID()}.webp`;
-    const path=`${window.usProfile.couple_id}/${window.usProfile.id}/${safeName}`;
-    const thumbnailPath=`${window.usProfile.couple_id}/${window.usProfile.id}/derived-thumbnails/${crypto.randomUUID()}.webp`;
-    btn.textContent=total>1?`Carico 1 di ${total}…`:'Carico…';momentUpBar('upload');
-    const {error:uploadError}=await sb.storage.from('us-media').upload(path,compressed,{contentType:'image/webp',upsert:false,cacheControl:'31536000'});
-    if(uploadError)throw uploadError;
-    let uploadedThumbnail=false;
-    try{
-      const {error:thumbnailError}=await sb.storage.from('us-media').upload(thumbnailPath,thumbnail,{contentType:'image/webp',upsert:false,cacheControl:'31536000'});
-      if(thumbnailError)throw thumbnailError;
-      uploadedThumbnail=true;
-    }catch(error){
-      console.warn('[US Media] thumbnail upload',error);
-    }
-    const {data:created,error:rowError}=await sb.from('moments').insert({
-      couple_id:window.usProfile.couple_id,
-      created_by:window.usProfile.id,
-      storage_path:path,
-      thumbnail_path:uploadedThumbnail?thumbnailPath:null,
-      caption:caption||null,
-      moment_date:momentDate,
-      ...(place?{place_lat:place.lat,place_lon:place.lon,place_label:place.label,place_source:place.source}:{})
-    }).select('id').single();
-    if(rowError){
-      const cleanup=[path];if(uploadedThumbnail)cleanup.push(thumbnailPath);
-      await sb.storage.from('us-media').remove(cleanup);
-      throw rowError;
-    }
+    const created=await storeMoment(window.usProfile,file,{caption,date:momentDate,place,onUpload:()=>{btn.textContent=total>1?`Carico 1 di ${total}…`:'Carico…';momentUpBar('upload');}});
     // M12A — only THIS creation earns the one-shot light catch (see consumeFreshRicordo).
     if(created?.id)markFreshRicordo(created.id);
     // R6 — the photo of something lived: one card "L'avete fatto". If the link
@@ -4194,6 +4203,40 @@ async function uploadMoment(){
     if(!homePhotoPath)await hydrateHomePhoto(true);
   }catch(err){console.warn(err);window.UsFeedback?.error?.();if(window.UsPlus?.handleError?.(err,{reason:'foto'}))return;toast(err?.message==='SOURCE_TOO_LARGE'?'Foto troppo grande: massimo 20 MB':'Caricamento non riuscito');}
   finally{btn.disabled=false;btn.textContent='Salva ricordo';momentUpBar('done');}
+}
+// One photo becomes one Ricordo: compressed, uploaded with its thumbnail, then its row
+// (the composer above, and «Prepara US» while you wait for your person: onboarding).
+async function storeMoment(profile,file,{caption='',date,place=null,onUpload}={}){
+  const [compressed,thumbnail]=await compressImageVariants(file,[{maxDimension:1920,quality:.82},{maxDimension:720,quality:.72}]);
+  const safeName=`${Date.now()}-${crypto.randomUUID()}.webp`;
+  const path=`${profile.couple_id}/${profile.id}/${safeName}`;
+  const thumbnailPath=`${profile.couple_id}/${profile.id}/derived-thumbnails/${crypto.randomUUID()}.webp`;
+  onUpload?.();
+  const {error:uploadError}=await sb.storage.from('us-media').upload(path,compressed,{contentType:'image/webp',upsert:false,cacheControl:'31536000'});
+  if(uploadError)throw uploadError;
+  let uploadedThumbnail=false;
+  try{
+    const {error:thumbnailError}=await sb.storage.from('us-media').upload(thumbnailPath,thumbnail,{contentType:'image/webp',upsert:false,cacheControl:'31536000'});
+    if(thumbnailError)throw thumbnailError;
+    uploadedThumbnail=true;
+  }catch(error){
+    console.warn('[US Media] thumbnail upload',error);
+  }
+  const {data:created,error:rowError}=await sb.from('moments').insert({
+    couple_id:profile.couple_id,
+    created_by:profile.id,
+    storage_path:path,
+    thumbnail_path:uploadedThumbnail?thumbnailPath:null,
+    caption:caption||null,
+    moment_date:date,
+    ...(place?{place_lat:place.lat,place_lon:place.lon,place_label:place.label,place_source:place.source}:{})
+  }).select('id').single();
+  if(rowError){
+    const cleanup=[path];if(uploadedThumbnail)cleanup.push(thumbnailPath);
+    await sb.storage.from('us-media').remove(cleanup);
+    throw rowError;
+  }
+  return created;
 }
 window.uploadMoment=uploadMoment;
 

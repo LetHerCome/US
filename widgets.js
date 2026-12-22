@@ -485,7 +485,7 @@
     const profiles = window.UsCoupleContext?.snapshot?.()?.profiles || [];
     if (!profiles.some((p) => p?.role === them)) return Promise.resolve(false);
     const people = [['me', me], ['partner', them]];
-    const signature = JSON.stringify(people.map(([, role]) => [P.avatarOf(role), P.lookOf(role), couple.characters?.[role === me ? 'me' : 'partner']?.color || '']));
+    const signature = JSON.stringify(people.map(([, role]) => [P.avatarOf(role), Boolean(P.locked?.(role)), P.lookOf(role), couple.characters?.[role === me ? 'me' : 'partner']?.color || '']));
     if (!force && signature === avatarImagesSignature) return Promise.resolve(false);
     const token = generation, owner = ownerHash;
     avatarImagesSync = (async () => {

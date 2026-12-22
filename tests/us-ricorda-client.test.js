@@ -82,13 +82,15 @@ test('wiring: the bubble out of the island, the sheet, Voi, the switch, back, ca
 
 // L'intro con gli avatar (13/12/2026): what neither the intro nor the Gioca tour tells (Noi, the
 // month's pack) comes from US vi ricorda, one a day from the day after the intro, the weakest line.
-test('scopri: two lines after the intro, one a day, never over a real one, no switch of its own', () => {
-  const said = ['noi', 'mese'].map((what) => R.lines('scopri', { what }, 'Bea'));
+test('scopri: what the four stops leave out, one a day, never over a real one, no switch of its own', () => {
+  const said = ['lasciato', 'comestai', 'gesti', 'widget', 'noi', 'mese'].map((what) => R.lines('scopri', { what }, 'Bea'));
   for (const list of said) { assert.equal(list.length, 1); assert.match(list[0], /^[A-Z]/); assert.doesNotMatch(list[0], /tutti e due|\bprimo\b|\bprima\b/); }
   assert.deepEqual(R.lines('scopri', { what: 'gioca' }, 'Bea'), [], 'Gioca has its own tour');
   assert.deepEqual(R.action(b('scopri', { what: 'noi' }), 'Bea'), { label: 'Apri Noi', go: 'noi' });
   assert.deepEqual(R.action(b('scopri', { what: 'mese' }), 'Bea'), { label: 'Va bene', go: 'close' });
-  assert.match(read('us-ricorda.js'), /const SCOPRI_WHAT = Object\.freeze\(\['noi', 'mese'\]\);/);
+  assert.deepEqual(R.action(b('scopri', { what: 'lasciato' }), 'Bea').go, 'lfy');
+  // Who saw the longer intro hears only the two lines it left out.
+  assert.match(read('us-ricorda.js'), /s\?\.all \? \['lasciato', 'comestai', 'gesti', \.\.\.\(native\(\) \? \['widget'\] : \[\]\), 'noi', 'mese'\] : \['noi', 'mese'\]/);
   const scopri = b('scopri', { what: 'noi' });
   assert.equal(R.choose({ server: b('giorni', { days: 300 }), tocca: '', introduced: true, mutedKinds: new Set(), scopri }).kind, 'giorni', 'a real line wins');
   assert.equal(R.choose({ server: null, tocca: '', introduced: true, mutedKinds: new Set(), scopri }).kind, 'scopri');

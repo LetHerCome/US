@@ -71,7 +71,7 @@ test('«Chi sei in US?»: shape and colour, saved with the guardaroba\'s rule', 
   assert.match(ob, /colourIO\.rpc\('set_my_character_shape',\{p_shape:shape\}\)/);
   assert.match(ob, /if\(step==='noi'\)\{setTitle\(title,'Ora siete ','in due'\);drawVenn\(venn,\{kind:'joined'/);
   assert.match(ob, /drawVenn\(node\('mc3WaitDuo'\),\{kind:'wait'/);
-  assert.match(read('app.js'), /select\('id,display_name,role,couple_id,avatar_path,character_shape'\)/);
+  assert.match(read('app.js'), /select\('id,display_name,role,couple_id,avatar_path,character_shape,character_avatar'\)/);
   assert.match(read('app.js'), /select\('id,role,person_color,character_shape'\)/);
   for (const it of ['Chi sei in', 'Un posto solo', 'per voi due', 'Lo vedrete accanto al tuo nome, nei Ti penso e sui post-it.', 'Così ti vedrà {name}:', 'Così ti vedrà la tua persona:', 'Componi il tuo avatar', 'in due']) assert.ok(read('i18n-en.js').includes(`'${it}'`), it);
 });

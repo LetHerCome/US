@@ -45,7 +45,7 @@ test('shared editor creates, edits, selects, hides and deletes without lost or f
   assert.equal(await page.locator('#usCountdownStyles .is-locked').count(),3);
   assert.equal(await page.locator('[data-countdown-style-pick="editorial"]').getAttribute('aria-pressed'),'true');
   await page.click('[data-countdown-style-pick="aurora"]');assert.equal(await page.locator('[data-countdown-style-pick="aurora"]').getAttribute('aria-pressed'),'false','a locked style is not chosen');
-  assert.match(await page.locator('#toast').innerText(),/Si sblocca al livello 5 di Sintonia/);
+  assert.match(await page.locator('#toast').innerText(),/Si sblocca al livello 5$/);
   await page.click('[data-countdown-style-pick="glass"]');assert.equal(await page.locator('[data-countdown-style-pick="glass"] small').innerText(),'Scelto');
   assert.equal(await page.locator('#usCountdownPreview .us-countdown-art').getAttribute('data-countdown-style'),'glass');
   assert.equal(await page.locator('[data-countdown-pick]').count(),0,'editor has no duplicate cosmetic picker');
@@ -102,7 +102,7 @@ test('editing a DST fold instant preserves its exact target and saving locks the
 test('reduced motion, keyboard, focus return, back navigation, missing backend and logout isolation',async t=>{
  const h=await start();if(!h)return t.skip('Playwright unavailable');
  try{
-  const {page,ctx}=await pageFor(h,{reduced:true,style:'orbit'});
+  const {page,ctx}=await pageFor(h,{reduced:true,style:'orbit',started:new Date(Date.now()-(3*365+15)*864e5).toISOString().slice(0,10)}); // far from a mesiversario: its pill adds a line at 420px
   assert.equal(await page.locator('#usCountdownDisplay .us-countdown-art').evaluate(e=>getComputedStyle(e,'::after').animationName),'none');
   await page.click('#usCountdownDisplay');await page.click('#usCountdownNew');await page.fill('#usCountdownTitle','Con te');
   await page.setViewportSize({width:390,height:420});await page.fill('#usCountdownDate','2027-02-14');await page.locator('#usCountdownSave').scrollIntoViewIfNeeded();assert.equal(await page.locator('#usCountdownSave').isVisible(),true);

@@ -32,7 +32,7 @@ test('Il vostro angolo: a sheet with the two characters and Sintonia inside', ()
   assert.match(sheet, /<h2 id="usAngoloHeading">Il vostro angolo<\/h2>/);
   assert.match(sheet, /data-angolo-close aria-label="Chiudi il vostro angolo"/);
   assert.match(sheet, /<div class="us-angolo-duo" data-us-duo="big"><\/div>/);
-  assert.match(sheet, /<section id="usGiocaSintonia" class="us-gioca-sintonia" aria-label="Sintonia">/);
+  assert.match(sheet, /<section id="usGiocaSintonia" class="us-gioca-sintonia" aria-label="Il vostro livello">/);
   // Tavola «US · Oggi e il vostro angolo» (25/11/2026): the level, then Voi · Guardaroba · Premi.
   assert.match(sheet, /<div class="us-angolo-livello" data-angolo-slot="livello"><\/div>/);
   assert.match(sheet, /role="tablist" aria-label="Il vostro angolo"/);

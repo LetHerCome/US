@@ -42,7 +42,7 @@ function createdDate(row){return localISOFromDate(row.created_at)||row.event_dat
 // "Da segnare" keeps only what happened in the last 30 days.
 const DUE_WINDOW_DAYS=30;
 // Why a lived event brought no points (xp_reason of complete_shared_event).
-const NO_XP_COPY={same_day:'Evento vissuto ♡ Niente punti: valgono gli eventi creati in anticipo',before_creation:'Evento vissuto ♡ Niente punti: valgono gli eventi creati in anticipo',daily_limit:'Evento vissuto ♡ Oggi un evento ha già fatto crescere la Sintonia'};
+const NO_XP_COPY={same_day:'Evento vissuto ♡ Niente punti: valgono gli eventi creati in anticipo',before_creation:'Evento vissuto ♡ Niente punti: valgono gli eventi creati in anticipo',daily_limit:'Evento vissuto ♡ Oggi un evento ha già dato i suoi punti'};
 
 function occurrence(row){
   const today=localTodayISO(),raw=row.event_date;if(!raw)return null;
@@ -255,7 +255,7 @@ function editEvent(id,occurrenceDate=null){
   const when=$('usEventDetailWhen');if(when)when.textContent=capFirst(formatDate(editingOccurrenceDate))+(row.event_time?` · ${String(row.event_time).slice(0,5)}`:'');
   const where=$('usEventDetailWhere');if(where)where.textContent=[row.location||'Luogo da decidere',state==='next'?countdownLower(daysBetween(localTodayISO(),editingOccurrenceDate)):''].filter(Boolean).join(' · ');
   const note=$('usEventDetailNote');if(note){note.textContent=row.note||'';note.hidden=!row.note;}
-  const lead=$('usEventDetailLead');if(lead)lead.textContent=state==='done'?'Festeggiato insieme ♡':state==='due'?'L’avete vissuto? Segnatelo: vale per la vostra Sintonia.':'Quando arriva il giorno potrete segnarlo come vissuto.';
+  const lead=$('usEventDetailLead');if(lead)lead.textContent=state==='done'?'Festeggiato insieme ♡':state==='due'?'L’avete vissuto? Segnatelo: vale punti per il vostro livello.':'Quando arriva il giorno potrete segnarlo come vissuto.';
   if(!comp&&canComplete){completeBtn.hidden=false;completeBtn.disabled=false;completeBtn.innerHTML='<span class="us-icon" data-us-icon="check" aria-hidden="true"></span><span>Segna come vissuto</span>';}
   const hasAnyCompletion=completions.some(c=>c.event_id===row.id);$('usEventDeleteBtn').hidden=hasAnyCompletion?true:false;if(hasAnyCompletion)$('usEventStatus').textContent='Gli eventi già vissuti restano nello storico.';else $('usEventDeleteBtn').hidden=false;
   setFormMode('detail');showForm({focus:false});

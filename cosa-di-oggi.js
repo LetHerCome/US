@@ -3,8 +3,11 @@
    Instead of «Rivedi» it offers the next gesture (a Ti penso), then closes the
    day («Oggi c’eravate voi due ♡»); the gentle streak takes the place of «Una
    domanda, due risposte». The server counts everything (public.cosa_di_oggi);
-   this file only reads it, words it and celebrates it. The steps of the first
-   week left Oggi with the redesign (fase 5, D9): the server still counts them. */
+   this file only reads it, words it and celebrates it.
+   «Una cosa al giorno» (founder, 22/12/2026, tavola «US · La svolta»): in the
+   first seven days of a new couple one small thing a day on Oggi. The server
+   says who is new and since when (week.started_on); what is already done is
+   read from the rows of the two of you, the same on both phones. */
 (function () {
   'use strict';
   const w = typeof window !== 'undefined' ? window : globalThis;
@@ -179,8 +182,8 @@
   // Read again at most every 20 s (force: after my own gesture).
   function refresh({ force = false } = {}) {
     const k = keyNow();
-    if (!k || !db()) { state = null; stateKey = ''; return Promise.resolve(null); }
-    if (k !== stateKey) { stateKey = k; state = null; fetchedAt = 0; }
+    if (!k || !db()) { state = null; stateKey = ''; passi = null; paintWeek(); return Promise.resolve(null); }
+    if (k !== stateKey) { stateKey = k; state = null; passi = null; fetchedAt = 0; paintWeek(); }
     // A forced read during an older one (my Ti penso while Oggi was reading)
     // reads again right after it, so it never gets the answer from before.
     if (inflight) {
@@ -197,14 +200,101 @@
       if (keyNow() !== k) return state;
       const prev = state;
       fetchedAt = Date.now();
-      if (JSON.stringify(prev) === JSON.stringify(data)) return state;
+      // Only a new couple reads what it already did (one small read each, first week).
+      const fresh = data?.week?.started_on ? await readPassi(data.week, k).catch((e) => { console.warn('[US Prima settimana]', e); return null; }) : null;
+      if (keyNow() !== k) return state;
+      passi = fresh; passiKey = k;
+      if (JSON.stringify(prev) === JSON.stringify(data)) { paintWeek(); return state; }
       state = data || null;
+      paintWeek();
       w.UsTodayPriority?.refresh?.();
       const list = changes(prev, state);
       if (list.length) setTimeout(() => celebrate(list), 60);
       return state;
     })().finally(() => { inflight = null; });
     return inflight;
+  }
+
+  // ------------------------------------------------- una cosa al giorno
+  const PASSI = Object.freeze(['domanda', 'foto', 'partita', 'postit', 'tipenso', 'compleanni', 'settimana']);
+  const dayNo = (iso) => Math.floor(Date.parse(`${iso}T12:00:00Z`) / 864e5);
+  // done: { key: the day (Rome) it was done, or '' }. The thing of the day is the first one not done
+  // before today, from today's place in the week; then the ones left behind. Pure.
+  function passoDiOggi({ day, startedOn, done = {} } = {}) {
+    const n = dayNo(day) - dayNo(startedOn);
+    if (!(n >= 0 && n <= 6)) return null;
+    const six = PASSI.slice(0, 6), lit = six.filter((k) => done[k]).length;
+    if (n === 6) return { key: 'settimana', fatto: false, lit: lit + 1 };
+    const key = [...six.slice(n), ...six.slice(0, n)].find((k) => !done[k] || done[k] >= day);
+    return key ? { key, fatto: Boolean(done[key]), lit } : null;
+  }
+  let passi = null, passiKey = '';
+  const inWeek = () => Boolean(state?.week?.started_on) && passiKey === stateKey && Boolean(passi);
+  const passo = () => (inWeek() ? passoDiOggi({ day: romeToday(), startedOn: state.week.started_on, done: passi }) : null);
+  // «Cominciate da qui» on Noi and on Gioca: the first week, until the first time.
+  const inizio = (key) => Boolean(passo()) && !passi[key];
+  async function readPassi(week, k) {
+    const day = romeToday(), n = dayNo(day) - dayNo(week.started_on);
+    if (!(n >= 0 && n <= 6)) return null;
+    const c = db(), at = (iso) => (iso ? romeToday(Date.parse(iso)) : '');
+    const first = (q) => q.order('created_at', { ascending: true }).limit(1);
+    const reads = await deadline(Promise.all([
+      first(c.from('moments').select('created_at')),
+      first(c.from('couple_notes').select('created_at')),
+      first(c.from('shared_messages').select('created_at').eq('kind', 'think')),
+      c.from('shared_events').select('title,created_at').order('created_at', { ascending: true }).limit(200),
+      c.rpc('get_game_intesa_v1'),
+      c.from('play_us_sessions').select('day').eq('status', 'done').order('day', { ascending: true }).limit(1)
+    ]), LIMITS.read);
+    // Not all read: nothing is shown, never a thing you already did.
+    if (reads === TIMEOUT || reads.some((r) => !r || r.error) || keyNow() !== k) return null;
+    const [foto, note, think, events, games, play] = reads;
+    const born = (events.data || []).filter((e) => /^Compleanno di |[’']s birthday$/i.test(e.title || ''));
+    const played = [...Object.values(games.data?.families || {}).map((f) => at(f?.last_at)), play.data?.[0]?.day || ''].filter(Boolean).sort();
+    const asked = ['done', 'skipped'].includes(week.steps?.[0]?.state);
+    return {
+      domanda: asked ? (n ? week.started_on : day) : '',
+      foto: at(foto.data?.[0]?.created_at), partita: played[0] || '', postit: at(note.data?.[0]?.created_at),
+      tipenso: at(think.data?.[0]?.created_at), compleanni: at(born[1]?.created_at)
+    };
+  }
+  const RIGHE = Object.freeze({
+    foto: ['camera', 'Mettete la vostra prima foto', 'Scegli'],
+    partita: ['game-controller', 'Oggi provate una partita insieme', 'Gioca'],
+    postit: ['pencil', 'Lascia un post-it sulla lavagna', 'Scrivi'],
+    tipenso: ['heart', 'Mandate il primo Ti penso', 'Ti penso'],
+    compleanni: ['calendar-heart', 'Segnate i vostri compleanni', 'Aggiungi'],
+    settimana: ['sparkle', 'La vostra prima settimana su US', 'Guarda']
+  });
+  const dots = (lit) => `<span class="us-primi-dots" aria-hidden="true">${PASSI.map((_, i) => `<i${i < lit ? ' class="is-on"' : i === lit ? ' class="is-now"' : ''}></i>`).join('')}</span>`;
+  const icon = (name) => `<span class="us-primi-mark"><span class="us-icon" data-us-icon="${name}" aria-hidden="true"></span></span>`;
+  function paintWeek() {
+    const d = w.document, row = d?.getElementById?.('usPrimi'), tag = d?.getElementById?.('usPrimiTag');
+    if (!row || !tag) return;
+    const p = passo(), q = card();
+    const onCard = p?.key === 'domanda' && !p.fatto && q && !q.hidden && ['answer', 'invited'].includes(q.dataset.state);
+    const tagHtml = onCard ? `<span>Cominciate da qui</span>${dots(p.lit)}` : '';
+    let html = '';
+    if (p?.fatto) html = `<div class="us-primi is-done" role="status">${icon('check')}<span class="us-primi-copy"><b>${p.key === 'domanda' || p.key === 'partita' ? 'Fatta insieme! Domani ce n’è un’altra' : 'Fatto! Domani ce n’è un’altra'}</b>${dots(p.lit)}</span></div>`;
+    else if (p && RIGHE[p.key]) { const [i, text, go] = RIGHE[p.key]; html = `<button type="button" class="us-primi" data-primi="${p.key}">${icon(i)}<span class="us-primi-copy"><b>${text}</b>${dots(p.lit)}</span><span class="us-primi-go">${go}</span></button>`; }
+    if (row.__html !== html) { row.__html = html; row.innerHTML = html; }
+    row.hidden = !html;
+    if (tag.__html !== tagHtml) { tag.__html = tagHtml; tag.innerHTML = tagHtml; }
+    tag.hidden = !tagHtml;
+    q?.classList?.toggle('is-primi', Boolean(onCard));
+    // The empty Oggi already has «Aggiungi la prima foto»: one of the two is enough.
+    d.getElementById('homeEmptyState')?.classList?.toggle('has-primi-foto', p?.key === 'foto' && !p.fatto);
+    const board = d.getElementById('usNoiBoardTag');
+    if (board) board.hidden = !inizio('postit');
+  }
+  function goPasso(key) {
+    const go = w.go;
+    if (key === 'foto') { go?.('moments', { nav: true }); setTimeout(() => w.UsMomentComposer?.open?.(), 80); }
+    else if (key === 'partita') w.openQuizHub?.({ nav: true });
+    else if (key === 'postit') { go?.('bond', { nav: true }); setTimeout(() => w.document.querySelector('#usNoiBoard [data-board-new]')?.click(), 120); }
+    else if (key === 'tipenso') act('think');
+    else if (key === 'compleanni') { go?.('bond', { nav: true }); setTimeout(() => w.openEventEditor?.(null, null, { title: (w.usT || String)(`Compleanno di ${w.usProfile?.display_name || ''}`.trim()) }), 80); }
+    else if (key === 'settimana') w.UsAngolo?.open?.();
   }
 
   // ---------------------------------------------------------------- taps
@@ -222,8 +312,9 @@
     return false;
   }
 
-  const api = { limits: LIMITS, decorate, changes, refresh, act, celebrate, party, romeToday, MILESTONES, get state() { return state; } };
+  const api = { limits: LIMITS, decorate, changes, refresh, act, celebrate, party, passoDiOggi, paintWeek, inizio, inWeek, romeToday, MILESTONES, get state() { return state; } };
   w.UsCosaDiOggi = Object.freeze(api);
+  w.document?.addEventListener?.('click', (e) => { const b = e.target?.closest?.('[data-primi]'); if (b) goPasso(b.dataset.primi); });
   // Back on the app: the day may have moved on, the other person may have done something.
   w.document?.addEventListener?.('visibilitychange', () => { if (w.document.visibilityState === 'visible') refresh(); });
 })();

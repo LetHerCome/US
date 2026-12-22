@@ -112,7 +112,7 @@ test('the things on the characters (D8); at night only who is not unwell sleeps;
   assert.match(sick, /data-thing="termometro"/);
   // The wardrobe previews show the clothes, not the briefcase.
   const js = read('personaggi.js');
-  assert.match(js, /character\(role, \{ size: 44, reaction: '', thing: '', head:/);
+  assert.match(js, /character\(role, \{ avatar: avatarOf\(role\), size: 44, reaction: '', thing: '', head:/);
   assert.match(js, /w\.addEventListener\('us:member-status-changed', \(\) => \{/);
   // The answer the other person sent: a little heart by the head (or their heart eyes, or the party).
   assert.match(P.character({ shape: 'quadrato', color: '#a98bff' }, { reaction: 'coccola' }), /class="us-char-coccola"/);

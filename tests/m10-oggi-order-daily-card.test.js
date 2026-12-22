@@ -111,9 +111,11 @@ test('M10A: invito empty-state e opt-in notifiche non si sovrappongono alla colo
   assert.match(layout, /stack\.getBoundingClientRect\(\)/);
   assert.match(layout, /\['usCountdownDisplay','usCountdownEntry'\]/);
   assert.match(layout, /\['distanceWidget','usOggiDock'\]/);
-  assert.match(layout, /classList\.add\('is-compact'\)/);
+  // 1.7.2: the two avatars shrink with the band, then only the button stays.
+  assert.match(layout, /setProperty\('--duo'/);
+  assert.match(layout, /classList\.add\('is-tiny'\)/);
   assert.match(app, /new ResizeObserver\(\(\)=>layoutOggiEmptyState\(\)\)/);
-  assert.match(css, /\.home-empty-state\.is-compact \.home-empty-mark,\.home-empty-state\.is-compact \.home-empty-copy small\{display:none\}/);
+  assert.match(css, /\.home-empty-state\.is-tiny [^{]*\{display:none\}/);
   // Ti penso lives in the top shell; the opt-in only needs to clear the ambient distance capsule.
   assert.match(read('identity.css'), /#home \.push-optin-card\{bottom:calc\(var\(--us-nav-height\) \+ var\(--us-safe-bottom\) \+ 70px\)!important\}/);
 });

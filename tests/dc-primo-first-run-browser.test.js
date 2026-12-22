@@ -18,13 +18,13 @@ function backend(){
       data=p?{member:true,couple_id:p.couple_id,partner_joined:profiles.some(o=>o.couple_id===p.couple_id&&o.id!==user),invite:{status:i?.status||'none',expires_at:i?.expires_at||null}}:{member:false};
     }else if(name==='create_couple'){
       if(p)data={status:'already_member',couple_id:p.couple_id};
-      else{couples.push({id:'c2',name:args.p_couple_name,started_on:args.p_started_on});profiles.push({id:user,couple_id:'c2',display_name:args.p_display_name,role:'beatrice'});data={status:'created',couple_id:'c2'};}
+      else{couples.push({id:'c2',name:args.p_couple_name,started_on:args.p_started_on});profiles.push({id:user,couple_id:'c2',display_name:args.p_display_name,role:'francesco',character_avatar:null});data={status:'created',couple_id:'c2'};}
     }else if(name==='create_partner_invite'){
       data={code:code(++sequence),expires_at:new Date(Date.now()+48*3600000).toISOString()};invites.set(p.couple_id,{...data,status:'pending'});
     }else if(name==='accept_partner_invite'){
       const entry=[...invites].find(([,i])=>i.code===args.p_code&&i.status==='pending');
       if(!entry||p)error={code:'P0001',message:'invite_invalid'};
-      else{const [cid,i]=entry;i.status='used';profiles.push({id:user,couple_id:cid,display_name:args.p_display_name,role:'francesco'});data={status:'joined',couple_id:cid};}
+      else{const [cid,i]=entry;i.status='used';profiles.push({id:user,couple_id:cid,display_name:args.p_display_name,role:'beatrice',character_avatar:null});data={status:'joined',couple_id:cid};}
     }
     return {data,error,tables:{profiles:structuredClone(profiles),couples:structuredClone(couples)}};
   }};
@@ -65,7 +65,7 @@ async function pageFor(h,b,{user='u1',signedOut=false,deviceProfile=null,reduced
 // form is on screen when one of its children is.
 const visible=(page,id)=>page.waitForFunction(id=>{const el=document.getElementById(id);const shown=n=>n.getClientRects().length>0||(getComputedStyle(n).display==='contents'&&[...n.children].some(shown));return el&&!el.hidden&&shown(el);},id);
 // The waiting screen checks by itself every 10 s: a manual refresh only when it is still there.
-const refreshIfWaiting=page=>page.evaluate(()=>{const b=document.getElementById('mc3Refresh');if(b&&b.getClientRects().length&&!b.disabled)b.click();});
+const refreshIfWaiting=page=>page.evaluate(()=>{const b=document.getElementById('mc3Refresh');document.getElementById('mc3More').open=true;if(b&&b.getClientRects().length&&!b.disabled)b.click();});
 const text=(page,selector)=>page.locator(selector).evaluate(el=>el.textContent.replace(/\s+/g,' ').trim());
 
 test('first run tour: only on a phone where nobody signed in, three cards, no network, then login',async t=>{
@@ -130,9 +130,16 @@ test('first run: Tu, Il vostro US, Chi sei, Invita; the partner joins in three; 
     assert.equal(await page.evaluate(()=>(window.__QA.inserts||[]).length),0,'no birthday, no event');
     assert.equal(await page.evaluate(()=>localStorage.getItem('us:setup:v1:pending:u1')),'created');
     assert.deepEqual(b.calls.find(c=>c.name==='create_couple').args,{p_display_name:'Mira',p_started_on:'2024-01-01',p_couple_name:'US.'});
+    // 22/12/2026: who creates is «francesco» for the server, whoever they are: until they build their
+    // avatar they are the character to unlock, never «Lui»; built while alone, it shows at once.
+    assert.equal(await page.locator('#mc3Venn .us-mistero').count(),2);
+    await page.evaluate(()=>{window.__QA.rpc.set_my_avatar=async()=>({data:{},error:null});});
+    await page.click('[data-ob-avatar]');await page.click('[data-ave-gender="lei"]');await page.click('[data-ave-go]');await page.click('[data-ave-save]');
+    await page.waitForFunction(()=>document.querySelectorAll('#mc3Venn .us-mistero').length===1);
+    assert.match(await text(page,'[data-ob-avatar]'),/^Il tuo avatar/);
     await page.click('#mc3ColorNext');await visible(page,'mc3Waiting');
     // Patch 1.7.2: the invite makes itself («Crea invito» is gone), once.
-    assert.equal(await text(page,'#mc3Kicker'),'Invita · 4 di 4');assert.equal(await text(page,'#mc3Title'),'Manca solo la tua persona');
+    assert.equal(await text(page,'#mc3Kicker'),'Invita · 4 di 4');assert.equal(await text(page,'#mc3Title'),'Prepara US per la tua persona');
     await page.waitForFunction(()=>document.getElementById('mc3Code').value.length>0);
     assert.equal(b.calls.filter(c=>c.name==='create_partner_invite').length,1);
     assert.match(await text(page,'#mc3InviteStatus'),/^Invito in attesa · scade il \d+ \S+ alle \d\d:\d\d$/);
@@ -153,7 +160,7 @@ test('first run: Tu, Il vostro US, Chi sei, Invita; the partner joins in three; 
     assert.equal(await text(partner.page,'#usSetupColors .us-ob-preview-say'),'Così ti vedrà Mira:');
     assert.equal(await text(partner.page,'#usSetupColors .us-ob-preview-name'),'Nico');
     assert.equal(await partner.page.locator('#usSetupColors .us-ob-swatch.is-taken .us-ob-swatch-who').count(),1);
-    assert.deepEqual(await partner.page.locator('#usSetupVenn .ov-name').allTextContents(),['Tu','Mira']);
+    assert.deepEqual(await partner.page.locator('#usSetupVenn .ov-name').allTextContents(),['Mira','Tu'],'who created the space stands on the left');
     assert.equal(await partner.page.locator('#usSetupVenn .ov-l').count(),0);
     assert.equal(await text(partner.page,'#usSetupKicker'),'Chi sei · 3 di 3');
     assert.equal(await partner.page.evaluate(()=>document.activeElement?.id),'usSetupTitle');
@@ -260,7 +267,9 @@ test('1.0 A2: Condividi, the code through a trip to another app, and the partner
     await page.selectOption('#mc3DateDay','1');await page.selectOption('#mc3DateMonth','1');await page.selectOption('#mc3DateYear','2024');await page.locator('#mc3Create button[type=submit]').click();
     await visible(page,'mc3Color');await page.click('#mc3ColorNext');await visible(page,'mc3Waiting');
     await page.waitForFunction(()=>document.getElementById('mc3Code').value.length>0);
-    assert.equal(await text(page,'#mc3ShareCode'),'Condividi l’invito');
+    assert.equal(await text(page,'#mc3ShareCode'),'Manda l’invito');
+    assert.equal(await page.locator('#mc3CopyCode').isVisible(),false,'one button; the rest under «Altre opzioni»');
+    await page.click('#mc3More summary');
     const token=await page.inputValue('#mc3Code');
     for(const id of ['mc3ShareCode','mc3CopyCode']){const box=await page.locator('#'+id).boundingBox();assert.ok(box.height>=44&&box.width>=120,id);}
     await page.click('#mc3ShareCode');
@@ -347,5 +356,47 @@ test('sign-up title on one line on common phones, 34 px (tavola del primo access
       if(full)assert.equal(m.font,34,`${width}px: the full 34 px`);
       assert.deepEqual(errors,[]);await ctx.close();
     }
+  }finally{await h.close();}
+});
+
+// Tavola «US · La svolta» (22/12/2026): chi aspetta lascia una foto e un post-it, chi entra li trova.
+test('Prepara US: la foto e il post-it restano nello spazio, l’invito lo dice, chi entra li trova prima di Oggi',async t=>{
+  const h=await start();if(!h)return t.skip('Playwright unavailable');const b=backend();
+  try{
+    const keep=page=>page.evaluate(()=>{Object.assign(window.__QA,{persistWrites:true});Object.assign(window.__QA.tables,{moments:[],couple_notes:[]});});
+    const {page,ctx,errors}=await pageFor(h,b,{user:'u1'});await keep(page);
+    await visible(page,'mc3Me');await page.fill('#mc3Name','Mira');await page.click('#mc3MeNext');await visible(page,'mc3Create');
+    await page.selectOption('#mc3DateDay','14');await page.selectOption('#mc3DateMonth','2');await page.selectOption('#mc3DateYear','2024');await page.locator('#mc3Create button[type=submit]').click();
+    await visible(page,'mc3Color');await page.click('#mc3ColorNext');await visible(page,'mc3Gifts');
+    assert.equal(await text(page,'#mc3GiftDate'),'14 febbraio 2024');
+    await page.click('#mc3GiftNote');await page.fill('#mc3GiftNoteText','Benvenuto a casa nostra');await page.click('#mc3GiftNoteSave');
+    await page.waitForFunction(()=>document.getElementById('mc3GiftNoteSay').textContent==='«Benvenuto a casa nostra»');
+    const png=await page.screenshot({clip:{x:0,y:0,width:60,height:60}});
+    const [picker]=await Promise.all([page.waitForEvent('filechooser'),page.click('#mc3GiftPhoto')]);
+    await picker.setFiles({name:'noi.png',mimeType:'image/png',buffer:png});
+    await page.waitForFunction(()=>document.getElementById('mc3GiftPhotoSay').textContent==='Aggiunta ai Ricordi');
+    assert.equal(await text(page,'#mc3Copy'),'Fatto! Nell’invito diciamo che hai lasciato qualcosa.');
+    const left=await page.evaluate(()=>({moments:window.__QA.tables.moments,couple_notes:window.__QA.tables.couple_notes}));
+    assert.equal(left.moments.length,1);assert.match(left.moments[0].storage_path,/^c2\/u1\/.+\.webp$/);assert.equal(left.couple_notes.length,1);
+    await page.waitForFunction(()=>document.getElementById('mc3Code').value.length>0);
+    await page.evaluate(()=>{Object.defineProperty(navigator,'share',{value:undefined,configurable:true});});
+    await page.click('#mc3ShareCode');await page.waitForFunction(()=>document.getElementById('mc3Status').textContent.includes('Messaggio copiato'));
+    assert.match(await page.evaluate(()=>(navigator.clipboard.readText()).then(x=>x.replace(/\r/g,""))),/^Ti ho lasciato una cosa su US ♡\nEntra e la trovi\.\nApri il mio invito:\nhttps:/);
+    const token=await page.inputValue('#mc3Code');
+    assert.deepEqual(errors,[]);await ctx.close();
+
+    const p=await pageFor(h,b,{user:'u2'});await keep(p.page);await p.page.evaluate(rows=>Object.assign(window.__QA.tables,rows),left);
+    await visible(p.page,'mc3Me');await p.page.fill('#mc3Name','Nico');await p.page.click('#mc3MeNext');await p.page.click('#mc3ChooseJoin');
+    await p.page.fill('#mc3JoinCode',token);await p.page.locator('#mc3Join button[type=submit]').click();
+    await p.page.waitForFunction(()=>document.getElementById('usDeviceSetup').dataset.step==='color');
+    assert.equal(await text(p.page,'#usSetupPrimary'),'Continua');await p.page.click('#usSetupPrimary');
+    await p.page.waitForFunction(()=>document.getElementById('usDeviceSetup').dataset.step==='dono');
+    assert.equal(await text(p.page,'#usSetupTitle'),'Mira ti ha preparato US');
+    assert.equal(await text(p.page,'.us-dono-postit'),'Benvenuto a casa nostraMira');
+    await p.page.waitForSelector('.us-dono-tile.has-photo');
+    assert.equal(await text(p.page,'#usSetupPrimary'),'Entra in US');await p.page.click('#usSetupPrimary');
+    await p.page.waitForFunction(()=>document.getElementById('usDeviceSetup').hidden);
+    assert.equal(await p.page.evaluate(()=>localStorage.getItem('us:setup:v1:done:u2')),'1');
+    assert.deepEqual(p.errors,[]);await p.ctx.close();
   }finally{await h.close();}
 });

@@ -6,11 +6,11 @@ const ROOT = path.resolve(__dirname,'..');
 const read=(p)=>fs.readFileSync(path.join(ROOT,p),'utf8');
 const html=read('index.html'), js=read('progression.js'), css=read('progression.css'), worker=read('service-worker.js'), native=read('scripts/build-capacitor-web.mjs');
 
-test('Progression V1: user-facing Risonanza becomes Sintonia and exposes Ritmo + full unlock catalog',()=>{
+test('Progression V1: user-facing Risonanza becomes the level and exposes Ritmo + full unlock catalog',()=>{
   const bond=html.match(/<main id="bond"[\s\S]*?<\/main>/)?.[0]||'';
-  // US 1.0: the hidden old hub tile (kicker "Sintonia") is gone; the visible label is the resonance title.
-  assert.match(bond,/>Sintonia</i);
-  assert.match(bond,/aria-label="Sintonia attuale"/);
+  // US 1.0: the hidden old hub tile (kicker "Sintonia") is gone, and since 22/12/2026 the word itself: the app says «livello».
+  assert.match(bond,/Come si sale di livello/);
+  assert.match(bond,/aria-label="Livello attuale"/);
   assert.match(bond,/id="usProgressionRhythmValue"/);
   assert.match(bond,/id="usProgressionNext"/);
   assert.match(bond,/id="usProgressionRewards"/);

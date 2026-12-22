@@ -88,13 +88,13 @@ test('M11D waiting then reveal: partner only, once each, role-based dedupe', asy
   const first = await dispatchGameSessionPush(w.admin, { sessionId: s.id, actorId: w.f, ...w.options });
   assert.deepEqual([first.kind, first.outcome], ['game_waiting', 'delivered']);
   // US 1.0 (G11): the push names the game (game_sessions.game_family of the round).
-  assert.deepEqual(w.webpush.sent.map((x) => [x.endpoint, x.payload.body]), [['https://push.example/bea', 'Francesco ha giocato a «Per voi»: tocca a te']]);
+  assert.deepEqual(w.webpush.sent.map((x) => [x.endpoint, x.payload.body]), [['https://push.example/bea', 'Francesco ha giocato a «Un po’ di tutto»: tocca a te']]);
   assert.equal((await dispatchGameSessionPush(w.admin, { sessionId: s.id, actorId: w.f, ...w.options })).outcome, 'deduplicated');
   await playSide(w.db, w.b, s.id);
   const reveal = await dispatchGameSessionPush(w.admin, { sessionId: s.id, actorId: w.b, ...w.options });
   assert.deepEqual([reveal.kind, reveal.outcome], ['game_reveal', 'delivered']);
   assert.deepEqual(w.webpush.sent.at(-1).endpoint, 'https://push.example/fra', 'the first finisher learns the reveal is ready');
-  assert.equal(w.webpush.sent.at(-1).payload.body, 'Risposte pronte per «Per voi» ♡');
+  assert.equal(w.webpush.sent.at(-1).payload.body, 'Risposte pronte per «Un po’ di tutto» ♡');
   assert.equal((await dispatchGameSessionPush(w.admin, { sessionId: s.id, actorId: w.f, ...w.options })).outcome, 'nothing-to-send', 'the first finisher never notifies the second of a reveal they just caused');
   assert.deepEqual((await log(w.db)).map((r) => [r.dedupe_key, r.event_type]), [
     [`game-reveal:${s.id}:francesco`, 'game_reveal'], [`game-waiting:${s.id}:beatrice`, 'game_waiting']]);

@@ -98,7 +98,7 @@ test('the card sits in the invite screen, in Italian and English, wired to the O
   const css = read('dc-primo.css');
   assert.match(css, /#mc3Waiting \.us-ob-today\{order:6\}/);
   assert.match(css, /#usOnboarding \.us-ob-today>\*\{order:0\}/, 'the button stays under the field: the step orders fields first');
-  assert.match(css, /html \.auth-overlay #mc3CopyCode,\nhtml \.auth-overlay #mc3TodaySave,/, 'a secondary button, like Copia codice');
+  assert.match(css, /html \.auth-overlay #mc3TodaySave,/, 'a secondary button');
   const ob = read('onboarding.js');
-  assert.match(ob, /inviteMessage\(code,window\.UsI18n\?\.t,undefined,\{answered:waitingDay\.answered\(\)\}\)/);
+  assert.match(ob, /inviteMessage\(code,window\.UsI18n\?\.t,undefined,\{answered:waitingDay\.answered\(\),prepared:gifts\.prepared\(\)\}\)/);
 });

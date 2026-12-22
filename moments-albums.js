@@ -1232,7 +1232,9 @@ console.info('[US] Moments Albums attivo');
   function updateMomentCount() {
     const total = document.querySelectorAll('#momentsGrid .moment-card').length;
     const el = document.getElementById('usMomentsTotal');
-    if (el) el.textContent = total ? `${total} ${total === 1 ? 'ricordo' : 'ricordi'}` : 'Nessun ricordo';
+    // «Nessun ricordo» only once the memories are really read (22/12/2026).
+    const read = document.getElementById('momentsGrid')?.dataset.loaded === '1';
+    if (el) el.textContent = total ? `${total} ${total === 1 ? 'ricordo' : 'ricordi'}` : read ? 'Nessun ricordo' : '';
   }
 
   function openComposer() {

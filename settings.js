@@ -212,7 +212,7 @@ function relationshipDateModal(valueOverride){
   const today=new Date();
   const max=`${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-${String(today.getDate()).padStart(2,'0')}`;
   openModal('Data della relazione',`
-    <div class="us-settings2-modal-copy">Da questa data contiamo giorni insieme, mesiversari, anniversari e i loro punti Sintonia.</div>
+    <div class="us-settings2-modal-copy">Da questa data contiamo giorni insieme, mesiversari, anniversari e i loro punti.</div>
     <label class="us-settings2-field"><span>Insieme dal</span><input id="usRelationshipDateInput" type="date" max="${max}" value="${esc(current)}"></label>
     <button type="button" class="primary us-settings-main-action" id="usSaveRelationshipDate">Salva data</button>
   `,'VOI');
@@ -799,7 +799,7 @@ async function accountDeletionModal(){
     <div class="us-settings-copy us-account-delete-copy">
       <p><b>È definitivo.</b> Dopo la conferma non si può annullare: l’eliminazione parte subito e si completa entro 30 giorni.</p>
       <p><b>Cosa viene eliminato</b> · il tuo account e il profilo, la foto profilo, le tue risposte alla domanda di oggi, il tuo «Come stai», la posizione e la batteria, le preferenze di notifica, i dispositivi collegati e i widget, i tuoi impegni personali e i promemoria del calendario, i Lasciato per te che hai mandato e che la tua persona non ha conservato, i messaggi programmati non ancora consegnati, gli errori tecnici dell’app e l’iscrizione ad «Avvisami».</p>
-      <p><b>Cosa resta alla tua persona</b> · quello che avete condiviso, senza il tuo nome: i Ricordi e le loro foto, le domande conservate nei Ricordi con le risposte di tutti e due, i Ti penso e gli altri messaggi già consegnati, gli impegni condivisi e gli Eventi, le vostre idee, i post-it, i disegni sulla lavagna, le partite dei giochi, i Lasciato per te che ha conservato e i progressi della Sintonia. Non riceve notifiche e continua a usare l’app con i ricordi condivisi; nello spazio non potrà entrare nessun altro.</p>
+      <p><b>Cosa resta alla tua persona</b> · quello che avete condiviso, senza il tuo nome: i Ricordi e le loro foto, le domande conservate nei Ricordi con le risposte di tutti e due, i Ti penso e gli altri messaggi già consegnati, gli impegni condivisi e gli Eventi, le vostre idee, i post-it, i disegni sulla lavagna, le partite dei giochi, i Lasciato per te che ha conservato e il vostro livello. Non riceve notifiche e continua a usare l’app con i ricordi condivisi; nello spazio non potrà entrare nessun altro.</p>
       <p>Se nella coppia ci sei solo tu, viene eliminato tutto lo spazio di coppia, foto comprese.</p>
       <p><b>Vuoi una copia dei tuoi dati?</b> Prima di eliminare scrivi a <b>${support}</b>: la ricevi entro 30 giorni.</p>
     </div>
@@ -929,7 +929,7 @@ async function leaveCoupleModal(){
     <div class="us-settings-copy us-account-delete-copy">
       <p><b>Non potrai più entrare in questo spazio.</b> Dopo la conferma non si può annullare. Il tuo account resta: potrai creare un nuovo spazio o accettare un invito.</p>
       <p><b>Cosa viene eliminato</b> · il tuo profilo in questa coppia e la foto profilo, le tue risposte alla domanda di oggi, il tuo «Come stai», la posizione e la batteria, le preferenze di notifica, i dispositivi collegati e i widget, i tuoi impegni personali e i promemoria del calendario, i Lasciato per te che hai mandato e che la tua persona non ha conservato e i messaggi programmati non ancora consegnati.</p>
-      <p><b>Cosa resta alla tua persona</b> · quello che avete condiviso, senza il tuo nome: i Ricordi e le loro foto, le domande conservate nei Ricordi con le risposte di tutti e due, i Ti penso e gli altri messaggi già consegnati, gli impegni condivisi e gli Eventi, le vostre idee, i post-it, i disegni sulla lavagna, le partite dei giochi, i Lasciato per te che ha conservato e i progressi della Sintonia. Continua a usare l’app con i ricordi condivisi; nello spazio non potrà entrare nessun altro.</p>
+      <p><b>Cosa resta alla tua persona</b> · quello che avete condiviso, senza il tuo nome: i Ricordi e le loro foto, le domande conservate nei Ricordi con le risposte di tutti e due, i Ti penso e gli altri messaggi già consegnati, gli impegni condivisi e gli Eventi, le vostre idee, i post-it, i disegni sulla lavagna, le partite dei giochi, i Lasciato per te che ha conservato e il vostro livello. Continua a usare l’app con i ricordi condivisi; nello spazio non potrà entrare nessun altro.</p>
       <p>Se nella coppia ci sei solo tu, viene eliminato tutto lo spazio di coppia, foto comprese.</p>
       <p><b>Vuoi una copia dei tuoi dati?</b> Prima di uscire scrivi a <b>${esc(api.US_SUPPORT_EMAIL)}</b>.</p>
     </div>
