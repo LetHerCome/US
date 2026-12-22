@@ -79,6 +79,9 @@ function canHole() {
   try { holeSupport = Boolean(window.CSS?.supports?.('mask-image', 'radial-gradient(circle, #000, transparent)') || window.CSS?.supports?.('-webkit-mask-image', 'radial-gradient(circle, #000, transparent)')) && typeof window.CSS?.registerProperty === 'function'; } catch (_) { holeSupport = false; }
   return holeSupport;
 }
+// Asked here, while the app starts: a property registered during the first change of tab made the
+// phone style the page just opened twice (22/12/2026).
+canHole();
 // The disc is solid to 52 % of its radius, then fades out (due-colori.css).
 // It is small (DISC px) and drawn once: the layer always stays in the page,
 // transparent while idle, so the phone never redraws a screen-sized circle

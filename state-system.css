@@ -64,6 +64,8 @@
   background:linear-gradient(105deg,transparent 24%,rgba(255,255,255,.05) 48%,transparent 72%);
   animation:us-state-sweep 1.55s ease-in-out infinite
 }
+/* Lasciato per te is always in the page: closed, its placeholder must not keep the phone working (22/12/2026). */
+#leftForYouOverlay[aria-hidden="true"] .left-for-you-loading::after{animation:none}
 
 :is(
   .us-gv2-empty,.us-gv2-error,.conservati-error,.left-for-you-error,.us-cal-empty,

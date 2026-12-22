@@ -117,8 +117,8 @@
 :root[data-us-luce="giorno"] #home #homeHero:not(.has-home-photo) .us-cd[data-countdown-style="editorial"] .us-cd-kicker{color:#a03a4e;text-shadow:none}
 :root[data-us-luce="giorno"] #home #homeHero:not(.has-home-photo) .us-cd-rule{background:rgba(35,27,29,.3)}
 /* The three round things at the top are smoked glass for a photo: on paper they are paper, the mark ink. */
-:root[data-us-luce="giorno"]:has(#homeHero:not(.has-home-photo)) .app>.top.us-premium-top :is(#leftForYouPartnerEntry,.us-me){background:#fbf7f0;border-color:rgba(35,27,29,.14);color:#231b1d;-webkit-backdrop-filter:none;backdrop-filter:none}
-:root[data-us-luce="giorno"]:has(#homeHero:not(.has-home-photo)) .app>.top.us-premium-top #usIsola{background:#2a1f27}
+:root[data-us-luce="giorno"]:is([data-us-senza-foto],#x.x) .app>.top.us-premium-top :is(#leftForYouPartnerEntry,.us-me){background:#fbf7f0;border-color:rgba(35,27,29,.14);color:#231b1d;-webkit-backdrop-filter:none;backdrop-filter:none}
+:root[data-us-luce="giorno"]:is([data-us-senza-foto],#x.x) .app>.top.us-premium-top #usIsola{background:#2a1f27}
 /* Come stai che conta (27/11/2026): the row's glass pills took the dock's dark
    ink over the photo (dark on dark): by day they are paper labels too. The
    second row (Come stai, one pill since 28/11) follows the distance. */

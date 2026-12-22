@@ -63,7 +63,7 @@ function page({ level = 0, intro = false } = {}) {
   const writes = [];
   const set = w.localStorage.setItem;
   w.localStorage.setItem = (k, v) => { if (k === 'us:isola:v1:f1') writes.push(v); set(k, v); };
-  return { state, advance, seen, writes, fire, pending: () => timers.size };
+  return { state, advance, seen, keep: (v) => store.set('us:isola:v1:f1', JSON.stringify(v)), writes, fire, pending: () => timers.size };
 }
 
 test('a level that arrives after 40 s still gets the first peek, once', () => {
@@ -72,7 +72,7 @@ test('a level that arrives after 40 s still gets the first peek, once', () => {
   assert.equal(p.seen(), null, 'nothing before the level');
   p.state.level = 3; // the progression lands late and says nothing
   p.advance(16000);
-  assert.deepEqual(p.seen(), { level: 3 });
+  assert.equal(p.seen().level, 3);
   p.fire('w', 'us-identity-change');
   p.fire('d', 'visibilitychange');
   p.advance(60000);
@@ -87,7 +87,7 @@ test('never during the intro: its end tries again', () => {
   p.state.intro = false;
   p.fire('w', 'us:intro-done');
   p.advance(1000);
-  assert.deepEqual(p.seen(), { level: 2 });
+  assert.equal(p.seen().level, 2);
 });
 
 test('the retries slow down and stop after about ten minutes; an event starts them again', () => {
@@ -97,7 +97,26 @@ test('the retries slow down and stop after about ten minutes; an event starts th
   p.state.level = 4;
   p.fire('w', 'us-identity-change');
   p.advance(1000);
-  assert.deepEqual(p.seen(), { level: 4 });
+  assert.equal(p.seen().level, 4);
+});
+
+// Founder, 22/12/2026: «renderla piu intuibile senza cambiare niente di base».
+test('who never went into the angolo sees the symbol open by itself: from the day after, once a day, three times', () => {
+  const p = page({ level: 5 });
+  const again = () => { p.fire('w', 'us-identity-change'); p.advance(1000); return p.seen(); };
+  p.advance(1000);
+  const today = p.seen().day;
+  assert.equal(again().peeks, undefined, 'not on the first day');
+  for (const [seen, peeks] of [[{}, 1], [{ peeks: 2 }, 3]]) {
+    p.keep({ level: 5, day: '2020-1-1', ...seen });
+    assert.deepEqual(again(), { level: 5, day: today, peeks });
+    assert.equal(again().peeks, peeks, 'once a day');
+  }
+  for (const more of [{ peeks: 3 }, { inside: true }]) {
+    p.keep({ level: 5, day: '2020-1-1', ...more });
+    assert.deepEqual(again(), { level: 5, day: '2020-1-1', ...more }, 'no more');
+  }
+  assert.match(SRC, /entered\(\);\r?\n\s*paintDuo\(\);/, 'going in is remembered');
 });
 
 test('source: no short cap on the island\'s retries', () => {

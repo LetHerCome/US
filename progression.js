@@ -345,7 +345,7 @@ function artMarkup(item, big = false) {
     const color = itemColor('accent', id) || ITEM_COLOR.accent.orchidea;
     return `<span class="swatch-pv"><svg viewBox="0 0 58 36" width="${big ? 110 : 64}" aria-hidden="true" focusable="false"><circle cx="20" cy="18" r="15" class="is-a"/><circle cx="38" cy="18" r="15" class="is-b"/><path d="M29 6a15 15 0 0 1 0 24 15 15 0 0 1 0-24z" fill="${color}"/></svg><span class="ui"><i class="acc" style="--c:${color};width:70%"></i></span></span>`;
   }
-  if (cat === 'effect') return `<span class="logo-pv"><span class="logo-wrap is-lun" data-fx="${esc(id)}"><span class="us-lun" data-fx="${esc(id)}"></span><span class="stars"><i style="left:4px;top:10px"></i><i style="right:2px;top:2px;animation-delay:.8s"></i><i style="right:6px;bottom:4px;animation-delay:1.6s"></i></span></span></span>`;
+  if (cat === 'effect') return `<span class="logo-pv"><span class="logo-wrap" data-fx="${esc(id)}"><img class="og-logo" src="${US_SYMBOL}" alt="" decoding="async" draggable="false"><span class="shine"></span><span class="stars"><i style="left:4px;top:10px"></i><i style="right:2px;top:2px;animation-delay:.8s"></i><i style="right:6px;bottom:4px;animation-delay:1.6s"></i></span></span></span>`;
   if (cat === 'countdown') {
     // Temi e countdown (26/11/2026): the three reward styles are shown with the real countdown markup.
     const real = ['aurora', 'orbit', 'chrome'].includes(id) ? window.USCountdown?.previewMarkup?.(id) : '';
@@ -845,8 +845,6 @@ function presentedDescription(reward) {
   const shown = presentation(reward);
   if (shown?.kind === 'countdown') return shown.style.note || reward.description;
   if (SLOTS[reward?.category]?.look) return lookForReward(reward)?.look.note || reward.description;
-  // The server's words are the older symbol's: the two colours now run behind the letters (1.7.2).
-  if (reward?.category === 'effect' && slotValue('effect', reward.token) === 'duo') return 'I vostri due colori si rincorrono piano dietro il simbolo US.';
   return reward?.description || '';
 }
 // Points still missing to reach a level (the same curve as app.js bondLevelInfo).

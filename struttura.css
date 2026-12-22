@@ -57,13 +57,13 @@
 @media (prefers-reduced-motion:reduce){.us-nav-think .us-nav-think-heart{animation:none!important}}
 
 /* While the Profilo is open the page you came from stays marked (app.js go()). */
-:root[data-us-from] body:has(#settings.page.active) .us-nav .us-nav-indicator{opacity:.16!important}
-:root[data-us-from="home"] body:has(#settings.page.active) .us-nav{--us-nav-x:0px;--us-nav-blob:var(--us-pg-home)}
-:root[data-us-from="bond"] body:has(#settings.page.active) .us-nav{--us-nav-x:100%;--us-nav-blob:var(--us-pg-bond)}
-:root[data-us-from="moments"] body:has(#settings.page.active) .us-nav{--us-nav-x:calc(200% + 70px);--us-nav-blob:var(--us-pg-moments)}
-:root[data-us-from="quiz"] body:has(#settings.page.active) .us-nav{--us-nav-x:calc(300% + 70px);--us-nav-blob:var(--us-pg-quiz)}
-:is(:root[data-us-from="home"] body:has(#settings.page.active) .us-nav-premium>button[data-page="home"],:root[data-us-from="bond"] body:has(#settings.page.active) .us-nav-premium>button[data-page="bond"],:root[data-us-from="moments"] body:has(#settings.page.active) .us-nav-premium>button[data-page="moments"],:root[data-us-from="quiz"] body:has(#settings.page.active) .us-nav-premium>button[data-page="quiz"]) :is(.nicon,.us-nav-icon-off){display:block!important;color:var(--us-nav-c)!important}
-:is(:root[data-us-from="home"] body:has(#settings.page.active) .us-nav-premium>button[data-page="home"],:root[data-us-from="bond"] body:has(#settings.page.active) .us-nav-premium>button[data-page="bond"],:root[data-us-from="moments"] body:has(#settings.page.active) .us-nav-premium>button[data-page="moments"],:root[data-us-from="quiz"] body:has(#settings.page.active) .us-nav-premium>button[data-page="quiz"]) .nlabel{font-weight:600;color:var(--us-color-text)}
+:root[data-us-from] body:is([data-us-page="settings"],#x.x.x) .us-nav .us-nav-indicator{opacity:.16!important}
+:root[data-us-from="home"] body:is([data-us-page="settings"],#x.x.x) .us-nav{--us-nav-x:0px;--us-nav-blob:var(--us-pg-home)}
+:root[data-us-from="bond"] body:is([data-us-page="settings"],#x.x.x) .us-nav{--us-nav-x:100%;--us-nav-blob:var(--us-pg-bond)}
+:root[data-us-from="moments"] body:is([data-us-page="settings"],#x.x.x) .us-nav{--us-nav-x:calc(200% + 70px);--us-nav-blob:var(--us-pg-moments)}
+:root[data-us-from="quiz"] body:is([data-us-page="settings"],#x.x.x) .us-nav{--us-nav-x:calc(300% + 70px);--us-nav-blob:var(--us-pg-quiz)}
+:is(:root[data-us-from="home"] body:is([data-us-page="settings"],#x.x.x) .us-nav-premium>button[data-page="home"],:root[data-us-from="bond"] body:is([data-us-page="settings"],#x.x.x) .us-nav-premium>button[data-page="bond"],:root[data-us-from="moments"] body:is([data-us-page="settings"],#x.x.x) .us-nav-premium>button[data-page="moments"],:root[data-us-from="quiz"] body:is([data-us-page="settings"],#x.x.x) .us-nav-premium>button[data-page="quiz"]) :is(.nicon,.us-nav-icon-off){display:block!important;color:var(--us-nav-c)!important}
+:is(:root[data-us-from="home"] body:is([data-us-page="settings"],#x.x.x) .us-nav-premium>button[data-page="home"],:root[data-us-from="bond"] body:is([data-us-page="settings"],#x.x.x) .us-nav-premium>button[data-page="bond"],:root[data-us-from="moments"] body:is([data-us-page="settings"],#x.x.x) .us-nav-premium>button[data-page="moments"],:root[data-us-from="quiz"] body:is([data-us-page="settings"],#x.x.x) .us-nav-premium>button[data-page="quiz"]) .nlabel{font-weight:600;color:var(--us-color-text)}
 
 /* ---------- You, top right on the four pages (D6) ---------- */
 .us-me{
@@ -177,28 +177,30 @@
 :root[data-us-motion="reduced"] :is(.us-char-wave,.us-char-confetto,.us-angolo-duo .us-duo-one,#home #usDailyRitual .us-daily-duo *){animation:none!important;transition:none!important}
 @media (prefers-reduced-motion:reduce){:is(.us-char-wave,.us-char-confetto,.us-angolo-duo .us-duo-one,#home #usDailyRitual .us-daily-duo *){animation:none!important;transition:none!important}}
 
-/* ---------- L'isola (founder, 25/11/2026; tavola «US · Oggi e il vostro angolo», «Oggi · L'isola»): the
-   US logo in a small capsule; a tap widens it into «Il vostro angolo · Livello N» and the two of you lean
-   out of it; the second opens the angolo (personaggi.js).
-   Patch 1.7.2 (founder, 22/12/2026: «il logo di US nella lunetta mi piace di più», «i due colori divisi non
-   mi piacciono per niente»): the white letters on the colours of the app icon, one colour under everybody.
-   The same capsule while the couple is not there yet; then there is no island under it. ---------- */
-:root{--us-marchio-w:76px;--us-isola-open-w:min(236px,calc(100vw - 100px));--us-marchio:linear-gradient(45deg,#fe8c83 0%,#f55c85 25%,#de4896 48%,#9841ca 78%,#7f43e4 100%);--us-marchio-lettere:url("/assets/derived/brand/us-launch-letters-v3.png")}
-.us-top-brand-art,.us-lun{box-sizing:border-box;border:2px solid #fffdf8;border-radius:999px;background:var(--us-marchio-lettere) center/auto 126% no-repeat,var(--us-marchio) padding-box}
-.us-top-brand-art{box-shadow:0 3px 10px rgba(20,12,16,.28)}
+/* ---------- L'isola (founder, 25/11/2026; tavola «US · Oggi e il vostro angolo», «Oggi · L'isola»):
+   the US symbol in a small capsule; a tap widens it into «Il vostro angolo · Livello N» and the two
+   characters lean out of it (personaggi.js). Fixed night colours: the bar is always on the photo. ---------- */
 .top.us-premium-top>.us-top-brand{z-index:2;transition:opacity .2s ease,transform .3s cubic-bezier(.2,.8,.2,1)}
 .top.us-premium-top[data-us-isola="open"]>.us-top-brand{opacity:0;transform:scale(.6)}
-.top.us-premium-top .us-isola{position:absolute;left:50%;top:50%;z-index:1;width:var(--us-marchio-w);height:46px;min-height:0;margin:0;padding:0;overflow:hidden;display:flex;align-items:center;justify-content:flex-start;gap:0;transform:translate(-50%,-50%);border-radius:999px;border:1px solid rgba(247,239,233,.24);background:rgba(18,13,17,.86);color:#f7efe9;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:width .46s cubic-bezier(.2,.8,.2,1),height .46s cubic-bezier(.2,.8,.2,1),box-shadow .3s ease}
+/* The symbol answers the finger, together with its capsule. */
+.top.us-premium-top:not([data-us-isola="open"])>.us-top-brand:has(~.us-isola:active){transform:scale(.9);transition-duration:.12s}
+.top.us-premium-top .us-isola{position:absolute;left:50%;top:50%;z-index:1;width:56px;height:44px;min-height:0;margin:0;padding:0;overflow:hidden;display:flex;align-items:center;justify-content:center;gap:8px;transform:translate(-50%,-50%);border-radius:999px;border:1px solid rgba(247,239,233,.12);background:rgba(18,13,17,.3);box-shadow:none;color:#f7efe9;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:width .46s cubic-bezier(.2,.8,.2,1),height .46s cubic-bezier(.2,.8,.2,1),background-color .3s ease,box-shadow .3s ease,border-color .3s ease}
 .top.us-premium-top .us-isola[hidden]{display:none}
-.top.us-premium-top[data-us-isola="open"] .us-isola{width:var(--us-isola-open-w);height:50px;box-shadow:0 10px 26px rgba(0,0,0,.35)}
+/* The open island (founder, 28/11/2026: the two «troppo appoggiati a sinistra»): 232 px,
+   or less on a narrow phone. Since 01/12/2026 («non è centrata» on iPhone) the two and the
+   words are one block centred in it, whatever the words say (the window, 72 px, takes 64 in the
+   row: its 4 px of air each side are not the block's): personaggi.js measures the
+   block (--us-isola-group-w on the bar) for the «×N», the bubble's tail and cuoriVerso(). */
+:root{--us-isola-open-w:min(232px,calc(100vw - 100px))}
+.top.us-premium-top[data-us-isola="open"] .us-isola{width:var(--us-isola-open-w);height:50px;background:rgba(18,13,17,.8);border-color:rgba(247,239,233,.24);box-shadow:0 10px 26px rgba(0,0,0,.35)}
 .top.us-premium-top .us-isola:focus-visible{outline:2px solid #f7efe9;outline-offset:3px}
-.us-isola-window{position:relative;flex:none;align-self:stretch;width:94px;display:flex;align-items:flex-end;justify-content:center;overflow:hidden;pointer-events:none}
-.us-isola-window .us-char{display:block;flex:none;transform:translateY(50px);transition:transform .5s cubic-bezier(.2,.9,.25,1.15)}
-[data-us-isola="open"] .us-isola-window .us-char{transform:none;transition-delay:.08s}
-[data-us-isola="open"] .us-isola-window .us-char+.us-char{transition-delay:.16s}
-.us-isola-words{position:relative;flex:none;display:flex;flex-direction:column;align-items:flex-start;gap:2px;margin:0 auto;max-width:calc(var(--us-isola-open-w) - 108px);opacity:0;transform:translateX(8px);white-space:nowrap;text-align:left;pointer-events:none;transition:opacity .2s ease,transform .3s cubic-bezier(.2,.8,.2,1)}
-.us-isola-words>*{max-width:100%;overflow:hidden;text-overflow:ellipsis}
-.us-isola-words b{font:800 13.5px/1.2 var(--us-font-ui,'Figtree',sans-serif);color:#f7efe9}
+.us-isola-window{position:relative;flex:none;align-self:stretch;width:80px;margin:0 -4px;display:flex;align-items:center;justify-content:center;overflow:hidden;pointer-events:none}
+.us-isola-window .us-char{display:block;flex:none;margin-top:-3px;transform:translateY(50px);transition:transform .5s cubic-bezier(.2,.9,.25,1.15)}
+.us-isola-window .us-char+.us-char{margin-left:-12px}
+[data-us-isola="open"] .us-isola-window .us-char{transform:none;transition-delay:.12s}
+[data-us-isola="open"] .us-isola-window .us-char+.us-char{transition-delay:.2s}
+.us-isola-words{position:relative;flex:none;display:flex;flex-direction:column;align-items:flex-start;gap:2px;opacity:0;transform:translateX(8px);white-space:nowrap;text-align:left;pointer-events:none;transition:opacity .2s ease,transform .3s cubic-bezier(.2,.8,.2,1)}
+.us-isola-words b{font:800 13.5px/1.1 var(--us-font-ui,'Figtree',sans-serif);color:#f7efe9}
 .us-isola-words span{font:600 11.5px/1.2 var(--us-font-ui,'Figtree',sans-serif);color:rgba(247,239,233,.78)}
 [data-us-isola="open"] .us-isola-words{opacity:1;transform:none;transition-delay:.18s}
 @media (prefers-reduced-motion:reduce){.top.us-premium-top .us-isola,.us-isola-window .us-char,.us-isola-words,.top.us-premium-top>.us-top-brand{transition:none!important}}
@@ -206,8 +208,8 @@
 .top.us-premium-top .us-isola[data-us-arriving],.us-isola[data-us-arriving] .us-isola-window .us-char{transition:none}
 .us-isola[data-us-arriving] .us-isola-window .us-char{visibility:hidden}
 /* I cuoricini volano nell'isola (27/11/2026): the island receiving a Ti penso glows a little, «×N» by the other person. */
-.top.us-premium-top[data-us-isola="open"] .us-isola.is-receiving{border-color:#ffc2d0;box-shadow:0 10px 26px rgba(0,0,0,.35),0 0 22px rgba(255,90,130,.32)}
-.us-isola-count{position:absolute;left:74px;top:2px;z-index:1;padding:1px 5px;border-radius:999px;background:#ff5a7a;color:#fff;font:800 10.5px/1.25 var(--us-font-ui,'Figtree',sans-serif);pointer-events:none;box-shadow:0 2px 6px rgba(0,0,0,.3)}
+.top.us-premium-top[data-us-isola="open"] .us-isola.is-receiving{border-color:rgba(255,138,166,.42);box-shadow:0 10px 26px rgba(0,0,0,.35),0 0 22px rgba(255,90,130,.32)}
+.us-isola-count{position:absolute;left:calc(50% - var(--us-isola-group-w,185px) / 2 + 38px);top:2px;z-index:1;padding:1px 5px;border-radius:999px;background:#ff5a7a;color:#fff;font:800 10.5px/1.25 var(--us-font-ui,'Figtree',sans-serif);pointer-events:none;box-shadow:0 2px 6px rgba(0,0,0,.3)}
 
 /* ---------- Il vostro angolo: the level, then Voi · Guardaroba · Premi (tavola, 25/11/2026) ---------- */
 #usAngolo .us-angolo-livello{display:grid;grid-template-columns:minmax(0,1fr);min-width:0}
@@ -245,8 +247,8 @@
    island, from your character (me) or from between the two (both). Fixed colours: it sits on the photo. ---------- */
 .top.us-premium-top .us-fumetto{position:absolute;left:50%;top:calc(50% + 34px);z-index:3;width:min(262px,calc(100vw - 48px));margin-left:calc(min(262px,calc(100vw - 48px)) / -2);transform-origin:var(--us-fumetto-tail,49px) -8px;transform:scale(.4) translateY(-10px);opacity:0;pointer-events:none;transition:transform .42s cubic-bezier(.2,.9,.25,1.15),opacity .2s ease}
 .top.us-premium-top .us-fumetto[hidden]{display:none}
-.top.us-premium-top .us-fumetto[data-speaker="me"]{--us-fumetto-tail:calc(min(262px,calc(100vw - 48px)) / 2 + 25px - var(--us-isola-open-w) / 2)}
-.top.us-premium-top .us-fumetto[data-speaker="both"]{--us-fumetto-tail:calc(min(262px,calc(100vw - 48px)) / 2 + 48px - var(--us-isola-open-w) / 2)}
+.top.us-premium-top .us-fumetto[data-speaker="me"]{--us-fumetto-tail:calc(min(262px,calc(100vw - 48px)) / 2 + 21px - var(--us-isola-group-w,185px) / 2)}
+.top.us-premium-top .us-fumetto[data-speaker="both"]{--us-fumetto-tail:calc(min(262px,calc(100vw - 48px)) / 2 + 36px - var(--us-isola-group-w,185px) / 2)}
 .top.us-premium-top .us-fumetto[data-open]{transform:none;opacity:1;pointer-events:auto;transition-delay:.4s}
 .us-fumetto-body{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:6px;width:100%;min-height:0;margin:0;padding:12px 14px 11px;border:0;border-radius:18px;background:#f7efe9;box-shadow:0 12px 28px rgba(0,0,0,.35);color:#1a1020;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .us-fumetto-body::before{content:"";position:absolute;left:calc(var(--us-fumetto-tail,49px) - 8px);top:-7px;width:16px;height:16px;border-radius:3px;background:#f7efe9;transform:rotate(45deg)}
@@ -454,7 +456,7 @@ html.us-intro-open .app *,html.us-intro-open .app *::before,html.us-intro-open .
 .us-intro-other.is-duo svg{width:var(--us-intro-duo,84px)}
 html.us-intro-open .us-fumetto{visibility:hidden}
 /* Giro 02/12: the status pill (offline, update) sits where the bubble opens; the bubble waits under it, as during the intro. */
-html:has(#appStatusBar:not([hidden])) .us-fumetto{visibility:hidden}
+html:is([data-us-avviso],#x.x) .us-fumetto{visibility:hidden}
 /* Crea il tuo personaggio (27/11/2026): the shapes and the colours in the bubble, on its paper. */
 /* Each colour at least 44px tall and 40px wide (27/11/2026): under 402px the eight go on two rows of four. */
 @media (prefers-reduced-motion:reduce){.us-intro,.us-intro-hole,.us-intro-guide,.us-intro-bubble,.us-intro-other{transition:none!important}.us-intro-guide svg,.us-intro-hole.is-tap::after{animation:none!important}}

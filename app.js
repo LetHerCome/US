@@ -55,6 +55,29 @@ function schedulePageHydration(id,{force=false}={}){
   // starts after the browser has had one frame to commit the navigation.
   requestAnimationFrame(()=>setTimeout(run,0));
 }
+// Which page is open, the photo in focus, the photo missing, the pill of the network, the countdown's
+// sheet: written once on <html> and <body> for the styles (22/12/2026). They used to ask the root,
+// :root:has(#home.page.active) and 40 more, and the phone looked for the answer in the whole page at
+// every frame of every animation: the largest part of each tap, and work even with the app at rest.
+// So no :has() on html, body or :root (tests/stato-pagina.test.js); the «#x.x.x» beside each attribute
+// in the styles matches nothing: it only keeps the priority the rule had with :has(). go() writes it at once, for who
+// reads the colours right after; the observer sees whoever else changes one of these.
+function usPaintState(){
+  const at=id=>document.getElementById(id),hero=at('homeHero'),pill=at('appStatusBar');
+  const state={usPage:document.querySelector('.page.active')?.id,usFocus:hero?.classList.contains('us-oggi-focus'),usSenzaFoto:Boolean(hero)&&!hero.classList.contains('has-home-photo'),
+    usAvviso:Boolean(pill)&&!pill.hidden,usCountdownAperto:at('usCountdownSheet')?.classList.contains('open')};
+  for(const el of [document.documentElement,document.body])for(const [key,on] of Object.entries(state)){
+    const value=on===true?'':on||undefined;
+    if(el.dataset[key]===value)continue;
+    if(value===undefined)delete el.dataset[key];else el.dataset[key]=value;
+  }
+}
+(function usWatchState(){
+  usPaintState();
+  if(typeof MutationObserver!=='function')return;
+  const watch=new MutationObserver(usPaintState);
+  for(const id of [...pages,'homeHero','appStatusBar','usCountdownSheet']){const el=document.getElementById(id);if(el)watch.observe(el,{attributes:true,attributeFilter:['class','hidden']});}
+})();
 function go(id,options={}){
   const current=document.querySelector('.page.active')?.id;
   if(current===id){
@@ -82,6 +105,7 @@ function go(id,options={}){
     if(pageId===id && options.swipe && !options.motionCommit)el.classList.add(options.swipe==='next'?'swipe-next':'swipe-prev');
     el.classList.toggle('active',pageId===id);
   });
+  usPaintState();
   if(options.nav&&!options.motionCommit&&direction)animatePageEntry(document.getElementById(id),direction);
   document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===id));
   if(options.swipe&&!options.motionCommit)setTimeout(()=>document.getElementById(id)?.classList.remove('swipe-next','swipe-prev'),190);
@@ -2638,6 +2662,7 @@ function setOggiFocusPhoto(active){
   usOggiFocusPhotoActive=active;
   const hero=document.getElementById('homeHero');
   hero?.classList.toggle('us-oggi-focus',active);
+  usPaintState();
   document.getElementById('usOggiFocusToggle')?.setAttribute('aria-pressed',String(active));
   const fadeTargets=[document.getElementById('usOggiCalendarWidget'),document.getElementById('usDailyRitual'),document.getElementById('distanceWidget'),document.getElementById('usCountdownDisplay'),document.getElementById('usCountdownEntry'),document.getElementById('usOggiNext')];
   for(const el of fadeTargets){

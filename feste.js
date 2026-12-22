@@ -154,9 +154,9 @@ function paintAngolo() {
     <div class="us-stemmi-row">${crests.map((c) => `<button type="button" class="us-stemmi-item" data-feste-crest="${esc(c.id)}" aria-label="${esc(crestName(c))}">${crestSvg(c, 66)}<b>${esc(crestName(c))}</b></button>`).join('')}${next ? `<div class="us-stemmi-item is-next"><span class="us-stemmi-empty" aria-hidden="true"><span class="us-icon" data-us-icon="sparkle"></span></span><b>${esc(crestName(next))}</b><small>${esc(next.hint)}</small></div>` : ''}</div>`;
 }
 
-// ---------- the Lucine on the logo at the top (its capsule, 76 x 46 px, drawn at 3x) ----------
+// ---------- the Lucine on the US symbol ----------
 const q = (p0, p1, p2, t) => [(1 - t) ** 2 * p0[0] + 2 * (1 - t) * t * p1[0] + t * t * p2[0], (1 - t) ** 2 * p0[1] + 2 * (1 - t) * t * p1[1] + t * t * p2[1]];
-const SEGS = [[[4, 84], [-4, 14], [52, -4]], [[52, -4], [83, 10], [114, -6]], [[114, -6], [145, 10], [176, -4]], [[176, -4], [232, 14], [224, 84]]];
+const SEGS = [[[52, 120], [40, 86], [58, 56]], [[58, 56], [93, 74], [128, 50]], [[128, 50], [163, 74], [198, 56]], [[198, 56], [216, 86], [204, 120]]];
 const GARLAND = (() => {
   let wire = `M${SEGS[0][0].join(' ')}`;
   const bulbs = [];
@@ -183,11 +183,10 @@ function paintLucine() {
     let svg = brand.querySelector(':scope > .us-lucine');
     if (!on) { svg?.remove(); brand.classList.remove('has-lucine'); continue; }
     if (!svg) {
-      brand.insertAdjacentHTML('beforeend', `<svg class="us-lucine" viewBox="0 0 228 138" aria-hidden="true" focusable="false">${GARLAND}</svg>`);
+      brand.insertAdjacentHTML('beforeend', `<svg class="us-lucine" viewBox="0 0 256 256" aria-hidden="true" focusable="false">${GARLAND}</svg>`);
       brand.classList.add('has-lucine');
       // A touch lights them all together for a moment.
-      const isola = brand.closest('.top')?.querySelector('.us-isola') || brand;
-      if (!isola.dataset.festeTap) { isola.dataset.festeTap = '1'; isola.addEventListener('pointerdown', () => { if (effectOn('lucine')) { allOn = 4; light(); } }); }
+      if (!brand.dataset.festeTap) { brand.dataset.festeTap = '1'; brand.addEventListener('pointerdown', () => { if (effectOn('lucine')) { allOn = 4; light(); } }); }
     }
   }
   light();

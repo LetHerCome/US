@@ -18,11 +18,14 @@ const launchScript = () => {
 };
 
 test('the opening: markup, one movement, the timings and the way out', () => {
-  assert.match(html, /<div class="us-launch-intro" id="usLaunchIntro" aria-hidden="true"><span class="bg"><\/span><span class="puck"><span class="capsule"><\/span><span class="logo"><\/span><\/span><span class="wait" translate="no"><\/span><\/div>/);
+  assert.match(html, /<div class="us-launch-intro" id="usLaunchIntro" aria-hidden="true"><span class="bg"><\/span><span class="puck"><span class="mark"><\/span><span class="logo"><\/span><\/span><span class="wait" translate="no"><\/span><\/div>/);
   const js = launchScript();
   assert.match(js, /if \(!intro \|\| \(!native && !standalone\)\) \{ intro\?\.remove\(\); return; \}/);
   assert.match(js, /const MIN_MS = 300, MAX_MS = 3200, FLY_MS = 540;/);
   assert.match(html, /\.us-launch-intro \.logo\{[^}]*url\("\/assets\/derived\/brand\/us-launch-letters-v3\.png"\)/);
+  // The white letters turn, on the way, into the symbol of the lunetta (its same picture).
+  assert.match(html, /\.us-launch-intro \.mark\{[^}]*url\("\/assets\/derived\/runtime\/us-symbol-256-v1\.png"\)/);
+  assert.match(html, /<img class="us-top-brand-art" src="\/assets\/derived\/runtime\/us-symbol-256-v1\.png"/);
   assert.match(read('service-worker.js'), /versioned\("\/assets\/derived\/brand\/us-launch-letters-v3\.png"\)/);
   assert.match(js, /Promise\.race\(\[Promise\.all\(\[ready, wait\(min\)\]\), wait\(MAX_MS\)\]\)/);
   assert.match(js, /Promise\.resolve\(w\.UsAppReady\?\.whenReady\)/);

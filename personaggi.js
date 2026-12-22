@@ -457,7 +457,7 @@
   // Patch 1.7.2 (tavola approvata il 18/12/2026): three sizes for the small avatars, never below
   // 32 px: in the pills (the chip of Come stai, the daily question, the window of the angolo),
   // at the top right (the round button of the Profilo), in the cards of the pages.
-  const AV_SIZE = Object.freeze({ pill: 32, isola: 36, top: 44, card: 64 });
+  const AV_SIZE = Object.freeze({ pill: 32, top: 44, card: 64 });
 
   // ---------------------------------------------------------------- you, top right
   // The same drawing as the last one written (its ids aside) is left where it is, as the
@@ -529,6 +529,7 @@
   function openAngolo(place = '') {
     const sheet = angolo();
     if (!sheet || !w.usProfile?.couple_id) return false;
+    entered();
     paintDuo();
     paintWardrobeNow();
     refreshLookUnlocks().then(paintWardrobe);
@@ -719,11 +720,20 @@
   // it closes after 6 s. It opens by itself once, the first time, and again
   // when you reach a new level (with a party). Not for a phone without the
   // couple yet: then it is only the symbol.
-  // Patch 1.7.2 (founder, 22/12/2026): closed it is the logo (struttura.css), the two of you
-  // wait under it and lean out as it opens, the words beside them. ISOLA_THEM: the other
-  // person's centre, from the left of the open island.
-  const ISOLA_MS = 6000, PEEK_MS = 4200, ISOLA_OPEN_W = 236, ISOLA_THEM = 71.5;
+  // struttura.css: the two's window takes ISOLA_DUO_W in the row (80 px, 4 px of air each side
+  // left out), then the gap, then the words. Patch 1.7.2: 8 px wider for the 32 px avatars
+  // (AV_SIZE.pill), so the room on each side of the island stays the same.
+  const ISOLA_MS = 6000, PEEK_MS = 4200, ISOLA_DUO_W = 72, ISOLA_GAP = 8, ISOLA_GROUP_W = 185;
   const isola = () => d?.getElementById('usIsola');
+  // The two and the words are one block centred in the island (01/12/2026): its width,
+  // on the bar as --us-isola-group-w, places the «×N» and the bubble's tail (struttura.css).
+  function measureIsola(button = isola()) {
+    const win = button?.querySelector?.('[data-us-isola-duo]'), words = button?.querySelector?.('.us-isola-words');
+    const width = ISOLA_DUO_W + ISOLA_GAP + (words?.offsetWidth || 0);
+    if (!win?.offsetWidth || !words?.offsetWidth) return ISOLA_GROUP_W;
+    button.closest?.('.top')?.style?.setProperty?.('--us-isola-group-w', `${width}px`);
+    return width;
+  }
   let isolaTimer = 0, receiving = null, hopAt = 0;
   const paired = () => Boolean(w.usProfile?.couple_id) && ['francesco', 'beatrice'].every((role) => profiles().some((p) => p?.role === role));
   const levelNow = () => Number(w.USProgression?.getState?.()?.level) || 0;
@@ -736,12 +746,13 @@
     const level = levelNow();
     const words = button.querySelector('[data-us-isola-level]');
     if (words) words.textContent = level ? `Livello ${level} · tocca qui` : 'Tocca qui';
+    measureIsola(button);
     labelIsola();
     const duo = button.querySelector('[data-us-isola-duo]');
     const mine = myRole(), duoRoles = [mine, mine === 'beatrice' ? 'francesco' : 'beatrice'];
     // Receiving the hearts, the other person keeps their heart eyes (and their hop) until the island closes.
     if (!duo || (receiving && duo.dataset.receiving)) return;
-    put(duo, duoRoles.map((role) => character(role, { size: AV ? AV_SIZE.isola : 38, live: true, ...(receiving && role !== mine ? { reaction: 'cuore' } : reaction ? { reaction } : { react: true }) })).join(''));
+    put(duo, duoRoles.map((role) => character(role, { size: AV ? AV_SIZE.pill : 38, live: true, ...(receiving && role !== mine ? { reaction: 'cuore' } : reaction ? { reaction } : { react: true }) })).join(''));
     if (receiving) duo.dataset.receiving = '1'; else delete duo.dataset.receiving;
   }
   function labelIsola() {
@@ -755,8 +766,10 @@
     const top = button.closest('.top');
     const was = button.getAttribute('aria-expanded') === 'true';
     if (open && !paired()) open = false;
-    // Painted closed first, then opened: the two rise from below.
+    // Painted closed first, then opened: the characters rise from below.
     if (open && !was) { paintIsola({ reaction }); void button.offsetWidth; }
+    // Measured again at each opening: the fonts or the English words may have come since.
+    if (open) measureIsola(button);
     button.setAttribute('aria-expanded', String(open));
     if (top?.dataset) { if (open) top.dataset.usIsola = 'open'; else delete top.dataset.usIsola; }
     if (open) { labelIsola(); isolaTimer = setTimeout(() => setIsola(false), ms); }
@@ -791,12 +804,16 @@
   function cuoriVerso() {
     const at = isolaInVista({ open: Boolean(receiving) });
     if (!at) return null;
-    // The other person, measured when the island is open and drawn; otherwise their place in it once open.
+    // The other person, measured when the island is open and drawn; otherwise their place
+    // in the block centred in the island (struttura.css since 01/12/2026: the window 72 px
+    // first, two characters of 38 px overlapping by 12, the block starting with the first
+    // one): 26 + 19 px in from the block's left.
     const them = at.button?.getAttribute?.('aria-expanded') === 'true' ? at.button.querySelectorAll?.('[data-us-isola-duo] .us-char')?.[1] : null;
     const r = them?.getBoundingClientRect?.();
     if (r && r.width && r.height) return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) };
-    const vw = d.documentElement?.clientWidth || w.innerWidth || 390;
-    return { x: Math.round(at.x - Math.min(ISOLA_OPEN_W, vw - 100) / 2 + ISOLA_THEM), y: Math.round(at.y - 2) };
+    // Avatars (11/12/2026): two of 28 px, 8.4 px apart (avatar-editor.css): 36.4 + 14 px in.
+    // Patch 1.7.2: two of 32 px (AV_SIZE.pill) in the 80 px window, the second centred 57 px in.
+    return { x: Math.round(at.x - measureIsola(at.button) / 2 + (AV ? 57 : 26 + 19)), y: Math.round(at.y - 2) };
   }
   // Free for a moment of its own: there to see, no hearts arriving, no bubble, not in Impostazioni.
   function isolaLibera(options) {
@@ -842,7 +859,7 @@
   let eccotiWas = null;
   function endEccoti() {
     const b = isola()?.querySelector('.us-isola-words b');
-    if (eccotiWas !== null && b) { b.textContent = eccotiWas; }
+    if (eccotiWas !== null && b) { b.textContent = eccotiWas; measureIsola(); }
     eccotiWas = null;
   }
   const nameOf = (role) => String(profileOf(role)?.display_name || (role === myRole() ? w.usProfile?.display_name : '') || '').replace(/\s+/g, ' ').trim().slice(0, 40);
@@ -857,6 +874,7 @@
     if (b) {
       eccotiWas = b.textContent;
       b.textContent = typeof w.usT === 'function' ? w.usT('Eccoti, {name}', { name }) : `Eccoti, ${name}`;
+      measureIsola(button);
     }
     if (reducedMotion()) return true;
     button.animate?.(squeeze('1.08', 0.4), { duration: 460, easing: 'cubic-bezier(.22,1.45,.36,1)' });
@@ -1000,7 +1018,13 @@
   // with nothing else open.
   const ISOLA_KEY = () => `us:isola:v1:${w.usProfile?.id || ''}`;
   function readSeen() { try { return JSON.parse(w.localStorage?.getItem(ISOLA_KEY()) || 'null'); } catch (_) { return null; } }
-  function writeSeen(level) { try { w.localStorage?.setItem(ISOLA_KEY(), JSON.stringify({ level })); } catch (_) {} }
+  function writeSeen(level, more) { try { w.localStorage?.setItem(ISOLA_KEY(), JSON.stringify({ ...readSeen(), level, ...more })); } catch (_) {} }
+  // Who never went into «Il vostro angolo» sees the symbol open by itself once a day, three days
+  // at most (founder, 22/12/2026: «renderla piu intuibile senza cambiare niente di base»): from
+  // the day after the first one, and never again once they have been inside.
+  const PEEK_DAYS = 3;
+  const dayNow = () => { const t = new Date(); return `${t.getFullYear()}-${t.getMonth() + 1}-${t.getDate()}`; };
+  const entered = () => { const seen = readSeen(); if (seen && !seen.inside) writeSeen(Number(seen.level) || 0, { inside: true }); };
   let peekTimer = 0, peekTries = 0;
   // At launch the couple, the level and the first screens arrive in any
   // order, on a slow phone many seconds late: a moment that is not ready yet
@@ -1022,7 +1046,7 @@
       if (busy) { if (++peekTries < PEEK_TRIES) maybePeek(true); return; }
       if (isola()?.getAttribute('aria-expanded') === 'true') return;
       const seen = readSeen();
-      if (!seen) { writeSeen(level); if (!w.UsRicorda) setIsola(true, { ms: PEEK_MS, reaction: 'cuore' }); return; }
+      if (!seen) { writeSeen(level, { day: dayNow() }); if (!w.UsRicorda) setIsola(true, { ms: PEEK_MS, reaction: 'cuore' }); return; }
       if (level > (Number(seen.level) || 0)) {
         writeSeen(level);
         const rank = typeof w.bondRankTitle === 'function' ? w.bondRankTitle(level) : '';
@@ -1030,6 +1054,10 @@
         return;
       }
       if (level < (Number(seen.level) || 0)) writeSeen(level);
+      if (!seen.inside && seen.day !== dayNow() && (Number(seen.peeks) || 0) < PEEK_DAYS) {
+        writeSeen(level, { day: dayNow(), peeks: (Number(seen.peeks) || 0) + 1 });
+        setIsola(true, { ms: PEEK_MS, reaction: 'cuore' });
+      }
     }, retry ? PEEK_WAIT[Math.min(peekTries - 1, PEEK_WAIT.length - 1)] : 900);
   }
 

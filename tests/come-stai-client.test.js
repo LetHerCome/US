@@ -153,8 +153,8 @@ test('the sheet and the Oggi row: the gesture, «Mandato ♡», the Noi calendar
   assert.match(css, /\.us-status-person>button\{[^}]*min-height:48px/);
   assert.match(css, /\.us-status-group \.us-status-act\{height:30px;[^}]*background:#b8432f;/);
   assert.match(css, /\.us-status-plus\{[^}]*background:var\(--us-rosa,#ff7c96\);[^}]*animation:us-status-beat/);
-  assert.match(css, /prefers-reduced-motion:reduce\)\{#home #homeHero \.us-status-plus\{animation:none\}/);
-  assert.match(css, /:root\[data-us-motion="reduced"\] #home #homeHero \.us-status-plus\{animation:none\}/);
+  assert.match(css, /prefers-reduced-motion:reduce\)\{#home #homeHero \.us-status-plus,#home #homeHero \.us-status-plus::after\{animation:none\}/);
+  assert.match(css, /:root\[data-us-motion="reduced"\] #home #homeHero \.us-status-plus::after\{animation:none\}/);
   assert.match(css, /\.us-status-trip button\{min-height:44px/);
   const module = read('member-status.js');
   assert.match(module, /db\.rpc\('respond_member_status', \{ p_status_set_at: state\.partner\.set_at, p_gesture: g \}\)/);

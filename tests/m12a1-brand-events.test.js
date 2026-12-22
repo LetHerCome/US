@@ -17,10 +17,7 @@ const RUNTIME = 'assets/derived/runtime/us-symbol-256-v1.png';
 // ---------------------------------------------------------------- TOP BAR
 
 test('top bar: the centre is the canonical identity used by the PWA icon and launcher, not a UI variant', () => {
-  // Patch 1.7.2 (founder, 22/12/2026): the white letters on the colours of the app icon, both from
-  // the app icon's own script (scripts/build-app-icon-v3.py).
-  assert.match(topBar, /<div class="us-top-brand" role="img" aria-label="US"><span class="us-top-brand-art" aria-hidden="true"><\/span><\/div>/);
-  assert.match(read('struttura.css'), /--us-marchio-lettere:url\("\/assets\/derived\/brand\/us-launch-letters-v3\.png"\)/);
+  assert.match(topBar, new RegExp(`<div class="us-top-brand" role="img" aria-label="US"><img class="us-top-brand-art" src="/${RUNTIME}"`));
   assert.doesNotMatch(html, /us-symbol-ui-crisp-v1/, 'the old UI logo is used nowhere');
   assert.doesNotMatch(read('service-worker.js'), /us-symbol-ui-crisp-v1/);
   const webManifest = JSON.parse(read('manifest.webmanifest'));
@@ -34,6 +31,7 @@ test('top bar: the centre is the canonical identity used by the PWA icon and lau
 
 test('top bar: accessible, inert, centred, and still three balanced zones', () => {
   assert.match(topBar, /class="us-top-brand" role="img" aria-label="US"/);
+  assert.match(topBar, /class="us-top-brand-art"[^>]*alt="" aria-hidden="true"/);
   const css = read('identity.css');
   assert.match(css, /\.top\.us-premium-top \.us-top-brand\{grid-column:2;[^}]*overflow:hidden;pointer-events:none/);
   assert.match(css, /\.us-top-brand-art\{[^}]*height:58px;width:58px/, 'the square mark is cropped inside the 38px bar slot');

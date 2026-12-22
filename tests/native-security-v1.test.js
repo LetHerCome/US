@@ -605,14 +605,14 @@ test('N1 settings: riga locale, logout rimuove la protezione solo dopo signOut',
 test('N1 HTML/CSS: lo shield copre tutto e il lock sta sopra ogni layer', () => {
   const html = read('index.html');
   const css = read('app-lock.css');
-  const body = html.indexOf('<body>');
+  const body = html.indexOf('<body ');
   assert.ok(html.indexOf('id="usAppLock"') > body && html.indexOf('id="usAppLock"') < html.indexOf('id="authOverlay"'));
   assert.ok(html.indexOf('href="/app-lock.css') < body, 'CSS del lock bloccante nel head');
   assert.ok(html.indexOf('src="/app-lock.js') > html.indexOf('src="/platform.js') && html.indexOf('src="/app-lock.js') < html.indexOf('src="/app.js'));
   assert.match(css, /html\.us-app-lock-pending body > :not\(#usAppLock\),\s*html\.us-app-locked body > :not\(#usAppLock\)\{\s*visibility:hidden!important;/);
   assert.match(read('ui-foundation.css'), /--us-layer-app-lock:2147483000;/);
   const build = read('scripts/build-capacitor-web.mjs');
-  assert.match(build, /<html lang="it" class="us-app-lock-pending">/);
+  assert.match(build, /<html lang="it" class="us-app-lock-pending"/);
   for (const file of ['scripts/build-capacitor-web.mjs', 'scripts/build-cloudflare-pages.mjs']) {
     assert.match(read(file), /'app-lock\.js',\r?\n  'app-lock\.css',/);
   }

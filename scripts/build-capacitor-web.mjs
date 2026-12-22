@@ -219,13 +219,13 @@ html = html
   )
   // Native Security V1: the native shell starts behind the app-lock shield so
   // nothing private paints before app-lock.js has asked the native lock state.
-  .replace(/<html lang="it">/, '<html lang="it" class="us-app-lock-pending">');
+  .replace(/<html lang="it"/, '<html lang="it" class="us-app-lock-pending"');
 if (
   html.includes(sourceCdn) ||
   !html.includes('src="/vendor/supabase.js"') ||
   !html.includes('src="/native-entry.js"') ||
   !html.includes('href="/native-frameless.css"') ||
-  !html.includes('<html lang="it" class="us-app-lock-pending">') ||
+  !html.includes('<html lang="it" class="us-app-lock-pending"') ||
   !html.includes('id="usAppLock"') ||
   html.includes('rel="manifest"') ||
   html.includes('src="/stories.js') ||
