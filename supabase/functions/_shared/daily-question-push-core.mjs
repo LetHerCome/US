@@ -31,6 +31,7 @@
 
 import { buildNotification, deliverNotification, recipientLocales, webPushPayload } from './notification-core.mjs';
 import { quietRecipients } from './come-stai-push-core.mjs';
+import { mapSome, selectAll, selectIn } from './many-rows.mjs';
 
 export const DAILY_QUESTION_EVENT_TYPE = 'daily_question';
 export const DAILY_QUESTION_PUSH_TTL_SECONDS = 60 * 60 * 12;
@@ -144,7 +145,12 @@ function outcomeOf(result) {
  * @param options.native            trasporto nativo (native-push-transport.mjs) o null
  */
 export async function dispatchDailyQuestionPush(admin, options) {
-  const { now = new Date(), ensureVapid, sendNotification, native = null } = options || {};
+  const { now = new Date(), sendNotification, native = null } = options || {};
+  // Read once for everyone sent together; a failed read is tried again by the next one.
+  let vapid = null;
+  const ensureVapid = typeof options?.ensureVapid === 'function'
+    ? () => (vapid ||= Promise.resolve(options.ensureVapid()).catch((error) => { vapid = null; throw error; }))
+    : undefined;
   const clock = romeClock(now);
   if (clock.hour < DAILY_QUESTION_SEND_START_HOUR || clock.hour >= DAILY_QUESTION_SEND_END_HOUR) {
     return { day: clock.day, reason: 'outside-window', delivered: 0, recipients: [] };
@@ -159,23 +165,24 @@ export async function dispatchDailyQuestionPush(admin, options) {
   if (questionError) throw questionError;
   if (!question?.id) return { day: clock.day, reason: 'question-not-ready', delivered: 0, recipients: [] };
 
-  const { data: profiles, error: profilesError } = await admin.from('profiles').select('id,couple_id,display_name');
+  const { data: profiles, error: profilesError } = await selectAll((from, to) => admin.from('profiles')
+    .select('id,couple_id,display_name').order('id').range(from, to));
   if (profilesError) throw profilesError;
   const members = (profiles || []).filter((profile) => profile.id && profile.couple_id);
   if (!members.length) return { day: clock.day, questionId: question.id, reason: 'no-members', delivered: 0, recipients: [] };
   const memberIds = members.map((member) => member.id);
 
   // Preferenza today: riga assente o lettura fallita = attiva (come send-web-push).
-  const { data: preferences, error: preferenceError } = await admin.from('notification_preferences')
+  const { data: preferences, error: preferenceError } = await selectIn(memberIds, (ids) => admin.from('notification_preferences')
     .select('user_id,today')
-    .in('user_id', memberIds);
+    .in('user_id', ids));
   const disabled = new Set(preferenceError ? [] : (preferences || [])
     .filter((preference) => preference.today === false)
     .map((preference) => preference.user_id));
 
-  const { data: answers, error: answersError } = await admin.from('daily_answers')
+  const { data: answers, error: answersError } = await selectAll((from, to) => admin.from('daily_answers')
     .select('user_id,created_at')
-    .eq('question_id', question.id);
+    .eq('question_id', question.id).order('user_id').range(from, to));
   if (answersError) throw answersError;
   const answered = new Set((answers || []).map((answer) => answer.user_id));
   const answeredAt = new Map((answers || []).map((answer) => [answer.user_id, answer.created_at]));
@@ -198,56 +205,50 @@ export async function dispatchDailyQuestionPush(admin, options) {
     }
   }
 
-  const { data: logged, error: loggedError } = await admin.from('push_event_log')
+  const { data: logged, error: loggedError } = await selectIn(memberIds.map((id) => dailyQuestionDedupeKey(question.id, id)), (keys) => admin.from('push_event_log')
     .select('dedupe_key')
-    .in('dedupe_key', memberIds.map((id) => dailyQuestionDedupeKey(question.id, id)));
+    .in('dedupe_key', keys));
   if (loggedError) throw loggedError;
   const alreadyNotified = new Set((logged || []).map((row) => row.dedupe_key));
 
-  const recipients = [];
-  let delivered = 0;
-  for (const user of members) {
-    if (disabled.has(user.id)) { recipients.push({ userId: user.id, outcome: 'disabled-by-preference' }); continue; }
-    if (answered.has(user.id)) { recipients.push({ userId: user.id, outcome: 'already-answered' }); continue; }
-    if (eveningPartner.has(user.id)) { recipients.push({ userId: user.id, outcome: 'evening-reminder' }); continue; }
-    if (alreadyNotified.has(dailyQuestionDedupeKey(question.id, user.id))) { recipients.push({ userId: user.id, outcome: 'deduplicated' }); continue; }
+  // Più persone insieme (mapSome): con tante coppie il giro resta breve.
+  const recipients = await mapSome(members, async (user) => {
+    if (disabled.has(user.id)) return { userId: user.id, outcome: 'disabled-by-preference' };
+    if (answered.has(user.id)) return { userId: user.id, outcome: 'already-answered' };
+    if (eveningPartner.has(user.id)) return { userId: user.id, outcome: 'evening-reminder' };
+    if (alreadyNotified.has(dailyQuestionDedupeKey(question.id, user.id))) return { userId: user.id, outcome: 'deduplicated' };
     // Un errore su un utente non blocca l'altro; nessuna chiave resta consumata
     // senza consegna, quindi il run successivo riprova.
-    let result;
     try {
-      result = await deliverToUser(admin, { question, user, locale: locales.get(user.id), ensureVapid, sendNotification, native });
+      return { userId: user.id, ...await deliverToUser(admin, { question, user, locale: locales.get(user.id), ensureVapid, sendNotification, native }) };
     } catch (error) {
-      result = { outcome: 'error', delivered: 0, failed: 0, error: error instanceof Error ? error.message : 'unknown' };
+      return { userId: user.id, outcome: 'error', delivered: 0, failed: 0, error: error instanceof Error ? error.message : 'unknown' };
     }
-    if (result.outcome === 'delivered') delivered += 1;
-    recipients.push({ userId: user.id, ...result });
-  }
+  });
+  const delivered = recipients.filter((recipient) => recipient.outcome === 'delivered').length;
   if (!evening) return { day: clock.day, questionId: question.id, delivered, recipients };
 
-  const eveningRecipients = [];
-  let eveningDelivered = 0;
+  let eveningRecipients = [];
   if (eveningPartner.size) {
-    const { data: eveningLogged, error: eveningLoggedError } = await admin.from('push_event_log')
+    const { data: eveningLogged, error: eveningLoggedError } = await selectIn([...eveningPartner.keys()].map((id) => dailyEveningDedupeKey(clock.day, id)), (keys) => admin.from('push_event_log')
       .select('dedupe_key')
-      .in('dedupe_key', [...eveningPartner.keys()].map((id) => dailyEveningDedupeKey(clock.day, id)));
+      .in('dedupe_key', keys));
     if (eveningLoggedError) throw eveningLoggedError;
     const eveningDone = new Set((eveningLogged || []).map((row) => row.dedupe_key));
     // Come stai che conta (D11/D19): at work or studying, the reminder waits
     // (no key claimed): this same run, every 10 minutes until 22, tries again.
     const quiet = await quietRecipients(admin, [...eveningPartner.keys()], now);
-    for (const [userId, partner] of eveningPartner) {
-      const user = members.find((member) => member.id === userId);
-      if (eveningDone.has(dailyEveningDedupeKey(clock.day, userId))) { eveningRecipients.push({ userId, outcome: 'deduplicated' }); continue; }
-      if (quiet.has(userId)) { eveningRecipients.push({ userId, outcome: 'deferred' }); continue; }
-      let result;
+    const byId = new Map(members.map((member) => [member.id, member]));
+    eveningRecipients = await mapSome([...eveningPartner], async ([userId, partner]) => {
+      if (eveningDone.has(dailyEveningDedupeKey(clock.day, userId))) return { userId, outcome: 'deduplicated' };
+      if (quiet.has(userId)) return { userId, outcome: 'deferred' };
       try {
-        result = await deliverEveningToUser(admin, { question, day: clock.day, user, partner, locale: locales.get(userId), ensureVapid, sendNotification, native });
+        return { userId, ...await deliverEveningToUser(admin, { question, day: clock.day, user: byId.get(userId), partner, locale: locales.get(userId), ensureVapid, sendNotification, native }) };
       } catch (error) {
-        result = { outcome: 'error', delivered: 0, failed: 0, error: error instanceof Error ? error.message : 'unknown' };
+        return { userId, outcome: 'error', delivered: 0, failed: 0, error: error instanceof Error ? error.message : 'unknown' };
       }
-      if (result.outcome === 'delivered') eveningDelivered += 1;
-      eveningRecipients.push({ userId, ...result });
-    }
+    });
   }
+  const eveningDelivered = eveningRecipients.filter((recipient) => recipient.outcome === 'delivered').length;
   return { day: clock.day, questionId: question.id, delivered, recipients, evening: { delivered: eveningDelivered, recipients: eveningRecipients } };
 }

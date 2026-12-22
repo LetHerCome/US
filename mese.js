@@ -271,7 +271,7 @@
     } else if (k === 'intesa') {
       const same = Number(card.same) || 0, all = Number(card.total) || 0;
       const close = all && same / all >= 0.6;
-      body = `<span class="glow4"></span><span class="lead3">In Gioca avete scelto uguale</span><span class="word4">${esc(same)} su ${esc(all)}</span><span class="meta4">${close ? 'Vi conoscete bene' : 'Ancora da scoprire'}</span><span class="bigduo">${who(me, 112, close ? { reaction: 'cuore' } : {})}${who(other, 112, close ? { reaction: 'cuore' } : {})}</span>`;
+      body = `<span class="glow4"></span><span class="lead3">In Gioca avete scelto uguale</span><span class="word4" style="--w:${fit(`${same} su ${all}`, 54, 8, 34)}px">${esc(same)} su ${esc(all)}</span><span class="meta4">${close ? 'Vi conoscete bene' : 'Ancora da scoprire'}</span><span class="bigduo">${who(me, 112, close ? { reaction: 'cuore' } : {})}${who(other, 112, close ? { reaction: 'cuore' } : {})}</span>`;
     }
     const rareBits = card.rare && !card.gone ? `${k === 'foto' ? '' : '<div class="rare-seal"><span><b>★</b>RARA</span></div>'}<div class="goldframe"></div>` : '';
     const gone = card.gone ? '<div class="gone">Questo ricordo non c’è più</div>' : '';
@@ -471,7 +471,7 @@
       node.style.zIndex = String(100 - i);
       const off = Math.min(i, 4);
       node.style.transform = `translate(${off * 1.5}px, ${off * 3}px) rotate(${(i % 2 ? 1 : -1) * off * 0.6}deg)`;
-      return { node, data: state.pack.cards[i], flipped: false };
+      return { node, data: state.pack.cards[i], flipped: false, at: 0 };
     });
     paintPhotos(box);
     paintCount(l); bindTop(l);
@@ -512,16 +512,20 @@
       const g = drag; drag = null; if (!g) return;
       const dist = Math.hypot(g.dx, g.dy);
       if (!t.flipped) { if (dist < 12) flip(l, t); return; }
+      if (dist < 12 && turning(t)) return;
       if (dist < 12 || dist > 70) toss(l, t, dist < 12 ? null : g);
       else node.animate?.([{ transform: node.style.transform }, { transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.2,1.4,.4,1)' });
       if (dist >= 12 && dist <= 70) node.style.transform = 'none';
     };
     node.onpointercancel = () => { drag = null; node.style.transform = 'none'; };
     node.onpointerleave = () => { if (t.data.rare && t.flipped && !drag) node.querySelector('.inner').style.transform = 'rotateY(180deg)'; };
-    node.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (!t.flipped) flip(l, t); else toss(l, t, null); } };
+    node.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (!t.flipped) flip(l, t); else if (!turning(t)) toss(l, t, null); } };
   }
+  // Still turning (a double tap): not thrown away unseen.
+  const turning = (t) => !reduced() && performance.now() - t.at < 320;
   function flip(l, t) {
-    t.flipped = true;
+    if (t.flipped) return;
+    t.flipped = true; t.at = performance.now();
     const inner = t.node.querySelector('.inner'), calm = reduced(), rare = t.data.rare;
     t.node.querySelector('.back')?.getAnimations?.().forEach((a) => a.cancel());
     inner.animate?.([{ transform: 'rotateY(0) translateZ(0)' }, { transform: 'rotateY(90deg) translateZ(40px)', offset: 0.5 }, { transform: 'rotateY(180deg)' }], { duration: calm ? 1 : rare ? 900 : 520, easing: 'cubic-bezier(.3,.1,.2,1)' });
@@ -553,6 +557,9 @@
     state.idx += 1; paintCount(l);
     if (state.idx >= pile.length) { setTimeout(() => finale(l), reduced() ? 0 : 380); return; }
     bindTop(l);
+    // One tap a card (22/12/2026): the next one turns by itself. The rare one waits for its own tap.
+    const next = pile[state.idx];
+    if (!next.data.rare) setTimeout(() => { if (next.node.isConnected && pile[state.idx] === next) flip(l, next); }, reduced() ? 0 : 140);
   }
   function fan(target, cards, pack, onTap, spread = 50) {
     target.innerHTML = '';
@@ -929,7 +936,7 @@
       const glow = ctx.createRadialGradient(X(120), Y(370), F(10), X(120), Y(370), F(150)); glow.addColorStop(0, 'rgba(255,150,170,.55)'); glow.addColorStop(1, 'rgba(255,150,170,0)');
       ctx.fillStyle = glow; ctx.fillRect(x, y, cw, ch);
       text(ctx, T('In Gioca avete scelto uguale').toUpperCase(), X(16), Y(card.rare ? 92 : 44), ui(8), '#75636b', { spacing: F(1.9) });
-      ctx.save(); ctx.translate(X(-6), Y(110)); ctx.rotate(-0.12); text(ctx, `${card.same} ${T('su')} ${card.total}`, 0, 0, serif(54, true, 600), acc); ctx.restore();
+      ctx.save(); ctx.translate(X(16), Y(110)); ctx.rotate(-0.12); text(ctx, `${card.same} ${T('su')} ${card.total}`, 0, 0, serif(fit(`${card.same} su ${card.total}`, 54, 8, 34), true, 600), acc); ctx.restore();
       const close = card.total && card.same / card.total >= 0.6;
       text(ctx, T(close ? 'Vi conoscete bene' : 'Ancora da scoprire'), X(210), Y(150), ui(10, 600), '#75636b', { align: 'right' });
       await person(me, 12, 254, 112, close ? { reaction: 'cuore' } : {}); await person(other, 116, 254, 112, close ? { reaction: 'cuore' } : {});
@@ -1083,7 +1090,7 @@
       const name = MONTHS[m.month - 1];
       const next = LOWER[m.month % 12];
       if (m.state === 'future') return `<div class="slot future"><span class="when"><span>arriva il</span><br><span>1° ${esc(next)}</span></span><span class="lbl">${esc(name)}</span></div>`;
-      if (m.state === 'empty') return `<div class="slot empty"><span class="when">nessuna carta</span><span class="lbl">${esc(name)}</span></div>`;
+      if (m.state === 'empty') return `<div class="slot empty"><span class="when">${m.count ? 'servono almeno 5 carte' : 'nessuna carta'}</span><span class="lbl">${esc(name)}</span></div>`;
       if (m.state === 'closed') return `<button type="button" class="slot closed" data-uc-open="${esc(m.pack)}" aria-label="${esc(T('{month}: da aprire', { month: T(name) }))}"><span class="new">Da aprire</span><span class="lbl">${esc(name)}</span></button>`;
       const c = m.cover || {};
       const cv = c.k === 'foto' && c.path && !c.gone ? `<img alt="" data-um-path="${esc(c.path)}" decoding="async">` : `<span class="cvk">${esc(T(TAGS[c.k] || 'Le vostre carte'))}</span>`;

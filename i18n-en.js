@@ -5,11 +5,12 @@
 (function () {
   'use strict';
   const EN = {
+    // Uscita 1.7.2 (22/12/2026): le novità.
+    'US si apre in un attimo e scorre più fluida, da Oggi a Gioca.': 'US opens in a moment and moves more smoothly, from Today to Play.',
+    'Quando siete tutti e due nell’app, la risposta dell’altra persona alla domanda di oggi compare subito.': 'When you are both in the app, your person’s answer to today’s question shows up right away.',
+    'Se non hai ancora un avatar, trovi un personaggio col «?»: lo sblocchi creando il tuo.': 'If you don’t have an avatar yet, you’ll find a character with a “?”: unlock it by creating yours.',
+    'In Ricordi l’album delle carte parte dal vostro primo mese su US.': 'In Memories the card album starts from your first month on US.',
     // Uscita 1.7.0 (13/12/2026): le novità, la Capsula del tempo, l’editor dell’avatar, i premi del simbolo US.
-    'I personaggi sono diventati avatar: tocca il tuo in alto per cambiare faccia, capelli e colori.': 'The characters became avatars: tap yours at the top to change face, hair and colours.',
-    'Trovami: tieni premuto il cuore e il telefono della tua persona vibra finché le vostre dita non si trovano.': 'Find me: hold the heart and your person’s phone vibrates until your fingers find each other.',
-    'In Lasciato per te c’è «Da aprire il…»: una capsula che si apre alle 9 del giorno che scegli.': 'In Left for you there is “To open on…”: a capsule that opens at 9 am on the day you choose.',
-    'Scorri di lato tra Oggi, Noi, Ricordi e Gioca; in Ricordi pizzica le foto per vederle mese per mese.': 'Swipe sideways between Today, Us, Memories and Play; in Memories pinch the photos to see them month by month.',
     'Da aprire il…': 'To open on…',
     'Il giorno in cui si apre': 'The day it opens',
     'Si apre alle 9 di quel giorno. Fino ad allora la tua persona vede solo una busta chiusa.': 'It opens at 9 am on that day. Until then your person only sees a sealed envelope.',
@@ -4170,6 +4171,7 @@
     'arriva il': 'arrives on',
     '1° {month}': '{month} 1',
     'nessuna carta': 'no cards',
+    'servono almeno 5 carte': 'at least 5 cards needed',
     'Da aprire': 'To open',
     '{month}: prima di voi': '{month}: before you',
     'Insieme da 1 anno': 'Together for 1 year',

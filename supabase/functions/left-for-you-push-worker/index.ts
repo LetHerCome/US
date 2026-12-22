@@ -5,6 +5,7 @@ import { vapidSubject } from "../_shared/web-push-vapid.mjs";
 import { supabaseSecretKey } from "../_shared/supabase-secret.ts";
 import { nativeTransport } from "../_shared/native-push-env.ts";
 import { capsuleOpenDedupeKey, dispatchLeftForYouPush, leftForYouDedupeKey } from "../_shared/left-for-you-push-core.mjs";
+import { selectIn } from "../_shared/many-rows.mjs";
 
 // M9A — Rete di sicurezza per le notifiche di "Lasciato per te".
 // Chiamato SOLO dal cron pg_cron (header x-us-cron-key, chiave DEDICATA nel
@@ -73,9 +74,9 @@ Deno.serve(async (request) => {
     if (!ids.length && !dueIds.length) return json({ ok: true, pending: 0, delivered: 0 });
 
     const keys = [...ids.map(leftForYouDedupeKey), ...dueIds.map(capsuleOpenDedupeKey)];
-    const { data: logged, error: loggedError } = await admin.from("push_event_log")
+    const { data: logged, error: loggedError } = await selectIn(keys, (part: string[]) => admin.from("push_event_log")
       .select("dedupe_key")
-      .in("dedupe_key", keys);
+      .in("dedupe_key", part));
     if (loggedError) throw loggedError;
     const alreadyNotified = new Set((logged || []).map((row: { dedupe_key: string }) => row.dedupe_key));
     const missing = ids.filter((id: string) => !alreadyNotified.has(leftForYouDedupeKey(id)));

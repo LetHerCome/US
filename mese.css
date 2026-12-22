@@ -136,14 +136,14 @@
 /* first time */
 .um-card .seal2{top:34px;left:50%;width:132px;height:132px;margin-left:-66px;z-index:1;color:var(--acc-ink);transform:rotate(-8deg)}
 .um-card .word3{left:10px;right:20px;top:178px;z-index:1;text-align:center;font:italic 600 var(--w,44px)/1 "Fraunces",Georgia,serif;color:var(--acc-ink);letter-spacing:-.03em;overflow-wrap:anywhere;text-wrap:balance}
-.um-card .look{left:0;right:0;bottom:58px;z-index:1;display:flex;justify-content:center;gap:70px}
+.um-card .look{left:0;right:0;bottom:66px;z-index:1;display:flex;justify-content:center;gap:70px}
 .um-card .look .who{width:40px}
 .um-card .look .who:first-child{transform:rotate(8deg)}
 .um-card .look .who:last-child{transform:rotate(-8deg)}
-.um-card .foot3{left:22px;right:30px;bottom:24px;z-index:1;margin:0;text-align:center;font:italic 400 14px/1.25 "Fraunces",Georgia,serif;color:#75636b;text-wrap:balance}
+.um-card .foot3{left:22px;right:30px;bottom:24px;z-index:1;margin:0;text-align:center;font:italic 400 13px/1.25 "Fraunces",Georgia,serif;color:#75636b;text-wrap:balance}
 /* the agreement in Gioca: the words tilted, the two of you big below */
 .um-card .lead3{top:36px;left:16px;right:30px;z-index:1;font:800 8px "Figtree",system-ui,sans-serif;letter-spacing:.24em;text-transform:uppercase;color:#75636b}
-.um-card .word4{left:-6px;right:0;top:66px;z-index:1;font:italic 600 54px/0.9 "Fraunces",Georgia,serif;color:var(--acc-ink);letter-spacing:-.04em;transform:rotate(-7deg);transform-origin:0 50%;white-space:nowrap}
+.um-card .word4{left:16px;right:0;top:66px;z-index:1;font:italic 600 var(--w,54px)/0.9 "Fraunces",Georgia,serif;color:var(--acc-ink);letter-spacing:-.04em;transform:rotate(-7deg);transform-origin:0 50%;white-space:nowrap}
 .um-card .meta4{right:30px;top:140px;z-index:1;font:600 10px "Figtree",system-ui,sans-serif;color:#75636b}
 .um-card .glow4{left:50%;bottom:-60px;width:300px;height:220px;margin-left:-150px;border-radius:50%;background:radial-gradient(closest-side,rgba(255,150,170,.55),rgba(255,150,170,0));z-index:0}
 .um-card .bigduo{left:0;right:0;bottom:-26px;z-index:1;display:flex;justify-content:center}

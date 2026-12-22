@@ -153,6 +153,9 @@
 #moments .ricordi-daily-answer p{font-size:15px;color:var(--us-color-text)}
 #moments .ricordi-empty b{font-family:var(--us-font-display);font-weight:400;font-size:22px}
 #moments .ricordi-empty{grid-column:1/-1}
+/* Pochi ricordi (22/12/2026, al posto della filigrana «us» dietro a tutte le pagine): il simbolo
+   di US nel vuoto sotto le foto, mai dietro un testo. */
+#moments #momentsGrid[data-pochi]::after{content:"";grid-column:1/-1;justify-self:center;width:112px;aspect-ratio:1;margin:56px 0 8px;opacity:.14;background:var(--us-color-text);-webkit-mask:url("/assets/mese/logo-pink.webp") center/contain no-repeat;mask:url("/assets/mese/logo-pink.webp") center/contain no-repeat;pointer-events:none}
 #moments .ricordi-empty-add{margin-top:14px;min-height:48px;padding:0 22px}
 /* R6: something lived without its photo yet, with the way to add it. */
 #moments #momentsGrid.ricordi-story .ricordi-lived{grid-column:1/-1;display:grid;gap:0;border-radius:20px;border:1px solid var(--us-color-line);background:var(--us-color-surface);overflow:hidden}

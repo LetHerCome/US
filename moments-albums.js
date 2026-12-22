@@ -1235,6 +1235,8 @@ console.info('[US] Moments Albums attivo');
     // «Nessun ricordo» only once the memories are really read (22/12/2026).
     const read = document.getElementById('momentsGrid')?.dataset.loaded === '1';
     if (el) el.textContent = total ? `${total} ${total === 1 ? 'ricordo' : 'ricordi'}` : read ? 'Nessun ricordo' : '';
+    // Few memories: the US symbol fills the empty space under them (dc-ricordi.css).
+    document.getElementById('momentsGrid')?.toggleAttribute('data-pochi', read && total <= 4);
   }
 
   function openComposer() {

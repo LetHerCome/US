@@ -29,7 +29,7 @@ on:
       version_name:
         description: 'versionName visibile nello Store (formato x.y.z)'
         type: string
-        default: '1.7.1'
+        default: '1.7.2'
       play_track:
         description: 'none = solo il file cifrato; internal = dopo la tua approvazione lo carica nel test interno di Play (solo con upload)'
         type: choice
