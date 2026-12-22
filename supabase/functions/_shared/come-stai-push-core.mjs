@@ -20,6 +20,7 @@
 //   A failed read never holds a push back: no state known = not busy.
 
 import { STATUS_GESTURES } from './notification-core.mjs';
+import { selectIn } from './many-rows.mjs';
 
 export const QUIET_STATUSES = Object.freeze(['lavoro', 'studio']);
 // An answer is pushed only right after it was saved (the phone calls at once).
@@ -45,8 +46,10 @@ export async function quietRecipients(admin, userIds, now = new Date()) {
   const quiet = new Set();
   if (!ids.length) return quiet;
   try {
-    const query = admin.from('member_status').select('user_id,status,expires_at');
-    const { data, error } = await (ids.length === 1 ? query.eq('user_id', ids[0]) : query.in('user_id', ids));
+    const { data, error } = await selectIn(ids, (part) => {
+      const query = admin.from('member_status').select('user_id,status,expires_at');
+      return part.length === 1 ? query.eq('user_id', part[0]) : query.in('user_id', part);
+    });
     if (error) return quiet;
     for (const row of data || []) if (ids.includes(row?.user_id) && isQuietRow(row, now)) quiet.add(row.user_id);
   } catch (_) {

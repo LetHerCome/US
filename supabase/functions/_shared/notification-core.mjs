@@ -17,6 +17,8 @@
 // the native transport sees it (and vice versa). Delivered to 0 devices → the
 // key is released, so a later retry can still deliver.
 
+import { selectIn } from './many-rows.mjs';
+
 export const NOTIFICATION_SCHEMA_VERSION = 1;
 
 // Allow-listed navigation targets. A payload can only name one of these; the
@@ -321,7 +323,7 @@ export async function recipientLocales(admin, userIds) {
   const locales = new Map(ids.map((id) => [id, 'it']));
   if (!ids.length) return locales;
   try {
-    const { data, error } = await admin.from('profiles').select('id,locale').in('id', ids);
+    const { data, error } = await selectIn(ids, (part) => admin.from('profiles').select('id,locale').in('id', part));
     if (error) return locales;
     for (const row of data || []) if (locales.has(row?.id)) locales.set(row.id, normalizeLocale(row.locale));
   } catch (_) {

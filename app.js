@@ -3657,13 +3657,13 @@ function usHeartLike(button){const turn=window.UsUiFoundation?.heartTurn?.(windo
 // Novità (founder, 30/10/2026): the beta testers see once, after the update,
 // what changed. One id per release; a new install does not see it.
 const US_WHATS_NEW=Object.freeze({
-  id:'1.7.0',
+  id:'1.7.2',
   title:'US si è aggiornata',
   items:[
-    'I personaggi sono diventati avatar: tocca il tuo in alto per cambiare faccia, capelli e colori.',
-    'Trovami: tieni premuto il cuore e il telefono della tua persona vibra finché le vostre dita non si trovano.',
-    'In Lasciato per te c’è «Da aprire il…»: una capsula che si apre alle 9 del giorno che scegli.',
-    'Scorri di lato tra Oggi, Noi, Ricordi e Gioca; in Ricordi pizzica le foto per vederle mese per mese.'
+    'US si apre in un attimo e scorre più fluida, da Oggi a Gioca.',
+    'Quando siete tutti e due nell’app, la risposta dell’altra persona alla domanda di oggi compare subito.',
+    'Se non hai ancora un avatar, trovi un personaggio col «?»: lo sblocchi creando il tuo.',
+    'In Ricordi l’album delle carte parte dal vostro primo mese su US.'
   ]
 });
 // Something in front that the Novità must not cover (1.7.0, 15/12/2026): the

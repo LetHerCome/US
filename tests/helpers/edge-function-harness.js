@@ -68,10 +68,13 @@ function createFakeAdmin({ tables = {}, users = {}, rpc = {}, errors = {} } = {}
       let mode = 'select';
       let payload = null;
       let returning = false; // .delete().select(): PostgREST returns the deleted rows
+      let page = null; // .range(from, to)
+      let tooLong = false; // like the real API: a long .in() list does not fit the request address
       let counted = null; // .select(columns, { count: 'exact', head }) answers a count
       const rows = () => (db[table] ||= []).filter((row) => filters.every((filter) => filter(row)));
       const run = () => {
         if (errors[table] && mode === 'select') return { data: null, error: errors[table] };
+        if (tooLong) return { data: null, error: { message: 'URI too long' } };
         if (mode === 'insert') {
           if (table === 'push_event_log' && db.push_event_log?.some((row) => row.dedupe_key === payload.dedupe_key)) return { data: null, error: { code: '23505' } };
           (db[table] ||= []).push({ ...payload });
@@ -92,19 +95,22 @@ function createFakeAdmin({ tables = {}, users = {}, rpc = {}, errors = {} } = {}
         }
         log.reads.push(table);
         if (counted) return { data: counted.head ? null : rows().map((row) => ({ ...row })), count: rows().length, error: null };
-        return { data: rows().map((row) => ({ ...row })), error: null };
+        // Never more than 1000 rows at once, without an error (as PostgREST on Supabase).
+        const [from, to] = page || [0, 999];
+        return { data: rows().slice(from, Math.min(to + 1, from + 1000)).map((row) => ({ ...row })), error: null };
       };
       const builder = {
         select(_columns, options) { if (mode !== 'select') returning = true; else if (options?.count) counted = { head: Boolean(options.head) }; return builder; },
         eq(column, value) { filters.push((row) => row[column] === value); return builder; },
         neq(column, value) { filters.push((row) => row[column] !== value); return builder; },
-        in(column, values) { filters.push((row) => values.includes(row[column])); return builder; },
+        in(column, values) { if (values.length > 100) tooLong = true; filters.push((row) => values.includes(row[column])); return builder; },
         is(column, value) { filters.push((row) => (row[column] ?? null) === value); return builder; },
         gt(column, value) { filters.push((row) => row[column] > value); return builder; },
         gte(column, value) { filters.push((row) => row[column] >= value); return builder; },
         lte(column, value) { filters.push((row) => row[column] <= value); return builder; },
         order() { return builder; },
         limit() { return builder; },
+        range(from, to) { page = [from, to]; return builder; },
         insert(value) { mode = 'insert'; payload = value; return builder; },
         update(value) { mode = 'update'; payload = value; return builder; },
         delete() { mode = 'delete'; return builder; },

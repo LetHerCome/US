@@ -1,20 +1,104 @@
 # Prossima patch in produzione
 
+## Uscita 1.7.2 «day one» (preparata il 22/12/2026, niente ancora in produzione)
+
+Tutto il contenuto è nelle voci di «Dopo la 1.7.1» qui sotto. Ogni passo in produzione aspetta il via di Francesco.
+
+### Novità per Play e App Store (1.7.2)
+
+**Italiano (it-IT):**
+
+US si apre in un attimo e scorre più fluida.
+
+• La risposta dell'altra persona compare subito, quando siete tutti e due nell'app
+• Un inizio più semplice: invito con un solo tasto, e puoi preparare US con una foto o un post-it mentre aspetti
+• Un personaggio da sbloccare creando il tuo avatar
+• Notifiche, date e molti testi sistemati anche in inglese
+• Tante correzioni in Play Us, Calendario, Ricordi e Trovami
+
+**English (en-US):**
+
+US opens in a moment and moves more smoothly.
+
+• Your partner's answer shows up right away when you're both in the app
+• An easier start: invite with one button, and get US ready with a photo or a sticky note while you wait
+• A character to unlock by creating your avatar
+• Notifications, dates and many texts fixed in English too
+• Plenty of fixes in Play Us, Calendar, Memories and Find me
+
+Play: il workflow scrive solo le note in italiano; quelle inglesi si incollano nella Play Console. App Store: «Novità di questa versione» si incolla a mano. Se la 1.7.2 fosse la prima versione pubblica, Apple non chiede quel campo.
+
+### Novità in app (id `1.7.2`)
+
+- US si apre in un attimo e scorre più fluida, da Oggi a Gioca.
+- Quando siete tutti e due nell’app, la risposta dell’altra persona alla domanda di oggi compare subito.
+- Se non hai ancora un avatar, trovi un personaggio col «?»: lo sblocchi creando il tuo.
+- In Ricordi l’album delle carte parte dal vostro primo mese su US.
+
+In inglese da `i18n-en.js`. Compare una volta sola a chi usa già US; chi si iscrive adesso non la vede.
+
+### Prima dell'uscita
+
+- **Scadenza 31/12:** `20261220190000_pacchetto_anno_chiuso` deve essere in produzione prima del 31/12. Controllo del 22/12 in sola lettura: non c'è ancora, 0 pacchetti «anno». Se la 1.7.2 slitta, si porta su `main` da sola con il suo test.
+- **Prova sui telefoni:** account nuovo da zero, invito vero, «Prepara US», ingresso della seconda persona; con due telefoni Ti penso, Trovami, Play Us, notifiche; password dimenticata; blocco dell'app; inglese.
+- **iOS:** la validazione `simulator-build` deve essere verde sullo stesso codice (le ultime due sono saltate per mancanza di Mac liberi su GitHub).
+
+### Ordine in produzione
+
+1. **Build id:** `us-rilascio-AAAAMMGG-115`, con la data vera, in `index.html`, `manifest.webmanifest`, `service-worker.js`, `version.json`.
+2. **Merge su `main`** (PR da staging, CI verde). Cloudflare `us` pubblica da solo. Non serve la pausa: senza `get_game_discovery_v1` le schede di Gioca dicono quello che dicevano prima, e le altre migrazioni non cambiano nessuna firma.
+3. **8 migrazioni**, workflow «Supabase SQL (manual)», production, ref `main`, conferma PRODUZIONE, una alla volta e in quest'ordine:
+   1. `20261220190000_pacchetto_anno_chiuso` (per prima, per la scadenza)
+   2. `20261220193000_carte_dal_primo_mese` (dopo la 1: ridefinisce la stessa `get_carte_v1`)
+   3. `20261222190000_pacchetto_almeno_cinque_carte` (dopo la 2: ridefinisce ancora `get_carte_v1`)
+   4. `20261218090000_gioca_scoperte_v1`
+   5. `20261218134452_play_us_abbandono_salvato`
+   6. `20261218134455_evento_29_febbraio`
+   7. `20261218135111_risposta_partner_tempo_reale`
+   8. `20261219183554_controlli_server_1_7_2`
+4. **8 funzioni Edge**, workflow «Supabase Edge deploy», production, ref `main`: `calendar-reminders-worker invite-reminder-job monthiversary-job us-ricorda-push-worker game-v2-push game-v2-push-worker daily-question-push-worker left-for-you-push-worker`. Le ultime due per le notifiche con tante coppie; `game-v2-push` e `game-v2-push-worker` anche per il nome «Un po’ di tutto» in `_shared/game-v2-push-core.mjs`.
+5. **Controlli in sola lettura:** `private.us_mese_ensure` contiene `recap_anno`; 0 pacchetti «anno»; `get_game_discovery_v1` esiste; `couple_sync` accetta `daily`; le 8 funzioni hanno la data di oggi.
+6. **Web:** `app.uscouple.app` serve il build id nuovo, nessun errore in console.
+7. **AAB 1.7.2** (workflow «Android Play bundle», upload, internal, note in italiano) e **TestFlight 1.7.2**, tutti e due dallo stesso commit di `main`.
+8. **Prova dai due store di test:** Francesco dal test interno di Play, Bea da TestFlight.
+9. **Play in produzione:** promozione dal test interno, solo col via di Francesco. Paesi, scheda e stato di operatore commerciale controllati prima.
+10. **App Store:** la 1.7.1 è in attesa di revisione, e Apple tiene una sola versione in lavorazione. Quindi o si aspetta che la 1.7.1 esca, o Francesco la ritira e si invia la 1.7.2 al suo posto. Per la 1.7.2 serve un `docs/store/app-store-review-1-7-2.json` col numero di build vero.
+11. **Sito www:** `STORES_LIVE = true` in `scripts/build-sito.mjs` quando le app si scaricano davvero, col link App Store.
+12. **Staging uguale a `main`.**
+
+**Se qualcosa va storto:** il web torna indietro col merge inverso su `main`; un AAB già pubblicato non si ritira, si ferma il rilascio e si carica una 1.7.3. Le migrazioni ridefiniscono funzioni esistenti e aggiungono solo `get_game_discovery_v1` e due trigger su `daily_answers`: per tornare indietro si riapplica la definizione precedente e si tolgono i due trigger.
+
 ## Dopo la 1.7.1 (in raccolta)
 
 Ogni cambio provato su staging si scrive qui, con le migrazioni e le funzioni Edge che porta.
 
+### Notifiche con tante coppie (ramo `claude/uscita-1-7-2`, 22/12/2026, controllo del backend chiesto da Francesco)
+
+- **Il problema:** il lavoro della domanda del giorno metteva tutte le persone nell'indirizzo di una sola richiesta. Con 22 persone funziona; con qualche centinaio la richiesta è troppo lunga, la lettura fallisce e la notifica non parte per nessuno. Oltre 1000 persone, chi viene dopo la millesima non era letto. Mandava anche una notifica alla volta: in produzione il giro dura già 3–5 secondi e 6 chiamate del cron su 456 (circa 6 ore) hanno superato il limite di 5 secondi.
+- **Ora:** elenchi a gruppi di 50, persone e risposte lette a pagine, 8 invii insieme (`_shared/many-rows.mjs`). Stesse chiavi, stessi testi, nessun doppione. Elenchi a gruppi anche per Gioca, US vi ricorda e Lasciato per te.
+- **Edge:** `daily-question-push-worker` `game-v2-push-worker` `us-ricorda-push-worker` `left-for-you-push-worker`. **Da distribuire su US-STAGING col via di Francesco** (lì i cron sono spenti). Nessuna migrazione.
+- Test: `tests/push-tante-persone.test.js` (1300 persone la mattina, 2400 la sera).
+
+### Ritocchi a carte e sfondo (ramo `claude/uscita-1-7-2`, 22/12/2026, Francesco: «Sì, tutti e due»)
+
+- **Pacchetto del mese da almeno 5 carte (server + web):** in produzione i pacchetti avevano da 0 a 8 carte, e una coppia arrivata a fine mese ne avrebbe trovato uno quasi vuoto. Con meno di 5 carte il pacchetto non si offre e l'album dice «servono almeno 5 carte». Le app già uscite dicono «nessuna carta». Chi quel pacchetto l'ha già aperto continua a vederlo.
+  - Migrazione: `20261222190000_pacchetto_almeno_cinque_carte` (ridefinisce solo `public.get_carte_v1`, dopo `20261220193000_carte_dal_primo_mese`). **Da applicare su US-STAGING col via di Francesco.** Nessuna Edge.
+- **Un tocco per carta:** dopo la prima, ogni carta si gira da sola (12 tocchi per 10 carte invece di 20). La rara aspetta il suo tocco. Un doppio tocco non butta via la carta che si sta ancora girando.
+- **Due carte sistemate:** in «Una prima volta» l'avatar non copre più la scritta; in «L'intesa del mese» il numero non esce più dal bordo, nell'app e nell'immagine da condividere.
+- **Via la scritta «us» dietro alle pagine** (filigrana del 13/12) con la sua stellina. Il simbolo vero di US resta solo in Ricordi con al massimo 4 ricordi, nel vuoto sotto le foto.
+- Test: `tests/pacchetto-cinque-carte-db.test.js`, `tests/il-vostro-mese-db.test.js`, `tests/il-vostro-mese-browser.test.js`.
+
 ### Pacchetto d'oro 2026 chiuso fino al recap (ramo `claude/pacchetto-anno-chiuso`, 20/12/2026, grill del recap D11 e D4)
 
 - **Da mettere in produzione PRIMA del 31/12, anche da sola, senza aspettare la 1.7.2.** Dal 31/12 `private.us_mese_ensure` creava il pacchetto d'oro «anno» e l'app di oggi l'avrebbe aperto con le sole 10 carte, bruciando la sorpresa del recap stile Wrapped che esce a gennaio. Ora il pacchetto «anno» non si crea e `get_carte_v1` non lo offre (posto d'oro «arriva il 31 dicembre», niente busta in attesa) finché in `private.feature_launches` non c'è `recap_anno`. Quella riga la mette la versione col recap; le carte si scelgono allora sull'anno intero. Regola D4: una coppia su US da meno di 30 giorni al 31/12 (iscritta dopo il 1° dicembre) non ha il pacchetto di quell'anno, il suo primo recap è gennaio. I pacchetti dei mesi non cambiano.
-  - Migrazione: `20261220190000_pacchetto_anno_chiuso` (ridefinisce solo `private.us_mese_ensure` e `public.get_carte_v1`). **Da applicare su US-STAGING e poi in produzione, col via di Francesco per ogni passo.** Nessuna funzione Edge, nessun cambio nell'app.
+  - Migrazione: `20261220190000_pacchetto_anno_chiuso` (ridefinisce solo `private.us_mese_ensure` e `public.get_carte_v1`). **Applicata su US-STAGING il 20/12/2026** (run 50631013007); in produzione col via di Francesco. Nessuna funzione Edge, nessun cambio nell'app.
   - Controllo dopo: `select count(*) from public.us_mese_pacchi where kind = 'anno'` resta 0 anche dopo il 31/12; `select * from private.feature_launches where feature = 'recap_anno'` vuoto.
   - Test: `tests/pacchetto-anno-chiuso-db.test.js`.
 
 ### Le vostre carte dal primo mese su US (ramo `claude/carte-dal-primo-mese`, sopra `claude/pacchetto-anno-chiuso`, 20/12/2026, grill del recap D5)
 
 - **Album delle carte senza «prima di voi» (server + web):** in Ricordi → Carte l'anno in cui la coppia è arrivata su US aveva le caselle «prima di voi» per i mesi precedenti, e in alto «2 mesi insieme» anche per chi sta insieme dal 2015. Ora l'album parte dal primo mese su US e in alto dice «Insieme da 11 anni · su US da 2 mesi»: gli anni da `couples.started_on` (come Oggi), i mesi su US da `couples.created_at` (meno di un mese: «su US da N giorni»). L'app nuova nasconde i mesi «prima di voi» anche con un server senza la migrazione; l'app vecchia con la migrazione vede solo i mesi da quello d'arrivo.
-  - Migrazione: `20261220193000_carte_dal_primo_mese` (ridefinisce solo `public.get_carte_v1`, con dentro il pacchetto d'oro chiuso della migrazione prima). **Da applicare su US-STAGING col via di Francesco, dopo `20261220190000_pacchetto_anno_chiuso`.** Poi un nuovo APK di staging da provare.
+  - Migrazione: `20261220193000_carte_dal_primo_mese` (ridefinisce solo `public.get_carte_v1`, con dentro il pacchetto d'oro chiuso della migrazione prima). **Applicata su US-STAGING il 20/12/2026** (run 50631065586), dopo `20261220190000_pacchetto_anno_chiuso`.
   - Test: `tests/carte-dal-primo-mese-db.test.js`, `tests/il-vostro-mese-browser.test.js`.
 
 ### Patch 1.7.2 «day one» (PR #380 unita in staging il 18/12; poi ramo `claude/apertura-avatar-interi`)
@@ -184,7 +268,7 @@ Le Carte del mese in inglese (A1) restano fuori: si rivedono con Francesco.
 
 - **Promemoria del calendario in inglese (A2):** chi ha l'app in inglese riceve «In one hour: …», «Tomorrow at 20:30: …», «<nome> reminds you: Dinner, tomorrow at 20:30 ♡» (senza nome «Your person»), titolo «US. · Calendar». La lingua è quella del destinatario (`profiles.locale`); l'italiano non cambia. Edge: `calendar-reminders-worker` (con `_shared/calendar-reminder-copy.mjs`).
 - **Worker delle notifiche più resistenti (A3):** `us-ricorda-push-worker` e `invite-reminder-job` leggono la chiave VAPID solo quando parte davvero un Web Push: un problema del Web Push non blocca più le notifiche ad Android e iPhone (FCM/APNs). `monthiversary-job` confronta la chiave del cron a tempo costante (`sameSecret`) e dà a ogni notifica una chiave stabile (`relationship:<coppia>:<giorno>:<persona>`), così se il cron riparte nessuno la riceve due volte; la chiave VAPID resta letta prima dei premi (regola F2C). Edge: `us-ricorda-push-worker`, `invite-reminder-job`, `monthiversary-job`. Test: `tests/vapid-pigro-1-7-2.test.js`, `tests/m6d-reminders.test.js`.
-- **Controlli SQL (A4):** migrazione `20261219183554_controlli_server_1_7_2`, **da applicare su US-STAGING col via di Francesco**. (1) `set_member_status` restituisce anche `reply_gesture` e `reply_at`: il gesto dell'altra persona sparisce subito quando cambi stato (il server lo toglieva già, il telefono lo teneva fino al ricaricamento). (2) Chi lascia la coppia o cancella l'account si porta via anche la copia della lavagna e dei post-it per i widget (`widget_board_state` della coppia). Già a posto, senza modifiche: il link musicale di Lasciato per te accetta solo `https://` anche nel database (vincolo `left_for_you_music_contract_check`); telefoni (`device_push_tokens`) e credenziali dei widget (`widget_action_tokens`) di chi esce spariscono col suo profilo. `us-widget-state` (vecchia) non è pubblicata da nessun workflow automatico, ma il workflow manuale `supabase-edge-deploy.yml` la accetterebbe se qualcuno ne scrivesse il nome: non va pubblicata. Test: `tests/controlli-server-1-7-2-db.test.js` (rosso senza la migrazione per i punti 1 e 2).
+- **Controlli SQL (A4):** migrazione `20261219183554_controlli_server_1_7_2`, **applicata su US-STAGING il 20/12/2026** (run 50554601823). (1) `set_member_status` restituisce anche `reply_gesture` e `reply_at`: il gesto dell'altra persona sparisce subito quando cambi stato (il server lo toglieva già, il telefono lo teneva fino al ricaricamento). (2) Chi lascia la coppia o cancella l'account si porta via anche la copia della lavagna e dei post-it per i widget (`widget_board_state` della coppia). Già a posto, senza modifiche: il link musicale di Lasciato per te accetta solo `https://` anche nel database (vincolo `left_for_you_music_contract_check`); telefoni (`device_push_tokens`) e credenziali dei widget (`widget_action_tokens`) di chi esce spariscono col suo profilo. `us-widget-state` (vecchia) non è pubblicata da nessun workflow automatico, ma il workflow manuale `supabase-edge-deploy.yml` la accetterebbe se qualcuno ne scrivesse il nome: non va pubblicata. Test: `tests/controlli-server-1-7-2-db.test.js` (rosso senza la migrazione per i punti 1 e 2).
 
 ### App dalla revisione di Antigravity: pulizia, inglese, bug residui e test (ramo `claude/fix-1-7-2-finali`, 19/12/2026)
 

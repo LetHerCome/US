@@ -16,6 +16,7 @@
 // key) and the same hourly run tries it again at every later hour of the day
 // up to 21, once the state is over: the same server rules decide it again
 // (a line seen in the app meanwhile is gone), still one a day.
+import { selectIn } from './many-rows.mjs';
 import { buildNotification, deliverNotification, recipientLocales } from './notification-core.mjs';
 import { quietRecipients } from './come-stai-push-core.mjs';
 
@@ -73,7 +74,7 @@ export async function runRicordaPushJob(admin, { slot, day = null, web = null, n
   if (error) throw error;
   let rows = (Array.isArray(data) ? data : []).filter((row) => UUID.test(String(row?.user_id || '')) && UUID.test(String(row?.couple_id || '')) && DAY.test(String(row?.day || '')));
   if (catchUp && rows.length) {
-    const { data: waiting, error: waitError } = await admin.from('push_event_log').select('dedupe_key').in('dedupe_key', rows.map((row) => waitKey(slot, row.user_id, row.day)));
+    const { data: waiting, error: waitError } = await selectIn(rows.map((row) => waitKey(slot, row.user_id, row.day)), (keys) => admin.from('push_event_log').select('dedupe_key').in('dedupe_key', keys));
     if (waitError) throw waitError;
     const marked = new Set((waiting || []).map((row) => row.dedupe_key));
     rows = rows.filter((row) => marked.has(waitKey(slot, row.user_id, row.day)));
