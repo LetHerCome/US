@@ -70,8 +70,8 @@ test('in the page: a still image, the same address until a look changes', () => 
 
 test('Gioca shows the scenes where the icons and the two faces were; the script is shipped', () => {
   const games = read('games.js'), play = read('play-us.js');
-  assert.match(games, /const art = scena\(r\.game_family, 96\);\s+const face = art \|\| duo\(34/, 'Vi aspetta: the scene of the game, the two faces when it has none');
-  assert.match(games, /const art = big \|\| scheda \? scena\(id, big \? 140 : 76\) : '';/, 'the cards of Oggi per voi and the rows of Tutti i giochi (18/12/2026)');
+  assert.match(games, /const art = scena\(r\.game_family, 96\);\s+const face = art \|\| duo\(34/, 'Tocca a te: the scene of the game, the two faces when it has none');
+  assert.match(games, /const art = scena\(id, 76\);/, 'the rows of the games (18/12/2026)');
   assert.match(games, /\$\{art \|\| gameArt\(id\)\}/, 'the icon stays when the scene cannot be drawn');
   assert.match(games, /const pic = scena\(`tema_\$\{key\}`, 100\);/, 'the themes of Di cosa parlare');
   assert.match(play, /const scena = \(width = 166\) =>[\s\S]*?S\.image\('play_us', \[tu, pa\], width\)/, 'the card of Play Us');

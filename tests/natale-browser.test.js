@@ -1,8 +1,7 @@
 // Natale in Gioca in the real app with the fake Supabase (founder, 02/12/2026;
-// tavola «Natale in US» approvata): on a December day of the server la scheda
-// «Natale» is the first card of the giostra and its button starts
-// start_game_round('natale'); in July it is not there, and «Tutti i giochi»
-// never shows it.
+// tavola «Natale in US» approvata): on a December day of the server the row
+// «Natale» is the first game of the list and starts start_game_round('natale'); in July
+// it is not there.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { start, pageFor } = require('./helpers/countdown-browser');
@@ -25,29 +24,27 @@ async function gioca(h, day) {
     try { window.UsIntro?.close?.(); } catch (_) {}
     window.openQuizHub ? window.openQuizHub({ nav: true }) : window.go('quiz', { nav: true });
   }, home(day));
-  await page.waitForFunction(() => document.querySelector('#quizHub .us-gv2-giostra'), null, { timeout: 8000 });
+  await page.waitForFunction(() => document.querySelector('#quizHub .us-gv2-all'), null, { timeout: 8000 });
   await page.evaluate(() => window.USGameV2.load());
   await page.waitForTimeout(900);
   return { page, ctx, errors };
 }
 
-test('Natale: first in the giostra in December, a Natale round from its button; gone in July', async (t) => {
+test('Natale: the first game in December, a Natale round from its row; gone in July', async (t) => {
   const h = await start();
   if (!h) return t.skip('Playwright unavailable');
   try {
     const { page, ctx, errors } = await gioca(h, '2026-12-10');
-    const cards = await page.evaluate(() => [...document.querySelectorAll('#quizHub .us-gv2-giostra .us-gv2-game')].map((b) => b.dataset.gv2Slide));
+    const cards = await page.evaluate(() => [...document.querySelectorAll('#quizHub .us-gv2-righe .us-gv2-game')].map((b) => b.dataset.gv2Family));
     assert.equal(cards[0], 'natale', `the first card: ${cards}`);
-    const card = await page.evaluate(() => { const b = document.querySelector('#quizHub [data-gv2-slide="natale"]'); return { text: b.innerText, family: b.dataset.gv2Family, art: Boolean(b.querySelector('img.us-scena[data-scena="natale"]')) }; });
+    const card = await page.evaluate(() => { const b = document.querySelector('#quizHub [data-gv2-family="natale"]'); return { text: b.innerText, family: b.dataset.gv2Family, art: Boolean(b.querySelector('img.us-scena[data-scena="natale"]')) }; });
     assert.match(card.text, /Natale/);
-    assert.match(card.text, /Fino al 6 gennaio/);
+    assert.match(card.text, /Solo fino al 6 gennaio/);
     assert.equal(card.family, 'natale');
     assert.ok(card.art, 'its drawing');
-    const tiles = await page.evaluate(() => [...document.querySelectorAll('#quizHub .us-gv2-all .us-gv2-game')].map((b) => b.dataset.gv2Family));
-    assert.ok(!tiles.includes('natale'), 'not a tile of Tutti i giochi');
+    assert.equal(cards.filter((id) => id === 'natale').length, 1, 'once');
     await page.screenshot({ path: require('node:path').join(require('node:os').tmpdir(), 'us-natale-gioca.png') });
-    // The first card is in the middle: one tap plays it.
-    await page.evaluate(() => document.querySelector('#quizHub [data-gv2-slide="natale"]').click());
+    await page.evaluate(() => document.querySelector('#quizHub [data-gv2-family="natale"]').click());
     await page.waitForFunction(() => window.__QA.started.length > 0, null, { timeout: 5000 });
     assert.deepEqual(await page.evaluate(() => window.__QA.started), ['natale']);
     await page.waitForFunction(() => /Le domande di Natale tornano il 1° dicembre/.test(document.body.innerText), null, { timeout: 5000 });
@@ -55,7 +52,7 @@ test('Natale: first in the giostra in December, a Natale round from its button; 
     await ctx.close();
 
     const july = await gioca(h, '2027-07-15');
-    const none = await july.page.evaluate(() => document.querySelectorAll('#quizHub [data-gv2-slide="natale"], #quizHub [data-gv2-family="natale"]').length);
+    const none = await july.page.evaluate(() => document.querySelectorAll('#quizHub [data-gv2-family="natale"]').length);
     assert.equal(none, 0, 'no Natale card in July');
     assert.deepEqual(july.errors, []);
     await july.ctx.close();

@@ -384,38 +384,22 @@ html.us-returning-device .auth-overlay{
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.112.4/dist/umd/supabase.js" integrity="sha384-ysv13JVP3fufiEXfjML9OdCa/rRbMJvUBOWyor82wfuK8INNZAvmbxHgKIHi+oqz" crossorigin="anonymous"></script>
 <script>window.__US_LEFT_FOR_YOU_ACTIVE__ = true;</script>
 <style id="usLaunchIntroStyle">
-/* L'apertura che accoglie (founder 27/11/2026, prototipo «L'apertura di US»; it
-   replaces Apertura A): cold start of the installed app only, never on resume. It
-   starts where the splash ends (same colour, same logo, same place); your two
-   characters lean out from behind the logo, turn to each other, a heart is born and
-   US says hello by name. It waits for the app (UsAppReady: 1.4 s at least, 3.2 s at
-   most), then the two fly into the island at the top and the app opens from behind.
-   The script below moves it: only transform and opacity, never a filter.
-   Il logo nuovo (founder 14/12/2026, prototipo «L'apertura di US col logo nuovo»):
-   the splash shows the white letters alone; here they bounce, then the colour of
-   the logo grows out of them as a circle with a soft edge, a few stars drift out
-   slowly, your two and the hello come as before, and at the end the colour closes
-   back into the middle, soft too, while the two fly into the island. The soft
-   circle is drawn once (the colours of the logo in a circle that fades at its edge)
-   and only scaled: on Android a mask redrawn every frame lagged while the app was
-   loading and, started by a timer, sometimes never showed (founder, 14/12/2026). */
+/* L'apertura (patch 1.7.2, founder 22/12/2026: «abbiamo ancora il problema con l'apertura non
+   fluida»). Cold start of the installed app only, never on resume. It starts where the splash
+   ends (same colour, same white letters, same place) and holds still while the app loads: what
+   used to move then (the colour, the two of you, the hello) moved while the phone was busy.
+   When Oggi is ready (UsAppReady), one movement of about half a second: the logo shrinks and
+   flies into its place at the top (.us-top-brand), the ground fades away over Oggi. Only
+   transform and opacity. The puck is the capsule of struttura.css drawn 120/58 bigger, so that
+   its letters start as the splash's (120 px) and end as the capsule's (58 px). */
 .us-launch-intro{position:fixed;inset:0;z-index:2147483000;display:none;pointer-events:none;contain:strict}
 html.us-launch-play .us-launch-intro{display:block}
-.us-launch-intro .bg{position:absolute;inset:0;background:var(--us-launch-bg,#26142E)}
-.us-launch-intro .paint{position:absolute;inset:0}
-.us-launch-intro .wash{position:absolute;left:50%;top:50%;width:0;height:0;max-width:none;max-height:none;transform:scale(.01);opacity:0;will-change:transform}
-.us-launch-intro .spark{position:absolute;left:50%;top:50%;opacity:0;fill:#fff6fb}
+html.us-launch-play :is(.us-top-brand,.us-isola){visibility:hidden}
+.us-launch-intro .bg{position:absolute;inset:0;background:var(--us-launch-bg,#26142E);will-change:opacity}
+.us-launch-intro .puck{position:absolute;left:50%;top:50%;width:157px;height:95px;margin:-47.5px 0 0 -78.5px;will-change:transform}
+.us-launch-intro .capsule{position:absolute;inset:0;box-sizing:border-box;border:4px solid #fffdf8;border-radius:999px;background:linear-gradient(45deg,#fe8c83 0%,#f55c85 25%,#de4896 48%,#9841ca 78%,#7f43e4 100%) padding-box;opacity:0;will-change:opacity}
 .us-launch-intro .logo{position:absolute;left:50%;top:50%;width:120px;height:120px;margin:-60px 0 0 -60px;background:url("/assets/derived/brand/us-launch-letters-v3.png") center/contain no-repeat}
-.us-launch-intro .duo{position:absolute;left:50%;top:50%;width:0;height:0;transform-origin:0 0;will-change:transform}
-/* 12/12/2026 (founder: «nella splash non si vedeva bene»): the two of you under the logo, big and whole, the heart between. */
-.us-launch-intro .duo>span{position:absolute;bottom:-158px;width:96px;margin-left:-48px;opacity:0;transform-origin:50% 100%;will-change:transform,opacity}
-.us-launch-intro .duo>span img{display:block;width:96px;height:auto}
-.us-launch-intro .heart{position:absolute;left:-11px;top:92px;width:22px;height:22px;fill:#ffffff;opacity:0}
-.us-launch-intro .hello{position:absolute;left:16px;right:16px;top:calc(50% + 92px);display:flex;flex-direction:column;gap:6px;text-align:center}
-.us-launch-intro .hello b{font:italic 400 26px/1.15 var(--us-font-display,Georgia,serif);color:#ffffff;opacity:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.us-launch-intro .hello span{min-height:1.3em;font:600 14px/1.3 var(--us-font-ui,system-ui,sans-serif);color:rgba(255,255,255,.88);opacity:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.us-launch-intro .hello span:empty{visibility:hidden}
-.us-launch-intro.has-duo .hello{top:calc(50% + 204px)}
+.us-launch-intro .wait{position:absolute;left:16px;right:16px;top:calc(50% + 92px);text-align:center;font:600 14px/1.3 var(--us-font-ui,system-ui,sans-serif);color:rgba(255,255,255,.88);opacity:0}
 </style>
 </head>
 <body>
@@ -430,8 +414,8 @@ html.us-launch-play .us-launch-intro{display:block}
   try { requestAnimationFrame(() => requestAnimationFrame(say)); } catch (_) { say(); }
 })();
 </script>
-<!-- L'apertura che accoglie (27/11/2026): cold start of the installed app only. -->
-<div class="us-launch-intro" id="usLaunchIntro" aria-hidden="true"><span class="paint"><span class="bg"></span><canvas class="wash" width="256" height="256"></canvas></span><span class="duo"><span class="me"></span><span class="them"></span><svg class="heart" viewBox="0 0 256 256" focusable="false"><path d="M240,102c0,70-103.79,126.66-108.21,129a8,8,0,0,1-7.58,0C119.79,228.66,16,172,16,102A62.07,62.07,0,0,1,78,40c20.65,0,38.73,8.88,50,23.89C139.27,48.88,157.35,40,178,40A62.07,62.07,0,0,1,240,102Z"/></svg></span><span class="logo"></span><span class="hello" translate="no"><b></b><span></span></span></div>
+<!-- L'apertura: cold start of the installed app only. -->
+<div class="us-launch-intro" id="usLaunchIntro" aria-hidden="true"><span class="bg"></span><span class="puck"><span class="capsule"></span><span class="logo"></span></span><span class="wait" translate="no"></span></div>
 <script>
 (() => {
   // Only the installed app (native shell or home-screen PWA), never a browser tab.
@@ -443,19 +427,15 @@ html.us-launch-play .us-launch-intro{display:block}
   // Back from the background after the phone closed US (UsForeground.resumed): no animation.
   // Closed by hand and opened again: always the opening (UsForeground.launch, 15/12/2026).
   if (w.UsForeground?.resumed) { intro.remove(); return; }
-  // Tempi del prototipo approvato (14/12/2026, the colour first): at most 3.2 s; 0.9 s with Riduci movimento.
-  // Patch 1.7.2 (founder, 18/12/2026: «più catchy, più smooth», chosen «più corta e morbida»):
-  // one movement of about 1.8 s instead of 3: at least 1.4 s, then the flight (0.5 s).
-  const MIN_MS = 1400, MAX_MS = 3200, CALM_MIN_MS = 900, FLY_MS = 500;
-  const SPRING = 'cubic-bezier(.22,1.45,.36,1)', SOFT = 'cubic-bezier(.3,1.25,.45,1)', OUT = 'cubic-bezier(.16,1,.3,1)';
+  // At least 0.3 s (never a flash), at most 3.2 s; then the one movement.
+  const MIN_MS = 300, MAX_MS = 3200, FLY_MS = 540;
   const timers = [];
-  let over = false, landing = null, how = '', gap = 0, late = false;
-  // The one way out: the opening goes, the island's own two come back.
+  let over = false, how = '', gap = 0, late = false;
+  // The one way out: the opening goes, the logo at the top is there in its place.
   function done() {
     if (over) return;
     over = true;
     timers.forEach(clearTimeout);
-    try { landing?.land?.(false); } catch (_) {}
     root.classList.remove('us-launch-play');
     intro.remove();
     // Misure d'avvio: the screen is in view now (UsBoot «shown»), and how the opening went
@@ -469,169 +449,33 @@ html.us-launch-play .us-launch-intro{display:block}
   const later = (fn, ms) => { timers.push(setTimeout(() => { if (!over) { try { fn(); } catch (_) {} } }, ms)); };
   const wait = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
   const settle = (a, ms) => Promise.race([a?.finished?.catch?.(() => {}) || wait(ms), wait(ms + 150)]);
-  const t = (text, vars) => (typeof w.usT === 'function' ? w.usT(text, vars) : String(text).replace(/\{(\w+)\}/g, (all, k) => vars?.[k] ?? all));
-
-  // The hello, from what the app kept last time (personaggi.js): never the network.
-  function greeting(now) {
-    let saved = null;
-    try { saved = JSON.parse(localStorage.getItem('us:launch-hello:v1') || 'null'); } catch (_) { saved = null; }
-    const clean = (v) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, 40) : '');
-    const name = clean(saved?.name), partner = clean(saved?.partner);
-    if (!name) return null;
-    const h = now.getHours();
-    const hello = t(h >= 5 && h < 12 ? 'Buongiorno, {name}' : h >= 12 && h < 18 ? 'Buon pomeriggio, {name}' : h >= 18 ? 'Buonasera, {name}' : 'Notte fonda, {name}', { name });
-    let sub = '';
-    if (partner) {
-      sub = t('tu e {name}', { name: partner });
-      // Days together as Oggi counts them: calendar days since «Insieme dal».
-      const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(saved?.since || ''));
-      const days = m ? Math.floor((Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) - Date.UTC(+m[1], +m[2] - 1, +m[3])) / 864e5) : -1;
-      if (days === 1) sub += ` · ${t('1 giorno insieme')}`;
-      else if (days > 1) sub += ` · ${t(`${days.toLocaleString(w.UsI18n?.tag || 'it-IT')} giorni insieme`)}`;
-    }
-    return { hello, sub };
-  }
-
   function play() {
     // The colour of the splash for the theme chosen last time (progression.js).
     const colors = { rose: '#35131F', midnight: '#181A3C', film: '#2C1E13', blue_hour: '#132242', graphite: '#222226' };
     let theme = '';
     try { theme = localStorage.getItem('us:splash-theme:v1') || ''; } catch (_) {}
     intro.style.setProperty('--us-launch-bg', colors[theme] || '#26142E');
-    // Your two characters as they were last time (personaggi.js keeps them); none yet: the logo alone.
-    let saved = null;
-    try { saved = JSON.parse(localStorage.getItem('us:launch-duo:v1') || 'null'); } catch (_) { saved = null; }
-    // A pair kept before 12/12/2026 had all its ids renamed to one (grey faces): the logo alone, once.
-    const safe = (svg) => typeof svg === 'string' && svg.length < 240000 && svg.startsWith('<svg class="us-char') && !/<script|<foreignObject|<image|\son[a-z]+\s*=|javascript:|href\s*=/i.test(svg) && !/ id="uavl[12]"/.test(svg);
-    const paint = intro.querySelector('.paint'), wash = intro.querySelector('.wash'), logo = intro.querySelector('.logo'), duo = intro.querySelector('.duo');
-    // The circle of colour: big enough that, whole, its soft edge (130 px) is past the corners
-    // of the screen; the colours of the logo across it, placed so that, whole, the screen shows
-    // them from corner to corner (coral bottom left, violet top right).
-    const vw = w.innerWidth || d.documentElement.clientWidth || 390, vh = w.innerHeight || d.documentElement.clientHeight || 844;
-    const R = Math.ceil(Math.hypot(vw, vh) / 2 + 140), f = (vw + vh) / (4 * R);
-    // Drawn once, small (256 px, the soft edge in its own pixels), and only scaled up: the phone
-    // moves a little picture instead of painting a screen-wide circle while the app loads.
-    const STOPS = [[0, '#fe8c83'], [22, '#f55c85'], [48, '#de4896'], [80, '#9841ca'], [100, '#7f43e4']];
-    wash.style.cssText = `width:${2 * R}px;height:${2 * R}px;margin:-${R}px 0 0 -${R}px`;
-    const g = typeof wash.getContext === 'function' ? wash.getContext('2d') : null;
-    if (g) {
-      const S = wash.width, lin = g.createLinearGradient(0, S, S, 0), rad = g.createRadialGradient(S / 2, S / 2, 0, S / 2, S / 2, S / 2);
-      for (const [p, c] of STOPS) lin.addColorStop(Math.min(1, Math.max(0, 0.5 + (p / 100 - 0.5) * f)), c);
-      g.fillStyle = lin;
-      g.fillRect(0, 0, S, S);
-      g.globalCompositeOperation = 'destination-in';
-      rad.addColorStop(0, '#000');
-      rad.addColorStop(Math.max(0, (R - 130) / R), '#000');
-      rad.addColorStop(1, 'rgba(0,0,0,0)');
-      g.fillStyle = rad;
-      g.fillRect(0, 0, S, S);
-    } else {
-      wash.style.borderRadius = '50%';
-      wash.style.background = `linear-gradient(45deg,${STOPS.map(([p, c]) => `${c} ${(50 + (p - 50) * f).toFixed(1)}%`).join(',')})`;
-    }
-    const me = duo.querySelector('.me'), them = duo.querySelector('.them'), heart = duo.querySelector('.heart');
-    const two = Boolean(saved && safe(saved.me) && safe(saved.them));
-    // The two as pictures (founder, 14/12/2026: on Android the opening lagged): an avatar is a
-    // heavy drawing, redrawn by the phone every time it changed size while the app was loading;
-    // a picture is drawn once and then only moved. As a picture an SVG runs nothing either.
-    // Better still, the PNGs personaggi.js prepares when the app is quiet: a drawing is still
-    // painted by the phone at the start, a PNG is decoded aside (founder: «non è ancora
-    // fluidissima proprio nell'inizio»).
-    let pngs = null;
-    try { pngs = JSON.parse(localStorage.getItem('us:launch-duo-png:v1') || 'null'); } catch (_) { pngs = null; }
-    const png = (s) => typeof s === 'string' && s.length < 400000 && /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(s);
-    const picture = (el, svg, ready) => {
-      const img = new Image();
-      img.alt = '';
-      img.decoding = 'async';
-      img.src = png(ready) ? ready : `data:image/svg+xml;charset=utf-8,${encodeURIComponent(/\sxmlns=/.test(svg.slice(0, 400)) ? svg : svg.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" '))}`;
-      // Patch 1.7.2: the picture holds the long hair and the chin below the head (personaggi.js
-      // whole()); that part hangs below, so the head stays where it always was.
-      const below = Number(/^<svg[^>]*? data-us-below="(\d+)"/.exec(svg)?.[1]) || 0, box = /viewBox="[-\d.]+ [-\d.]+ ([\d.]+) /.exec(svg);
-      if (below && box) img.style.marginBottom = `-${((96 * below) / Number(box[1])).toFixed(1)}px`;
-      el.appendChild(img);
-    };
-    if (two) { picture(me, saved.me, pngs?.me); picture(them, saved.them, pngs?.them); } else duo.remove();
-    // With the two of you under the logo the hello goes below them (not with Riduci movimento: they stay out).
-    const calm = typeof intro.animate !== 'function' || Boolean(w.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
-    if (two && !calm) intro.classList.add('has-duo');
-    const hello = intro.querySelector('.hello'), line = hello.querySelector('b'), sub = hello.querySelector('span');
-    const words = greeting(new Date());
-    if (words) { line.textContent = words.hello; sub.textContent = words.sub; } else hello.remove();
+    const bg = intro.querySelector('.bg'), puck = intro.querySelector('.puck'), capsule = intro.querySelector('.capsule'), word = intro.querySelector('.wait');
     root.classList.add('us-launch-play');
 
-    const ready = Promise.resolve(w.UsAppReady?.whenReady);
+    let reason = '';
+    const ready = Promise.resolve(w.UsAppReady?.whenReady).then((r) => { reason = r?.reason || ''; });
     const until = (min) => Promise.race([Promise.all([ready, wait(min)]), wait(MAX_MS)]);
     const can = typeof intro.animate === 'function';
+    const calm = !can || Boolean(w.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
     const A = (el, frames, opts) => (can && el?.isConnected ? el.animate(frames, { fill: 'both', ...opts }) : null);
-    // Still waiting after 2.1 s: a kind word instead of the small line.
-    const kind = (soft) => {
-      if (!words) return;
-      if (soft) A(sub, [{ opacity: 1 }, { opacity: 0 }, { opacity: 1 }], { duration: 500, fill: 'none' });
-      later(() => { sub.textContent = t('Un attimo, vi preparo la giornata'); }, soft ? 250 : 0);
-    };
-
-    // Riduci movimento: the logo and the hello, then a fade when the app is ready.
-    if (!can || w.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches) {
-      how = 'calmo';
-      if (!can) { line.style.opacity = '1'; sub.style.opacity = '1'; }
-      A(line, [{ opacity: 0 }, { opacity: 1 }], { duration: 300, delay: 150 });
-      A(sub, [{ opacity: 0 }, { opacity: 1 }], { duration: 300, delay: 250 });
-      later(() => kind(false), 2100);
-      return until(CALM_MIN_MS).then(() => settle(A(intro, [{ opacity: 1 }, { opacity: 0 }], { duration: 300, easing: 'ease-out' }), 300)).then(done, done);
-    }
-
-    // 1. The white letters where the splash left them: a bounce.
-    A(logo, [{ transform: 'scale(1)' }, { transform: 'scale(.92)', offset: 0.25 }, { transform: 'scale(1.08)', offset: 0.65 }, { transform: 'scale(1)' }], { duration: 450, easing: 'ease-out' });
-    // 2. The colour of the logo grows out of them: the soft circle, scaled up (no timer: the
-    // animation itself waits, and runs even while the app is busy loading).
-    A(wash, [{ transform: 'scale(.01)', opacity: 0 }, { opacity: 1, offset: 0.12 }, { transform: 'scale(1)', opacity: 1 }], { duration: 600, delay: 250, easing: 'cubic-bezier(.45,0,.2,1)' });
-    // 3. A few stars drift out of the middle, slowly.
-    for (let i = 0; i < 6; i++) {
-      const a = (i / 6) * Math.PI * 2 + (i % 2 ? 0.25 : -0.1), r = 95 + (i % 3) * 40, size = 8 + (i % 3) * 4;
-      const star = d.createElementNS('http://www.w3.org/2000/svg', 'svg');
-      star.setAttribute('viewBox', '0 0 24 24');
-      star.setAttribute('class', 'spark');
-      star.style.cssText = `width:${size}px;height:${size}px;margin:-${size / 2}px 0 0 -${size / 2}px`;
-      const p = d.createElementNS('http://www.w3.org/2000/svg', 'path');
-      p.setAttribute('d', 'M12 0C12.9 7.4 16.6 11.1 24 12C16.6 12.9 12.9 16.6 12 24C11.1 16.6 7.4 12.9 0 12C7.4 11.1 11.1 7.4 12 0Z');
-      star.appendChild(p);
-      paint.appendChild(star);
-      A(star, [{ opacity: 0, transform: 'translate(0, 0) scale(.6)' }, { opacity: 0.95, offset: 0.35 }, { opacity: 0, transform: `translate(${Math.round(Math.cos(a) * r)}px, ${Math.round(Math.sin(a) * r)}px) scale(1)` }], { duration: 1100, delay: 400 + (i % 3) * 110, easing: 'ease-out' });
-    }
-    if (two) {
-      // 4. The two of you come in from the sides with a soft bounce while the colour opens
-      // (patch 1.7.2: no longer down from behind the logo, after it).
-      A(me, [{ opacity: 0, transform: 'translate(-150px, 6px) scale(.8) rotate(-12deg)' }, { opacity: 1, offset: 0.35 }, { opacity: 1, transform: 'translate(-58px, 0) scale(1) rotate(-7deg)' }], { duration: 560, delay: 550, easing: SOFT });
-      A(them, [{ opacity: 0, transform: 'translate(150px, 6px) scale(.8) rotate(12deg)' }, { opacity: 1, offset: 0.35 }, { opacity: 1, transform: 'translate(58px, 0) scale(1) rotate(7deg)' }], { duration: 560, delay: 600, easing: SOFT });
-      // 5. They turn to each other and a heart is born between them.
-      A(me, [{ transform: 'translate(-58px, 0) scale(1) rotate(-7deg)' }, { transform: 'translate(-52px, -2px) scale(1) rotate(4deg)' }], { duration: 340, delay: 1080, easing: OUT, fill: 'forwards' });
-      A(them, [{ transform: 'translate(58px, 0) scale(1) rotate(7deg)' }, { transform: 'translate(52px, -2px) scale(1) rotate(-4deg)' }], { duration: 340, delay: 1100, easing: OUT, fill: 'forwards' });
-      A(heart, [{ opacity: 0, transform: 'translateY(16px) scale(.2)' }, { opacity: 1, transform: 'translateY(-4px) scale(1.25)', offset: 0.6 }, { opacity: 1, transform: 'translateY(0) scale(1)' }], { duration: 440, delay: 1000, easing: OUT });
-      // On the phone, a light tap when the heart is born (UsFeedback: the haptics setting decides).
-      later(() => { if (native) w.UsFeedback?.landing?.(); }, 1000);
-    }
-    // 6. The hello.
-    A(line, [{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 420, delay: 850, easing: OUT });
-    A(sub, [{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 420, delay: 960, easing: OUT });
-    // 7. If the app takes longer: they breathe in turn, the heart beats, a kind word.
-    let idle = [];
+    // Still waiting after 2.1 s: a kind word under the logo.
     later(() => {
-      if (!two) return;
-      idle = [
-        A(me, [{ translate: '0 0' }, { translate: '0 -3px' }], { duration: 900, iterations: Infinity, direction: 'alternate', easing: 'ease-in-out', fill: 'none' }),
-        A(them, [{ translate: '0 -3px' }, { translate: '0 0' }], { duration: 900, iterations: Infinity, direction: 'alternate', easing: 'ease-in-out', fill: 'none' }),
-        A(heart, [{ scale: '1' }, { scale: '1.14' }, { scale: '1' }], { duration: 820, iterations: Infinity, easing: 'ease-in-out', fill: 'none' })
-      ];
-    }, MIN_MS);
-    later(() => kind(true), 2700);
+      const text = 'Un attimo, vi preparo la giornata';
+      word.textContent = typeof w.usT === 'function' ? w.usT(text) : text;
+      if (!A(word, [{ opacity: 0 }, { opacity: 1 }], { duration: 300 })) word.style.opacity = '1';
+    }, 2100);
 
-    // Before they fly, a quiet moment (founder, 15/12/2026: «l'uscita degli omini non è
-    // fluida»): the app has only just drawn its first screen and the phone is still busy with
-    // it. They go on breathing until three frames in a row come on time, at most 600 ms more.
+    // The app is ready, but the phone has only just drawn its first screen: the movement waits
+    // for three frames in a row on time, at most 400 ms more. The logo is still, so it is not seen.
     const quiet = (limit) => new Promise((resolve) => {
       const raf = w.requestAnimationFrame;
-      if (!limit || typeof raf !== 'function') { resolve(); return; }
+      if (typeof raf !== 'function') { resolve(); return; }
       let last = 0, good = 0, gone = false;
       const end = () => { if (!gone) { gone = true; resolve(); } };
       setTimeout(end, limit);
@@ -644,86 +488,36 @@ html.us-launch-play .us-launch-intro{display:block}
       raf.call(w, tick);
     });
 
-    return until(MIN_MS).then(() => quiet(two ? 400 : 0)).then(() => {
+    return until(MIN_MS).then(() => (calm ? null : quiet(400))).then(() => {
       timers.forEach(clearTimeout);
       timers.length = 0;
-      // Their breathing goes on under the flight: stopping it made a small jump (15/12/2026).
-      // 8. They fly into the lunetta, closed, smaller and smaller into its middle (founder,
-      // 14/12/2026: «devono andare dentro la lunetta»). It no longer opens for them: one
-      // measure, nothing else for the phone to work out while the app is still loading.
-      landing = two ? lunetta() : null;
-      const path = landing && flight(landing);
-      if (!path) {
-        // No island to fly to: the plain way out, a fade and a slight scale.
-        how = 'dissolvenza';
-        landing?.land?.(false);
-        return settle(A(intro, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(1.05)' }], { duration: 400, easing: 'cubic-bezier(.4,0,.2,1)' }), 400);
+      const to = calm ? null : home();
+      if (!to) {
+        // Riduci movimento, or no logo to fly to (the login, the lock): a fade.
+        how = calm ? 'calmo' : 'dissolvenza';
+        return settle(A(intro, [{ opacity: 1 }, { opacity: 0 }], { duration: 300, easing: 'ease-out' }), 300);
       }
       how = 'volo';
-      // The longest wait between two frames while they fly (Tempi d'apertura).
+      // The longest wait between two frames of the movement (Tempi d'apertura).
       if (typeof w.requestAnimationFrame === 'function') {
         let last = 0;
         const tick = (now) => { if (last) gap = Math.max(gap, now - last); last = now; if (!over) w.requestAnimationFrame(tick); };
         w.requestAnimationFrame(tick);
       }
-      A(logo, [{ opacity: 1, transform: 'scale(1.03)' }, { opacity: 0, transform: 'scale(.86)' }], { duration: 240, easing: 'ease-in' });
-      A(line, [{ opacity: 1 }, { opacity: 0, transform: 'translateY(-8px)' }], { duration: 200, easing: 'ease-in' });
-      A(sub, [{ opacity: 1 }, { opacity: 0, transform: 'translateY(-8px)' }], { duration: 180, easing: 'ease-in' });
-      A(heart, [{ opacity: 1 }, { opacity: 0, transform: 'translateY(-10px) scale(.6)' }], { duration: 220, easing: 'ease-in' });
-      A(me, path.me, { duration: FLY_MS, easing: 'linear' });
-      A(them, path.them, { duration: FLY_MS, easing: 'linear' });
-      const fly = A(duo, path.duo, { duration: FLY_MS, easing: 'linear' });
-      // Into the lunetta: at the very end they are gone inside it.
-      A(duo, [{ opacity: 1 }, { opacity: 1, offset: 0.7 }, { opacity: 0 }], { duration: FLY_MS, easing: 'linear' });
-      // The colour closes into the lunetta with them (founder, 14/12/2026: «se gli avatar vanno
-      // nella lunetta, il cerchio si deve chiudere nella lunetta»): the dark ground under it goes
-      // at once (the circle covers the whole screen), the circle shrinks and slides to the lunetta.
-      const tx = Math.round((landing.me.x + landing.them.x) / 2 - vw / 2), ty = Math.round((landing.me.y + landing.them.y) / 2 - vh / 2);
-      A(intro.querySelector('.bg'), [{ opacity: 0 }, { opacity: 0 }], { duration: FLY_MS });
-      A(wash, [{ transform: 'translate(0px, 0px) scale(1)', opacity: 1 }, { opacity: 1, offset: 0.85 }, { transform: `translate(${tx}px, ${ty}px) scale(.02)`, opacity: 0 }], { duration: FLY_MS, easing: 'cubic-bezier(.55,0,.35,1)' });
-      // 9. Landing: the lunetta takes them, with a little squash.
-      return settle(fly, FLY_MS).then(() => landing?.land?.(true));
+      A(word, [{ opacity: 0 }, { opacity: 0 }], { duration: 1 });
+      A(bg, [{ opacity: 1 }, { opacity: 0 }], { duration: FLY_MS * 0.8, easing: 'cubic-bezier(.4,0,.5,1)' });
+      A(capsule, [{ opacity: 0 }, { opacity: 1, offset: 0.55 }, { opacity: 1 }], { duration: FLY_MS, easing: 'linear' });
+      const fly = A(puck, [{ transform: 'translate(0px, 0px) scale(1)' }, { transform: `translate(${to.x.toFixed(1)}px, ${to.y.toFixed(1)}px) scale(${to.k.toFixed(4)})` }], { duration: FLY_MS, easing: 'cubic-bezier(.55,0,.2,1)' });
+      return settle(fly, FLY_MS).then(() => { if (native) w.UsFeedback?.landing?.(); });
     }).then(done, done);
 
-    // The closed lunetta (the island at the top, struttura.css): its middle, the two side by
-    // side and small; landing, a little squash of the island (the scale property, so its own
-    // centring transform stays).
-    function lunetta() {
-      const b = d.getElementById('usIsola');
-      // Not shown yet (the profiles still on the way, a slow start): its place, the middle of
-      // the bar at the top (struttura.css), 56 × 44. Without it they used to fade away instead
-      // of flying: the opening changed from one time to the next (founder, 15/12/2026).
-      const bar = b?.hidden ? b.closest('.top') : null;
-      const r = b ? (bar || b).getBoundingClientRect() : null;
-      const vw = w.innerWidth || 0, vh = w.innerHeight || 0;
-      if (!r || !r.width || !r.height || r.bottom < 0 || r.right < 0 || (vh && r.top > vh) || (vw && r.left > vw)) return null;
-      const x = r.left + r.width / 2, y = r.top + r.height / 2, k = bar ? 22 : Math.min(r.width, r.height) / 2;
-      return {
-        me: { x: x - k * 0.3, y }, them: { x: x + k * 0.3, y }, width: k,
-        land(squash) { if (squash && !bar && !calm && typeof b.animate === 'function') b.animate([{ scale: '1' }, { scale: '1.1 0.9', offset: 0.35 }, { scale: '1' }], { duration: 380, easing: SPRING }); }
-      };
-    }
-
-    // One quadratic curve, sampled (30 samples, easeInOutCubic, linear in between), the
-    // same for the group and the two: scale and spacing end on the island's own two.
-    function flight(to) {
-      const from = duo.getBoundingClientRect();
-      const W = me.offsetWidth || 96, H = me.offsetHeight || 90;
-      const S = to.width / W, SEP = 52, SEP_END = (to.them.x - to.me.x) / 2 / S;
-      const cy = 158 - H / 2; // a character's centre, below the point of the group
-      const dx = (to.me.x + to.them.x) / 2 - from.left, dy = (to.me.y + to.them.y) / 2 - (from.top + S * cy);
-      if (![S, SEP_END, dx, dy].every(Number.isFinite) || S <= 0.1 || S > 2) return null;
-      const ease = (k) => (k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2);
-      const N = 30, ctrl = { x: dx * 0.12, y: dy * 0.72 }, out = { duo: [], me: [], them: [] };
-      for (let i = 0; i <= N; i++) {
-        const e = ease(i / N), u = 1 - e;
-        const x = 2 * u * e * ctrl.x + e * e * dx, y = 2 * u * e * ctrl.y + e * e * dy;
-        const k = 1 - (1 - S) * e, sep = SEP - (SEP - SEP_END) * e;
-        out.duo.push({ transform: `translate(${x.toFixed(2)}px, ${y.toFixed(2)}px) scale(${k.toFixed(4)})` });
-        out.me.push({ opacity: 1, transform: `translate(${(-sep).toFixed(2)}px, ${(-2 * u).toFixed(2)}px) rotate(${(4 * u).toFixed(2)}deg)` });
-        out.them.push({ opacity: 1, transform: `translate(${sep.toFixed(2)}px, ${(-2 * u).toFixed(2)}px) rotate(${(-4 * u).toFixed(2)}deg)` });
-      }
-      return out;
+    // Where the logo lives, the capsule in the middle of the bar at the top (struttura.css).
+    // Behind the login or the lock it is not in view: nothing to fly to.
+    function home() {
+      if (reason === 'auth' || reason === 'lock') return null;
+      const r = d.querySelector('.us-top-brand-art')?.getBoundingClientRect(), from = puck.getBoundingClientRect();
+      if (!r?.width || !r.height || !from.width || r.bottom < 0 || r.top > (w.innerHeight || 1e4)) return null;
+      return { x: r.left + r.width / 2 - from.left - from.width / 2, y: r.top + r.height / 2 - from.top - from.height / 2, k: r.height / from.height };
     }
   }
 
@@ -1001,7 +795,7 @@ html.us-launch-play .us-launch-intro{display:block}
 
 <div class="app">
 
-  <div class="top us-premium-top"><span class="us-aurora" aria-hidden="true"></span><div class="us-top-left"><button type="button" class="us-envelope-control us-important-control us-attention-orbit is-loading" id="leftForYouPartnerEntry" onclick="usEnvelopeTap()" aria-label="Lasciato per te" aria-busy="true" data-us-envelope data-us-attention="off"><span class="us-envelope-mark" aria-hidden="true"><span class="us-envelope-icon" data-us-attention-icon><span class="us-envelope-face us-envelope-face--closed" data-icon="/assets/icons/phosphor/envelope-simple-regular.svg"></span><span class="us-envelope-face us-envelope-face--open" data-icon="/assets/icons/phosphor/envelope-open-regular.svg"></span></span></span><span class="beat" aria-hidden="true"><i></i><i></i></span></button></div><div class="us-top-brand" role="img" aria-label="US"><img class="us-top-brand-art" src="/assets/derived/runtime/us-symbol-256-v1.png" alt="" aria-hidden="true" decoding="async" draggable="false"></div><button type="button" class="us-isola" id="usIsola" aria-expanded="false" aria-label="US: tocca per il vostro angolo" data-us-isola hidden><span class="us-isola-window" aria-hidden="true" data-us-isola-duo></span><span class="us-isola-words" aria-hidden="true"><b>Il vostro angolo</b><span data-us-isola-level>Tocca qui</span></span></button><div class="us-fumetto" id="usFumetto" data-speaker="me" hidden><button type="button" class="us-fumetto-body" data-us-fumetto><span class="us-fumetto-text" data-us-fumetto-text></span><span class="us-fumetto-cta" data-us-fumetto-cta hidden></span></button></div><div class="top-actions"><button type="button" class="us-me" data-us-self onclick="go('settings',{nav:true})" aria-label="Il tuo profilo e le Impostazioni" hidden></button><div class="online-badge warn" id="onlineBadge" role="status" aria-live="polite">● connessione…</div><input id="profileAvatarFile" type="file" accept="image/jpeg,image/png,image/webp" hidden></div></div>
+  <div class="top us-premium-top"><span class="us-aurora" aria-hidden="true"></span><div class="us-top-left"><button type="button" class="us-envelope-control us-important-control us-attention-orbit is-loading" id="leftForYouPartnerEntry" onclick="usEnvelopeTap()" aria-label="Lasciato per te" aria-busy="true" data-us-envelope data-us-attention="off"><span class="us-envelope-mark" aria-hidden="true"><span class="us-envelope-icon" data-us-attention-icon><span class="us-envelope-face us-envelope-face--closed" data-icon="/assets/icons/phosphor/envelope-simple-regular.svg"></span><span class="us-envelope-face us-envelope-face--open" data-icon="/assets/icons/phosphor/envelope-open-regular.svg"></span></span></span><span class="beat" aria-hidden="true"><i></i><i></i></span></button></div><div class="us-top-brand" role="img" aria-label="US"><span class="us-top-brand-art" aria-hidden="true"></span></div><button type="button" class="us-isola" id="usIsola" aria-expanded="false" aria-label="US: tocca per il vostro angolo" data-us-isola hidden><span class="us-isola-window" aria-hidden="true" data-us-isola-duo></span><span class="us-isola-words" aria-hidden="true"><b>Il vostro angolo</b><span data-us-isola-level>Tocca qui</span></span></button><div class="us-fumetto" id="usFumetto" data-speaker="me" hidden><button type="button" class="us-fumetto-body" data-us-fumetto><span class="us-fumetto-text" data-us-fumetto-text></span><span class="us-fumetto-cta" data-us-fumetto-cta hidden></span></button></div><div class="top-actions"><button type="button" class="us-me" data-us-self onclick="go('settings',{nav:true})" aria-label="Il tuo profilo e le Impostazioni" hidden></button><div class="online-badge warn" id="onlineBadge" role="status" aria-live="polite">● connessione…</div><input id="profileAvatarFile" type="file" accept="image/jpeg,image/png,image/webp" hidden></div></div>
 
   <main id="home" class="page active">
     <section class="hero home-hero-only" id="homeHero" aria-label="Un vostro ricordo">

@@ -1,7 +1,7 @@
 // Gioca con una gerarchia (founder, 07/12/2026; tavola approvata) in the real
 // app with the fake Supabase: the tokens are a small balance in the head, Play
 // Us is a light card with its name on top until today's game is played, then
-// it is the first tile of «Tutti i giochi»; day and night alike.
+// it is the first row of the games; day and night alike.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
@@ -48,7 +48,7 @@ const lum = (rgb) => {
 };
 const contrast = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
 
-test('Play Us on top, light and named, until today’s game; then the first tile of Tutti i giochi; the balance in the head', async (t) => {
+test('Play Us on top, light and named, until today’s game; then the first tile of the list; the balance in the head', async (t) => {
   const h = await start();
   if (!h) return t.skip('Playwright unavailable');
   try {
@@ -65,7 +65,7 @@ test('Play Us on top, light and named, until today’s game; then the first tile
             pill: pill?.textContent.replace(/\s+/g, ''),
             firstBlock: document.querySelector('#quizHub > :not(.us-gv2-sr):not(:empty)')?.id || '',
             weekly: document.querySelector('#quizHub .us-gv2-weekly .us-gv2-weekly-cta')?.textContent,
-            weeklyBeforeAll: Boolean(document.querySelector('#quizHub .us-gv2-weekly')?.compareDocumentPosition(document.querySelector('#quizHub .us-gv2-all')) & Node.DOCUMENT_POSITION_FOLLOWING),
+            weeklyAfterAll: Boolean(document.querySelector('#quizHub .us-gv2-weekly')?.compareDocumentPosition(document.querySelector('#quizHub .us-gv2-all')) & Node.DOCUMENT_POSITION_PRECEDING),
           };
         });
         assert.equal(s.title, 'Play Us');
@@ -73,7 +73,7 @@ test('Play Us on top, light and named, until today’s game; then the first tile
         assert.equal(s.tile, '', 'no tile while the game of today is still to play');
         assert.equal(s.pill, '2/3');
         assert.equal(s.weekly, 'Scrivila');
-        assert.ok(s.weeklyBeforeAll, 'La vostra domanda above Tutti i giochi');
+        assert.ok(s.weeklyAfterAll, 'La vostra domanda after the games (22/12/2026)');
         assert.ok(contrast(s.titleColor, s.bg) >= 4.5, `${light ? 'day' : 'night'}: the name reads on the card (${s.titleColor} on ${s.bg})`);
         if (light) assert.ok(lum(s.bg) > 0.5, `day: the card is light, not black (${s.bg})`);
         else assert.ok(lum(s.bg) > lum('rgb(43,26,41)'), `night: lighter than the old black card (${s.bg})`);

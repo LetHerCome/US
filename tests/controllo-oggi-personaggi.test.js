@@ -78,7 +78,7 @@ test('the colours: the other person\'s usual colour is taken even before their p
 });
 
 test('touch targets: 44px for the island, the angolo tabs, «Non dirmelo più»; a taken colour says whose it is', () => {
-  assert.match(css, /\.top\.us-premium-top \.us-isola\{[^}]*width:var\(--us-isola-duo-w\);height:46px;/);
+  assert.match(css, /\.top\.us-premium-top \.us-isola\{[^}]*width:var\(--us-marchio-w\);height:46px;/);
   assert.match(css, /#usAngolo \.us-angolo-tabs \[role="tab"\]\{min-height:44px;/);
   assert.match(css, /#usBattuta \.us-battuta-never\{align-self:center;min-height:44px;/);
   // A taken colour says whose it is, in the setup.

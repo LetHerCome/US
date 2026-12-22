@@ -144,11 +144,11 @@ test('G9: La vostra domanda closes the Giochi panel, as in the mockup, and is si
   const h = harness({ homeState: home({ weekly: weekly({ my_turn: true }) }) });
   await tick();
   const hub = h.nodes.quizHub.innerHTML;
-  assert.ok(hub.indexOf('us-gv2-weekly') > hub.indexOf('us-gv2-choose'), 'weekly card after the games, also on your turn');
+  assert.ok(hub.indexOf('us-gv2-weekly') > hub.indexOf('us-gv2-all'), 'weekly card after the games, also on your turn');
   const notMine = harness({ homeState: home({ weekly: weekly({ assigned_role: 'beatrice' }) }) });
   await tick();
   const other = notMine.nodes.quizHub.innerHTML;
-  assert.ok(other.indexOf('us-gv2-weekly') > other.indexOf('us-gv2-choose'), 'otherwise it stays after the games');
+  assert.ok(other.indexOf('us-gv2-weekly') > other.indexOf('us-gv2-all'), 'otherwise it stays after the games');
   const signed = harness({ handlers: { get_game_session: () => session({ items: [
     item({ id: 'a', source_type: 'couple_custom', context: { author_role: 'beatrice', origin: 'weekly' } }),
     item({ id: 'b', position: 2, source_type: 'couple_custom', context: { author_role: 'francesco', origin: 'library' } }),

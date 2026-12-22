@@ -1,8 +1,8 @@
 // Il pacchetto del mese in Gioca in the real app with the fake Supabase
 // (tavola «Buon anno nuovo» approvata, 02/12/2026): with US Plus the pack in
-// the spotlight is the first card of the giostra and its button starts
-// start_game_round('pacchetto'); without Plus there is no card and the pack
-// goes first, «Nuovo», among the locked themes of «Di cosa parlare».
+// the spotlight is the first game of the list and its row starts
+// start_game_round('pacchetto'); without Plus there is no row and the pack
+// is the first name in «N temi con US Plus».
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { start, pageFor } = require('./helpers/countdown-browser');
@@ -35,30 +35,29 @@ async function gioca(h, hasPlus) {
     try { window.UsIntro?.close?.(); } catch (_) {}
     window.openQuizHub ? window.openQuizHub({ nav: true }) : window.go('quiz', { nav: true });
   }, [home, preview(hasPlus)]);
-  await page.waitForFunction(() => document.querySelector('#quizHub .us-gv2-giostra'), null, { timeout: 8000 });
+  await page.waitForFunction(() => document.querySelector('#quizHub .us-gv2-all'), null, { timeout: 8000 });
   await page.evaluate(() => window.USGameV2.load());
   await page.waitForTimeout(900);
   return { page, ctx, errors };
 }
 
-test('Pacchetto del mese: first in the giostra with Plus and plays the pack; first, «nuovo», in the vetrina without', async (t) => {
+test('Pacchetto del mese: the first game with Plus and plays the pack; the first theme named without', async (t) => {
   const h = await start();
   if (!h) return t.skip('Playwright unavailable');
   try {
     const plus = await gioca(h, true);
-    const cards = await plus.page.evaluate(() => [...document.querySelectorAll('#quizHub .us-gv2-giostra .us-gv2-game')].map((b) => b.dataset.gv2Slide));
+    const cards = await plus.page.evaluate(() => [...document.querySelectorAll('#quizHub .us-gv2-righe .us-gv2-game')].map((b) => b.dataset.gv2Family));
     assert.equal(cards[0], 'pacchetto', `the first card: ${cards}`);
-    const card = await plus.page.evaluate(() => { const b = document.querySelector('#quizHub [data-gv2-slide="pacchetto"]'); return { text: b.innerText, family: b.dataset.gv2Family, art: Boolean(b.querySelector('img.us-scena[data-scena="pacchetto"]')) }; });
+    const card = await plus.page.evaluate(() => { const b = document.querySelector('#quizHub [data-gv2-family="pacchetto"]'); return { text: b.innerText, family: b.dataset.gv2Family, art: Boolean(b.querySelector('img.us-scena[data-scena="pacchetto"]')) }; });
     assert.match(card.text, /Buon anno nuovo/);
     assert.match(card.text, /48 domande/);
     assert.match(card.text, /Nuovo/);
     assert.equal(card.family, 'pacchetto');
     assert.ok(card.art, 'its drawing');
-    const tiles = await plus.page.evaluate(() => [...document.querySelectorAll('#quizHub .us-gv2-all .us-gv2-game')].map((b) => b.dataset.gv2Family));
-    assert.ok(!tiles.includes('pacchetto'), 'not a tile of Tutti i giochi');
+    assert.equal(cards.filter((id) => id === 'pacchetto').length, 1, 'once');
     assert.equal(await plus.page.evaluate(() => document.querySelectorAll('#quizHub .us-gv2-plus').length), 0, 'no vetrina with Plus');
     await plus.page.screenshot({ path: require('node:path').join(require('node:os').tmpdir(), 'us-pacchetto-gioca.png') });
-    await plus.page.evaluate(() => document.querySelector('#quizHub [data-gv2-slide="pacchetto"]').click());
+    await plus.page.evaluate(() => document.querySelector('#quizHub [data-gv2-family="pacchetto"]').click());
     await plus.page.waitForFunction(() => window.__QA.started.length > 0, null, { timeout: 5000 });
     assert.deepEqual(await plus.page.evaluate(() => window.__QA.started), ['pacchetto']);
     await plus.page.waitForFunction(() => /Il mese del pacchetto è finito/.test(document.body.innerText), null, { timeout: 5000 });
@@ -66,12 +65,8 @@ test('Pacchetto del mese: first in the giostra with Plus and plays the pack; fir
     await plus.ctx.close();
 
     const free = await gioca(h, false);
-    assert.equal(await free.page.evaluate(() => document.querySelectorAll('#quizHub [data-gv2-slide="pacchetto"]').length), 0, 'no card without Plus');
-    // Selezione A (08/12/2026): the pack is the first locked theme, «Nuovo».
-    const locked = await free.page.evaluate(() => [...document.querySelectorAll('#quizHub .us-gv2-temi[data-gv2-temi="locked"] .us-gv2-tema')].map((b) => ({ theme: b.dataset.gv2Theme, text: b.innerText.replace(/\s+/g, ' ').trim() })));
-    assert.equal(locked[0].theme, 'annonuovo', JSON.stringify(locked));
-    assert.match(locked[0].text, /^Buon anno nuovo .*Nuovo · con Plus$/);
-    assert.equal(locked[1].theme, 'piccante');
+    assert.equal(await free.page.evaluate(() => document.querySelectorAll('#quizHub [data-gv2-family="pacchetto"]').length), 0, 'no card without Plus');
+    assert.equal(await free.page.evaluate(() => document.querySelector('#quizHub .us-gv2-temi-plus').innerText.replace(/\s+/g, ' ').trim()), '2 temi con US Plus Buon anno nuovo, Piccante Guarda');
     assert.equal(await free.page.evaluate(() => document.querySelectorAll('#quizHub .us-gv2-plus').length), 0, 'no vetrina any more');
     assert.deepEqual(free.errors, []);
     await free.ctx.close();

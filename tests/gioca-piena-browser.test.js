@@ -47,22 +47,18 @@ async function gioca(h, kind, size) {
   }, scenario(kind));
   await page.waitForFunction(() => document.querySelector('#quizHub .us-gv2-voi'), null, { timeout: 8000 });
   await page.evaluate(() => window.USGameV2.load());
-  await page.waitForFunction(() => document.querySelector('#quizHub .us-gv2-giostra [data-gv2-active="true"]'), null, { timeout: 8000 }).catch(() => {});
   await page.waitForTimeout(900);
   return { page, ctx, errors };
 }
-// The first card's button against the bottom bar (and the Ti penso heart above it).
+// The first game against the bottom bar (and the Ti penso heart above it): the whole row is its button.
 const firstButton = (page) => page.evaluate(() => {
-  const card = document.querySelector('#quizHub .us-gv2-giostra [data-gv2-active="true"]') || document.querySelector('#quizHub .us-gv2-giostra .us-gv2-game');
-  const cta = card.querySelector('.us-gv2-carta-cta');
-  // The side cards lean and shrink with the scroll; the target is its layout size.
-  const b = { top: cta.getBoundingClientRect().top, bottom: cta.getBoundingClientRect().bottom, height: cta.offsetHeight };
+  const b = document.querySelector('#quizHub .us-gv2-righe .us-gv2-game').getBoundingClientRect();
   const bars = [document.querySelector('.us-nav'), document.getElementById('thinkButton')].filter((el) => el && !el.hidden && el.getBoundingClientRect().height);
   const barTop = Math.min(innerHeight, ...bars.map((el) => el.getBoundingClientRect().top));
   return { top: b.top, bottom: b.bottom, height: b.height, barTop, vh: innerHeight };
 });
 
-test('fresh couple: tokens and the week, Voi due, the first game; its button above the bar at 360×640 and 390×844', async (t) => {
+test('fresh couple: tokens and the week, Voi due, the first game; above the bar at 360×640 and 390×844', async (t) => {
   const h = await start();
   if (!h) return t.skip('Playwright unavailable');
   try {
@@ -73,12 +69,12 @@ test('fresh couple: tokens and the week, Voi due, the first game; its button abo
       const head = await page.evaluate(() => { const pill = document.querySelector('#quiz .us-page-head #usGv2Tokens .us-gv2-tokens-pill'); const r = pill?.getBoundingClientRect(); return { inHead: Boolean(pill), height: r ? Math.round(r.height) : 0, inHub: Boolean(document.querySelector('#quizHub #usGv2Tokens')), week: Boolean(document.querySelector('#usGv2Tokens .us-gv2-giorni')) }; });
       assert.deepEqual(head, { inHead: true, height: head.height, inHub: false, week: true }, `${size.width}: the balance in the head`);
       assert.ok(head.height >= 44, 'the balance is a 44 px target');
-      const order = await page.evaluate(() => ['.us-gv2-choose', '.us-gv2-all', '.us-gv2-voi'].map((s) => Math.round(document.querySelector(`#quizHub ${s}`)?.getBoundingClientRect().top ?? -1)));
+      const order = await page.evaluate(() => ['.us-gv2-all', '.us-gv2-voi'].map((s) => Math.round(document.querySelector(`#quizHub ${s}`)?.getBoundingClientRect().top ?? -1)));
       assert.ok(order.every((y) => y >= 0), `${size.width}: every block is there ${order}`);
       assert.deepEqual(order, [...order].sort((a, b) => a - b), `${size.width}: the order of the tavola`);
       const b = await firstButton(page);
       assert.ok(b.height >= 44, 'a 44 px target');
-      assert.ok(b.top >= 0 && b.bottom <= b.barTop - 2, `${size.width}×${size.height}: the Gioca button sits above the bar (${JSON.stringify(b)})`);
+      assert.ok(b.top >= 0 && b.bottom <= b.barTop - 2, `${size.width}×${size.height}: the first game sits above the bar (${JSON.stringify(b)})`);
       const text = await page.evaluate(() => document.querySelector('#quizHub .us-gv2-voi').innerText);
       assert.match(text, /Giocate qualche partita e qui vedrete la vostra intesa/);
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
@@ -89,7 +85,7 @@ test('fresh couple: tokens and the week, Voi due, the first game; its button abo
   } finally { await h.close(); }
 });
 
-test('busy day: the scene of each game in Vi aspetta; discoveries from opened rounds; zero tokens: Intanto rileggete…; a result ends with +15', async (t) => {
+test('busy day: the scene of each game in Tocca a te; discoveries from opened rounds; zero tokens: Intanto rileggete…; a result ends with +15', async (t) => {
   const h = await start();
   if (!h) return t.skip('Playwright unavailable');
   try {
@@ -138,7 +134,7 @@ test('busy day: the scene of each game in Vi aspetta; discoveries from opened ro
           title: card?.querySelector('h3')?.textContent,
           answers: [...(card?.querySelectorAll('dd') || [])].map((d) => d.textContent),
           top: r ? Math.round(r.top) : -1,
-          before: card && card.compareDocumentPosition(document.querySelector('#quizHub .us-gv2-choose')) & Node.DOCUMENT_POSITION_FOLLOWING,
+          before: card && card.compareDocumentPosition(document.querySelector('#quizHub .us-gv2-all')) & Node.DOCUMENT_POSITION_FOLLOWING,
           faces: [...document.querySelectorAll('#quizHub .us-gv2-voi .us-char')].map((c) => c.getAttribute('data-reaction')),
           tokens: document.querySelector('#usGv2Tokens b')?.textContent,
         };

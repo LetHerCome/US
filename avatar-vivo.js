@@ -749,30 +749,14 @@
     if (el.__usavRun) return; // an emote holds the blinking off; it calls back when it ends
     if (on) el.removeAttribute('blink'); else el.setAttribute('blink', 'off');
   }
-  // Patch 1.7.2 (22/12/2026): the lunetta's two are there also when it is closed, in place of
-  // the US symbol. Closed they are not «seen»: they stay drawings, or live heads asleep.
-  const isolaOf = (el) => el.closest?.('button.us-isola');
-  const shut = (el) => { const b = isolaOf(el); return Boolean(b) && b.getAttribute('aria-expanded') !== 'true'; };
-  const lunetta = new Set();
-  const door = w.MutationObserver ? new w.MutationObserver((list) => {
-    const b = list[0].target;
-    // observed again: the observer says at once what is in view, with the door as it is now
-    b.querySelectorAll('.us-avatar').forEach((el) => { if (el.localName !== 'svg' || el.hasAttribute('data-av')) { io?.unobserve(el); io?.observe(el); } });
-  }) : null;
-  function watchDoor(el) {
-    const b = isolaOf(el);
-    if (!b || !door || lunetta.has(b)) return;
-    lunetta.add(b);
-    door.observe(b, { attributes: true, attributeFilter: ['aria-expanded'] });
-  }
   const io = w.IntersectionObserver ? new w.IntersectionObserver((list) => {
     for (const en of list) {
-      const el = en.target, seen = en.isIntersecting && el.isConnected && !shut(el);
+      const el = en.target;
       if (el.localName === 'svg') { // a drawing that waits to come alive
-        if (seen) { io.unobserve(el); later(el); }
+        if (en.isIntersecting && el.isConnected) { io.unobserve(el); later(el); }
         continue;
       }
-      if (seen) {
+      if (en.isIntersecting && el.isConnected) {
         onScreen.add(el);
         awake(el, true);
         if ((el.__usavShown || 'normale') !== el.__usavHold && !el.__usavRun) show(el, el.__usavHold);
@@ -792,7 +776,7 @@
   function later(svg) {
     clearTimeout(svg.__usavWait);
     const pause = Math.max(120, QUIET_FROM - Date.now());
-    svg.__usavWait = setTimeout(() => { if (!svg.isConnected) return; if (shut(svg)) io?.observe(svg); else upgrade(svg); }, pause);
+    svg.__usavWait = setTimeout(() => { if (svg.isConnected) upgrade(svg); }, pause);
   }
   const visible = (el) => (io ? onScreen.has(el) : el.isConnected);
   // what a repaint must match to keep the head that was there
@@ -879,7 +863,7 @@
 
   function scan(root, gone) {
     if (!root || !root.querySelectorAll) return;
-    const one = (svg) => { watchDoor(svg); if (reuse(svg, gone) || svg.__usavBusy) return; if (io) io.observe(svg); else later(svg); };
+    const one = (svg) => { if (reuse(svg, gone) || svg.__usavBusy) return; if (io) io.observe(svg); else later(svg); };
     if (root.matches && root.matches('svg.us-avatar[data-av]')) one(root);
     root.querySelectorAll('svg.us-avatar[data-av]').forEach(one);
   }
