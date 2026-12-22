@@ -91,9 +91,13 @@
       }
       case 'guardaroba': return ['C’è un cappello nuovo nel guardaroba.'];
       case 'trovami': return [`Tieni premuto il cuore: ${P} sente il tuo dito e vi cercate.`];
-      // Scopri (13/12/2026): what neither the intro nor the Gioca tour tells, one a day after the intro.
+      // Scopri (13/12/2026; 22/12/2026: also what the four-stop intro leaves out), one a day after the intro.
       case 'scopri':
         switch (v.what) {
+          case 'lasciato': return [`Nella busta in alto trovi quello che ti lascia ${p}. Puoi lasciare qualcosa anche tu, anche da aprire in un giorno preciso.`];
+          case 'comestai': return ['Dimmi come stai con un tocco, qui in Oggi: la mia faccia cambia, anche sull’altro telefono.'];
+          case 'gesti': return ['Scorri di lato per passare a Noi, Ricordi e Gioca. Nelle foto di Ricordi pizzica per vederle tutte.'];
+          case 'widget': return ['Mettimi anche sulla schermata del telefono: tieni premuto lo sfondo e aggiungi il widget di US.'];
           case 'noi': return ['In Noi c’è il vostro tempo: il calendario, «Ci vediamo» che conta i giorni e la lavagna coi post-it.'];
           case 'mese': return ['A fine mese arriva la vostra busta: dentro ci sono le carte del vostro mese, e una è rara.'];
           default: return [];
@@ -121,7 +125,7 @@
       case 'bacheca': return { label: 'Apri la bacheca', go: 'bacheca' };
       case 'guardaroba': return { label: 'Apri il guardaroba', go: 'look' };
       case 'trovami': return { label: 'Prova', go: 'trovami' };
-      case 'scopri': return v.what === 'noi' ? { label: 'Apri Noi', go: 'noi' } : { label: 'Va bene', go: 'close' };
+      case 'scopri': return v.what === 'noi' ? { label: 'Apri Noi', go: 'noi' } : v.what === 'lasciato' ? { label: 'Lascia qualcosa', go: 'lfy', text: '' } : { label: 'Va bene', go: 'close' };
       case 'primi_passi': {
         const step = { domanda: { label: 'Rispondi', go: 'daily' }, ricordo: { label: 'Metti una foto', go: 'compose' }, gioco: { label: 'Gioca', go: 'games' }, postit: { label: 'Apri Noi', go: 'noi' }, tipenso: { label: 'Provalo', go: 'think' }, compleanni: { label: 'Aggiungi il tuo', go: 'birthday', name: v.name } }[v.step];
         return step || { label: 'Va bene', go: 'close' };
@@ -175,11 +179,13 @@
     const STAGIONE = () => `us:ricorda:guardaroba:v1:${me()}`;
     // Scopri: { n: how many told, day: the last day one was told (or the intro's) }; never the intro's day.
     const SCOPRI = () => `us:ricorda:scopri:v1:${me()}`;
-    // Gioca and Play Us have their own tour on Gioca (intro.js): here only Noi and the month's pack.
-    const SCOPRI_WHAT = Object.freeze(['noi', 'mese']);
+    // Gioca and Play Us have their own tour on Gioca (intro.js), Trovami its own line. all: this
+    // person saw the four-stop intro; who saw the long one was told the first four there.
+    const native = () => Boolean(w.Capacitor?.isNativePlatform?.());
+    const scopriWhat = (s) => (s?.all ? ['lasciato', 'comestai', 'gesti', ...(native() ? ['widget'] : []), 'noi', 'mese'] : ['noi', 'mese']);
     const scopriNow = () => { try { return JSON.parse(store(SCOPRI()) || 'null'); } catch (_) { return null; } };
     const scopriLine = (day) => {
-      const s = scopriNow(), what = s && SCOPRI_WHAT[s.n];
+      const s = scopriNow(), what = s && scopriWhat(s)[s.n];
       return !what || s.day === day ? null : { kind: 'scopri', ref_key: `scopri:${what}`, speaker: 'me', slot: 'mattina', vars: { what } };
     };
     const TROVAMI = () => `us:ricorda:trovami:v1:${me()}`;
@@ -239,11 +245,14 @@
         await load();
         if (muted || saidToday()) return;
         const { hour, day } = romeNow();
+        // «Una cosa al giorno» is already written on Oggi (cosa-di-oggi.js): the characters do not say it too.
+        if (server?.kind === 'primi_passi') { try { await w.UsCosaDiOggi?.refresh?.(); } catch (_) {} }
+        const written = server?.kind === 'primi_passi' && Boolean(w.UsCosaDiOggi?.state?.week);
         // Come stai che conta (D9/D17): once per state of the other person.
         let comeSta = null;
         try { comeSta = w.UsMemberStatus?.ricordaLine?.() || null; } catch (_) { comeSta = null; }
         if (comeSta && store(COMESTA()) === comeSta.ref_key) comeSta = null;
-        const b = choose({ server: server && !server.seen ? server : null, tocca, introduced: Boolean(store(INTRO())), mutedKinds, bacheca: w.UsBacheca?.news?.() || null, comeSta, stagione: seasonLine(day), trovami: trovamiLine(day), scopri: scopriLine(day) });
+        const b = choose({ server: server && !server.seen && !written ? server : null, tocca, introduced: Boolean(store(INTRO())), mutedKinds, bacheca: w.UsBacheca?.news?.() || null, comeSta, stagione: seasonLine(day), trovami: trovamiLine(day), scopri: scopriLine(day) });
         if (!b || !inWindow(b, hour)) return;
         const text = sentence(b, partnerName());
         if (!text) return;
@@ -257,7 +266,7 @@
         if (b.kind === 'presentazione') store(INTRO(), '1');
         if (b.kind === 'come_sta') store(COMESTA(), b.ref_key);
         if (b.kind === 'guardaroba') store(STAGIONE(), b.ref_key);
-        if (b.kind === 'scopri') store(SCOPRI(), JSON.stringify({ n: (scopriNow()?.n || 0) + 1, day }));
+        if (b.kind === 'scopri') store(SCOPRI(), JSON.stringify({ ...scopriNow(), n: (scopriNow()?.n || 0) + 1, day }));
         if (b.kind === 'trovami') { let s = null; try { s = JSON.parse(store(TROVAMI()) || 'null'); } catch (_) { s = null; } store(TROVAMI(), JSON.stringify({ first: s?.first || day, said: day })); }
         if (b.kind === 'bacheca') w.UsBacheca?.markSeen?.();
         if (b.id) db()?.rpc('mark_my_battuta_v1', { p_id: b.id, p_action: 'seen' }).then(() => {}, () => {});
@@ -445,8 +454,8 @@
     // Come stai che conta (D9/D17): the other person's state, or its two hours passing (every minute).
     w.addEventListener('us:member-status-changed', () => { if (w.UsMemberStatus?.ricordaLine?.()) maybeSay(); });
     // The intro held the line back while it was open: it is tried again when it closes.
-    // The intro told its seven stops: from tomorrow, the rest, one a day.
-    w.addEventListener('us:intro-done', () => { if (me() && !scopriNow()) store(SCOPRI(), JSON.stringify({ n: 0, day: romeNow().day })); maybeSay(); });
+    // The intro told its four stops: from tomorrow, the rest, one a day.
+    w.addEventListener('us:intro-done', () => { if (me() && !scopriNow()) store(SCOPRI(), JSON.stringify({ n: 0, day: romeNow().day, all: 1 })); maybeSay(); });
     d.addEventListener('visibilitychange', () => { if (!d.hidden) maybeSay(); });
     const home = $('home');
     if (home && typeof w.MutationObserver === 'function') new w.MutationObserver(() => { if (home.classList.contains('active')) maybeSay(); }).observe(home, { attributes: true, attributeFilter: ['class'] });

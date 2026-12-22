@@ -44,7 +44,7 @@ test('Profilo › Notifiche reads the voices from the server before showing the 
 
 test('the intro closing tries again what it held back', () => {
   assert.match(intro, /w\.dispatchEvent\?\.\(new CustomEvent\('us:intro-done'\)\)/);
-  assert.match(ricordaSrc, /w\.addEventListener\('us:intro-done', \(\) => \{ if \(me\(\) && !scopriNow\(\)\) store\(SCOPRI\(\), JSON\.stringify\(\{ n: 0, day: romeNow\(\)\.day \}\)\); maybeSay\(\); \}\);/);
+  assert.match(ricordaSrc, /w\.addEventListener\('us:intro-done', \(\) => \{ if \(me\(\) && !scopriNow\(\)\) store\(SCOPRI\(\), JSON\.stringify\(\{ n: 0, day: romeNow\(\)\.day, all: 1 \}\)\); maybeSay\(\); \}\);/);
   assert.match(personaggi, /w\.addEventListener\('us:intro-done', \(\) => maybePeek\(\)\);/);
 });
 
@@ -69,23 +69,20 @@ test('the intro waits a moment for what it lights, and the last stop says «Entr
   assert.match(intro, /if \(waitTimer\) return; \/\/ the next stop is still being waited for/);
 });
 
-test('the intro colours: the other person\'s usual colour is taken even before their profile is read', () => {
-  assert.match(intro, /if \(!list\.some\(\(p\) => p\?\.id && p\.id !== w\.usProfile\?\.id\)\) list\.push\(\{ id: STAND_IN, role: other\(\), person_color: null \}\);/);
-  assert.match(intro, /applyCoupleColors\?\.\(realCouple\(\)\)/, 'the stand-in never paints the page');
+test('the colours: the other person\'s usual colour is taken even before their profile is read', () => {
+  // Since 22/12/2026 the intro asks no colour: only the setup does, once.
+  assert.doesNotMatch(intro, /person_color|us-intro-swatches/);
   const colors = require('../person-colors.js');
   const taken = colors.choices([{ id: 'me', role: 'francesco' }, { id: '~partner', role: 'beatrice', person_color: null }], 'me').filter((c) => c.taken).map((c) => c.id);
   assert.deepEqual(taken, ['lilla']);
 });
 
-test('touch targets: 44px for the island, the angolo tabs, «Non dirmelo più» and the intro colours', () => {
-  assert.match(css, /\.top\.us-premium-top \.us-isola\{[^}]*width:56px;height:44px;/);
+test('touch targets: 44px for the island, the angolo tabs, «Non dirmelo più»; a taken colour says whose it is', () => {
+  assert.match(css, /\.top\.us-premium-top \.us-isola\{[^}]*width:var\(--us-isola-duo-w\);height:46px;/);
   assert.match(css, /#usAngolo \.us-angolo-tabs \[role="tab"\]\{min-height:44px;/);
   assert.match(css, /#usBattuta \.us-battuta-never\{align-self:center;min-height:44px;/);
-  assert.match(css, /@media \(max-width:401px\)\{\.us-intro-swatches\{grid-template-columns:repeat\(4,minmax\(0,1fr\)\);row-gap:4px\}\}/);
-  // A taken colour says whose it is, in the setup as in the intro.
+  // A taken colour says whose it is, in the setup.
   assert.match(onboarding, /aria-label="\$\{escapeAttr\(c\.taken\?`\$\{c\.name\}, \$\{whose\(\)\}`:c\.name\)\}"/);
-  assert.ok(intro.includes('aria-label="${esc(c.taken ? takenLabel(c) : c.name)}"'));
-  assert.ok(intro.includes('const takenLabel = (c) => (theirName ? `${c.name}, è di ${theirName}` : `${c.name}, è della tua persona`);'));
 });
 
 test('the revealed Domanda di oggi has a visible «Togli», not only the swipe', () => {
@@ -187,8 +184,6 @@ test('real app: «Togli» takes the revealed card away and remembers it, like th
 }));
 
 test('real app: the intro waits for a stop that comes late and says «Fine» on the last one shown', async (t) => withPage(t, async (page) => {
-  // The island never shows (no couple yet on screen): the tour ends at the Profilo, with «Fine».
-  await page.addStyleTag({ content: '#usIsola{display:none!important}' });
   assert.equal(await page.evaluate(() => window.UsIntro.start({ force: true })), true);
   await page.waitForTimeout(1700);
   const seen = [];
@@ -197,25 +192,29 @@ test('real app: the intro waits for a stop that comes late and says «Fine» on 
     await page.click('[data-intro-next]');
     await page.waitForTimeout(120);
   }
-  // The intro redone with the avatars (13/12/2026): without the island the angolo stop is left
-  // out; the widgets stop is only in the app; the Profilo closes with «Fine».
-  assert.deepEqual(seen.map((s) => s[0]), ['crea', 'ciao', 'domanda', 'tipenso', 'trovami', 'lasciato', 'gesti', 'comestai', 'profilo']);
+  // The notifications are asked only after the first access.
+  assert.deepEqual(seen.map((s) => s[0]), ['domanda', 'tipenso', 'profilo']);
   assert.equal(seen[seen.length - 1][1], 'Fine');
   assert.ok(seen.slice(0, -1).every((s) => s[1] !== 'Fine'));
-  // A stop that is not on screen yet when the intro starts is waited for, not dropped.
-  await page.addStyleTag({ content: 'html.us-late #usDailyRitual{display:none!important}' });
+  // The question not there yet: the hello is said at once, without the light, which comes on with it.
+  // The heart not there yet: waited for, not dropped.
+  await page.addStyleTag({ content: 'html.us-late #usDailyRitual,html.us-late-heart #thinkButton{display:none!important}' });
   await page.evaluate(() => {
-    document.documentElement.classList.add('us-late');
+    document.documentElement.classList.add('us-late', 'us-late-heart');
     window.UsIntro.start({ force: true });
-    // crea → ciao → (domanda, not there yet): the second tap waits instead of skipping it.
-    document.querySelector('[data-intro-next]').click();
-    document.querySelector('[data-intro-next]').click();
-    document.querySelector('[data-intro-next]').click();
   });
-  await page.waitForTimeout(400);
-  assert.equal(await page.evaluate(() => document.getElementById('usIntro').dataset.step), 'ciao', 'still waiting for the question');
+  const now = () => page.evaluate(() => [document.getElementById('usIntro').dataset.step, document.getElementById('usIntroSay').textContent.length > 20, document.querySelector('[data-intro-hole]').classList.contains('is-none')]);
+  assert.deepEqual(await now(), ['domanda', true, true]);
   await page.evaluate(() => document.documentElement.classList.remove('us-late'));
-  await page.waitForFunction(() => document.getElementById('usIntro').dataset.step === 'domanda', null, { timeout: 2000 });
+  await page.waitForFunction(() => !document.querySelector('[data-intro-hole]').classList.contains('is-none'), null, { timeout: 2000 });
+  assert.deepEqual(await now(), ['domanda', true, false]);
+  await page.evaluate(() => { window.UsIntro.start({ force: true }); document.querySelector('[data-intro-skip]').click(); });
+  await page.waitForTimeout(400);
+  await page.evaluate(() => { window.UsIntro.start({ force: true }); document.querySelector('[data-intro-next]').click(); });
+  await page.waitForTimeout(400);
+  assert.equal((await now())[0], 'domanda', 'still waiting for the heart');
+  await page.evaluate(() => document.documentElement.classList.remove('us-late-heart'));
+  await page.waitForFunction(() => document.getElementById('usIntro').dataset.step === 'tipenso', null, { timeout: 2000 });
   await page.click('[data-intro-skip]');
 }));
 

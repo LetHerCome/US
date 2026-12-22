@@ -87,7 +87,7 @@ for(const [width,height] of [[320,568],[390,844],[844,390]])test(`MC3 create/inv
   await page.click('#mc3ColorNext');await page.waitForFunction(()=>!document.getElementById('mc3Waiting').hidden);
   // Patch 1.7.2: the first invite makes itself.
   await page.waitForFunction(()=>document.getElementById('mc3Code').value.length>0);
-  const token=await page.inputValue('#mc3Code');await page.click('#mc3CopyCode');assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),token);
+  const token=await page.inputValue('#mc3Code');await page.click('#mc3More summary');await page.click('#mc3CopyCode');assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),token);
   await capture(page,'waiting',width);
   await page.locator('#mc3Refresh').scrollIntoViewIfNeeded();await capture(page,'waiting-actions',width);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
@@ -115,7 +115,7 @@ test('MC3 four users / two couples: partner join and creator soft transition pre
   const partner=await pageFor(h,b,{user:'u2'});await tuStep(partner.page,'Nico');await partner.page.click('#mc3ChooseJoin');await partner.page.fill('#mc3JoinCode',token.match(/.{1,4}/g).join(' - '));await partner.page.locator('#mc3Join button[type=submit]').click();
   await partner.page.waitForFunction(()=>window.usProfile?.id==='u2'&&window.UsIdentity?.current().partnerName==='Mira');
   // 1.0 (A2): the waiting screen checks by itself every 10 s; tap only if it has not got there yet.
-  await creator.page.evaluate(()=>{const b=document.getElementById('mc3Refresh');if(b&&b.getClientRects().length&&!b.disabled)b.click();});await creator.page.waitForFunction(()=>window.usProfile?.id==='u1'&&window.UsIdentity?.current().partnerName==='Nico');
+  await creator.page.evaluate(()=>{const b=document.getElementById('mc3Refresh');document.getElementById('mc3More').open=true;if(b&&b.getClientRects().length&&!b.disabled)b.click();});await creator.page.waitForFunction(()=>window.usProfile?.id==='u1'&&window.UsIdentity?.current().partnerName==='Nico');
   assert.equal(await creator.page.evaluate(()=>window.usProfile.role),'beatrice');assert.equal(await partner.page.evaluate(()=>window.usProfile.role),'francesco');
   assert.equal(await creator.page.inputValue('#mc3Code'),'');assert.equal(b.profiles.length,4);assert.equal(b.couples.length,2);
   assert.deepEqual(b.calls.find(c=>c.name==='create_couple').args,{p_display_name:'Mira',p_started_on:'2024-01-01',p_couple_name:'US.'});

@@ -110,6 +110,7 @@ test('first run: setup steps follow the order and skip what is already done',()=
   assert.deepEqual(OB.setupSteps({mode:'created',push:true,place:true}),['noi']);
   assert.deepEqual(OB.setupSteps({mode:'joined',push:false,place:true}),['color']);
   assert.deepEqual(OB.setupSteps({mode:'joined',push:false,place:false}),['color']);
+  assert.deepEqual(OB.setupSteps({mode:'joined',push:true,place:true,gift:true}),['color','dono']);
   assert.deepEqual(OB.setupSteps({mode:'device',push:true,place:true}),['push','place','ready']);
   assert.deepEqual(OB.setupSteps({mode:'device',push:true,place:false}),['push','ready']);
   assert.deepEqual(OB.setupSteps({mode:'device',push:false,place:false}),[]);

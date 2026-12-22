@@ -3,7 +3,8 @@
    ways in:
    - 'edit'      from the angolo and the Profilo: change your avatar and outfit;
    - 'first'     the first time (onboarding, intro): Lui or Lei, then the editor;
-                 «Più tardi» gives a random avatar, saved;
+                 «Da zero» starts from neither; «Più tardi» saves nothing: until you build
+                 it you are the character to unlock (personaggi.js, mistero);
    - 'existing'  once after the update: your character became an avatar, start
                  from it («Sistemalo») or keep it («Va bene così»).
    The avatar follows your finger and nods when touched; it blinks. Saving goes
@@ -21,17 +22,12 @@
   let root = null, state = null, raf = 0, blinkTimer = 0, onDone = null;
 
   const genderOf = (face) => (String(face || '').startsWith('lui_') ? 'lui' : 'lei');
-  const pick = (list) => list[Math.floor(Math.random() * list.length)];
-  // «Più tardi»: an avatar at random, from where they started (Lui or Lei).
-  function randomAvatar(gender) {
-    const a = A();
-    const g = gender === 'lui' || gender === 'lei' ? gender : pick(['lui', 'lei']);
-    return { face: pick(a.FACES[g]).id, hair: pick(a.HAIRS[g]).id, hairColor: pick(['castano', 'castano', 'nero', 'biondo', 'rosso']), skin: pick(Object.keys(a.SKINS)) };
-  }
   const STARTS = () => ({
     lui: { face: 'lui_tranquillo', hair: 'corti_lui', hairColor: 'castano', skin: 'miele' },
-    lei: { face: 'lei_dolce', hair: 'mossi', hairColor: 'nero', skin: 'latte' }
+    lei: { face: 'lei_dolce', hair: 'mossi', hairColor: 'nero', skin: 'latte' },
+    zero: { face: 'lui_tranquillo', hair: 'caschetto', hairColor: 'castano', skin: 'miele' }
   });
+  const seen = () => { try { w.localStorage?.setItem(SEEN_KEY(w.usProfile?.id), '1'); } catch (_) { /* private mode: it can ask again */ } };
 
   function colorOf() {
     const role = P()?.myRole?.() || 'francesco';
@@ -106,15 +102,15 @@
 
   function stagePrimo() {
     const s = STARTS();
-    const card = (g, label) => `<button type="button" class="us-ave-card" data-ave-gender="${g}" aria-pressed="${state.gender === g}"><span class="us-ave-card-art" data-ave-card="${g}">${draw(s[g], { size: 132, head: null, face: null, expr: state.gender === g ? 'felice' : 'normale' })}</span><b>${label}</b></button>`;
+    const card = (g, label) => `<button type="button" class="us-ave-card" data-ave-gender="${g}" aria-pressed="${state.gender === g}"><span class="us-ave-card-art" data-ave-card="${g}">${g === 'zero' ? P().mistero(80, { color: colorOf() }) : draw(s[g], { size: 80, head: null, face: null, expr: state.gender === g ? 'felice' : 'normale' })}</span><b>${label}</b></button>`;
     return `<div class="us-ave-primo">
       <p class="us-ave-kicker">IL TUO AVATAR</p>
       <h2 class="us-ave-h">Come sei?</h2>
       <p class="us-ave-p">Scegli da dove partire. Faccia, capelli e colori li sistemi subito dopo.</p>
-      <div class="us-ave-cards">${card('lui', 'Lui')}${card('lei', 'Lei')}</div>
-      <button type="button" class="us-ave-go" data-ave-go${state.gender ? '' : ' disabled'}>${state.gender ? 'Componi il tuo avatar' : 'Scegli Lui o Lei'}</button>
+      <div class="us-ave-cards">${card('lui', 'Lui')}${card('lei', 'Lei')}${card('zero', 'Da zero')}</div>
+      <button type="button" class="us-ave-go" data-ave-go${state.gender ? '' : ' disabled'}>${state.gender ? 'Componi il tuo avatar' : 'Scegli da dove partire'}</button>
       <button type="button" class="us-ave-later" data-ave-later>Più tardi</button>
-      <p class="us-ave-note">Lo cambi quando vuoi, dal vostro angolo.</p>
+      <p class="us-ave-note">Con «Più tardi» resti un personaggio da sbloccare, nel tuo colore.</p>
     </div>`;
   }
 
@@ -132,7 +128,7 @@
   // «Livello 12» (already «Level 12» in English) or a moment: «si sblocca al livello 12», «si sblocca con Natale».
   function unlockLine(lock, capital = false) {
     const n = /^(?:Livello|Level) (\d+)$/.exec(lock || '')?.[1];
-    if (capital) return n ? `Si sblocca al livello ${n}` : `Si sblocca con ${lock || 'la Sintonia'}`;
+    if (capital) return n ? `Si sblocca al livello ${n}` : lock ? `Si sblocca con ${lock}` : 'Si sblocca salendo di livello';
     return n ? `si sblocca al livello ${n}` : `si sblocca con ${lock}`;
   }
 
@@ -372,8 +368,8 @@
     if (!t || !root.contains(t)) return;
     const ds = t.dataset;
     if ('aveGender' in ds) { state.gender = ds.aveGender; render(); return; }
-    if ('aveGo' in ds) { if (!state.gender) return; state.avatar = { ...STARTS()[state.gender] }; state.step = 'edit'; state.tab = 'faccia'; render(); settle(); return; }
-    if ('aveLater' in ds) { save(randomAvatar(state.gender), null); return; }
+    if ('aveGo' in ds) { if (!state.gender) return; state.avatar = { ...STARTS()[state.gender] }; if (state.gender === 'zero') state.gender = genderOf(state.avatar.face); state.step = 'edit'; state.tab = 'faccia'; render(); settle(); return; }
+    if ('aveLater' in ds) { close(false); return; }
     if ('aveFix' in ds) { state.step = 'edit'; render(); settle(); return; }
     if ('aveKeep' in ds) { save(state.avatar, null); return; }
     if ('aveBack' in ds) {
@@ -441,7 +437,8 @@
     const el = root, done = onDone, mode = state?.mode;
     root = null; state = null; onDone = null;
     d.documentElement.classList.remove('us-ave-open');
-    if (mode === 'existing') { try { w.localStorage?.setItem(SEEN_KEY(w.usProfile?.id), '1'); } catch (_) {} }
+    // Whoever put it off has been asked: not again at the first Oggi (22/12/2026).
+    if (mode === 'existing' || mode === 'first') seen();
     if (el) { el.classList.remove('is-in'); setTimeout(() => el.remove(), reduced() ? 0 : 260); }
     if (done) done(Boolean(saved));
   }
@@ -456,10 +453,11 @@
     // a new account that had just joined saw it over «Chi sei in US?» and could not go on).
     const setup = d.getElementById('usDeviceSetup');
     if ((setup && !setup.hidden) || (d.getElementById('authOverlay') && !d.getElementById('authOverlay').classList.contains('hidden'))) return;
-    let seen = false;
-    try { seen = w.localStorage?.getItem(SEEN_KEY(w.usProfile.id)) === '1'; } catch (_) { seen = false; }
+    let asked = false;
+    try { asked = w.localStorage?.getItem(SEEN_KEY(w.usProfile.id)) === '1'; } catch (_) { asked = false; }
     const mine = (w.UsCoupleContext?.snapshot?.()?.profiles || []).find((row) => row?.id === w.usProfile.id);
-    if (seen || !mine || !('character_avatar' in mine) || p.hasAvatar(p.myRole())) return;
+    // Only who had a character before the avatars: a new account never had one to turn into.
+    if (asked || !mine || !('character_avatar' in mine) || !mine.character_shape || p.hasAvatar(p.myRole())) return;
     if (!d.getElementById('home')?.classList.contains('active')) return;
     open({ mode: 'existing' });
   }
@@ -473,5 +471,5 @@
     open({ mode: 'edit' });
   });
 
-  w.UsAvatarEditor = Object.freeze({ open, close: () => close(false), isOpen: () => Boolean(root), randomAvatar });
+  w.UsAvatarEditor = Object.freeze({ open, close: () => close(false), isOpen: () => Boolean(root) });
 })(typeof window !== 'undefined' ? window : null);

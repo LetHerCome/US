@@ -91,7 +91,7 @@ test('M11B client: hub shows Per voi, the six modes and the weekly turn, with no
   const h = harness({ homeState: home({ weekly: weekly({ my_turn: true }) }) });
   await tick();
   const html = h.nodes.quizHub.innerHTML;
-  assert.match(html, /<b>Per voi<\/b><small>5 domande scelte per voi<\/small>/);
+  assert.match(html, /<b>Un po’ di tutto<\/b><small>5 domande scelte per voi<\/small>/);
   for (const name of ['Scopritevi', 'Confrontatevi', 'Ridete', 'Quanto mi conosci\\?', 'Rivivete']) assert.match(html, new RegExp(name));
   assert.doesNotMatch(html, /E se…\?|data-gv2-family="e_se"/, 'G7 1.0: E se…? is no longer offered');
   assert.match(html, /<b>Tocca a te<\/b>/);

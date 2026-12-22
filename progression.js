@@ -36,7 +36,7 @@ const SLOTS = Object.freeze({
   // the couple's two colours paint US now. Stored choices stay readable.
   theme: { pref: 'theme_reward_id', retired: true, label: 'Atmosfera', place: 'lo sfondo di tutta US', unlock: 'Nuova atmosfera', where: 'In tutta US' },
   accent: { pref: 'accent_reward_id', retired: true, label: 'Colore di Noi', place: 'selezioni, progressi, navigazione', unlock: 'Nuovo colore di Noi', where: 'Selezioni e progressi, in tutta US' },
-  effect: { pref: 'effect_reward_id', label: 'Simbolo US', place: 'il simbolo in alto', unlock: 'Nuovo effetto del simbolo', where: 'Il simbolo in alto su Oggi' },
+  effect: { pref: 'effect_reward_id', label: 'Voi due, in alto', place: 'attorno a voi due, in alto', unlock: 'Nuovo effetto per voi due', where: 'Voi due, in alto su Oggi' },
   // Premi Sintonia V2: how this phone receives a Ti penso.
   ti_penso: { pref: 'ti_penso', label: 'Ti penso', place: 'quando ne ricevi uno', unlock: 'Nuovo Ti penso', where: 'Quando ricevi un Ti penso' },
   // Premi Sintonia V2, Fase 2: what the companion wears on this phone (pet.css).
@@ -284,7 +284,7 @@ const ITEM_COLOR = Object.freeze({
 const SLOT_DEFAULT = Object.freeze({
   theme: { id: 'us', title: 'Vino', description: 'Vino scuro che scende nella notte: l’atmosfera di US.' },
   accent: { id: 'orchidea', title: 'Orchidea', description: 'Il colore di Noi, dove i vostri due colori si incontrano.' },
-  effect: { id: 'none', title: 'Fermo', description: 'Il simbolo US, senza movimento.' },
+  effect: { id: 'none', title: 'Fermo', description: 'Voi due, in alto, fermi.' },
   ti_penso: { id: 'classic', title: 'Classico', description: 'Il Ti penso di sempre: un cuore e il vostro nome.' },
   pet_accessory: { id: 'none', title: 'Niente', description: 'Il vostro compagno com’è.' },
   app_icon: { id: 'us', title: 'US', description: 'L’icona di sempre.' }
@@ -345,7 +345,11 @@ function artMarkup(item, big = false) {
     const color = itemColor('accent', id) || ITEM_COLOR.accent.orchidea;
     return `<span class="swatch-pv"><svg viewBox="0 0 58 36" width="${big ? 110 : 64}" aria-hidden="true" focusable="false"><circle cx="20" cy="18" r="15" class="is-a"/><circle cx="38" cy="18" r="15" class="is-b"/><path d="M29 6a15 15 0 0 1 0 24 15 15 0 0 1 0-24z" fill="${color}"/></svg><span class="ui"><i class="acc" style="--c:${color};width:70%"></i></span></span>`;
   }
-  if (cat === 'effect') return `<span class="logo-pv"><span class="logo-wrap" data-fx="${esc(id)}"><img class="og-logo" src="${US_SYMBOL}" alt="" decoding="async" draggable="false"><span class="shine"></span><span class="stars"><i style="left:4px;top:10px"></i><i style="right:2px;top:2px;animation-delay:.8s"></i><i style="right:6px;bottom:4px;animation-delay:1.6s"></i></span></span></span>`;
+  if (cat === 'effect') {
+    const P = window.UsPersonaggi, me = window.usProfile?.role === 'beatrice' ? 'beatrice' : 'francesco';
+    const heads = P ? [me, me === 'beatrice' ? 'francesco' : 'beatrice'].map((role) => P.character(role, { size: 32, reaction: '' })).join('') : '';
+    return `<span class="logo-pv"><span class="logo-wrap is-lun" data-fx="${esc(id)}"><span class="us-lun" data-fx="${esc(id)}">${heads}</span><span class="stars"><i style="left:4px;top:10px"></i><i style="right:2px;top:2px;animation-delay:.8s"></i><i style="right:6px;bottom:4px;animation-delay:1.6s"></i></span></span></span>`;
+  }
   if (cat === 'countdown') {
     // Temi e countdown (26/11/2026): the three reward styles are shown with the real countdown markup.
     const real = ['aurora', 'orbit', 'chrome'].includes(id) ? window.USCountdown?.previewMarkup?.(id) : '';
@@ -375,14 +379,14 @@ const fmt = (n) => (Number(n) || 0).toLocaleString(window.UsI18n?.tag || 'it-IT'
 // «mancano 40 punti», «manca 1 punto».
 const pointsLeft = (n) => (Number(n) === 1 ? 'manca 1 punto' : `mancano ${fmt(n)} punti`);
 const canAnimate = (el) => typeof el?.animate === 'function' && !reducedMotion();
-// "+35 XP · Evento vissuto · Sintonia": rises, holds and leaves (1550 ms).
+// "+35 XP · Evento vissuto": rises, holds and leaves (1550 ms).
 function xpPop(n, label) {
   const xp = Math.round(Number(n) || 0);
   if (xp <= 0 || typeof document.createElement !== 'function' || !document.body) return false;
   const pop = document.createElement('div');
   pop.className = 'us-xp-pop';
   pop.setAttribute('role', 'status');
-  pop.innerHTML = `<b>+${xp} punti</b><small>${esc(label ? `${label} · Sintonia` : 'Sintonia')}</small>`;
+  pop.innerHTML = `<b>+${xp} punti</b><small>${esc(label || 'Il vostro angolo')}</small>`;
   document.body.appendChild(pop);
   const done = () => pop.remove();
   if (!canAnimate(pop)) { setTimeout(done, 1500); return true; }
@@ -841,10 +845,17 @@ function presentedTitle(reward) {
   if (SLOTS[reward?.category]?.look) return lookForReward(reward)?.look.name || reward.title;
   return reward?.title || '';
 }
+// Patch 1.7.2: the server still says «il simbolo US» (the older apps have it); here it is the two of you.
+const EFFECT_NOTE = Object.freeze({
+  pulse: 'Voi due, in alto, battete due volte come un cuore.',
+  constellation: 'Tre stelline si accendono a turno attorno a voi due, in alto.',
+  duo: 'I vostri due colori si rincorrono piano dietro di voi, in alto.'
+});
 function presentedDescription(reward) {
   const shown = presentation(reward);
   if (shown?.kind === 'countdown') return shown.style.note || reward.description;
   if (SLOTS[reward?.category]?.look) return lookForReward(reward)?.look.note || reward.description;
+  if (reward?.category === 'effect') return EFFECT_NOTE[slotValue('effect', reward.token)] || reward.description || '';
   return reward?.description || '';
 }
 // Points still missing to reach a level (the same curve as app.js bondLevelInfo).
@@ -1450,7 +1461,7 @@ $('usProgressionRewards')?.addEventListener('click', async (event) => {
     return;
   }
   if (data.locked === 'true') {
-    window.toast?.(`Si sblocca al livello ${data.level || ''} di Sintonia`, { quiet: true, icon: 'lock' });
+    window.toast?.(`Si sblocca al livello ${data.level || ''}`, { quiet: true, icon: 'lock' });
     if (canAnimate(tile)) tile.animate([{ translate: '0 0' }, { translate: '-5px 0' }, { translate: '5px 0' }, { translate: '-3px 0' }, { translate: '0 0' }], { duration: 320 });
     return;
   }

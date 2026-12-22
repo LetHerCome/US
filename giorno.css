@@ -103,12 +103,22 @@
    of paper; «Come stai?» is a paper label, readable wherever it falls. */
 :root[data-us-luce="giorno"] #home #homeHero,:root[data-us-luce="giorno"] .app>.top.us-premium-top{--us-latte:#f7efe9;--us-color-text:#f7efe9;--us-color-text-2:rgba(247,239,233,.8);--us-color-text-3:rgba(247,239,233,.72);--us-inchiostro:#1a1020;color:#f7efe9}
 :root[data-us-luce="giorno"] #home #homeHero.is-empty .home-empty-state{--us-color-text:#231b1d;--us-color-text-2:#6b5f5a;color:#231b1d}
-:root[data-us-luce="giorno"] #home #homeHero.is-empty .home-empty-copy small{color:#6b5f5a}
 :root[data-us-luce="giorno"] #home #homeHero.is-empty .home-empty-action{color:#fbf7f0;background:#231b1d;border-color:rgba(35,27,29,.16)}
 :root[data-us-luce="giorno"] #home #homeHero #usOggiDock{--us-latte:#231b1d;--us-color-text:#231b1d;--us-color-text-2:#6b5f5a;--us-color-text-3:#72655f;--us-inchiostro:#fbf7f0;color:#231b1d}
 /* Il velo di carta (founder, 25/11/2026: «carino, un po' meno accentuato»). */
 :root[data-us-luce="giorno"] #home .home-photo-shade{background:linear-gradient(180deg,rgba(15,11,19,.5) 0%,rgba(15,11,19,.14) 22%,rgba(15,11,19,0) 36%,rgba(243,236,225,0) 54%,rgba(243,236,225,.32) 76%,rgba(243,236,225,.66) 100%)!important}
 :root[data-us-luce="giorno"] html.us-native #home .home-photo-shade,:root[data-us-luce="giorno"].us-native #home .home-photo-shade{background:linear-gradient(180deg,rgba(15,11,19,.5) 0%,rgba(15,11,19,.14) 22%,rgba(15,11,19,0) 36%,rgba(243,236,225,0) 54%,rgba(243,236,225,.32) 76%,rgba(243,236,225,.66) 100%)!important}
+/* No photo yet, or still loading (22/12/2026): paper, no night behind the
+   words. The dark veil is for a photo; on bare paper it was a grey stain. */
+:root[data-us-luce="giorno"] #home #homeHero:not(.has-home-photo) .home-photo-shade{opacity:0}
+:root[data-us-luce="giorno"] #home #homeHero:not(.has-home-photo) .us-countdown-display::before{display:none}
+:root[data-us-luce="giorno"] #home #homeHero:not(.has-home-photo) .us-cd:is([data-countdown-style="editorial"],[data-countdown-style="chrome"]) :is(.us-cd-number,.us-cd-unit,.us-cd-title,.us-cd-date,.us-cd-sub,.us-cd-line){color:#231b1d;text-shadow:none}
+:root[data-us-luce="giorno"] #home #homeHero:not(.has-home-photo) .us-cd:is([data-countdown-style="editorial"],[data-countdown-style="chrome"]) :is(.us-cd-date,.us-cd-sub){color:#6b5f5a}
+:root[data-us-luce="giorno"] #home #homeHero:not(.has-home-photo) .us-cd[data-countdown-style="editorial"] .us-cd-kicker{color:#a03a4e;text-shadow:none}
+:root[data-us-luce="giorno"] #home #homeHero:not(.has-home-photo) .us-cd-rule{background:rgba(35,27,29,.3)}
+/* The three round things at the top are smoked glass for a photo: on paper they are paper, the mark ink. */
+:root[data-us-luce="giorno"]:has(#homeHero:not(.has-home-photo)) .app>.top.us-premium-top :is(#leftForYouPartnerEntry,.us-me){background:#fbf7f0;border-color:rgba(35,27,29,.14);color:#231b1d;-webkit-backdrop-filter:none;backdrop-filter:none}
+:root[data-us-luce="giorno"]:has(#homeHero:not(.has-home-photo)) .app>.top.us-premium-top #usIsola{background:#2a1f27}
 /* Come stai che conta (27/11/2026): the row's glass pills took the dock's dark
    ink over the photo (dark on dark): by day they are paper labels too. The
    second row (Come stai, one pill since 28/11) follows the distance. */

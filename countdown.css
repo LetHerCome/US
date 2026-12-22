@@ -10,7 +10,7 @@
    (data-cd-moment: together, days, clock, oggi). Every drawing is as wide as the others and
    reads at a glance: the whole name, the date, the number large. */
 /* Short phones make it smaller (--cd-zoom); under the US vi ricorda bubble it shrinks to fit (personaggi.js). */
-#home #homeHero .us-countdown-display .us-cd{zoom:calc(var(--cd-zoom,1) * var(--cd-tall,1) * var(--us-fumetto-zoom,1))}
+#home #homeHero .us-countdown-display .us-cd{zoom:calc(var(--cd-zoom,1) * var(--cd-tall,1) * var(--cd-vuota,1) * var(--us-fumetto-zoom,1))}
 .us-cd{position:relative;isolation:isolate;display:flex;flex-direction:column;align-items:center;width:min(312px,calc(100vw - 48px));color:var(--us-latte,#f7efe9);line-height:1.2;text-align:center;font-family:var(--us-font-ui);text-shadow:none}
 .us-cd :is(.us-cd-title,.us-cd-date,.us-cd-sub,.us-cd-unit,.us-cd-line,.us-cd-kicker):empty{display:none}
 .us-cd-number{display:flex;justify-content:center;font:300 112px/1 var(--us-font-display);letter-spacing:-.03em;font-variant-numeric:lining-nums tabular-nums;white-space:nowrap}
@@ -179,6 +179,8 @@
 }
 /* The keyboard up, or a very short window: the drawing stays small, clear of the bottom column. */
 @media(max-height:480px) and (orientation:portrait){#home #homeHero .us-countdown-display{--cd-zoom:.4;top:70px}}
+/* Before the first photo the two of you stand under the time: it goes up and gives them room (22/12/2026). */
+@media(min-height:601px) and (orientation:portrait){#home #homeHero.is-empty .us-countdown-display{--cd-vuota:.86;top:calc(var(--us-safe-top,0px) + 78px)}}
 @media(orientation:landscape) and (max-height:560px){
   #home #homeHero:not([data-us-countdown]) .us-oggi-stack{right:72px;}
   #home #homeHero.is-empty .home-empty-state{right:72px;}

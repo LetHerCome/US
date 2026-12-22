@@ -52,7 +52,7 @@ export const GAME_NAMES = Object.freeze({
   confrontatevi: Object.freeze({ it: 'Confrontatevi', en: 'Compare notes' }),
   e_se: Object.freeze({ it: 'Confrontatevi', en: 'Compare notes' }),
   rivivete: Object.freeze({ it: 'Rivivete', en: 'Relive' }),
-  per_voi: Object.freeze({ it: 'Per voi', en: 'For you two' }),
+  per_voi: Object.freeze({ it: 'Un po’ di tutto', en: 'A bit of everything' }),
   swipe: Object.freeze({ it: 'Questo o quello', en: 'This or that' }),
 });
 

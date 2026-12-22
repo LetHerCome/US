@@ -366,7 +366,7 @@
   // state instead of its emoji, in the sheet and in the pill. Without the characters the emoji stay;
   // the widget and the notifications keep them.
   const myFace = (key, size) => {
-    try { const P = w.UsPersonaggi; return (P?.character && P.character(P.myRole(), { size, mood: key, reaction: '' })) || ''; } catch (_) { return ''; }
+    try { const P = w.UsPersonaggi; return (P?.character && !P.locked?.(P.myRole()) && P.character(P.myRole(), { size, mood: key, reaction: '' })) || ''; } catch (_) { return ''; }
   };
   function putFace(el, html, emoji) {
     if (!el) return;
@@ -630,7 +630,7 @@
       const form = target.closest('[data-status-form]');
       if (form) chooseForm(form.dataset.statusForm || null, form);
     });
-    d.addEventListener('keydown', (event) => { if (event.key === 'Escape' && personOpened()) closePerson(); });
+    d.addEventListener('keydown', (event) => { if (event.key !== 'Escape') return; if (personOpened()) closePerson(); else if (root()?.classList.contains('open')) close(); });
     const group = $('usOggiStatusGroup');
     if (group && typeof w.ResizeObserver === 'function') new w.ResizeObserver(() => fit()).observe(group);
     else w.addEventListener('resize', () => fit());

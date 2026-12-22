@@ -32,7 +32,7 @@ const FAMILIES = [
 ];
 const FAMILY = Object.fromEntries(FAMILIES.map((f) => [f.id, f]));
 const OFFERED = FAMILIES.filter((f) => !f.retired && !f.seasonal && !f.pack);
-const PER_VOI = { id: 'per_voi', name: 'Per voi', icon: 'sparkle' };
+const PER_VOI = { id: 'per_voi', name: 'Un po’ di tutto', icon: 'sparkle' };
 const SWIPE = { id: 'swipe', name: 'Questo o quello', icon: 'cards-three' };
 const byId = (id) => document.getElementById(id);
 const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -787,7 +787,7 @@ function renderHub() {
  const spent=Boolean(allowance()&&!freeLeft());
  // The giostra holds the few games in the spotlight: Per voi, the game of the
  // day and Questo o quello; every question game stays a tile below, as before.
- const perVoi=gameCard({id:'per_voi',name:PER_VOI.name,kind:'Una partita preparata apposta',action:'per-voi',extraClass:' is-pervoi',status:perVoiStatus(pvState),line:pvState==='idle'&&spent?'':(pv.note||pv.line),attrs:` data-gv2-state="${esc(pvState)}"`,big:true});
+ const perVoi=gameCard({id:'per_voi',name:PER_VOI.name,kind:'Una partita preparata apposta',action:'per-voi',extraClass:' is-pervoi',status:perVoiStatus(pvState),line:pvState==='idle'&&spent?'':(pv.note||pv.line),attrs:` data-gv2-state="${esc(pvState)}"`,big:true,badge:window.UsCosaDiOggi?.inizio?.('partita')?'Cominciate da qui':''});
  const swipe=gameCard({id:'swipe',name:SWIPE.name,kind:'8 carte · veloce e privato',action:'swipe',extraClass:' is-swipe',status:tileStatus(SWIPE),big:true});
  const pick=dailyPick();
  const today=gameCard({id:pick.id,name:pick.name,kind:pick.kind,status:tileStatus(pick),big:true,badge:'Il gioco di oggi',extraClass:' is-oggi'});
@@ -804,7 +804,9 @@ function renderHub() {
  if(pack?.key)cards.pacchetto=gameCard({id:'pacchetto',name:pack.title||FAMILY.pacchetto.name,kind:pack.count?`Il pacchetto del mese · ${pack.count} domande`:FAMILY.pacchetto.kind,status:tileStatus(FAMILY.pacchetto),big:true,badge:'Nuovo',extraClass:' is-pacchetto'});
  const moodId=G?.MOOD_GAME?.[lead];
  if(moodId&&!cards[moodId]){const f=FAMILY[moodId];cards[moodId]=gameCard({id:f.id,name:f.name,kind:f.kind,status:tileStatus(f),big:true,badge:G.MOOD_BADGE[lead],extraClass:' is-umore'});}
- const order=(cards.pacchetto?['pacchetto']:[]).concat(xmasOn?['natale']:[]).concat(G?G.giostraOrder(['per_voi',pick.id,'swipe'],lead):['per_voi',pick.id,'swipe']);
+ const full=(cards.pacchetto?['pacchetto']:[]).concat(xmasOn?['natale']:[]).concat(G?G.giostraOrder(['per_voi',pick.id,'swipe'],lead):['per_voi',pick.id,'swipe']);
+ // A new couple starts from «Un po’ di tutto», «Cominciate da qui» (22/12/2026): first until the first round.
+ const order=window.UsCosaDiOggi?.inizio?.('partita')?['per_voi',...full.filter(id=>id!=='per_voi')]:full;
  // Tutti i giochi: each game on its own card, with its last time and how often
  // you answered the same, once the server knows.
  const fam=(id)=>intesaData?.families?.[id]||null;

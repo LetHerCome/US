@@ -19,6 +19,10 @@ async function shot(page, name, locator = null) {
   else await page.screenshot({ path: file });
 }
 
+// A couple whose mesiversario is two weeks away: near it Oggi adds «Domani · Mesiversario» to the
+// row, and these tests failed three days a month (22/12/2026).
+const FAR = new Date(Date.now() - (3 * 365 + 15) * 864e5).toISOString().slice(0, 10);
+
 // The other person's row arrives as Realtime would bring it (member-status.js onChange).
 async function partnerIs(page, status, hoursAgo = 1, extra = {}) {
   await page.evaluate(([s, h, more]) => {
@@ -49,7 +53,7 @@ test('the second row: their face and state, the red gesture, «✓ Mandato»; th
   const h = await start();
   if (!h) return t.skip('Playwright unavailable');
   try {
-    const { page, ctx, errors } = await pageFor(h, { width: 390, height: 844 });
+    const { page, ctx, errors } = await pageFor(h, { started: FAR, width: 390, height: 844 });
     await ready(page);
     // Nobody said anything yet: one glass pill like the distance, «Beatrice ?» | «＋ Tu» with its beat.
     const her = page.locator('#usOggiPartner');
@@ -151,7 +155,7 @@ test('360×640: Oggi does not move or scroll whatever Come stai says, and the se
   const h = await start();
   if (!h) return t.skip('Playwright unavailable');
   try {
-    const { page, ctx, errors } = await pageFor(h, { width: 360, height: 640 });
+    const { page, ctx, errors } = await pageFor(h, { started: FAR, width: 360, height: 640 });
     await ready(page);
     const geometry = () => page.evaluate(() => {
       const r = (id) => { const e = document.getElementById(id); if (!e || e.hidden) return null; const b = e.getBoundingClientRect(); return [Math.round(b.top), Math.round(b.height)]; };
@@ -202,7 +206,7 @@ test('the sheet of the twelve: «Beatrice lo vede subito», two groups; both lig
   const h = await start();
   if (!h) return t.skip('Playwright unavailable');
   try {
-    const { page, ctx, errors } = await pageFor(h, { width: 360, height: 640 });
+    const { page, ctx, errors } = await pageFor(h, { started: FAR, width: 360, height: 640 });
     await ready(page);
     await page.click('#usOggiStatus');
     await page.waitForSelector('#usStatusSheet.open [data-status="festa"]');
@@ -238,7 +242,7 @@ test('the six things on the characters, in the app as on the widgets; the faces 
   const h = await start();
   if (!h) return t.skip('Playwright unavailable');
   try {
-    const { page, ctx, errors } = await pageFor(h, { width: 390, height: 844 });
+    const { page, ctx, errors } = await pageFor(h, { started: FAR, width: 390, height: 844 });
     // By day: from 22 to 6 the characters sleep and carry nothing (personaggi.js «sera»).
     await page.clock.setFixedTime(new Date(new Date().setHours(15, 0, 0, 0)));
     await ready(page);
@@ -276,7 +280,7 @@ test('US vi ricorda after two hours, with a fixed clock: «Beatrice è giù da 3
   const h = await start();
   if (!h) return t.skip('Playwright unavailable');
   try {
-    const { page, ctx, errors } = await pageFor(h, { width: 390, height: 844 });
+    const { page, ctx, errors } = await pageFor(h, { started: FAR, width: 390, height: 844 });
     await ready(page);
     await page.waitForFunction(() => window.UsAngolo?.parla && window.UsRicorda?.say && document.getElementById('usIsola') && !document.getElementById('usIsola').hidden, null, { timeout: 30000 });
     await page.evaluate(() => {
@@ -328,7 +332,7 @@ test('Oggi: one light suggestion from your two states, never over today\'s commi
   const h = await start();
   if (!h) return t.skip('Playwright unavailable');
   try {
-    const { page, ctx, errors } = await pageFor(h, { width: 390, height: 844 });
+    const { page, ctx, errors } = await pageFor(h, { started: FAR, width: 390, height: 844 });
     await ready(page);
     const next = page.locator('#usOggiNext');
     // Without a commitment there is no row 1: the suggestion never adds one.
@@ -379,7 +383,7 @@ test('«In viaggio» offers the Noi calendar once: dismissable, or the editor wi
   const h = await start();
   if (!h) return t.skip('Playwright unavailable');
   try {
-    const { page, ctx, errors } = await pageFor(h, { width: 390, height: 844 });
+    const { page, ctx, errors } = await pageFor(h, { started: FAR, width: 390, height: 844 });
     await ready(page);
     await page.click('#usOggiStatus');
     await page.waitForSelector('#usStatusSheet.open [data-status="viaggio"]');

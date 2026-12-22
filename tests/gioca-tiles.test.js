@@ -94,7 +94,7 @@ test('Gioca hub: Per voi is the first tile, its line the server\'s state', async
     const html = await hub(homeOf({ allowance: allowance(), per_voi: { state, session_id: 's' } })).html();
     const tile = html.match(/<button[^>]*data-gv2-action="per-voi"[\s\S]*?<\/button>/)?.[0] || '';
     assert.ok(html.indexOf(tile) < html.indexOf('data-gv2-family='), `${state}: first`);
-    assert.match(tile, new RegExp(`data-gv2-chip="${chip}"[\\s\\S]*data-gv2-state="${state}"[\\s\\S]*<b>Per voi</b><small>${line}</small>`), state);
+    assert.match(tile, new RegExp(`data-gv2-chip="${chip}"[\\s\\S]*data-gv2-state="${state}"[\\s\\S]*<b>Un po’ di tutto</b><small>${line}</small>`), state);
   }
 });
 

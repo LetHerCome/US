@@ -46,7 +46,7 @@ test('Aurora left Oggi: no effect of the ladder needs US Plus', () => {
 test('a locked Plus look says US Plus, in the chip and on the button', () => {
   assert.match(look, /return \{ state: 'locked', level: Number\(reward\.level_required\) \|\| look\.level \|\| 0, plus: Boolean\(reward\.requires_plus\) \};/);
   assert.match(look, /Livello \$\{s\.level\}\$\{s\.plus \? ' · US Plus' : ''\}/);
-  assert.match(look, /Si sblocca al livello \$\{s\.level\} di Sintonia\$\{s\.plus \? ' con US Plus' : ''\}/);
+  assert.match(look, /Si sblocca al livello \$\{s\.level\}\$\{s\.plus \? ' con US Plus' : ''\}/);
 });
 
 test('Tema delle stagioni: one theme that follows the season in Rome', () => {

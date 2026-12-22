@@ -271,7 +271,7 @@ test('Rewards V2 client: the unlock card previews the real cosmetic and "Usalo o
     return state();
   });
   await api.hydrate({ showUnlocks: true, force: true });
-  assert.equal(el('usProgressionUnlockKicker').textContent, 'Nuovo effetto del simbolo');
+  assert.equal(el('usProgressionUnlockKicker').textContent, 'Nuovo effetto per voi due');
   assert.equal(el('usProgressionUnlockCount').textContent, '');
   await el('usProgressionUnlockUse').emit('click');
   assert.equal(JSON.parse(storage.get('us:cosmetics:v1:c:f')).preferences.effect_reward_id, 'effect_pulse');

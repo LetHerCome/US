@@ -249,7 +249,7 @@ html .auth-overlay #usVerifyBack,
 html .auth-overlay #usOnboarding :is(.us-auth-primary,#mc3Retry){min-height:52px}
 /* The design's disabled button: .45, no other change (fix4.css dims every
    disabled button to .58 and desaturates it, both !important). */
-html .auth-overlay :is(.us-auth-primary,#mc3ShareCode,#mc3CopyCode,#mc3TodaySave,#mc3Retry,#usVerifyResend):disabled,
+html .auth-overlay :is(.us-auth-primary,#mc3ShareCode,#mc3TodaySave,#mc3GiftNoteSave,#mc3Retry,#usVerifyResend):disabled,
 .us-setup .us-auth-primary:disabled,
 .us-setup .us-setup-secondary:disabled{opacity:.45!important;filter:none}
 /* A link never dims (the design's .link): while something works it is only out of reach. */
@@ -260,11 +260,10 @@ html .auth-overlay :is(.us-auth-link,.mc3-back,.us-ob-link):disabled,
 html .auth-overlay #usOnboarding[data-us-busy] :is(button,input,select,textarea):disabled:not([data-us-busy]){opacity:1!important;filter:none}
 html .auth-overlay #mc3BackCreate,
 html .auth-overlay #mc3BackJoin,
-html .auth-overlay #mc3CopyCode,
 html .auth-overlay #mc3TodaySave,
+html .auth-overlay #mc3GiftNoteSave,
 html .auth-overlay :is(#usGoogleSignIn,#usGoogleSignUp),
 html .auth-overlay #usVerifyResend,
-html .auth-overlay #mc3Waiting.has-code #mc3Generate,
 .us-setup .us-setup-secondary{
   display:inline-flex;
   align-items:center;
@@ -313,9 +312,7 @@ html .auth-overlay .us-auth-consent a[href]{text-decoration:underline;text-under
 
 /* .link: 14px 600 underlined, 40px in the flow, a 44px target. */
 html .auth-overlay .us-auth-link,
-html .auth-overlay #usOnboarding .mc3-back:not(#mc3BackCreate):not(#mc3BackJoin),
-html .auth-overlay #mc3Revoke,
-html .auth-overlay #mc3Refresh{
+html .auth-overlay #usOnboarding .mc3-back:not(#mc3BackCreate):not(#mc3BackJoin){
   position:relative;
   align-self:center;
   width:auto;
@@ -702,71 +699,93 @@ html .auth-overlay .auth-card #mc3JoinCode{
 .ov-dot-b{background:var(--us-lilla)}
 .us-ob-flood{position:fixed;inset:0;z-index:5;pointer-events:none}
 
-/* The invite: .inv (status, "Il nuovo codice", the code), the buttons, the links, the notes. */
+/* The invite (tavola «Il primo giorno», 22/12/2026): the two of you, one button, a line; everything
+   else under «Altre opzioni», then today's question. */
 html .auth-overlay #mc3Waiting:not([hidden]){display:flex;flex-direction:column;gap:14px}
-#mc3Waiting .us-inv-st{order:1}
-#mc3Waiting #mc3CodeArea{order:2}
-#mc3Waiting .us-ob-invite-actions{order:4}
-#mc3Waiting .us-ob-invite-help{order:5}
+#mc3Waiting #mc3ShareCode{order:1}
+#mc3Waiting #mc3WaitSay{order:2}
+#mc3Waiting .us-ob-more{order:3}
 #mc3Waiting .us-ob-note{order:6}
-html .auth-overlay #usOnboarding .us-inv-st{
-  display:flex;
-  align-items:center;
-  gap:8px;
-  margin:0;
-  padding:16px;
-  border-radius:22px;
-  border:1px solid var(--us-color-line);
-  background:var(--us-color-surface);
-  color:var(--us-color-text-2);
-  font:600 13px/1.5 var(--us-font-ui);
-}
-html .auth-overlay #usOnboarding .us-inv-st:empty{display:none}
-.us-inv-st::before{
-  content:"";
-  flex:none;
-  width:8px;
-  height:8px;
-  border-radius:50%;
-  background:var(--us-ambra);
-  box-shadow:0 0 0 3px color-mix(in srgb,var(--us-ambra) 22%,transparent);
-}
-.us-inv-st:is([data-status="revoked"],[data-status="expired"])::before{background:var(--us-rosso);box-shadow:0 0 0 3px color-mix(in srgb,var(--us-rosso) 22%,transparent)}
-.us-inv-st:is([data-status="none"],[data-status="used"])::before{background:var(--us-color-text-3);box-shadow:none}
-html .auth-overlay #usOnboarding .has-code .us-inv-st{border-bottom:0;border-radius:22px 22px 0 0;padding-bottom:0}
-html .auth-overlay #mc3CodeArea:not([hidden]){display:flex;flex-direction:column;gap:14px;margin-top:-14px}
-#mc3CodeArea .us-auth-field{
-  gap:10px;
-  padding:10px 16px 16px;
-  border:1px solid var(--us-color-line);
-  border-top:0;
-  border-radius:0 0 22px 22px;
-  background:var(--us-color-surface);
-}
-html .auth-overlay #mc3CodeArea .us-auth-field>span{font-size:11px;letter-spacing:.14em;line-height:1.5}
+#mc3Waiting #mc3WaitDuo .ov-name{display:none}
+#mc3Waiting #mc3WaitDuo:has(.is-long){margin-bottom:20px}
+html .auth-overlay #mc3Waiting #mc3ShareCode{min-height:58px;margin:0;font-size:18px}
+html .auth-overlay #mc3Waiting .mc3-help{text-align:center}
+html .auth-overlay #mc3Waiting .us-ob-wait-help{display:grid;gap:2px;margin:0;font:400 14px/1.45 var(--us-font-ui);color:var(--us-color-text-2)}
+.us-inv-st:empty{display:none}
+.us-ob-more summary{display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;color:var(--us-color-text-2);font:600 15px/1 var(--us-font-ui);cursor:pointer;list-style:none;-webkit-tap-highlight-color:transparent}
+.us-ob-more summary::-webkit-details-marker{display:none}
+.us-ob-more summary::after{content:"";width:7px;height:7px;margin-top:-4px;border:solid currentColor;border-width:0 1.8px 1.8px 0;transform:rotate(45deg);transition:transform .2s}
+.us-ob-more summary:focus-visible{outline:2px solid var(--us-tu);outline-offset:2px;border-radius:12px}
+.us-ob-more[open]{border:1px solid var(--us-color-line);border-radius:20px;background:var(--us-color-surface);overflow:hidden}
+.us-ob-more[open] summary{justify-content:space-between;min-height:48px;padding:0 18px 0 16px;color:var(--us-color-text);font-weight:700}
+.us-ob-more[open] summary::after{transform:rotate(225deg);margin-top:4px}
+html .auth-overlay #usOnboarding .us-ob-more .us-ob-row{display:block;width:100%;min-height:48px;margin:0;padding:0 16px;border:0;border-top:1px solid var(--us-color-line);border-radius:0;background:transparent;box-shadow:none;color:var(--us-color-text);font:600 15px/1.2 var(--us-font-ui);text-align:left}
+html .auth-overlay #usOnboarding .us-ob-more .us-ob-row[hidden]{display:none}
+html .auth-overlay #usOnboarding .us-ob-more .us-ob-row:focus-visible{outline:2px solid var(--us-tu);outline-offset:-3px}
+html .auth-overlay #mc3Waiting .us-ob-invite-help{margin:0;padding:10px 16px 14px;border-top:1px solid var(--us-color-line);text-align:left}
+#mc3CodeArea .us-auth-field{gap:4px;padding:0 16px 12px}
+html .auth-overlay #mc3CodeArea .us-auth-field>span{font:400 13px/1.4 var(--us-font-ui);letter-spacing:0;text-transform:none;color:var(--us-color-text-2)}
+/* «Prepara US» (tavola «US · La svolta», approvata il 22/12/2026): what you leave for who is coming. */
+.us-ob-gifts{display:grid;gap:8px}
+.us-ob-gifts[hidden],.us-ob-gift-note[hidden]{display:none}
+html .auth-overlay #usOnboarding .us-ob-gift{display:flex;align-items:center;gap:12px;box-sizing:border-box;width:100%;min-height:62px;margin:0;padding:9px 14px;border:1px solid var(--us-color-line);border-radius:20px;background:var(--us-color-surface);box-shadow:none;color:var(--us-color-text);font-family:var(--us-font-ui);text-align:left;opacity:1}
+html .auth-overlay #usOnboarding button.us-ob-gift:focus-visible{outline:2px solid var(--us-tu);outline-offset:2px}
+.us-ob-gift-mark{display:grid;place-items:center;flex:none;width:40px;height:40px;border-radius:50%;background:color-mix(in srgb,var(--us-tu) 24%,transparent) center/cover no-repeat;color:var(--us-color-text);--us-icon-size:19px}
+.us-ob-gift.is-done .us-ob-gift-mark{background-color:#2f6d5f;color:#fff}
+.us-ob-gift-mark.has-photo .us-icon{display:none}
+.us-ob-gift-copy{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}
+.us-ob-gift-copy b{font:700 16px/1.25 var(--us-font-ui)}
+.us-ob-gift-copy small{overflow:hidden;font:400 14px/1.35 var(--us-font-ui);color:var(--us-color-text-2);text-overflow:ellipsis;white-space:nowrap}
+.us-ob-gift em{flex:none;font:700 14px/1 var(--us-font-ui);font-style:normal;color:color-mix(in srgb,var(--us-tu) 70%,var(--us-color-text))}
+.us-ob-gift em[hidden]{display:none}
+.us-ob-gift-note{display:grid;gap:8px}
+html .auth-overlay .auth-card #mc3GiftNoteText{min-height:92px;padding:14px 16px;border:0!important;border-radius:4px 4px 18px 4px;background:#f6e27a!important;color:#3a2c14!important;font:500 18px/1.35 var(--us-font-editorial);resize:none}
+html .auth-overlay #mc3Waiting #mc3GiftNoteSave{margin:0}
+html .auth-overlay #mc3Waiting .us-ob-gift-status{margin:0;text-align:left}
+.us-ob-gift-status[data-kind="error"]{color:var(--us-rosso)}
+/* With the gifts the two stand smaller, and the invite stays in view. */
+html .auth-overlay #mc3Waiting.has-gifts{gap:12px}
+#mc3Waiting.has-gifts #mc3WaitDuo{zoom:.72;margin-bottom:0}
+#mc3Waiting.has-gifts #mc3WaitDuo:has(.is-long){margin-bottom:22px}
 /* The code in groups of five (the field under it keeps the plain code for copying and screen readers). */
 html .auth-overlay .auth-card #mc3Code{position:absolute;width:1px;height:1px;min-height:0;padding:0;border:0!important;opacity:0;pointer-events:none}
-html .auth-overlay .auth-card #mc3Code:focus{position:static;width:100%;height:auto;opacity:1;pointer-events:auto;background:transparent!important;font:600 19px/1.5 ui-monospace,"SF Mono","Roboto Mono",Menlo,monospace;letter-spacing:.06em}
+html .auth-overlay .auth-card #mc3Code:focus{position:static;width:100%;height:auto;opacity:1;pointer-events:auto;background:transparent!important;font:600 17px/1.5 ui-monospace,"SF Mono","Roboto Mono",Menlo,monospace;letter-spacing:.06em}
 html .auth-overlay .auth-card #mc3Code:focus+.us-inv-code{display:none}
 .us-inv-code{
   display:block;
   color:var(--us-color-text);
-  font:600 19px/1.5 ui-monospace,"SF Mono","Roboto Mono",Menlo,monospace;
+  font:600 17px/1.5 ui-monospace,"SF Mono","Roboto Mono",Menlo,monospace;
   letter-spacing:.06em;
   word-spacing:.3em;
   overflow-wrap:anywhere;
 }
-/* Condividi leads (1.0 A2, after the mockup), Copia codice beside it. */
-html .auth-overlay #mc3CodeArea .mc3-code-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:4px}
-html .auth-overlay #mc3CodeArea .mc3-code-actions button{min-height:52px;margin:0;padding:0 12px}
-html .auth-overlay #mc3Waiting .mc3-actions{display:flex;flex-direction:row;flex-wrap:wrap;justify-content:center;align-items:center;gap:0 8px}
-html .auth-overlay #mc3Waiting #mc3Generate{flex:1 0 100%;margin:0 0 4px}
-html .auth-overlay #mc3Waiting.has-code #mc3Generate{margin:-6px 0 4px}
-html .auth-overlay #mc3Waiting .mc3-help{text-align:center}
-html .auth-overlay #mc3Waiting .mc3-actions>button,
-html .auth-overlay #mc3CodeArea>*,
-html .auth-overlay #mc3CodeArea .us-auth-field{order:0}
-html .auth-overlay #mc3Waiting .us-ob-invite-help{margin-top:-6px}
+/* «Mira ti ha preparato US»: the post-it and the first photo, just before entering. */
+.us-setup[data-step="dono"]{--us-dono:color-mix(in srgb,var(--us-partner) 26%,var(--us-color-bg));background:var(--us-dono)!important}
+.us-setup-dono{display:flex;flex-direction:column;align-items:center;gap:22px}
+.us-setup-dono[hidden]{display:none}
+.us-dono-postit{box-sizing:border-box;width:min(250px,100%);padding:18px 18px 14px;background:#f6e27a;color:#3a2c14;text-align:left;transform:rotate(-2deg);box-shadow:0 10px 22px rgba(35,27,29,.2)}
+.us-dono-postit p{margin:0 0 8px;font:500 19px/1.3 var(--us-font-editorial);color:inherit;white-space:pre-wrap;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:7;-webkit-box-orient:vertical;overflow:hidden}
+.us-dono-postit b{font:700 13px/1.4 var(--us-font-ui)}
+.us-dono-tiles{display:flex;gap:10px;width:100%}
+.us-dono-tile{position:relative;display:flex;flex-direction:column;justify-content:flex-end;gap:2px;flex:1;min-width:0;min-height:84px;box-sizing:border-box;padding:12px 14px;border:1px solid var(--us-color-line);border-radius:20px;background:var(--us-color-surface);overflow:hidden;color:var(--us-color-text);text-align:left}
+@media (max-height:740px){
+  .us-setup[data-step="dono"] .us-ob-venn{zoom:.68}
+  .us-setup-dono{gap:16px}
+  .us-dono-postit{padding:12px 16px 10px}
+  .us-dono-tile.has-photo{min-height:104px!important}
+}
+@media (max-height:600px){
+  .us-setup[data-step="dono"] h2{font-size:27px!important}
+  .us-setup[data-step="dono"] .us-ob-venn{zoom:.56}
+  .us-dono-tile,.us-dono-tile.has-photo{min-height:80px!important}
+}
+.us-dono-tile small{position:relative;font:400 13px/1.3 var(--us-font-ui);color:var(--us-color-text-2)}
+.us-dono-tile b{position:relative;font:500 18px/1.2 var(--us-font-editorial)}
+.us-dono-tile img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .4s ease}
+.us-dono-tile.has-photo{min-height:140px;color:#fffdf8}
+.us-dono-tile.has-photo img{opacity:1}
+.us-dono-tile.has-photo::after{content:"";position:absolute;inset:40% 0 0;background:linear-gradient(transparent,rgba(20,12,16,.72))}
+.us-dono-tile.has-photo :is(small,b){z-index:1;color:#fffdf8}
 /* Waiting for the partner (09/11/2026): today's question in a card like the invite status, before the closing note. */
 #mc3Waiting .us-ob-today{order:6}
 html .auth-overlay #usOnboarding .us-ob-today:not([hidden]){display:grid;gap:12px;margin:0;padding:16px;border-radius:22px;border:1px solid var(--us-color-line);background:var(--us-color-surface)}
@@ -779,7 +798,7 @@ html .auth-overlay #mc3Waiting .us-ob-today .mc3-help{text-align:left}
 /* The step's own order (fields 3, help 3) would lift the button over the field: inside the card, reading order. */
 html .auth-overlay #usOnboarding .us-ob-today>*{order:0}
 html .auth-overlay #mc3Waiting #mc3TodaySave{margin:0}
-html .auth-overlay #mc3Waiting #mc3TodaySave[hidden]{display:none}
+html .auth-overlay #mc3Waiting :is(#mc3TodaySave,#mc3TodayField)[hidden]{display:none}
 .us-ob-today-status[data-kind="error"]{color:var(--us-rosso)}
 
 /* ---------- The phone setup after pairing (#usDeviceSetup) ---------- */
@@ -1102,10 +1121,6 @@ html .auth-overlay #usOnboarding .us-ob-shapes button.us-ob-shape,html .auth-ove
 #mc3Waiting #mc3WaitDuo{order:0;margin:0 0 6px}
 .us-tour-vis .us-tour-char svg{width:100%;height:auto}
 
-/* L'intro col tuo personaggio (26/11/2026): while you wait alone, your character says one line. */
-.us-ob-wait-say,.auth-card p.us-ob-wait-say{position:relative;max-width:280px;margin:6px auto 4px;padding:10px 14px;border-radius:16px;background:#fbf4ee;color:#241a20;font:600 14px/1.38 var(--us-font-ui,'Figtree',sans-serif);text-align:center}
-.us-ob-wait-say::before{content:"";position:absolute;left:50%;top:-6px;width:12px;height:12px;margin-left:-6px;border-radius:2px;background:inherit;transform:rotate(45deg)}
-
 /* ===== Primo accesso col redesign (02/12/2026, tavola «US · Primo accesso col redesign», approvata) =====
    The approved US symbol where the two circles were; the characters at every step;
    at night the main button in your two colours; fields a step off the page, labels in
@@ -1156,7 +1171,6 @@ html .auth-overlay .auth-card h2 em,
 /* Labels in plain words over the field; fields a step off the page. */
 html .auth-overlay .us-auth-field>span,
 html .auth-overlay .us-ob-bday legend{color:var(--us-color-text-2);font:700 13px/1.5 var(--us-font-ui);letter-spacing:0;text-transform:none}
-html .auth-overlay #mc3CodeArea .us-auth-field>span,
 html .auth-overlay #usOnboarding .us-ob-today .us-auth-field>span{color:var(--us-color-text-3);font-weight:800;letter-spacing:.14em;text-transform:uppercase}
 html .auth-overlay .auth-card input:not([type="checkbox"]),
 html .auth-overlay .auth-card textarea,
