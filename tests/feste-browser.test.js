@@ -41,7 +41,7 @@ test('Le feste: the crest moment once, the angolo shelf, the Lucine and the Fuoc
     }));
     assert.equal(moment.title, 'Natale 2026');
     assert.match(moment.text, /Lo tenete per sempre nel vostro angolo/);
-    assert.match(moment.extra, /Le Lucine su voi due, in alto/);
+    assert.match(moment.extra, /Le Lucine sul simbolo US/);
     assert.ok(moment.seal, 'Natale is the red wax seal');
     assert.equal(moment.duo, 2, 'the two of you in festa');
     await page.waitForTimeout(800);

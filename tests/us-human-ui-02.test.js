@@ -125,26 +125,20 @@ const round = (id, family, over = {}) => ({ id, game_family: family, item_count:
 // US V3 — the six families (and Swipe) are one ordered grid after Per voi:
 // no sideways deck, no filter chips; rounds that wait for you are shown
 // directly in "Da continuare", completed ones in one disclosure at the end.
-const todayOf = (html) => html.match(/class="us-gv2-game[^"]*is-oggi[^"]*" data-gv2-family="([a-z_]+)"/)?.[1] || '';
 
 test('Gioca V4: six existing game IDs and hero are in one bento grid', async () => {
   const html = await gioca(homeOf()).hubHtml();
   const all = html.slice(html.indexOf('class="us-gv2-all"'));
-  const ids = [...all.matchAll(/data-gv2-family="([a-z_]+)"/g)].map((m) => m[1]);
+  const ids = [...all.matchAll(/data-gv2-family="([a-z_]+)"/g)].map((m) => m[1]).filter((id) => id !== 'natale'); // in its season, on top
   // G7 1.0 — "E se…?" is no longer offered (old rounds still open by id).
-  // 18/12/2026: the game of the day is in the giostra, not again in the list.
-  const today = todayOf(html);
-  assert.ok(today);
-  assert.deepEqual(ids, ['scopritevi', 'confrontatevi', 'ridete', 'quanto_mi_conosci', 'rivivete'].filter((id) => id !== today));
-  assert.ok(html.indexOf('us-gv2-giostra-track') < html.indexOf('data-gv2-action="per-voi"'), 'Per voi is the first card of the giostra');
+  // Una lista sola (22/12/2026): the game of the day comes first among them, the rest in their order.
+  assert.deepEqual([...ids].sort(), ['confrontatevi', 'quanto_mi_conosci', 'ridete', 'rivivete', 'scopritevi']);
+  assert.deepEqual(ids.slice(1), ['scopritevi', 'confrontatevi', 'ridete', 'quanto_mi_conosci', 'rivivete'].filter((id) => id !== ids[0]));
   assert.ok(html.indexOf('data-gv2-action="per-voi"') < html.indexOf('data-gv2-action="swipe"'), 'Per voi precedes Swipe in visual and keyboard order');
   assert.equal((html.match(/data-gv2-action="per-voi"/g) || []).length, 1);
   assert.equal((html.match(/data-gv2-action="swipe"/g) || []).length, 1, 'Swipe has exactly one entry');
-  assert.match(html, /<section class="us-gv2-choose" aria-labelledby="usGv2ChooseTitle">[\s\S]*?<h3 class="us-gv2-section-title" id="usGv2ChooseTitle">Oggi per voi<\/h3>[\s\S]*?<div class="us-gv2-giostra" data-s>/);
-  assert.match(html, /<section class="us-gv2-all" aria-labelledby="usGv2AllTitle">[\s\S]*?id="usGv2AllTitle">Tutti i giochi<\/h3>[\s\S]*?<div class="us-gv2-game-grid us-gv2-righe" data-s>/);
-  assert.doesNotMatch(html, /us-gv2-deck|us-gv2-filters|data-gv2-filter/);
-  // La giostra (founder, 25/11/2026) replaces «no sideways deck»: one track, snap to the middle, dots.
-  assert.match(read('dc-gioca.css'), /\.us-gv2-giostra-track\{[^}]*overflow-x:auto[^}]*scroll-snap-type:x mandatory/);
+  assert.match(html, /<section class="us-gv2-all" aria-labelledby="usGv2AllTitle">[\s\S]*?id="usGv2AllTitle">Scegliete un gioco<\/h3>[\s\S]*?<div class="us-gv2-game-grid us-gv2-righe" data-s>/);
+  assert.doesNotMatch(html, /giostra|us-gv2-deck|us-gv2-filters|data-gv2-filter/);
 });
 
 test('Gioca: a fresh week shows no "Da continuare" and no completed list (nothing is invented)', async () => {
@@ -168,23 +162,18 @@ test('Gioca: rounds are plain readings of open_rounds / recent, on their tiles; 
   assert.match(section, /<b>E se…\?<\/b>/);
   const all = html.slice(html.indexOf('class="us-gv2-all"'));
   const tiles = [...all.matchAll(/data-gv2-family="([a-z_]+)" data-gv2-mode-state="open" data-gv2-chip="[a-z]+" data-gv2-session="([^"]+)" data-tone="([a-z]+)"[^>]*>[\s\S]*?<small>([^<]+)<\/small>/g)].map((m) => m.slice(1));
-  // 18/12/2026: the game of the day shows its round on its card of the giostra, the others on their rows.
-  const today = todayOf(html);
-  assert.deepEqual(tiles, [['scopritevi', 'o3', 'waiting', 'Aspetti Beatrice'], ['ridete', 'o1', 'turn', 'Tocca a te'], ['rivivete', 'r1', 'ready', 'Risposte pronte']].filter(([id]) => id !== today));
-  const giostra = html.match(/<div class="us-gv2-giostra-track"[\s\S]*?<div class="us-gv2-giostra-dots"/)?.[0] || '';
-  const mine = { scopritevi: 'o3', ridete: 'o1', rivivete: 'r1' }[today];
-  if (mine) assert.match(giostra, new RegExp(`data-gv2-family="${today}"[^>]*data-gv2-session="${mine}"`), 'its round is on its card of the giostra');
-  // Fase 6 (D11): what waits for me is «Vi aspetta», first, the answers ready before my turn.
+  assert.deepEqual(tiles.sort((a, b) => a[1].localeCompare(b[1])), [['ridete', 'o1', 'turn', 'Tocca a te'], ['scopritevi', 'o3', 'waiting', 'Aspetti Beatrice'], ['rivivete', 'r1', 'ready', 'Risposte pronte']]);
+  // Fase 6 (D11): what waits for me is «Tocca a te», first, the answers ready before my turn.
   const waiting = html.match(/<section class="us-gv2-vi-aspetta"[\s\S]*?<\/section>/)?.[0] || '';
   assert.deepEqual([...waiting.matchAll(/data-gv2-session="([^"]+)" data-tone="([a-z]+)"/g)].map((m) => [m[1], m[2]]), [['r1', 'ready'], ['o1', 'turn']]);
   assert.match(waiting, /<b>Ridete<\/b><small>Beatrice ha giocato, tocca a te<\/small>/);
-  assert.ok(html.indexOf('us-gv2-vi-aspetta') < html.indexOf('us-gv2-choose'), 'Vi aspetta before the games');
-  assert.ok(html.indexOf('us-gv2-continue') > html.indexOf('us-gv2-choose'), 'the rest comes after the games');
+  assert.ok(html.indexOf('us-gv2-vi-aspetta') < html.indexOf('usPlayUsCard'), 'Tocca a te before Play Us and the games');
+  assert.ok(html.indexOf('us-gv2-continue') > html.indexOf('us-gv2-all'), 'the rest comes after the games');
   const done = html.match(/<details class="us-gv2-done">[\s\S]*?<\/details>/)?.[0] || '';
   // Gioca più piena (grill 27/11/2026, D1): the diary of your rounds, at the bottom.
   assert.match(done, /<summary><span>Il diario delle partite<\/span><b>1<\/b><\/summary>/);
   assert.deepEqual([...done.matchAll(/data-gv2-session="([^"]+)"/g)].map((m) => m[1]), ['r2']);
-  assert.ok(html.indexOf('us-gv2-done') > html.indexOf('us-gv2-choose'), 'completed rounds stay at the end');
+  assert.ok(html.indexOf('us-gv2-done') > html.indexOf('us-gv2-all'), 'completed rounds stay at the end');
 });
 
 test('Gioca: a round row opens the existing session action and keeps no client state', async () => {

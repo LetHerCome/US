@@ -102,8 +102,8 @@ test('the keyboard is seen when the whole page shrinks, and the native events co
 // 01/12/2026 (founder: the island «non è centrata» on iPhone): the two and the
 // words are one block centred in the open island, whatever the words say; the
 // hearts' landing point and the bubble's tail follow them.
-// Patch 1.7.2 (22/12/2026): the two stay on their coloured side, the words are centred in the dark one.
-test('the open island: the two on their colours, the words centred beside them, «Eccoti» too; hearts and tail follow', async (t) => {
+// Patch 1.7.2 (22/12/2026): the two keep their side, the words are centred in the other.
+test('the open island: the two on their side, the words centred beside them, «Eccoti» too; hearts and tail follow', async (t) => {
   const h = await start();
   if (!h) return t.skip('Playwright unavailable');
   try {

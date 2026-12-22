@@ -17,7 +17,7 @@ test('Swipe V1 client: Gioca exposes a dedicated sealed 8-card swipe flow', () =
   // Round 3 parity (064): the mockup's one line under the card; "privato"
   // is said on the tile, and the round stays sealed by the server.
   assert.match(js, /<p class="us-gv2-swipe-note">Trascina la carta o tocca una scelta<\/p>/);
-  assert.match(js, /'8 carte · veloce e privato'/);
+  assert.match(js, /'8 carte veloci'/);
   assert.match(js, /pointerdown/);
   assert.match(js, /pointermove/);
   assert.match(js, /pointerup/);

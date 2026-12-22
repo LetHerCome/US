@@ -1,6 +1,6 @@
 // US Plus in vetrina (founder, 28/11/2026): the Plus questions are played only with
 // Plus but seen in Gioca, by theme (never the questions), with «Avvisatemi».
-// Since selezione A (08/12/2026) they are the locked cards of «Di cosa parlare».
+// Since 22/12/2026 they are one row, «8 temi con US Plus», that opens US Plus.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -13,12 +13,11 @@ test('Gioca: the locked themes, the sheet and the waitlist', () => {
   assert.match(src, /if \(!d \|\| !Array\.isArray\(d\.items\) \|\| !d\.items\.length\) return \[\];/);
   assert.match(src, /\$\{temiSection\(tileStatus,fam\)\}/);
   assert.doesNotMatch(src, /plusTile|Sbloccabili con US Plus/, 'the old vetrina is gone');
-  assert.match(src, /class="us-gv2-tema is-locked\$\{hot\}" data-gv2-action="plus-join"/);
+  assert.match(src, /class="us-gv2-temi-plus"[^\n]*data-gv2-action="plus-join"[^\n]*temi con US Plus/);
   // 28/11/2026 (founder): only how many and of which themes, never the questions themselves.
   assert.doesNotMatch(src, /showPlusPreview|plus-preview/);
   assert.match(src, /function plusThemes\(items, packKey = ''\)/);
   assert.match(src, /piccante: 'Piccante', desideri: 'Desideri'/);
-  assert.match(src, /data-gv2-action="plus-join">\$\{sale \? 'Scopri US Plus' : 'Avvisatemi'\}/);
   assert.match(src, /sb\.rpc\('plus_waitlist', \{ join: true \}\)/);
   assert.match(read('games.css'), /data-gv2-icon="lock-simple"\]\{-webkit-mask-image:url\("\/assets\/icons\/phosphor\/lock-simple-fill\.svg"\)/);
   const sql = read('supabase/migrations/20261128113629_contenuti_plus_vetrina.sql');

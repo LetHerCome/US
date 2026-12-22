@@ -61,7 +61,7 @@ function steps({ firstRun = false } = {}) {
 function giocaSteps() {
   const theirs = nameOf(other(), 'la tua persona');
   return [
-    { id: 'giochi', target: () => firstVisible('#quiz .us-gv2-giostra, #quiz .us-gv2-game-grid'), expr: 'felice',
+    { id: 'giochi', target: () => firstVisible('#quiz .us-gv2-righe .us-gv2-game'), expr: 'felice',
       say: 'Qui ci sono i giochi da fare in due, a turni: ognuno risponde quando può, poi scoprite insieme le risposte.',
       other: 'Io rispondo stasera.', otherExpr: 'occhiolino', cta: 'Avanti' },
     { id: 'gettoni', target: () => firstVisible('#usGv2Tokens'), pill: true, expr: 'curioso',

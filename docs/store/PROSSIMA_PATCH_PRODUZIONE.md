@@ -149,17 +149,24 @@ Solo app: nessuna migrazione, nessuna Edge. `app.js` legge `character_avatar` an
 - **Via la parola «Sintonia»:** resta «Il vostro angolo» per il posto e «livello» per il numero, in italiano e in inglese (niente più «Sync»). Aggiornate anche privacy ed eliminazione dell'account, solo nel nome.
 - Nome negli store proposto per la scheda della 1.7.2: «US Couple: il posto per due».
 
+### Logo, apertura e Gioca (ramo `claude/logo-apertura-gioca`, 22/12/2026)
+
+Solo app: nessuna migrazione, nessuna Edge. Approvate da Francesco il 22/12/2026 («Sì, tutte e tre»).
+
+- **La lunetta torna il logo:** da chiusa mostra le lettere bianche di US sui colori dell'icona, in una pillola 76×46 (la stessa anche prima che la coppia sia completa). Toccata, o quando arriva un Ti penso, si allarga e le due testoline salgono da sotto su un fondo scuro solo: i due colori divisi a metà non ci sono più. Battito, Due colori, Costellazione e Lucine stanno attorno alla pillola del logo; nei premi il loro posto si chiama di nuovo «Simbolo US».
+- **Apertura, un movimento solo:** il logo della schermata d'avvio resta fermo mentre l'app carica; quando Oggi è pronta vola nella lunetta in 0,54 secondi e il fondo sfuma. Via il cerchio di colore, gli avatar grandi, le stelle e «Buongiorno»: si muovevano proprio mentre il telefono era occupato. Minimo 0,3 s, massimo 3,2 s; dopo 2,1 s compare «Un attimo, vi preparo la giornata». All'accesso, col blocco e con Riduci movimento il logo sfuma e basta. Gli avatar e i nomi che l'apertura teneva sul telefono vengono tolti. Nel browser, con una coppia finta: da 2,1 a 1,1 secondi in tutto. **Da misurare su un telefono vero.**
+- **Gioca, una lista sola:** in alto «Tocca a te» se una partita aspetta, poi Play Us, poi «Scegliete un gioco» con tutti i giochi una volta sola, una riga ciascuno. Via la giostra «Oggi per voi». Natale e il pacchetto del mese sono le prime righe quando ci sono; il gioco del giorno è il primo tra le famiglie; quello scelto dai vostri umori sale in cima con «Per ridere» o «Con dolcezza». Senza US Plus i temi sono una riga («8 temi con US Plus») che apre US Plus; con US Plus restano tutti da giocare. Sotto: La vostra domanda, Voi due, Cosa avete scoperto, il diario.
+
 ### La svolta (stesso ramo, 22/12/2026, tavola «US · La svolta (1.7.2)», https://claude.ai/artifact/WwEN8uS5E3j5t9ESEhfYos)
 
 Solo app: nessuna migrazione, nessuna Edge nuova. L'icona resta quella attuale (scelta di Francesco).
 
-- **Voi due al posto del logo:** la lunetta in alto mostra le due testoline, ognuna sul suo colore, 96×46 da chiusa; ogni 9 secondi circa sbattono gli occhi. Toccata si allarga come prima (livello, poi «Il vostro angolo»). Finché manca una delle due persone resta il logo. Battito, Costellazione, Due colori e Lucine sono ridisegnati attorno alla pillola; nei premi il loro posto si chiama «Voi due, in alto». Le testoline chiuse non tengono acceso l'avatar vivo.
 - **«Prepara US»:** chi aspetta trova la data già spuntata (è obbligatoria per creare la coppia), la prima foto (va nei Ricordi e su Oggi) e un post-it (va sulla lavagna di Noi). Il server lo permetteva già. Se la lettura non riesce, la schermata resta «Manca solo la tua persona».
 - **Invito:** con foto o post-it il messaggio dice «Ti ho lasciato una cosa su US ♡ / Entra e la trovi.»; altrimenti resta quello di prima.
 - **«… ti ha preparato US»:** chi entra, dopo «Chi sei», vede post-it, giorni insieme e prima foto. Compare solo se c'è una foto o un post-it, e non aspetta la rete più di 4 secondi.
-- **Da provare su telefoni veri:** scelta della foto dall'invito, condivisione del messaggio, lunetta sotto la fotocamera, occhi che si chiudono.
+- **Da provare su telefoni veri:** scelta della foto dall'invito, condivisione del messaggio, lunetta sotto la fotocamera.
 - **«Una cosa al giorno» su Oggi:** solo per le coppie nuove, nei primi sette giorni da quando entra la seconda persona. Il primo giorno l'etichetta «Cominciate da qui» sta sulla domanda; poi una riga sopra la domanda con la cosa del giorno e sette puntini: prima foto, una partita, un post-it, un Ti penso, i compleanni, la prima settimana. Quello già fatto si salta, quello lasciato indietro torna, all'ottavo giorno sparisce. La finestra la dà il server (`cosa_di_oggi`, `week.started_on`, in produzione dal 14/11); cosa è già fatto si legge dalle righe della coppia, uguale sui due telefoni. Se una lettura non riesce non si mostra niente. I personaggi di «US vi ricorda» non ripetono gli stessi primi passi.
-- **Noi e Gioca restano tutte aperte:** «Cominciate da qui» sulla lavagna fino al primo post-it e su «Un po’ di tutto» fino alla prima partita (in quei giorni è la prima della giostra, anche prima di Natale).
+- **Noi e Gioca restano tutte aperte:** «Cominciate da qui» sulla lavagna fino al primo post-it e su «Un po’ di tutto» fino alla prima partita (in quei giorni è il primo della lista, anche prima di Natale).
 
 ### Passaggio a Profilo e fluidità (ramo `claude/profilo-scorrimento`, 20/12/2026)
 

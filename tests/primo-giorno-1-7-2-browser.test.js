@@ -144,24 +144,28 @@ test('Oggi senza foto: i due avatar non toccano né il conto né la domanda, su 
   await ctx.close();
 });
 
-// La tavola «US · La svolta» (approvata il 22/12/2026): voi due nella lunetta, al posto del logo.
-test('la lunetta chiusa: voi due al posto del logo, si toccano, sbattono gli occhi e non lavorano', { skip }, async () => {
+// La lunetta (founder, 22/12/2026: «il logo di US nella lunetta mi piace di più», «i due colori divisi
+// non mi piacciono per niente»): chiusa è il logo, voi due uscite solo quando si apre.
+test('la lunetta: chiusa è il logo, al tocco uscite voi due su un fondo solo', { skip }, async () => {
   const { page, ctx, errors } = await pageFor(h, { at: '2026-12-14T12:00:00+01:00', ricordaHour: 23 });
   await page.waitForFunction(() => window.USProgression?.getState?.()?.level && !document.getElementById('usIsola').hidden);
   await page.evaluate(() => window.UsAngolo.isola(false));
   await page.waitForTimeout(700);
-  const closed = await page.evaluate(() => {
-    const b = document.getElementById('usIsola').getBoundingClientRect(), logo = document.querySelector('.us-top-brand-art');
-    return { w: b.width, tall: b.height >= 44, logo: getComputedStyle(logo).display, heads: [...document.querySelectorAll('#usIsola .us-char')].every((c) => { const r = c.getBoundingClientRect(); return r.left >= b.left && r.right <= b.right; }), live: document.querySelectorAll('bot-avatar').length };
+  const look = () => page.evaluate(() => {
+    const R = (e) => e.getBoundingClientRect(), isola = document.getElementById('usIsola'), b = R(isola), logo = document.querySelector('.us-top-brand'), art = R(logo.firstElementChild);
+    return { w: Math.round(b.width), h: Math.round(b.height), logo: Number(getComputedStyle(logo).opacity), art: [Math.round(art.width), Math.round(art.height)], same: Math.abs(art.left - b.left) < 1 && Math.abs(art.top - b.top) < 1,
+      heads: [...document.querySelectorAll('#usIsola .us-char')].filter((c) => { const r = R(c); return r.top < b.bottom - 4 && r.left >= b.left && r.right <= b.right; }).length,
+      split: getComputedStyle(document.querySelector('.us-isola-window')).backgroundImage, live: document.querySelectorAll('bot-avatar').length };
   });
-  assert.deepEqual(closed, { w: 96, tall: true, logo: 'none', heads: true, live: 0 });
-  await page.waitForFunction(() => document.querySelectorAll('.us-isola-blink').length === 2, null, { timeout: 15000, polling: 20 });
-  await page.waitForFunction(() => document.querySelectorAll('.us-isola-blink').length === 0, null, { timeout: 2000 });
+  assert.deepEqual(await look(), { w: 76, h: 46, logo: 1, art: [76, 46], same: true, heads: 0, split: 'none', live: 0 });
   await page.click('#usIsola');
   await page.waitForFunction(() => document.getElementById('usIsola').getAttribute('aria-expanded') === 'true');
-  // Not two yet: the symbol, as before.
+  await page.waitForTimeout(900);
+  const open = await look();
+  assert.deepEqual([open.w, open.logo, open.heads, open.split], [236, 0, 2, 'none']);
+  // Not two yet: the logo alone, in the same capsule.
   await page.evaluate(async () => { window.__QA.tables.profiles = window.__QA.tables.profiles.filter((p) => p.id === window.__QA.me); await window.UsCoupleContext.hydrate(); });
-  await page.waitForFunction(() => document.getElementById('usIsola').hidden && getComputedStyle(document.querySelector('.us-top-brand-art')).display !== 'none');
+  await page.waitForFunction(() => document.getElementById('usIsola').hidden && getComputedStyle(document.querySelector('.us-top-brand')).opacity === '1');
   assert.deepEqual(errors, []);
   await ctx.close();
 });

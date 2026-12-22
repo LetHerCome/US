@@ -7,7 +7,7 @@
    - «Cosa avete scoperto»: two or three short answers from the latest rounds,
      light games first, rotating by day (D2);
    - «Intanto rileggete…»: the latest answer where you differed (D5);
-   - the first card of «Oggi per voi» chosen also by your two moods (D15);
+   - the first game of the list chosen also by your two moods (D15);
    - each game of «Tutti i giochi» with its last time and its same answers.
    Partner answers come only from rounds the server has revealed and are never
    kept anywhere but in the caller's memory. */

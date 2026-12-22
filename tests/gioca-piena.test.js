@@ -187,13 +187,13 @@ function hub({ home, intesa = INTESA, moods = null, intesaError = null } = {}) {
   return { nodes, calls, api: window.USGameV2, html: async () => { await tick(); return nodes.quizHub.innerHTML; } };
 }
 const homeOf = (over = {}) => ({ my_role: 'francesco', partner_role: 'beatrice', weekly, per_voi: { state: 'idle' }, open_rounds: [], recent: [], allowance: allowance(0), ...over });
-const slides = (html) => [...(html.match(/<div class="us-gv2-giostra-track"[\s\S]*?<div class="us-gv2-giostra-dots"/)?.[0] || '').matchAll(/data-gv2-slide="([a-z_]+)"/g)].map((m) => m[1]);
+const rows = (html) => [...html.slice(html.indexOf('class="us-gv2-all"')).matchAll(/class="us-gv2-game is-scheda[^>]*?data-gv2-(?:action|family)="([a-z_-]+)"/g)].map((m) => m[1]);
 
-test('hub (gerarchia 07/12): tokens and the week, Oggi per voi, Tutti i giochi, Cosa avete scoperto, Voi due, the diary at the bottom', async () => {
+test('hub: tokens and the week, the list of games, Voi due, Cosa avete scoperto, the diary at the bottom', async () => {
   const h = hub({ home: homeOf({ allowance: allowance(1), recent: [seen('w', 'swipe', '2026-11-26T09:00:00Z'), seen('r', 'ridete', '2026-11-25T09:00:00Z')] }) });
   const html = await h.html();
   const at = (needle) => html.indexOf(needle);
-  const order = ['id="usGv2Tokens"', 'class="us-gv2-giorni"', 'class="us-gv2-choose"', 'class="us-gv2-all"', 'class="us-gv2-scoperte"', 'class="us-gv2-voi"', 'class="us-gv2-done"'];
+  const order = ['id="usGv2Tokens"', 'class="us-gv2-giorni"', 'class="us-gv2-all"', 'class="us-gv2-voi"', 'class="us-gv2-scoperte"', 'class="us-gv2-done"'];
   assert.ok(order.every((n) => at(n) >= 0), JSON.stringify(order.map(at)));
   assert.deepEqual(order.map(at), [...order.map(at)].sort((a, b) => a - b));
   // D3, D18: the intesa, never who won; both characters
@@ -251,25 +251,25 @@ test('hub (D5): tokens spent — Intanto rileggete… with the latest different 
   assert.match(card, /<h3 id="usGv2RileggeteTitle">Ne parlate stasera\?<\/h3>/);
   assert.match(card, /data-gv2-action="leave-something"[\s\S]*data-gv2-action="think"/);
   assert.match(card, /data-gv2-session="w">Rivedi la partita<\/button>/);
-  assert.ok(html.indexOf('us-gv2-rileggete') < html.indexOf('us-gv2-choose'), 'before the spent games, not a grey page');
+  assert.ok(html.indexOf('us-gv2-rileggete') < html.indexOf('us-gv2-all'), 'before the spent games, not a grey page');
   assert.match(html.match(/<section class="us-gv2-voi"[\s\S]*?<\/section>/)[0], /data-reaction="sera"/, 'sleepy when the tokens are finished');
   assert.match(html, /<b>Domani altre 3<\/b>/, 'and when they come back');
 });
 
-test('hub (D15): the moods choose the first card; the rest of the giostra stays in today\'s order', async () => {
+test('hub (D15): the moods choose the first row; the rest of the list stays in today\'s order', async () => {
   // 2026-11-27: the game of the day is a fixed rotation (dailyPick); read it from a plain render.
-  const plain = slides(await hub({ home: homeOf() }).html());
-  assert.equal(plain.length, 3);
-  const happy = slides(await hub({ home: homeOf(), moods: ['felice', 'innamorato'] }).html());
+  const plain = rows(await hub({ home: homeOf() }).html());
+  assert.equal(plain.length, 7);
+  const happy = rows(await hub({ home: homeOf(), moods: ['felice', 'innamorato'] }).html());
   assert.equal(happy[0], 'ridete');
   assert.deepEqual(happy.filter((s) => s !== 'ridete'), plain.filter((s) => s !== 'ridete'));
-  const low = slides(await hub({ home: homeOf(), moods: ['stanco', 'felice'] }).html());
+  const low = rows(await hub({ home: homeOf(), moods: ['stanco', 'felice'] }).html());
   assert.equal(low[0], 'rivivete');
   assert.deepEqual(low.filter((s) => s !== 'rivivete'), plain.filter((s) => s !== 'rivivete'));
-  assert.deepEqual(slides(await hub({ home: homeOf(), moods: ['lavoro', 'felice'] }).html()), plain);
-  assert.deepEqual(slides(await hub({ home: homeOf({ allowance: allowance(3) }), moods: ['stanco', 'felice'] }).html()), plain, 'with the tokens spent nothing can start: today\'s order');
+  assert.deepEqual(rows(await hub({ home: homeOf(), moods: ['lavoro', 'felice'] }).html()), plain);
+  assert.deepEqual(rows(await hub({ home: homeOf({ allowance: allowance(3) }), moods: ['stanco', 'felice'] }).html()), plain, 'with the tokens spent nothing can start: today\'s order');
   const html = await hub({ home: homeOf(), moods: ['felice', 'felice'] }).html();
-  if (!plain.includes('ridete')) assert.match(html, /data-gv2-slide="ridete"[\s\S]*?<span class="us-gv2-carta-badge" aria-hidden="true">Per ridere<\/span>/);
+  assert.match(html, /data-gv2-family="ridete"[\s\S]*?<span class="us-gv2-stato is-badge" aria-hidden="true">Per ridere<\/span>/);
 });
 
 test('Vi aspetta: both characters, happy when the answers are ready', async () => {

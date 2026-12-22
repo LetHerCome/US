@@ -719,31 +719,11 @@
   // it closes after 6 s. It opens by itself once, the first time, and again
   // when you reach a new level (with a party). Not for a phone without the
   // couple yet: then it is only the symbol.
-  // Patch 1.7.2 (tavola «US · La svolta», 22/12/2026): the two are always there, in place of
-  // the symbol, on the coloured side of the island (struttura.css: --us-isola-duo-w, 96 px);
-  // open, the words come beside them. ISOLA_THEM: the other person's centre, from its left.
+  // Patch 1.7.2 (founder, 22/12/2026): closed it is the logo (struttura.css), the two of you
+  // wait under it and lean out as it opens, the words beside them. ISOLA_THEM: the other
+  // person's centre, from the left of the open island.
   const ISOLA_MS = 6000, PEEK_MS = 4200, ISOLA_OPEN_W = 236, ISOLA_THEM = 71.5;
   const isola = () => d?.getElementById('usIsola');
-  // Closed, now and then they blink: the same drawing with its eyes shut, laid over them for a
-  // moment. The live heads (avatar-vivo.js) work only while the island is open.
-  const BLINK_EVERY = 9000, BLINK_MS = 150;
-  function blinkIsola() {
-    const button = isola();
-    if (!AV || !d || d.hidden || !button || button.hidden || button.getAttribute('aria-expanded') === 'true' || reducedMotion() || !isolaInVista()) return;
-    const mine = myRole();
-    button.querySelectorAll('[data-us-isola-duo] .us-char').forEach((head, i) => {
-      const role = i ? (mine === 'beatrice' ? 'francesco' : 'beatrice') : mine;
-      const reaction = head.getAttribute('data-reaction') || '';
-      if (locked(role) || reaction || moodOf(role).status) return; // a face of its own keeps it
-      const box = d.createElement('span');
-      box.className = 'us-isola-blink';
-      const at = head.getBoundingClientRect(), win = head.parentElement.getBoundingClientRect();
-      box.style.transform = `translate(${at.left - win.left}px,${at.top - win.top}px)`;
-      box.innerHTML = character(role, { size: AV_SIZE.isola, expr: 'chiusi', reaction: '' });
-      head.parentElement.appendChild(box);
-      setTimeout(() => box.remove(), BLINK_MS);
-    });
-  }
   let isolaTimer = 0, receiving = null, hopAt = 0;
   const paired = () => Boolean(w.usProfile?.couple_id) && ['francesco', 'beatrice'].every((role) => profiles().some((p) => p?.role === role));
   const levelNow = () => Number(w.USProgression?.getState?.()?.level) || 0;
@@ -752,7 +732,6 @@
     if (!button) return;
     const on = paired();
     button.hidden = !on;
-    button.closest?.('.top')?.classList?.toggle('has-duo', on);
     if (!on) { setIsola(false); return; }
     const level = levelNow();
     const words = button.querySelector('[data-us-isola-level]');
@@ -776,7 +755,7 @@
     const top = button.closest('.top');
     const was = button.getAttribute('aria-expanded') === 'true';
     if (open && !paired()) open = false;
-    // Painted closed first, then opened.
+    // Painted closed first, then opened: the two rise from below.
     if (open && !was) { paintIsola({ reaction }); void button.offsetWidth; }
     button.setAttribute('aria-expanded', String(open));
     if (top?.dataset) { if (open) top.dataset.usIsola = 'open'; else delete top.dataset.usIsola; }
@@ -1054,83 +1033,9 @@
     }, retry ? PEEK_WAIT[Math.min(peekTries - 1, PEEK_WAIT.length - 1)] : 900);
   }
 
-  // L'apertura che accoglie (27/11/2026; Apertura A before it): the opening shows your two
-  // characters and says hello before anything loads, so they are kept here: the two with
-  // their colours resolved (the page has no couple colours yet then), your names and
-  // «Insieme dal» (the days are counted at the opening). Signing out forgets both (app.js).
-  // Patch 1.7.2 (founder, 18/12/2026: «nello splash screen gli avatar hanno tagliato sotto»):
-  // in the opening the two are pictures, and a picture ends at its box, overflow or not. Long
-  // hair and the chin hung below it and were cut. The box grows to hold them (the hair's own
-  // room, --av-below, and 6 units for the chin and what hangs from it); data-us-below tells the
-  // opening how much of the picture hangs below the head, so the head stays where it was.
-  function whole(svg) {
-    const m = /viewBox="([-\d.]+) ([-\d.]+) ([-\d.]+) ([-\d.]+)"/.exec(svg), w0 = /^<svg[^>]*? width="(\d+)"/.exec(svg);
-    if (!AV || !m || !w0) return svg;
-    const [x, y, vw, vh] = m.slice(1).map(Number), pw = Number(w0[1]);
-    const size = Number(/--av-size:(\d+)px/.exec(svg)?.[1]) || pw;
-    const below = Math.round(((Number(/--av-below:(\d+)px/.exec(svg)?.[1]) || 0) * vw) / size) + 6;
-    return svg.replace(/^<svg[^>]*>/, (open) => open
-      .replace(m[0], `viewBox="${x} ${y} ${vw} ${vh + below}"`)
-      .replace(/ height="\d+"/, ` height="${Math.round((pw * (vh + below)) / vw)}"`)
-      .replace(' overflow="visible"', '')
-      .replace(/^(<svg class="[^"]*")/, `$1 data-us-below="${below}"`));
-  }
-  function keepLaunchDuo() {
-    try {
-      if (!w.localStorage || !w.usProfile?.id) return;
-      const me = myRole(), them = me === 'beatrice' ? 'francesco' : 'beatrice';
-      if (!profileOf(me) || !profileOf(them)) return;
-      const css = w.getComputedStyle?.(d.documentElement);
-      const solid = (svg) => svg.replace(/var\((--us-[a-z-]+)\)/g, (all, name) => (css?.getPropertyValue(name) || '').trim() || all);
-      // The avatars weigh more than the shapes did: written only when they change. Only the
-      // counter of the ids is renamed: what follows it tells the clip from the shadow and the
-      // eyelids (12/12/2026: renamed whole, every reference found the same thing and the faces
-      // came out grey in the opening).
-      const duo = JSON.stringify({ me: whole(solid(character(me, { size: 50, reaction: '', mood: '' }))).replace(/uav\d+/g, 'uavla'), them: whole(solid(character(them, { size: 50, reaction: '', mood: '' }))).replace(/uav\d+/g, 'uavlb') });
-      if (w.localStorage.getItem('us:launch-duo:v1') !== duo) { w.localStorage.setItem('us:launch-duo:v1', duo); w.localStorage.removeItem('us:launch-duo-png:v1'); }
-      keepLaunchPictures(duo);
-      let since = '';
-      try { since = String(w.UsCoupleContext?.snapshot?.()?.couple?.started_on || ''); } catch (_) { since = ''; }
-      // The couple's row can arrive after the profiles: a date already kept stays until a new one is known.
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(since)) { try { since = String(JSON.parse(w.localStorage.getItem('us:launch-hello:v1') || 'null')?.since || ''); } catch (_) { since = ''; } }
-      const hello = { name: nameOf(me), partner: nameOf(them), since: /^\d{4}-\d{2}-\d{2}$/.test(since) ? since : '' };
-      w.localStorage.setItem('us:launch-hello:v1', JSON.stringify(hello));
-    } catch (_) {}
-  }
-  // The two of the opening as PNGs (founder, 14/12/2026: «non è ancora fluidissima proprio
-  // nell'inizio»): at the start the phone has to paint an avatar drawing while the app loads; a
-  // PNG it decodes aside. Made here when the app is quiet, 288 px wide (96 px at 3x), once for
-  // each pair (us:launch-duo-png:v1 goes when the pair changes, and at sign-out).
-  let picturesFor = '';
-  function keepLaunchPictures(duo) {
-    if (!d || typeof w.Image !== 'function' || picturesFor === duo) return;
-    try { if (w.localStorage.getItem('us:launch-duo-png:v1')) { picturesFor = duo; return; } } catch (_) { return; }
-    picturesFor = duo;
-    let pair;
-    try { pair = JSON.parse(duo); } catch (_) { return; }
-    const one = (svg) => new Promise((resolve) => {
-      const img = new w.Image();
-      img.onload = () => {
-        try {
-          const c = d.createElement('canvas');
-          c.width = 288;
-          c.height = Math.max(1, Math.round(288 * (img.naturalHeight || 1) / (img.naturalWidth || 1)));
-          c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-          resolve(c.toDataURL('image/png'));
-        } catch (_) { resolve(''); }
-      };
-      img.onerror = () => resolve('');
-      img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(/\sxmlns=/.test(svg.slice(0, 400)) ? svg : svg.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" '))}`;
-    });
-    // Once the opening is gone and the phone is idle: never while the two fly (15/12/2026).
-    const idle = w.requestIdleCallback ? (fn) => w.requestIdleCallback(fn, { timeout: 8000 }) : (fn) => setTimeout(fn, 4000);
-    const after = Promise.resolve(w.UsAppReady?.whenShown).catch(() => {});
-    const quiet = (fn) => after.then(() => setTimeout(() => idle(fn), 1500));
-    quiet(() => Promise.all([one(pair.me), one(pair.them)]).then(([me, them]) => {
-      if (!/^data:image\/png;base64,/.test(me) || !/^data:image\/png;base64,/.test(them)) return;
-      try { if (w.localStorage.getItem('us:launch-duo:v1') === duo) w.localStorage.setItem('us:launch-duo-png:v1', JSON.stringify({ me, them })); } catch (_) {}
-    }));
-  }
+  // The opening is the logo alone since the patch 1.7.2 (index.html): what it kept about the
+  // two of you until then leaves the phone.
+  try { ['us:launch-duo:v1', 'us:launch-duo-png:v1', 'us:launch-hello:v1'].forEach((key) => w.localStorage?.removeItem(key)); } catch (_) {}
   // Oggi before the first photo (tavola «Il primo giorno», 22/12/2026): the two of you, big, in the
   // photo's place; one thing to do, your avatar if it is still to unlock, else the first photo.
   function paintVuota() {
@@ -1194,7 +1099,7 @@
     }
     if (unlockTries++ < 120) unlockTimer = setTimeout(checkUnlock, 120); else unlockTries = 0;
   }
-  const paintAll = () => { paintMe(); paintDuo(); paintWardrobe(); paintIsola(); paintVuota(); keepLaunchDuo(); clearTimeout(unlockTimer); unlockTimer = setTimeout(checkUnlock, 60); };
+  const paintAll = () => { paintMe(); paintDuo(); paintWardrobe(); paintIsola(); paintVuota(); clearTimeout(unlockTimer); unlockTimer = setTimeout(checkUnlock, 60); };
   d?.addEventListener?.('click', (e) => {
     const go = e.target?.closest?.('#homeEmptyAction');
     if (!go) return;
@@ -1283,7 +1188,6 @@
       const wait = () => { paintAll(); maybePeek(); if (!w.usProfile?.couple_id && tries++ < 40) setTimeout(wait, 500); };
       wait();
       // Come stai turns twelve hours old while US stays open; the open angolo keeps its focus.
-      setInterval(blinkIsola, BLINK_EVERY);
       setInterval(() => {
         if (d.hidden) return;
         paintMe(); paintIsola();

@@ -23,7 +23,7 @@ test('shell: Left for You left, the US mark at the centre, your character right'
   assert.ok(envelope > 0 && brand > envelope && me > brand, 'order: Left for You, US, you');
   assert.doesNotMatch(topBar, /id="thinkButton"/);
   assert.doesNotMatch(topBar, /id="usPerVoiTop"/, 'Per voi belongs to Gioca, not global chrome');
-  assert.match(topBar, /<div class="us-top-brand" role="img" aria-label="US"><img[^>]+us-symbol-256-v1\.png/);
+  assert.match(topBar, /<div class="us-top-brand" role="img" aria-label="US"><span class="us-top-brand-art" aria-hidden="true">/);
   assert.match(identityCss, /\.top\.us-premium-top \.us-top-brand\{grid-column:2;/);
   assert.match(identityCss, /\.top\.us-premium-top\{display:grid;grid-template-columns:minmax\(0,1fr\) auto minmax\(0,1fr\)/);
 });

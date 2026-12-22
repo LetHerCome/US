@@ -289,7 +289,6 @@ test('Gioca: without the other one\'s name the sentence says «la tua persona»,
   assert.match(named, /Aspetti Beatrice/);
   const js = read('games.js');
   assert.doesNotMatch(js, /l’uno dell’altra/);
-  assert.match(js, /scopritevi: 'Le cose che ancora non sapete di voi due, una domanda alla volta\.'/);
   assert.match(js, /`Poi tocca a \$\{waitingName\(\)\}, \$\{unlock\}\.`/);
   assert.match(js, /`Questa settimana tocca a \$\{midName\(label\(w\.assigned_role\)\)\}`/);
 });
@@ -299,11 +298,6 @@ test('Gioca: a round finished after midnight in Rome shows the Rome day', async 
   const html = await hub(homeOf({ recent: [done] })).html();
   assert.match(html, /data-gv2-session="d1"[\s\S]*?<small>27 novembre<\/small>/);
   assert.doesNotMatch(html, /26 novembre/);
-});
-
-test('Gioca: Enter or a screen reader plays a side card of the giostra; a finger brings it to the middle', () => {
-  const js = read('games.js');
-  assert.ok(js.includes("if (button.dataset.gv2Slide && button.dataset.gv2Active === 'false' && event.detail !== 0) { centerSlide(button); return; }"));
 });
 
 test("Noi's day is the phone's day, as in calendar.js; app.js keeps the Europe/Rome day, as in Gioca and the post-its", () => {
@@ -347,7 +341,7 @@ test('English: the new sentences have their translation', () => {
   const en = read('i18n-en.js');
   for (const it of ['Senza rete: il tratto resta qui e parte appena torna la connessione.', 'La bacheca non risponde.', 'Ora manca {name}', 'Quando dice di sì anche {name}, «{title}» va tra le idee fatte.', 'Va bene',
     'Con il tuo sì l’idea è fatta e US vi propone una foto in Ricordi. Ve lo chiede una volta sola.', 'Dopo il tuo sì manca quello di {name}: con tutti e due l’idea è fatta. Ve lo chiede una volta sola.',
-    'Aggiungi la prima foto', 'Le cose che ancora non sapete di voi due, una domanda alla volta.']) {
+    'Aggiungi la prima foto']) {
     assert.ok(en.includes(`'${it}':`), it);
   }
 });

@@ -3,7 +3,7 @@
 // tile per theme (the hot ones first, at least five questions, not the pack of
 // the month, not the Questo o quello cards) and its button starts
 // start_game_round('tema_<theme>'). Since selezione A (08/12/2026) they are
-// the chapter «Di cosa parlare» of Tutti i giochi; without Plus the same
+// the chapter «Di cosa parlare» under the games; without Plus the same
 // themes are seen locked, and the old vetrina is gone.
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -40,7 +40,7 @@ async function gioca(h, hasPlus) {
     try { window.UsIntro?.close?.(); } catch (_) {}
     window.openQuizHub ? window.openQuizHub({ nav: true }) : window.go('quiz', { nav: true });
   }, [home, preview(hasPlus)]);
-  await page.waitForFunction(() => document.querySelector('#quizHub .us-gv2-giostra'), null, { timeout: 8000 });
+  await page.waitForFunction(() => document.querySelector('#quizHub .us-gv2-all'), null, { timeout: 8000 });
   await page.evaluate(() => window.USGameV2.load());
   await page.waitForTimeout(900);
   return { page, ctx, errors };
@@ -82,12 +82,11 @@ test('Le vostre categorie: one tile per theme with Plus, plays that theme; none 
     await plus.ctx.close();
 
     const free = await gioca(h, false);
-    // Selezione A (08/12/2026): without Plus the themes are seen, locked, in
-    // «Di cosa parlare»; a tap opens US Plus; the old vetrina is gone.
-    const locked = await free.page.evaluate(() => [...document.querySelectorAll('#quizHub .us-gv2-all .us-gv2-temi[data-gv2-temi="locked"] .us-gv2-tema')].map((b) => ({ theme: b.dataset.gv2Theme, family: b.dataset.gv2Family || '', action: b.dataset.gv2Action, text: b.innerText })));
-    assert.deepEqual(locked.map((x) => x.theme), ['piccante', 'desideri', 'casa', 'viaggi'], JSON.stringify(locked));
-    assert.ok(locked.every((x) => x.action === 'plus-join' && !x.family && /con Plus/i.test(x.text)), 'locked, they never start a round');
-    assert.match(await free.page.evaluate(() => document.querySelector('#quizHub .us-gv2-temi-plus').innerText), /US Plus arriva presto[\s\S]*Avvisatemi/);
+    // Una lista sola (22/12/2026): without Plus one row says how many and which; a tap opens US Plus.
+    const locked = await free.page.evaluate(() => [...document.querySelectorAll('#quizHub .us-gv2-all .us-gv2-temi[data-gv2-temi="locked"] button')].map((b) => ({ action: b.dataset.gv2Action, family: b.dataset.gv2Family || '', text: b.innerText.replace(/\s+/g, ' ').trim(), tall: b.getBoundingClientRect().height >= 44 })));
+    assert.deepEqual(locked, [{ action: 'plus-join', family: '', text: '4 temi con US Plus Piccante, Desideri, Casa e abitudini… Guarda', tall: true }]);
+    await free.page.click('#quizHub .us-gv2-temi-plus');
+    await free.page.waitForFunction(() => /Piccante, Desideri e tanti altri temi/.test(document.body.innerText), null, { timeout: 5000 });
     assert.equal(await free.page.evaluate(() => document.querySelectorAll('#quizHub .us-gv2-plus').length), 0, 'no vetrina any more');
     assert.deepEqual(free.errors, []);
     await free.ctx.close();

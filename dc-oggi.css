@@ -87,8 +87,8 @@ body:has(#home.active #homeHero.us-oggi-focus) .nav.us-nav{translate:0 120px}
   box-shadow:none;
 }
 #leftForYouPartnerEntry.us-envelope-control:focus-visible{outline:2px solid var(--us-noi);outline-offset:3px}
-.app>.top.us-premium-top .us-top-brand{width:46px;height:46px}
-.app>.top.us-premium-top .us-top-brand-art{width:46px;height:46px}
+.app>.top.us-premium-top .us-top-brand{width:var(--us-marchio-w);height:46px;overflow:visible}
+.app>.top.us-premium-top .us-top-brand-art{width:var(--us-marchio-w);height:46px}
 
 /* Envelope: the icon stays still; "there is something for you" is a small
    dot that beats (mockup .beat, redesign D9: one, in their colour). Same hook (data-us-attention). */

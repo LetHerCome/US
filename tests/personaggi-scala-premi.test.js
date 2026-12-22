@@ -43,8 +43,8 @@ test('the level moment names the accessories of the levels just reached, and tak
   assert.match(read('i18n-en.js'), /'\{name\} nel guardaroba': '\{name\} in the wardrobe',\n    'Prova il look': 'Try the look',/);
 });
 
-test('the effects of the symbol stay among the rewards, on the two of you (founder, 24/11/2026; 1.7.2)', () => {
+test('the effects of the symbol stay among the rewards (founder, 24/11/2026)', () => {
   const js = read('progression.js');
-  assert.match(js, /\n  effect: \{ pref: 'effect_reward_id', label: 'Voi due, in alto',/);
+  assert.match(js, /\n  effect: \{ pref: 'effect_reward_id', label: 'Simbolo US',/);
   assert.match(read('index.html'), /<div class="us-top-brand" role="img" aria-label="US">/);
 });
