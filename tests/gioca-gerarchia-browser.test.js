@@ -1,7 +1,7 @@
 // Gioca con una gerarchia (founder, 07/12/2026; tavola approvata) in the real
 // app with the fake Supabase: the tokens are a small balance in the head, Play
 // Us is a light card with its name on top until today's game is played, then
-// it is the first row of the games; day and night alike.
+// it is the first tile of «Tutti i giochi»; day and night alike.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
@@ -48,7 +48,7 @@ const lum = (rgb) => {
 };
 const contrast = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
 
-test('Play Us on top, light and named, until today’s game; then the first tile of the list; the balance in the head', async (t) => {
+test('Play Us on top, light and named, until today’s game; then the first tile of Tutti i giochi; the balance in the head', async (t) => {
   const h = await start();
   if (!h) return t.skip('Playwright unavailable');
   try {
@@ -65,7 +65,7 @@ test('Play Us on top, light and named, until today’s game; then the first tile
             pill: pill?.textContent.replace(/\s+/g, ''),
             firstBlock: document.querySelector('#quizHub > :not(.us-gv2-sr):not(:empty)')?.id || '',
             weekly: document.querySelector('#quizHub .us-gv2-weekly .us-gv2-weekly-cta')?.textContent,
-            weeklyAfterAll: Boolean(document.querySelector('#quizHub .us-gv2-weekly')?.compareDocumentPosition(document.querySelector('#quizHub .us-gv2-all')) & Node.DOCUMENT_POSITION_PRECEDING),
+            weeklyBeforeAll: Boolean(document.querySelector('#quizHub .us-gv2-weekly')?.compareDocumentPosition(document.querySelector('#quizHub .us-gv2-all')) & Node.DOCUMENT_POSITION_FOLLOWING),
           };
         });
         assert.equal(s.title, 'Play Us');
@@ -73,7 +73,7 @@ test('Play Us on top, light and named, until today’s game; then the first tile
         assert.equal(s.tile, '', 'no tile while the game of today is still to play');
         assert.equal(s.pill, '2/3');
         assert.equal(s.weekly, 'Scrivila');
-        assert.ok(s.weeklyAfterAll, 'La vostra domanda after the games (22/12/2026)');
+        assert.ok(s.weeklyBeforeAll, 'La vostra domanda above Tutti i giochi');
         assert.ok(contrast(s.titleColor, s.bg) >= 4.5, `${light ? 'day' : 'night'}: the name reads on the card (${s.titleColor} on ${s.bg})`);
         if (light) assert.ok(lum(s.bg) > 0.5, `day: the card is light, not black (${s.bg})`);
         else assert.ok(lum(s.bg) > lum('rgb(43,26,41)'), `night: lighter than the old black card (${s.bg})`);
@@ -91,8 +91,8 @@ test('Play Us on top, light and named, until today’s game; then the first tile
         }));
         assert.equal(s.card, '', 'after today’s game the big card leaves the top');
         assert.equal(s.first, 'usPlayUsTile');
-        // Gioca a schede piccole (18/12/2026): a row like the other games, its line says when.
-        assert.equal(s.tile, 'Play Us Domani di nuovo');
+        // Selezione A (08/12/2026): the same card as the other games.
+        assert.equal(s.tile, 'Play Us Domani di nuovo 8 tappe · 6 min Domani');
         assert.ok(s.height >= 44, 'a 44 px target');
         await page.click('#usPlayUsTile .us-play-tile');
         if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `gioca-dopo-${light ? 'giorno' : 'notte'}.png`), fullPage: true });
@@ -102,7 +102,7 @@ test('Play Us on top, light and named, until today’s game; then the first tile
     }
     // US Plus: three a day; after the first the tile says how many are left.
     const { page, ctx } = await gioca(h, { played: 1, limit: 3 });
-    assert.equal(await page.evaluate(() => document.querySelector('#usPlayUsTile .us-play-tile')?.innerText.replace(/\s+/g, ' ').trim()), 'Play Us Ancora 2 oggi');
+    assert.equal(await page.evaluate(() => document.querySelector('#usPlayUsTile .us-play-tile')?.innerText.replace(/\s+/g, ' ').trim()), 'Play Us Ancora 2 oggi 8 tappe · 6 min Gioca');
     await ctx.close();
   } finally { await h.close(); }
 });

@@ -17,14 +17,16 @@ const FAMILIES = [
   // 1.0: E se…? is no longer offered (its questions live in Confrontatevi);
   // the entry stays so old rounds still open with their name and icon.
   { id: 'e_se', name: 'E se…?', icon: 'signpost', kind: 'Scenari, futuri, possibilità', retired: true },
-  // Natale (founder, 02/12/2026; tavola «Natale in US» approvata): the first
-  // row from 1 December to 6 January (Europe/Rome). Its round mixes the families like Per voi with
+  // Natale (founder, 02/12/2026; tavola «Natale in US» approvata): a card of
+  // its own in the giostra from 1 December to 6 January (Europe/Rome), never a
+  // tile of «Tutti i giochi». Its round mixes the families like Per voi with
   // the Natale questions only (start_game_round('natale'), migration
   // 20261202153759_natale_stagioni), free for everyone, one game of the day.
   { id: 'natale', name: 'Natale', icon: 'sparkle', kind: 'Le domande delle feste', seasonal: ['12-01', '01-06'] },
   // Il pacchetto del mese (tavola «Buon anno nuovo» approvata, 02/12/2026): the
   // US Plus pack in the spotlight (get_plus_preview_v1 says which and until
-  // when) is the first row for a couple with Plus. Its round mixes the families with that pack's questions only
+  // when) has a card of its own first in the giostra for a couple with Plus,
+  // never a tile. Its round mixes the families with that pack's questions only
   // (start_game_round('pacchetto'), migration 20261202165602_pacchetto_del_mese).
   { id: 'pacchetto', name: 'Il pacchetto del mese', icon: 'star-four', kind: 'Le domande nuove di US Plus', pack: true },
 ];
@@ -477,7 +479,7 @@ function weeklyCard(w) {
 }
 
 // Rounds that need you. D11: the ones where the other one is waiting (it is
-// your turn, or your answers are ready) are «Tocca a te», at the top; every
+// your turn, or your answers are ready) are «Vi aspetta», at the top; every
 // round still shows on its game's tile; only a round no tile stands for and
 // that is not waiting for you (a retired family, a second round) keeps a row
 // in «Da continuare». Completed rounds stay one tap away at the end. Every
@@ -495,7 +497,7 @@ function roundRow(r) {
   const when = r.completed_at ? romeDate(romeDayOf(r.completed_at), { day: 'numeric', month: 'long' }) : '';
   return `<button type="button" class="us-gv2-row" data-gv2-session="${esc(r.id)}" data-tone="${esc(status?.tone || '')}">${glyph(ROUND_ICON(r.game_family))}<span class="us-gv2-row-copy"><b>${esc(familyName(r.game_family))}</b>${when ? `<small>${esc(when)}</small>` : ''}</span>${status ? `<small class="us-gv2-row-state" data-tone="${esc(status.tone)}">${esc(status.text)}</small>` : ''}</button>`;
 }
-// «Tocca a te»: the scene of the game that waits (the two of you, happy when the
+// «Vi aspetta»: the scene of the game that waits (the two of you, happy when the
 // answers are ready, when the game has no scene), the game, what happened, one action.
 function waitingRow(r) {
   const ready = roundStatus(r)?.tone === 'ready';
@@ -513,7 +515,7 @@ function waitingSection(h) {
   const rounds = continueRounds(h).filter(waitsForMe).sort(byTone);
   if (!rounds.length) return '';
   return `<section class="us-gv2-vi-aspetta" data-s aria-labelledby="usGv2WaitingTitle">
-    <h3 class="us-gv2-section-title" id="usGv2WaitingTitle">Tocca a te</h3>
+    <h3 class="us-gv2-section-title" id="usGv2WaitingTitle">Vi aspetta</h3>
     <div class="us-gv2-vi-aspetta-rows">${rounds.map(waitingRow).join('')}</div>
   </section>`;
 }
@@ -595,6 +597,23 @@ function cardState(status) {
   return { state: 'locked', chip: 'tomorrow', text: 'Da domani' };
 }
 const CHIP_TEXT = { ready: 'Pronto', played: 'Giocato', tomorrow: 'Domani' };
+// La giostra (25/11/2026, founder: «un carosello o un card swapper per
+// rendere la schermata più interattiva»): every game is a big card that says
+// what you do in it, how long it is and what its button costs — a new round
+// shows the token it spends, a round already open spends nothing.
+const GAME_DESC = Object.freeze({
+  per_voi: 'Un po’ di tutti i giochi, scelto da US per voi due. Dentro può esserci la domanda della settimana.',
+  scopritevi: 'Le cose che ancora non sapete di voi due, una domanda alla volta.',
+  confrontatevi: 'La stessa situazione, due risposte: scoprite dove la pensate uguale.',
+  ridete: 'Domande leggere e un po’ assurde, per ridere insieme.',
+  quanto_mi_conosci: 'Uno risponde su di sé, l’altro prova a indovinare. Poi si scambia.',
+  rivivete: 'Domande sui vostri momenti, per ricordarli in due.',
+  swipe: 'Una carta, due scelte: trascinala da una parte. Alla fine vedete dove coincidete.',
+  natale: 'Un po’ di tutti i giochi, solo con le domande delle feste: ricordi, risate e quello che vi augurate.',
+  pacchetto: 'Un po’ di tutti i giochi, solo con le domande nuove del mese di US Plus. Poi restano nei vostri giochi.',
+});
+const GAME_META = Object.freeze({ swipe: '8 carte · 2 min' });
+const TOKEN_MINI = `<span class="us-gv2-costo" aria-hidden="true"><i>${icon('heart-straight-fill')}</i>1</span>`;
 function cardAction(card, id) {
   if (card.state === 'locked') return { text: 'Domani', cost: false };
   if (card.state === 'open') {
@@ -609,38 +628,134 @@ function cardAction(card, id) {
   }
   return { text: 'Gioca', cost: !hasPlus };
 }
-// One game, one row (tavola «Gioca a schede piccole», founder 18/12/2026: «per me righe»): the
-// scene, the name and one line; the whole row is the button, so no length and no button of its
-// own. The chip on the right is its state, or a word of its own (badge) while it can be played.
-function gameCard({ id, name, kind, action, extraClass = '', status, line: own = '', attrs = '', badge = '', meta = [] }) {
+// big: a card of the giostra (description, length, the button and its cost);
+// otherwise the small tile of «Tutti i giochi», as before.
+// scheda: the card of «Tutti i giochi» (selezione A, 08/12/2026): icon and
+// name, a line, how long it is and the button, without the big stage.
+function gameCard({ id, name, kind, action, extraClass = '', status, line: own = '', attrs = '', big = false, scheda = false, badge = '', meta = [] }) {
   const card = cardState(status);
   const locked = card.state === 'locked';
   const data = action === 'swipe' ? 'data-gv2-action="swipe"' : action === 'per-voi' ? 'data-gv2-action="per-voi"' : `data-gv2-family="${id}"`;
   const round = card.session ? ` data-gv2-session="${esc(card.session)}" data-tone="${esc(card.tone || '')}"` : '';
   const line = own || (card.state === 'ready' ? kind : card.state === 'played' ? 'questa settimana' : locked ? 'torna domani' : card.text);
   const act = cardAction(card, id);
-  const chip = card.chip !== 'ready' ? `<span class="us-gv2-stato" aria-hidden="true">${card.chip === 'played' ? CHIP_CHECK : ''}${CHIP_TEXT[card.chip]}</span>`
-    : badge && card.state === 'ready' ? `<span class="us-gv2-stato is-badge" aria-hidden="true">${esc(badge)}</span>` : '';
-  const art = scena(id, 76);
-  const found = discoveryOf(id);
-  return `<button type="button" data-us-tile data-us-feedback="tap" class="us-gv2-game is-scheda${art ? ' has-scena' : ''}${extraClass}" ${data} data-gv2-mode-state="${esc(card.state)}" data-gv2-chip="${card.chip}"${round}${attrs}${locked ? ' aria-disabled="true"' : ''} aria-label="${esc(tr(name))}: ${esc(tr(kind))}. ${esc(tr(card.text))}${found ? `. ${esc(tr(`${found.seen} di ${found.total} domande scoperte`))}` : ''}"${act.cost ? ' aria-description="Usa un gettone"' : ''}>
-      <span class="us-gv2-game-top"><span class="us-gv2-glyph${art ? ' is-scena' : ''}" aria-hidden="true">${art || gameArt(id)}</span>${chip}</span>
-      <span class="us-gv2-game-copy"><b>${esc(name)}</b><small>${esc(line)}</small>${meta.length ? `<span class="us-gv2-game-meta">${meta.map((m) => `<i>${esc(m)}</i>`).join('')}</span>` : ''}</span>
+  const first = card.tone === 'ready' || card.tone === 'turn' ? ' data-gv2-first' : '';
+  const slide = big ? ` data-gv2-slide="${esc(id)}"${first}` : '';
+  const chip = card.chip === 'ready' ? '' : `<span class="us-gv2-stato" aria-hidden="true">${card.chip === 'played' ? CHIP_CHECK : ''}${CHIP_TEXT[card.chip]}</span>`;
+  const art = big || scheda ? scena(id, big ? 176 : 148) : '';
+  const found = big || scheda ? discoveryOf(id) : null;
+  const extra = big || scheda ? `${big ? `
+      <span class="us-gv2-carta-desc" aria-hidden="true">${esc(GAME_DESC[id] || '')}</span>` : ''}
+      <span class="us-gv2-carta-foot" aria-hidden="true"><span class="us-gv2-carta-meta">${esc(GAME_META[id] || '5 domande · 3 min')}</span><span class="us-gv2-carta-cta" data-cost="${act.cost}">${esc(act.text)}${act.cost ? TOKEN_MINI : ''}</span></span>` : '';
+  return `<button type="button" data-us-tile data-us-feedback="tap" class="us-gv2-game${scheda ? ' is-scheda' : ''}${art ? ' has-scena' : ''}${extraClass}" ${data} data-gv2-mode-state="${esc(card.state)}" data-gv2-chip="${card.chip}"${round}${attrs}${locked ? ' aria-disabled="true"' : ''} aria-label="${esc(tr(name))}: ${esc(tr(kind))}. ${esc(tr(card.text))}${found ? `. ${esc(tr(`${found.seen} di ${found.total} domande scoperte`))}` : ''}"${act.cost ? ' aria-description="Usa un gettone"' : ''}${slide}>
+      <span class="us-gv2-game-top">${badge ? `<span class="us-gv2-carta-badge" aria-hidden="true">${esc(badge)}</span>` : ''}<span class="us-gv2-glyph${art ? ' is-scena' : ''}" aria-hidden="true">${art || gameArt(id)}</span>${chip}</span>
+      <span class="us-gv2-game-copy"><b>${esc(name)}</b><small>${esc(line)}</small>${meta.length ? `<span class="us-gv2-game-meta">${meta.map((m) => `<i>${esc(m)}</i>`).join('')}</span>` : ''}</span>${extra}
     </button>`;
 }
 
-// The game of the day (25/11/2026): one of the question games comes first among them, the
-// same for both phones all day (the Rome day of the server's allowance), the next one tomorrow.
+// «Il gioco di oggi» (25/11/2026, founder: «alcuni a carosello e gli altri
+// come prima»): one of the question games in the giostra, the same for both
+// phones all day (the Rome day of the server's allowance), the next one tomorrow.
 function dailyPick() {
   const day = allowance()?.day || new Date().toLocaleDateString('en-CA', { timeZone: DAY_ZONE });
   const n = Math.floor(Date.parse(`${day}T12:00:00Z`) / 86400000);
   return OFFERED[((Number.isFinite(n) ? n : 0) % OFFERED.length + OFFERED.length) % OFFERED.length];
 }
+// So more games never turn «Tutti i giochi» into a heap: past six question
+// games, the list splits by kind of moment, each with its own small title.
+const GENRES = Object.freeze([
+  { id: 'conoscervi', name: 'Per conoscervi' },
+  { id: 'parlarvi', name: 'Per parlarvi' },
+  { id: 'ridere', name: 'Per ridere' },
+  { id: 'ricordare', name: 'Per ricordare' },
+]);
+const GENRE_SPLIT_AT = 6;
 // Play Us comes back here, first, once today's game is played (play-us.js
 // paints #usPlayUsTile; display:contents, so an empty slot takes no cell).
 const PLAY_US_TILE = '<div id="usPlayUsTile" class="us-play-tile-slot"></div>';
+// Selezione A (founder, 08/12/2026: «vai con A»): the games are the first
+// chapter, «Come giocare»; the themes follow in «Di cosa parlare».
+const CHAPTER_GAMES = '<div class="us-gv2-chapter-head"><h4 class="us-gv2-chapter">Come giocare</h4></div>';
+function allGames(tiles) {
+  const grid = (list, lead = '') => `<div class="us-gv2-game-grid" data-s>${lead}${list.map((t) => t.html).join('')}</div>`;
+  if (tiles.length <= GENRE_SPLIT_AT) return CHAPTER_GAMES + grid(tiles, PLAY_US_TILE);
+  return CHAPTER_GAMES + grid([], PLAY_US_TILE) + GENRES.map((g) => {
+    const list = tiles.filter((t) => t.genre === g.id);
+    return list.length ? `<div class="us-gv2-genre"><h4 class="us-gv2-genre-title">${esc(g.name)}</h4>${grid(list)}</div>` : '';
+  }).join('');
+}
+
+// The cards ride a horizontal track that snaps each one to the middle; the
+// scroll paints how far every card is from the middle (--d, --ad) so the ones
+// at the sides shrink and lean, and the dots follow. The card in the middle is
+// the one a tap plays; a tap on a side card brings it to the middle first.
+let activeSlide = null;
 let lastHubHtml = '';
-// Per voi, «Un po’ di tutto»: its state is the server's
+let giostraFrame = 0;
+let giostraSizer = null;
+const giostraTrack = () => byId('quizHub')?.querySelector?.('.us-gv2-giostra-track') || null;
+function paintGiostra() {
+  giostraFrame = 0;
+  const track = giostraTrack();
+  if (!track?.getBoundingClientRect) return;
+  const box = track.getBoundingClientRect();
+  if (!box.width) return;
+  const mid = box.left + box.width / 2;
+  const cards = Array.from(track.children);
+  let best = null, bestD = Infinity;
+  for (const c of cards) {
+    const r = c.getBoundingClientRect();
+    const d = (r.left + r.width / 2 - mid) / (r.width || 1);
+    const k = Math.max(-1.5, Math.min(1.5, d));
+    c.style.setProperty('--d', k.toFixed(3));
+    c.style.setProperty('--ad', Math.abs(k).toFixed(3));
+    if (Math.abs(d) < bestD) { bestD = Math.abs(d); best = c; }
+  }
+  cards.forEach((c) => { c.dataset.gv2Active = c === best ? 'true' : 'false'; });
+  if (best) activeSlide = best.dataset.gv2Slide || activeSlide;
+  const at = cards.indexOf(best);
+  track.parentElement?.querySelectorAll?.('.us-gv2-giostra-dots i').forEach((dot, i) => { dot.dataset.on = String(i === at); });
+}
+function centerSlide(card, smooth = true) {
+  const track = card?.parentElement;
+  if (!track?.scrollTo) return;
+  const left = card.offsetLeft - (track.clientWidth - card.offsetWidth) / 2;
+  track.scrollTo({ left, behavior: smooth && !reduced() ? 'smooth' : 'auto' });
+}
+// After each paint of the hub (every 45 s too) the card you were on stays in
+// the middle; the first time, the card waiting for you, or Per voi.
+function settleGiostra() {
+  const track = giostraTrack();
+  if (!track?.querySelector) return;
+  const keep = activeSlide && track.querySelector(`[data-gv2-slide="${activeSlide}"]`);
+  const want = keep || track.querySelector('[data-gv2-first]') || track.firstElementChild;
+  if (want) centerSlide(want, false);
+  paintGiostra();
+  // Painted while Gioca was hidden (no width yet): settle again once it shows.
+  if (typeof ResizeObserver === 'function') {
+    giostraSizer?.disconnect();
+    let seen = track.clientWidth;
+    giostraSizer = new ResizeObserver(() => {
+      if (track.clientWidth === seen) return;
+      seen = track.clientWidth;
+      const card = (activeSlide && track.querySelector(`[data-gv2-slide="${activeSlide}"]`)) || want;
+      if (card) centerSlide(card, false);
+      paintGiostra();
+    });
+    giostraSizer.observe(track);
+  }
+}
+function onGiostraScroll(event) {
+  if (!event.target?.classList?.contains('us-gv2-giostra-track')) return;
+  if (!giostraFrame) giostraFrame = (window.requestAnimationFrame || setTimeout)(paintGiostra);
+}
+function giostra(cards) {
+  return `<div class="us-gv2-giostra" data-s>
+    <div class="us-gv2-giostra-track" role="group" aria-roledescription="carosello" aria-label="I vostri giochi: scorri per sceglierne uno">${cards.join('')}</div>
+    <div class="us-gv2-giostra-dots" aria-hidden="true">${cards.map(() => '<i></i>').join('')}</div>
+  </div>`;
+}
+// Per voi is the first tile, in the page's colour: its state is the server's
 // per_voi (one line, and the note when the other one's question is inside).
 function perVoiStatus(state) {
   const sid = home?.per_voi?.session_id;
@@ -650,12 +765,11 @@ function perVoiStatus(state) {
   return { state: 'open', text: perVoiCopy().line, tone, session: sid };
 }
 
-// Una lista sola (patch 1.7.2, founder 22/12/2026: «la confusione dentro Gioca»; approved:
-// «Sì, tutte e tre»). The page answers three questions in order: is anyone waiting for me
-// («Tocca a te»), shall we play together now (Play Us), what shall we play («Scegliete un
-// gioco»: every game once, one row each; the giostra «Oggi per voi» is gone). The themes of
-// US Plus are one row without Plus and the row you slide with it; then La vostra domanda, Voi
-// due and the rest.
+// Redesign definitivo, fase 6 (D10, D11; the approved tavola «Gioca» and
+// «Gioca, gettoni finiti»): the tokens, «Vi aspetta», then I vostri giochi
+// (Per voi and the five families, Questo o quello under them), then La vostra
+// domanda. No weekly challenge (it is hidden, its data stays), no week strip
+// and no Domanda di oggi (Oggi has it).
 // The hub waits for Gioca to be on screen (20/12/2026, the opening on the Xiaomi 17: the
 // couple's arrival rebuilt it, about a fifth of the longest freeze, with Oggi in front).
 let hubStale=false;
@@ -669,48 +783,64 @@ function renderHub() {
  const onTiles=new Set();
  const tileStatus=(f)=>{const r=tileRound(f.id);if(r)onTiles.add(r.id);return modeStatus(f,r);};
  const spent=Boolean(allowance()&&!freeLeft());
+ // The giostra holds the few games in the spotlight: Per voi, the game of the
+ // day and Questo o quello; every question game stays a tile below, as before.
+ const perVoi=gameCard({id:'per_voi',name:PER_VOI.name,kind:'Una partita preparata apposta',action:'per-voi',extraClass:' is-pervoi',status:perVoiStatus(pvState),line:pvState==='idle'&&spent?'':(pv.note||pv.line),attrs:` data-gv2-state="${esc(pvState)}"`,big:true,badge:window.UsCosaDiOggi?.inizio?.('partita')?'Cominciate da qui':''});
+ const swipe=gameCard({id:'swipe',name:SWIPE.name,kind:'8 carte · veloce e privato',action:'swipe',extraClass:' is-swipe',status:tileStatus(SWIPE),big:true});
+ const pick=dailyPick();
+ const today=gameCard({id:pick.id,name:pick.name,kind:pick.kind,status:tileStatus(pick),big:true,badge:'Il gioco di oggi',extraClass:' is-oggi'});
+ // D15: your two moods may bring one game first (a game to laugh when you are
+ // both happy, a tender one when one of you is down); the rest stays as today.
+ // With the day's rounds spent nothing can start: today's order stays.
  const G=insieme(),mood=moods(),lead=G&&!spent?G.moodLead(mood.mine,mood.theirs):'';
- // How often you answered the same and when you last played, once the server knows.
+ const cards={per_voi:perVoi,[pick.id]:today,swipe};
+ // Natale: first in the giostra in its season (the tavola of 02/12/2026).
+ const xmas=FAMILY.natale,xmasOn=inSeason(xmas,allowance()?.day||romeDayOf(new Date()));
+ if(xmasOn)cards.natale=gameCard({id:'natale',name:xmas.name,kind:xmas.kind,status:tileStatus(xmas),big:true,badge:'Fino al 6 gennaio',extraClass:' is-natale'});
+ // The pack of the month, first for a couple with Plus while it is in the spotlight.
+ const pack=plusPreview.data?.has_plus?plusPreview.data.pack:null;
+ if(pack?.key)cards.pacchetto=gameCard({id:'pacchetto',name:pack.title||FAMILY.pacchetto.name,kind:pack.count?`Il pacchetto del mese · ${pack.count} domande`:FAMILY.pacchetto.kind,status:tileStatus(FAMILY.pacchetto),big:true,badge:'Nuovo',extraClass:' is-pacchetto'});
+ const moodId=G?.MOOD_GAME?.[lead];
+ if(moodId&&!cards[moodId]){const f=FAMILY[moodId];cards[moodId]=gameCard({id:f.id,name:f.name,kind:f.kind,status:tileStatus(f),big:true,badge:G.MOOD_BADGE[lead],extraClass:' is-umore'});}
+ const full=(cards.pacchetto?['pacchetto']:[]).concat(xmasOn?['natale']:[]).concat(G?G.giostraOrder(['per_voi',pick.id,'swipe'],lead):['per_voi',pick.id,'swipe']);
+ // A new couple starts from «Un po’ di tutto», «Cominciate da qui» (22/12/2026): first until the first round.
+ const order=window.UsCosaDiOggi?.inizio?.('partita')?['per_voi',...full.filter(id=>id!=='per_voi')]:full;
+ // Tutti i giochi: each game on its own card, with its last time and how often
+ // you answered the same, once the server knows.
  const fam=(id)=>intesaData?.families?.[id]||null;
  const metaOf=(id)=>{const f=fam(id);if(!f||!G)return[];return[G.lastPlayedLine(f.last_at,new Date()),G.sameShare(f)].filter(Boolean);};
- const pick=dailyPick(),start=Boolean(window.UsCosaDiOggi?.inizio?.('partita'));
- const cards={};
- cards.per_voi=gameCard({id:'per_voi',name:PER_VOI.name,kind:'5 domande scelte per voi',action:'per-voi',extraClass:' is-pervoi',status:perVoiStatus(pvState),line:pvState==='idle'&&spent?'':(pv.note||pv.line),attrs:` data-gv2-state="${esc(pvState)}"`,badge:start?'Cominciate da qui':''});
- cards.swipe=gameCard({id:'swipe',name:SWIPE.name,kind:'8 carte veloci',action:'swipe',extraClass:' is-swipe',status:tileStatus(SWIPE)});
- // D15: your two moods may bring one game first (a game to laugh when you are both happy, a
- // tender one when one of you is down); with the day's rounds spent nothing can start.
- for(const f of OFFERED)cards[f.id]=gameCard({id:f.id,name:f.name,kind:f.kind,status:tileStatus(f),meta:metaOf(f.id),badge:G?.MOOD_GAME?.[lead]===f.id?G.MOOD_BADGE[lead]:''});
- // Natale in its season (the tavola of 02/12/2026); the pack of the month, first for a couple
- // with Plus while it is in the spotlight.
- const xmas=FAMILY.natale,xmasOn=inSeason(xmas,allowance()?.day||romeDayOf(new Date()));
- if(xmasOn)cards.natale=gameCard({id:'natale',name:xmas.name,kind:'Solo fino al 6 gennaio',status:tileStatus(xmas),extraClass:' is-natale'});
- const pack=plusPreview.data?.has_plus?plusPreview.data.pack:null;
- if(pack?.key)cards.pacchetto=gameCard({id:'pacchetto',name:pack.title||FAMILY.pacchetto.name,kind:pack.count?`Il pacchetto del mese · ${pack.count} domande`:FAMILY.pacchetto.kind,status:tileStatus(FAMILY.pacchetto),badge:'Nuovo',extraClass:' is-pacchetto'});
- const base=['per_voi','swipe',pick.id,...OFFERED.map(f=>f.id).filter(id=>id!==pick.id)];
- const full=(cards.pacchetto?['pacchetto']:[]).concat(xmasOn?['natale']:[]).concat(G?G.giostraOrder(base,lead):base);
- // A new couple starts from «Un po’ di tutto», «Cominciate da qui» (22/12/2026): first until the first round.
- const order=start?['per_voi',...full.filter(id=>id!=='per_voi')]:full;
+ const tiles=OFFERED.map(f=>({genre:f.genre,html:gameCard({id:f.id,name:f.name,kind:f.kind,status:tileStatus(f),meta:metaOf(f.id),scheda:true})}));
+ // Gioca con una gerarchia (founder, 07/12/2026: «il resto può avere
+ // dimensioni differenti in base all'importanza»; tavola approvata): the
+ // tokens go up in the head; Play Us first (one a day), what waits for you,
+ // Oggi per voi in smaller cards, La vostra domanda as a row, Tutti i giochi
+ // compact, then the rest; Voi due a thin row near the bottom.
  const html=`
   <h2 class="us-gv2-sr">Gioca</h2>
   ${tokensCard()}
-  ${waitingSection(home)}
   <div id="usPlayUsCard" class="us-play-slot"></div>
   ${rileggeteSection()}
-  <section class="us-gv2-all" aria-labelledby="usGv2AllTitle">
-   <div class="us-gv2-section-head" data-s><h3 class="us-gv2-section-title" id="usGv2AllTitle">Scegliete un gioco</h3><small>${spent?'tornano domani':'3 minuti l’uno'}</small></div>
-   <div class="us-gv2-game-grid us-gv2-righe" data-s>${PLAY_US_TILE}${order.map((id)=>cards[id]).join('')}</div>
-   ${temiSection(tileStatus,fam)}
+  ${waitingSection(home)}
+  <section class="us-gv2-choose" aria-labelledby="usGv2ChooseTitle">
+   <div class="us-gv2-section-head" data-s><h3 class="us-gv2-section-title" id="usGv2ChooseTitle">Oggi per voi</h3><small>${spent?'tornano domani':'scorri e scegli'}</small></div>
+   ${giostra(order.map((id)=>cards[id]).filter(Boolean))}
   </section>
   ${weeklyCard(home?.weekly)}
-  ${voiDueCard(home)}
+  <section class="us-gv2-all" aria-labelledby="usGv2AllTitle">
+   <div class="us-gv2-section-head" data-s><h3 class="us-gv2-section-title" id="usGv2AllTitle">Tutti i giochi</h3><small>${spent?'tornano domani':'bastano pochi minuti'}</small></div>
+   ${allGames(tiles)}
+   ${temiSection(tileStatus,fam)}
+  </section>
   ${discoveriesSection()}
+  ${voiDueCard(home)}
   ${continueSection(home,onTiles)}
   ${doneSection(home)}`;
  // The 45 s refresh paints the same hub again: keep the cards where they are.
- if(html===lastHubHtml&&root.querySelector?.('.us-gv2-all'))return void window.UsDailyQuestionHub?.paintCard?.();
+ if(html===lastHubHtml&&root.querySelector?.('.us-gv2-giostra'))return void window.UsDailyQuestionHub?.paintCard?.();
  lastHubHtml=html;
  root.innerHTML=html;
  mountTokens(root);
+ settleGiostra();
  window.UsDailyQuestionHub?.paintCard?.();
  // Play Us (28/11/2026): its card on top of Gioca, painted by play-us.js.
  window.UsPlayUs?.paintCard?.();
@@ -805,11 +935,16 @@ function plusThemes(items, packKey = '') {
   const rank = (t) => (t === packKey ? -1 : t === 'piccante' ? 0 : t === 'desideri' ? 1 : 2);
   return [...count.entries()].sort((a, b) => (rank(a[0]) - rank(b[0])) || b[1] - a[1]);
 }
-// «Di cosa parlare» (selezione A, founder 08/12/2026): a theme is what you talk about, a game
-// how you play. With Plus they play (start_game_round('tema_<theme>')) from one row you slide
-// (18/12/2026): first those you play most, then Piccante and Desideri, then the rest; the pack
-// of the month has its own row among the games. Without Plus: one row, «8 temi con US Plus»
-// (22/12/2026), that opens US Plus.
+// «Di cosa parlare» (selezione A, founder 08/12/2026: «approvo selezione
+// icone vai con A»; tavola «Gioca: giochi e temi in una selezione»): the
+// second chapter of Tutti i giochi. A theme is what you talk about, a game how
+// you play; each theme on the same card as the games. With Plus they play
+// (start_game_round('tema_<theme>')): first those you play most, then Piccante
+// and Desideri, then the rest; six in sight, «Altri N temi» opens the others.
+// Without Plus they are seen with the lock and a dashed edge, and a tap opens
+// US Plus; the old box of the locked questions is gone, a row closes the
+// chapter instead. The pack of the month has its own card with Plus.
+const THEMES_IN_SIGHT = 6;
 function themeList(fam) {
   const d = plusPreview.data;
   if (!d || !Array.isArray(d.items) || !d.items.length) return [];
@@ -819,19 +954,24 @@ function themeList(fam) {
   const played = (t) => Number(fam?.(`tema_${t}`)?.compared) || 0;
   return all.filter(([t]) => t !== packKey).map((row, i) => [row, i]).sort((a, b) => (played(b[0][0]) - played(a[0][0])) || (a[1] - b[1])).map(([row]) => row);
 }
-function themeCard([key, n], tileStatus) {
+function themeCard([key, n], tileStatus, open) {
   const d = plusPreview.data;
   const t = themeOf(`tema_${key}`);
   const name = key === d?.pack?.key && d.pack?.title ? d.pack.title : t.name;
   const hot = HOT_THEMES.has(key) ? ' is-hot' : '';
-  const pic = scena(`tema_${key}`, 100);
+  const pic = scena(`tema_${key}`, 148);
   const art = `<span class="us-gv2-glyph${pic ? ' is-scena' : ''}" aria-hidden="true">${pic || gameArt(`tema_${key}`)}</span>`;
+  if (!open) {
+    return `<button type="button" data-us-feedback="tap" class="us-gv2-tema is-locked${hot}" data-gv2-action="plus-join" data-gv2-theme="${esc(key)}" aria-label="${esc(tr(name))}: ${esc(tr(t.line))}. ${esc(tr('Con US Plus'))}">
+      <span class="us-gv2-tema-head${pic ? ' has-scena' : ''}">${art}<b>${esc(name)}</b></span><small>${esc(t.line)}</small>
+      <span class="us-gv2-tema-foot" aria-hidden="true"><i>${icon('lock-simple')}${key === d?.pack?.key ? 'Nuovo · ' : ''}5 domande · con Plus</i></span>
+    </button>`;
+  }
   const card = cardState(tileStatus({ id: `tema_${key}` }));
   const act = cardAction(card, `tema_${key}`);
-  const word = card.state === 'open' ? act.text : card.chip !== 'ready' ? CHIP_TEXT[card.chip] : '';
   return `<button type="button" data-us-tile data-us-feedback="tap" class="us-gv2-tema${hot}" data-gv2-family="tema_${esc(key)}" data-gv2-mode-state="${esc(card.state)}"${card.session ? ` data-gv2-session="${esc(card.session)}" data-tone="${esc(card.tone || '')}"` : ''}${card.state === 'locked' ? ' aria-disabled="true"' : ''} aria-label="${esc(tr(name))}: ${esc(tr(t.line))}. ${esc(tr(`${n} domande`))}. ${esc(tr(card.text))}"${act.cost ? ' aria-description="Usa un gettone"' : ''}>
-      <span class="us-gv2-tema-head${pic ? ' has-scena' : ''}">${art}<b>${esc(name)}</b></span>${word ? `
-      <span class="us-gv2-tema-stato" aria-hidden="true">${esc(word)}</span>` : ''}
+      <span class="us-gv2-tema-head${pic ? ' has-scena' : ''}">${art}<b>${esc(name)}</b></span><small>${esc(t.line)}</small>
+      <span class="us-gv2-tema-foot" aria-hidden="true"><i>5 domande · 3 min</i><span class="us-gv2-carta-cta" data-cost="${act.cost}">${esc(act.text)}${act.cost ? TOKEN_MINI : ''}</span></span>
     </button>`;
 }
 function temiSection(tileStatus, fam) {
@@ -840,14 +980,16 @@ function temiSection(tileStatus, fam) {
   if (!list.length) return '';
   const open = Boolean(d.has_plus);
   const spent = Boolean(allowance() && !freeLeft());
-  // Without Plus one row says how many and which, and opens US Plus.
-  if (!open) {
-    const names = list.slice(0, 3).map(([key]) => tr(key === d.pack?.key && d.pack.title ? d.pack.title : themeOf(`tema_${key}`).name)).join(', ');
-    return `<div class="us-gv2-temi" data-gv2-temi="locked"><button type="button" class="us-gv2-temi-plus" data-s data-us-feedback="tap" data-gv2-action="plus-join"><span><b>${esc(tr(`${list.length} temi con US Plus`))}</b><small>${esc(names)}${list.length > 3 ? '…' : ''}</small></span><i class="us-gv2-plus-go" aria-hidden="true">Guarda</i></button></div>`;
-  }
-  return `<div class="us-gv2-temi" data-gv2-temi="plus">
-    <div class="us-gv2-chapter-head"><h4 class="us-gv2-chapter">Di cosa parlare</h4><small>${spent ? 'tornano domani' : '5 domande a tema'}</small></div>
-    <div class="us-gv2-temi-fila" data-s role="group" aria-label="I temi: scorri per vederli tutti">${list.map((row) => themeCard(row, tileStatus)).join('')}</div>
+  const cards = (rows) => rows.map((row) => themeCard(row, tileStatus, open)).join('');
+  const rest = list.slice(THEMES_IN_SIGHT);
+  const more = rest.length ? `<details class="us-gv2-temi-more"><summary>Altri ${rest.length} temi</summary><div class="us-gv2-temi-grid">${cards(rest)}</div></details>` : '';
+  const sale = window.UsPlus?.mode?.() === 'sale';
+  const plusRow = open ? '' : `<div class="us-gv2-temi-plus"><span><b>${sale ? 'I temi sono di US Plus' : 'US Plus arriva presto'}</b><small>I temi e 3 partite di Play Us al giorno</small></span><button type="button" class="us-gv2-plus-go" data-gv2-action="plus-join">${sale ? 'Scopri US Plus' : 'Avvisatemi'}</button></div>`;
+  const note = open ? (spent ? 'tornano domani' : '5 domande a tema') : 'con US Plus';
+  return `<div class="us-gv2-temi" data-gv2-temi="${open ? 'plus' : 'locked'}">
+    <div class="us-gv2-chapter-head"><h4 class="us-gv2-chapter">Di cosa parlare</h4><small>${note}</small></div>
+    <div class="us-gv2-temi-grid" data-s>${cards(list.slice(0, THEMES_IN_SIGHT))}</div>
+    ${more}${plusRow}
    </div>`;
 }
 async function joinPlusWaitlist(button) {
@@ -1740,6 +1882,10 @@ function onClick(event) {
   if (event.target?.hasAttribute?.('data-gv2-scrim')) { showHub(); return; }
   const button = event.target.closest('button');
   if (!button) return;
+  // La giostra: a finger on a side card brings it to the middle; only the
+  // middle one plays. Enter, Space or a screen reader (a click without a
+  // pointer, detail 0) play the card they name, wherever it is.
+  if (button.dataset.gv2Slide && button.dataset.gv2Active === 'false' && event.detail !== 0) { centerSlide(button); return; }
   const action = button.dataset.gv2Action;
   if (action === 'per-voi') openPerVoi(button);
   else if (action === 'plus-join') (window.UsPlus?.openSheet ? window.UsPlus.openSheet('vetrina') : joinPlusWaitlist(button));
@@ -1776,6 +1922,13 @@ function boot() {
   if (!hub.dataset.gv2Bound) {
     hub.dataset.gv2Bound = '1';
     hub.addEventListener('click', onClick);
+    // Scroll does not bubble: the track's scroll is caught on the way down.
+    hub.addEventListener('scroll', onGiostraScroll, { capture: true, passive: true });
+    // A card reached with the keyboard comes to the middle, so Enter plays it.
+    hub.addEventListener('focusin', (event) => {
+      const card = event.target?.closest?.('[data-gv2-slide]');
+      if (card && card.dataset.gv2Active === 'false' && card.matches?.(':focus-visible')) centerSlide(card);
+    });
     root.addEventListener('click', onClick);
     root.addEventListener('submit', onSubmit);
     // A choice enables "Avanti", as in the mockup.

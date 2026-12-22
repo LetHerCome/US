@@ -43,7 +43,7 @@ test('the level moment names the accessories of the levels just reached, and tak
   assert.match(read('i18n-en.js'), /'\{name\} nel guardaroba': '\{name\} in the wardrobe',\n    'Prova il look': 'Try the look',/);
 });
 
-test('the effects of the symbol stay among the rewards (founder, 24/11/2026)', () => {
+test('the Simbolo US stays among the Sintonia rewards (founder, 24/11/2026)', () => {
   const js = read('progression.js');
   assert.match(js, /\n  effect: \{ pref: 'effect_reward_id', label: 'Simbolo US',/);
   assert.match(read('index.html'), /<div class="us-top-brand" role="img" aria-label="US">/);

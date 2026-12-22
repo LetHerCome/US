@@ -19,11 +19,11 @@
    switch costs half as much without it). */
 @property --us-tab{syntax:'*';inherits:false}
 body{--us-tab:inherit}
-:root:has(#home.page.active){--us-tab:var(--us-corallo)}
-:root:has(#bond.page.active){--us-tab:var(--us-noi)}
-:root:has(#moments.page.active){--us-tab:var(--us-ambra)}
-:root:has(#quiz.page.active){--us-tab:var(--us-menta)}
-:root:has(#settings.page.active){--us-tab:var(--us-color-text-3)}
+:root:is([data-us-page="home"],#x.x.x){--us-tab:var(--us-corallo)}
+:root:is([data-us-page="bond"],#x.x.x){--us-tab:var(--us-noi)}
+:root:is([data-us-page="moments"],#x.x.x){--us-tab:var(--us-ambra)}
+:root:is([data-us-page="quiz"],#x.x.x){--us-tab:var(--us-menta)}
+:root:is([data-us-page="settings"],#x.x.x){--us-tab:var(--us-color-text-3)}
 
 /* ---------- Canvas: the Atmosfera, still on the screen, with a faint glow of the tab colour on top ----------
    The gradient (--us-atmo) holds the viewport while the page scrolls over it.
@@ -49,7 +49,7 @@ body::before{top:0;right:-130px;width:520px;height:844px;background-color:var(--
 .app::before{top:616px;right:44px;width:40px;height:40px;background-color:var(--us-tu);opacity:.2;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath d='M20 0Q22.8 17.2 40 20Q22.8 22.8 20 40Q17.2 22.8 0 20Q17.2 17.2 20 0Z'/%3E%3C/svg%3E") 0 0/100% 100% no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath d='M20 0Q22.8 17.2 40 20Q22.8 22.8 20 40Q17.2 22.8 0 20Q17.2 17.2 20 0Z'/%3E%3C/svg%3E") 0 0/100% 100% no-repeat}
 :root[data-us-luce="giorno"] body::before{opacity:.16}
 :root[data-us-luce="giorno"] .app::before{opacity:.4}
-:root:has(#home.page.active) body::before,:root:has(#home.page.active) .app::before{display:none}
+:root:is([data-us-page="home"],#x.x.x) body::before,:root:is([data-us-page="home"],#x.x.x) .app::before{display:none}
 
 /* ---------- Type: Fraunces for titles, Figtree for everything else ---------- */
 h1,h2,h3{font-family:var(--us-font-display);font-weight:400;letter-spacing:-.01em}
@@ -187,7 +187,7 @@ input,textarea,select,button{font-family:inherit}
 :root[data-us-motion="reduced"] .us-nav-indicator{transition:none}
 @media (prefers-reduced-motion:reduce){.us-nav-indicator{transition:none}}
 /* Focus Photo (a tap on the photo or on the US mark): the bar slides away. */
-body:has(#homeHero.us-oggi-focus) .us-nav.us-nav-premium{translate:0 120px}
+body:is([data-us-focus],#x.x) .us-nav.us-nav-premium{translate:0 120px}
 
 /* ---------- Colour flood between tabs (due-colori.js) ---------- */
 /* Fluidità 2 (24/11/2026): a disc that grows with transform, on the compositor. */
@@ -204,7 +204,7 @@ body:has(#homeHero.us-oggi-focus) .us-nav.us-nav-premium{translate:0 120px}
 
 /* ---------- Focus Photo (mockup .screen.is-focus): the top bar fades away ---------- */
 .app>.top.us-premium-top{transition:opacity .45s var(--us-ease-standard)}
-body:has(#homeHero.us-oggi-focus) .app>.top.us-premium-top{opacity:0;pointer-events:none}
+body:is([data-us-focus],#x.x) .app>.top.us-premium-top{opacity:0;pointer-events:none}
 
 /* ---------- No glow halos (approved notes): the one-shot arrival halo goes ----------
    The arrival itself is told by the Momento and by Maudit's hop. */

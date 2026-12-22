@@ -1,6 +1,6 @@
 // Natale in the app (founder, 02/12/2026; tavola «Natale in US» approvata):
 // the hat and the scarf in the wardrobe only from 20 December to 6 January,
-// drawn the same on the widgets; la scheda «Natale» the first row of
+// drawn the same on the widgets; la scheda «Natale» first in the giostra of
 // Gioca from 1 December to 6 January; the line «C’è un cappello nuovo nel
 // guardaroba» once a season. The server side is in tests/natale-db.test.js.
 const test = require('node:test');
@@ -60,12 +60,12 @@ test('natale: the avatars wear the hat and the knitted scarf too', () => {
   }
 });
 
-test('natale: «Natale» is the first row in its season, not one of the games of all year, and says when it is out of season', () => {
+test('natale: la scheda «Natale» is first in the giostra in its season, never a tile, and says when it is out of season', () => {
   const games = read('games.js');
   assert.match(games, /\{ id: 'natale', name: 'Natale', icon: 'sparkle', kind: 'Le domande delle feste', seasonal: \['12-01', '01-06'\] \}/);
   assert.match(games, /const OFFERED = FAMILIES\.filter\(\(f\) => !f\.retired && !f\.seasonal && !f\.pack\);/);
-  assert.match(games, /const full=\(cards\.pacchetto\?\['pacchetto'\]:\[\]\)\.concat\(xmasOn\?\['natale'\]:\[\]\)\.concat\(/, 'the first row (after the pack of the month, which starts on 7 January)');
-  assert.match(games, /kind:'Solo fino al 6 gennaio'/);
+  assert.match(games, /const full=\(cards\.pacchetto\?\['pacchetto'\]:\[\]\)\.concat\(xmasOn\?\['natale'\]:\[\]\)\.concat\(/, 'first in the giostra (after the pack of the month, which starts on 7 January)');
+  assert.match(games, /badge:'Fino al 6 gennaio'/);
   assert.ok(games.includes("natale: '<path class=\"f-pa s-pa\""), 'its drawing in the two colours');
   assert.match(games, /\/out of season\/\.test\(msg\) \? 'Le domande di Natale tornano il 1° dicembre\.'/);
   // The window, as the card reads it (copied from games.js, which runs only in the page).

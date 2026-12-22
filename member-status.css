@@ -27,16 +27,19 @@
 #home #homeHero .us-status-group .us-status-act[data-sent="true"]{background:#fbe3e8;color:#a3274a;box-shadow:none;cursor:default}
 /* Me: «＋ Tu» with the plus in pink and a light beat (none with Riduci movimento), or my emoji. */
 #home #homeHero .us-status-pill{padding:0 7px 0 5px!important;gap:4px!important}
-#home #homeHero .us-status-plus{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;background:var(--us-rosa,#ff7c96);color:#2a1220;font:900 13px/1 var(--us-font-ui);animation:us-status-beat 1.6s ease-in-out infinite}
+#home #homeHero .us-status-plus{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;background:var(--us-rosa,#ff7c96);color:#2a1220;font:900 13px/1 var(--us-font-ui);position:relative;animation:us-status-beat 1.6s ease-in-out infinite}
+/* The halo of the beat is a second circle that fades: a box-shadow in the beat made the phone redraw it at every frame. */
+#home #homeHero .us-status-plus::after{content:"";position:absolute;inset:-4px;z-index:-1;border-radius:50%;background:color-mix(in srgb,var(--us-rosa,#ff7c96) 26%,transparent);opacity:0;animation:us-status-halo 1.6s ease-in-out infinite}
 #home #homeHero .us-status-pill[data-mine="set"] :is(.us-status-plus,[data-status-mine]){display:none}
 #home #homeHero .us-status-pill [data-status-mine-emoji]{font-size:19px;line-height:1}
 /* Come stai coi personaggi (12/12/2026): my face in the same round window as theirs. */
 #home #homeHero .us-status-pill [data-status-mine-emoji].is-char{display:grid;place-items:center;flex:none;width:32px;height:32px;border-radius:50%;overflow:hidden;background:rgba(247,239,233,.16);font-size:0}
 #home #homeHero .us-status-pill [data-status-mine-emoji].is-char svg{display:block;width:32px;height:auto}
 #home #homeHero .us-status-pill[data-mine="none"] [data-status-mine-emoji]{display:none}
-@keyframes us-status-beat{0%,100%{transform:scale(1)}45%{transform:scale(1.18);box-shadow:0 0 0 4px color-mix(in srgb,var(--us-rosa,#ff7c96) 26%,transparent)}}
-:root[data-us-motion="reduced"] #home #homeHero .us-status-plus{animation:none}
-@media (prefers-reduced-motion:reduce){#home #homeHero .us-status-plus{animation:none}}
+@keyframes us-status-beat{0%,100%{transform:scale(1)}45%{transform:scale(1.18)}}
+@keyframes us-status-halo{0%,100%{opacity:0;transform:scale(.7)}45%{opacity:1;transform:none}}
+:root[data-us-motion="reduced"] #home #homeHero .us-status-plus,:root[data-us-motion="reduced"] #home #homeHero .us-status-plus::after{animation:none}
+@media (prefers-reduced-motion:reduce){#home #homeHero .us-status-plus,#home #homeHero .us-status-plus::after{animation:none}}
 #home #homeHero .us-status-group .us-status-got{height:28px;padding:0 9px;background:#fbe3e8;color:#a3274a;font-weight:700;font-size:12px}
 /* No room: words go, a level at a time (fit: data-fit holds every level reached, «12»). */
 #home #homeHero .us-status-group[data-fit*="1"] .us-status-got-word,#home #homeHero .us-status-group[data-fit*="2"] .us-status-act [data-act-word],#home #homeHero .us-status-group[data-fit*="3"] [data-status-name]{display:none}

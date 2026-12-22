@@ -35,9 +35,9 @@ const frontIn = (svg, traced) => {
 
 test('the sizes: 32 in the pills, 44 at the top, 64 in the cards', () => {
   const P = read('personaggi.js');
-  assert.match(P, /const AV_SIZE = Object\.freeze\(\{ pill: 32, isola: 36, top: 44, card: 64 \}\);/);
+  assert.match(P, /const AV_SIZE = Object\.freeze\(\{ pill: 32, top: 44, card: 64 \}\);/);
   assert.match(P, /put\(el, signedIn \? character\(role, \{ size: AV_SIZE\.top, react: true \}\) : ''\);/);
-  assert.match(P, /character\(role, \{ size: AV \? AV_SIZE\.isola : 38, live: true,/);
+  assert.match(P, /character\(role, \{ size: AV \? AV_SIZE\.pill : 38, live: true,/);
   assert.match(P, /return Object\.freeze\(\{ AV_SIZE, /);
   assert.match(read('member-status.js'), /faceOf\(w\.UsPersonaggi\?\.AV_SIZE\?\.pill \|\| 32\)/);
   assert.match(read('lavagna.js'), /size:w\.UsPersonaggi\.AV_SIZE\?\.card\|\|64/);
@@ -129,7 +129,7 @@ test('in the app: the faces fill their circles, chin inside; the pills are 32 px
       const r = s.getBoundingClientRect(), w = s.parentElement.getBoundingClientRect();
       return [Math.round(r.width), r.top >= w.top, r.top + r.height * (184 - 22) / 168 <= w.bottom];
     }));
-    assert.ok(isola.length === 0 || isola.every(([w, top, chin]) => w === 36 && top && chin), JSON.stringify(isola));
+    assert.ok(isola.length === 0 || isola.every(([w, top, chin]) => w === 32 && top && chin), JSON.stringify(isola));
     assert.deepEqual(errors, []);
     await ctx.close();
   } finally { await h.close(); }

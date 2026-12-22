@@ -837,9 +837,6 @@ body.viewer-open{overflow:hidden}
 #home #usTodayPriorityRegion:not([hidden]){display:block!important}
 #home #usTodayPriorityRegion .us-today-priority-card,
 #home #usTodayPriorityRegion .us-today-priority-swipe{pointer-events:auto}
-body:has(#home.active #usTodayPriorityRegion:not([hidden])) .us-daily-nudge{
-  bottom:calc(10px + var(--us-safe-bottom) + var(--us-nav-height) + 82px);
-}
 #bond .noi-canonical-page:not([data-noi-view="hub"])>.noi-week-board{display:none!important}
 
 /* Native performance/density guardrails.

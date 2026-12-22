@@ -167,14 +167,17 @@ test('Noi calendar: month change animates once and only without reduced motion',
 // the bento games, La vostra domanda; rounds no tile stands for and the
 // completed ones follow. The daily slot is painted by app.js.
 // Redesign definitivo (D11): la domanda di oggi left Gioca, the week leads.
-test('Gioca, una lista sola: tokens, Tocca a te, Play Us, the games, weekly question, then the rest', () => {
+test('Gioca fase 6: tokens, Vi aspetta, the games, weekly question, then the rest', () => {
   const games = read('games.js');
   const hub = games.slice(games.indexOf('function renderHub() {'), games.indexOf('function renderHubError() {'));
   assert.doesNotMatch(hub, /us-gv2-daily-slot/);
-  // Una lista sola (22/12/2026): the tokens in the head, Tocca a te, Play Us, rileggete when the
-  // tokens are spent, one list of games, La vostra domanda, Voi due, the discoveries, the diary.
-  const order = ['${tokensCard()}', '${waitingSection(home)}', 'id="usPlayUsCard"', '${rileggeteSection()}', 'us-gv2-all', 'order.map((id)=>cards[id])', '${temiSection(tileStatus,fam)}', 'weeklyCard(home?.weekly)', '${voiDueCard(home)}', '${discoveriesSection()}', 'continueSection(home,onTiles)', 'doneSection(home)'];
-  assert.doesNotMatch(games, /giostra\(|data-gv2-slide/);
+  // Gioca più piena (grill 27/11/2026, D1): tokens and the week, Voi due, the
+  // rileggete card when the tokens are spent, Vi aspetta, the giostra, Cosa
+  // avete scoperto, Tutti i giochi, the rest and the diary at the bottom.
+  // Gioca con una gerarchia (07/12/2026, tavola approvata): the tokens (moved to
+  // the head), Play Us, rileggete, Vi aspetta, the giostra, La vostra domanda as
+  // a row, Tutti i giochi, the rest, Voi due thin near the bottom, the diary.
+  const order = ['${tokensCard()}', 'id="usPlayUsCard"', '${rileggeteSection()}', '${waitingSection(home)}', 'us-gv2-choose', 'giostra(order.map', 'weeklyCard(home?.weekly)', 'us-gv2-all', '${discoveriesSection()}', '${voiDueCard(home)}', 'continueSection(home,onTiles)', 'doneSection(home)'];
   const positions = order.map((needle) => hub.indexOf(needle));
   assert.ok(positions.every((p) => p >= 0), JSON.stringify(positions));
   assert.deepEqual([...positions].sort((a, b) => a - b), positions);

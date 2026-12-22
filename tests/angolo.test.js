@@ -56,7 +56,7 @@ test('who opens it: the characters, the Sintonia links, a finished mission; Back
   assert.match(p, /if \(isola\(\)\?\.getAttribute\('aria-expanded'\) === 'true'\) \{ setIsola\(false\); openAngolo\(\); \}/);
   // US vi ricorda (25/11/2026, D19): the first time is the characters' introduction (us-ricorda.js);
   // a new level is said in the bubble, with the party.
-  assert.match(p, /if \(!seen\) \{ writeSeen\(level\); if \(!w\.UsRicorda\) setIsola\(true, \{ ms: PEEK_MS, reaction: 'cuore' \}\); return; \}/);
+  assert.match(p, /if \(!seen\) \{ writeSeen\(level, \{ day: dayNow\(\) \}\); if \(!w\.UsRicorda\) setIsola\(true, \{ ms: PEEK_MS, reaction: 'cuore' \}\); return; \}/);
   assert.match(p, /if \(level > \(Number\(seen\.level\) \|\| 0\)\) \{\s*writeSeen\(level\);[\s\S]{0,200}parla\(\{ text: rank \? `Siete al livello \$\{level\}: \$\{rank\}!`/);
   assert.match(p, /showTab\(place === 'look' \? 'look' : 'voi', \{ focus: false \}\);/, 'Cambia look opens the Guardaroba');
   // What the Sintonia tab loaded before.

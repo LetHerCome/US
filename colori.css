@@ -17,10 +17,10 @@
 :root{--us-accent-gradient:linear-gradient(90deg,var(--us-tu),var(--us-partner))}
 
 /* ---------- The tab colour: the step of the open page ---------- */
-:root:has(#home.page.active){--us-tab:var(--us-pg-home)}
-:root:has(#bond.page.active){--us-tab:var(--us-pg-bond)}
-:root:has(#moments.page.active){--us-tab:var(--us-pg-moments)}
-:root:has(#quiz.page.active){--us-tab:var(--us-pg-quiz)}
+:root:is([data-us-page="home"],#x.x.x){--us-tab:var(--us-pg-home)}
+:root:is([data-us-page="bond"],#x.x.x){--us-tab:var(--us-pg-bond)}
+:root:is([data-us-page="moments"],#x.x.x){--us-tab:var(--us-pg-moments)}
+:root:is([data-us-page="quiz"],#x.x.x){--us-tab:var(--us-pg-quiz)}
 
 /* --us-atmo: the old night (wine and a glow), still read by a few sheets. */
 :root{--us-atmo:radial-gradient(110% 45% at 50% 0%,color-mix(in srgb,var(--us-tu) 24%,transparent),transparent 70%),linear-gradient(180deg,#3a1426 0%,#22101d 50%,#140c14 100%)}

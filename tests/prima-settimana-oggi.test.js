@@ -59,8 +59,8 @@ test('nell’app: l’etichetta sulla domanda, la riga della partita, «Fatta in
     await page.locator('#usNoiBoardTag').waitFor({ state: 'visible', timeout: 5000 });
     await page.evaluate(() => window.go('home', { nav: true }));
     await page.click('[data-primi="partita"]');
-    await page.waitForFunction(() => document.querySelector('#quizHub .us-gv2-righe .us-gv2-game')?.dataset.gv2Action === 'per-voi');
-    assert.equal(await page.locator('[data-gv2-action="per-voi"] .is-badge').textContent(), 'Cominciate da qui');
+    await page.waitForFunction(() => document.querySelector('#quizHub .us-gv2-giostra .us-gv2-game')?.dataset.gv2Slide === 'per_voi');
+    assert.equal(await page.locator('[data-gv2-slide="per_voi"] .us-gv2-carta-badge').textContent(), 'Cominciate da qui');
     await page.evaluate(() => window.go('home', { nav: true }));
     await week('2026-12-12', { asked: true, moments, game: '2026-12-14T09:00:00Z' });
     assert.deepEqual(await seen(), ['', 'Fatta insieme! Domani ce n’è un’altra', 3]);
