@@ -1,6 +1,6 @@
 # Prossima patch in produzione
 
-## Uscita 1.7.2 «day one» (preparata il 22/12/2026, niente ancora in produzione)
+## Uscita 1.7.2 «day one» (via di Francesco il 23/12/2026)
 
 Tutto il contenuto è nelle voci di «Dopo la 1.7.1» qui sotto. Ogni passo in produzione aspetta il via di Francesco.
 
@@ -41,11 +41,12 @@ In inglese da `i18n-en.js`. Compare una volta sola a chi usa già US; chi si isc
 
 - **Scadenza 31/12:** `20261220190000_pacchetto_anno_chiuso` deve essere in produzione prima del 31/12. Controllo del 22/12 in sola lettura: non c'è ancora, 0 pacchetti «anno». Se la 1.7.2 slitta, si porta su `main` da sola con il suo test.
 - **Prova sui telefoni:** account nuovo da zero, invito vero, «Prepara US», ingresso della seconda persona; con due telefoni Ti penso, Trovami, Play Us, notifiche; password dimenticata; blocco dell'app; inglese.
-- **iOS:** la validazione `simulator-build` deve essere verde sullo stesso codice (le ultime due sono saltate per mancanza di Mac liberi su GitHub).
+- **iOS:** `simulator-build` verde il 23/12 sul codice della PR #394 (run 51299300386). Resta la prova vera di Bea da TestFlight: posizione e notifiche con il solo «Continua».
+- **Android:** APK di staging (run 51157853255) provato da Francesco il 23/12: va bene. La PR #394, venuta dopo, cambia solo l'iPhone.
 
 ### Ordine in produzione
 
-1. **Build id:** `us-rilascio-AAAAMMGG-115`, con la data vera, in `index.html`, `manifest.webmanifest`, `service-worker.js`, `version.json`.
+1. **Build id:** `us-rilascio-20261223-115` in `index.html`, `manifest.webmanifest`, `service-worker.js`, `version.json`.
 2. **Merge su `main`** (PR da staging, CI verde). Cloudflare `us` pubblica da solo. Non serve la pausa: senza `get_game_discovery_v1` le schede di Gioca dicono quello che dicevano prima, e le altre migrazioni non cambiano nessuna firma.
 3. **8 migrazioni**, workflow «Supabase SQL (manual)», production, ref `main`, conferma PRODUZIONE, una alla volta e in quest'ordine:
    1. `20261220190000_pacchetto_anno_chiuso` (per prima, per la scadenza)
@@ -62,7 +63,8 @@ In inglese da `i18n-en.js`. Compare una volta sola a chi usa già US; chi si isc
 7. **AAB 1.7.2** (workflow «Android Play bundle», upload, internal, note in italiano) e **TestFlight 1.7.2**, tutti e due dallo stesso commit di `main`.
 8. **Prova dai due store di test:** Francesco dal test interno di Play, Bea da TestFlight.
 9. **Play in produzione:** promozione dal test interno, solo col via di Francesco. Paesi, scheda e stato di operatore commerciale controllati prima.
-10. **App Store:** la 1.7.1 è in attesa di revisione, e Apple tiene una sola versione in lavorazione. Quindi o si aspetta che la 1.7.1 esca, o Francesco la ritira e si invia la 1.7.2 al suo posto. Per la 1.7.2 serve un `docs/store/app-store-review-1-7-2.json` col numero di build vero.
+10. **App Store:** la 1.7.1 (502604) è stata respinta il 23/12 per le schermate prima dei permessi; Francesco ha scelto «1.7.2 ovunque», quindi non si rimanda. Dopo TestFlight si scrive `docs/store/app-store-review-1-7-2.json` (copia della 1.7.1 con versione, numero di build vero e nota sui permessi qui sotto), arriva su `main`, e il workflow «iOS App Store review prep» cambia la versione respinta in 1.7.2: prima in prova, poi per davvero. Risposta ad Apple e invio li fa Francesco, dopo la prova di Bea.
+    - Nota sui permessi per la revisione, al posto di «Permissions are asked only when a feature is used», che col primo accesso nuovo non è più vera: "Notifications and location are offered during the first setup, after a short explanation with a single Continue button; the system request always follows and the app works whatever the user chooses. Location is used to show the distance between the two partners; only the distance is shown to the partner. Camera, microphone, calendar and Face ID are requested only when the user starts the related feature."
 11. **Sito www:** `STORES_LIVE = true` in `scripts/build-sito.mjs` quando le app si scaricano davvero, col link App Store.
 12. **Staging uguale a `main`.**
 
