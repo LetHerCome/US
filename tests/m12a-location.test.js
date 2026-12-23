@@ -246,6 +246,18 @@ test('the explanation comes before the system dialog; "Non ora" asks nothing', a
   assert.equal(h.calls.geolocation.length, 1, 'only now the system dialog may appear');
 });
 
+test('iPhone (App Review 5.1.1(iv)): no words of ours with «Attiva» / «Non ora», the system asks at once', async () => {
+  const seen = [];
+  const h = harness({ permission: 'prompt', server: null, consent: false });
+  h.sandbox.window.UsPlatform = { platformName: 'ios', asksPlainly: true };
+  h.sandbox.window.UsUiFoundation = { confirm: async (o) => { seen.push(o); return false; } };
+  assert.equal(await h.api.openLocationDisclosure(), true);
+  await tick();
+  assert.equal(seen.length, 0);
+  assert.equal(h.calls.geolocation.length, 1, 'the system dialog');
+  assert.equal(h.api.distanceCapsuleModel({ permission: 'prompt', plain: true }).text, 'Vedi la distanza');
+});
+
 test('"Smetti e cancella" deletes the reading on the server and stops every automatic read', async () => {
   const h = harness({ server: pair(30, 2) });
   h.store.set('usLocationEnabled', '1');

@@ -72,17 +72,28 @@ In inglese da `i18n-en.js`. Compare una volta sola a chi usa già US; chi si isc
 
 Ogni cambio provato su staging si scrive qui, con le migrazioni e le funzioni Edge che porta.
 
+### Permessi su iPhone (App Review 5.1.1(iv), 23/12/2026)
+
+- **Cosa ha detto Apple:** la 1.7.1 (502604) è stata respinta il 23/12/2026 per un solo motivo. Prima della richiesta di posizione c'era una nostra schermata con «Attiva la posizione» e «Non ora». Apple vuole «Continua» e basta, e poi sempre la domanda del telefono.
+- **Ora, solo su iPhone** (`UsPlatform.asksPlainly`): i passi Notifiche e Posizione del primo accesso hanno solo «Continua», e il giro va avanti qualunque sia la risposta. Lo stesso per le notifiche nell'intro. Da Oggi la distanza chiede subito al telefono («Vedi la distanza»). Il foglio del calendario non si apre più da solo: si collega dal pulsante in Noi. Android resta com'era.
+- Solo web dentro l'app: nessuna migrazione, nessuna Edge. Serve una build iPhone nuova.
+- **Risposta per App Store Connect** (da mandare insieme alla build nuova):
+
+> Hello, thank you for the clear explanation. We fixed this in version 1.7.2. The screens shown before the location and notification requests now have a single "Continue" button, with no "Not Now" option, and they always lead to the system permission request. When the user taps the distance on the Today screen, the system request appears directly. The calendar sheet that could be postponed with "Not Now" no longer appears. The app keeps working whatever the user chooses. Thank you.
+
+- Test: `tests/m12a-location.test.js`, `tests/dc-primo-first-run-browser.test.js`, `tests/intro-personaggio.test.js`, `tests/calendario-telefono-browser.test.js`.
+
 ### Notifiche con tante coppie (ramo `claude/uscita-1-7-2`, 22/12/2026, controllo del backend chiesto da Francesco)
 
 - **Il problema:** il lavoro della domanda del giorno metteva tutte le persone nell'indirizzo di una sola richiesta. Con 22 persone funziona; con qualche centinaio la richiesta è troppo lunga, la lettura fallisce e la notifica non parte per nessuno. Oltre 1000 persone, chi viene dopo la millesima non era letto. Mandava anche una notifica alla volta: in produzione il giro dura già 3–5 secondi e 6 chiamate del cron su 456 (circa 6 ore) hanno superato il limite di 5 secondi.
 - **Ora:** elenchi a gruppi di 50, persone e risposte lette a pagine, 8 invii insieme (`_shared/many-rows.mjs`). Stesse chiavi, stessi testi, nessun doppione. Elenchi a gruppi anche per Gioca, US vi ricorda e Lasciato per te.
-- **Edge:** `daily-question-push-worker` `game-v2-push-worker` `us-ricorda-push-worker` `left-for-you-push-worker`. **Da distribuire su US-STAGING col via di Francesco** (lì i cron sono spenti). Nessuna migrazione.
+- **Edge:** `daily-question-push-worker` `game-v2-push-worker` `us-ricorda-push-worker` `left-for-you-push-worker`. **Distribuite su US-STAGING il 22/12/2026** (run 51157838084; lì i cron sono spenti). Nessuna migrazione.
 - Test: `tests/push-tante-persone.test.js` (1300 persone la mattina, 2400 la sera).
 
 ### Ritocchi a carte e sfondo (ramo `claude/uscita-1-7-2`, 22/12/2026, Francesco: «Sì, tutti e due»)
 
 - **Pacchetto del mese da almeno 5 carte (server + web):** in produzione i pacchetti avevano da 0 a 8 carte, e una coppia arrivata a fine mese ne avrebbe trovato uno quasi vuoto. Con meno di 5 carte il pacchetto non si offre e l'album dice «servono almeno 5 carte». Le app già uscite dicono «nessuna carta». Chi quel pacchetto l'ha già aperto continua a vederlo.
-  - Migrazione: `20261222190000_pacchetto_almeno_cinque_carte` (ridefinisce solo `public.get_carte_v1`, dopo `20261220193000_carte_dal_primo_mese`). **Da applicare su US-STAGING col via di Francesco.** Nessuna Edge.
+  - Migrazione: `20261222190000_pacchetto_almeno_cinque_carte` (ridefinisce solo `public.get_carte_v1`, dopo `20261220193000_carte_dal_primo_mese`). **Applicata su US-STAGING il 22/12/2026** (run 51157809949). Nessuna Edge.
 - **Un tocco per carta:** dopo la prima, ogni carta si gira da sola (12 tocchi per 10 carte invece di 20). La rara aspetta il suo tocco. Un doppio tocco non butta via la carta che si sta ancora girando.
 - **Due carte sistemate:** in «Una prima volta» l'avatar non copre più la scritta; in «L'intesa del mese» il numero non esce più dal bordo, nell'app e nell'immagine da condividere.
 - **Via la scritta «us» dietro alle pagine** (filigrana del 13/12) con la sua stellina. Il simbolo vero di US resta solo in Ricordi con al massimo 4 ricordi, nel vuoto sotto le foto.

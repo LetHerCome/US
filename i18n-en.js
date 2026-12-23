@@ -2124,6 +2124,8 @@
     'Si svelano insieme.': 'They’re revealed together.',
     'Solo per le cose vostre, anche a US chiusa. Cosa ricevere lo scegli tu.': 'Only for things between you two, even when US is closed. You choose what you get.',
     'Se la attivi, in Oggi vedete la distanza tra voi.': 'If you turn it on, Today shows the distance between you.',
+    'In Oggi vedete la distanza tra voi.': 'Today shows the distance between you.',
+    'Vedi la distanza': 'See the distance',
     'Attiva la posizione': 'Turn on location',
     'Non riesco ad attivare la posizione': 'Couldn’t turn on location',
     'Solo la distanza': 'Only the distance',
@@ -4521,6 +4523,8 @@
     'Nei Ricordi': 'In Memories',
     'Vuoi sapere quando la tua persona ti pensa, anche a US chiusa? Attiva le notifiche: cosa ricevere lo scegli tu.': 'Want to know when your person is thinking of you, even with US closed? Turn on notifications: you choose what you get.',
     'Vuoi sapere quando {name} ti pensa, anche a US chiusa? Attiva le notifiche: cosa ricevere lo scegli tu.': 'Want to know when {name} is thinking of you, even with US closed? Turn on notifications: you choose what you get.',
+    'US può dirti quando la tua persona ti pensa, anche da chiusa. Cosa ricevere lo scegli tu.': 'US can tell you when your person is thinking of you, even when it’s closed. You choose what you get.',
+    'US può dirti quando {name} ti pensa, anche da chiusa. Cosa ricevere lo scegli tu.': 'US can tell you when {name} is thinking of you, even when it’s closed. You choose what you get.',
     'Se vuoi, in Oggi vedete quanto siete lontani: US usa la posizione approssimativa di questo telefono, solo ad app aperta. La tua persona vede solo la distanza, mai dove sei. Puoi smettere quando vuoi.': 'If you like, Today shows how far apart you are: US uses this phone’s approximate location, only while the app is open. Your person only sees the distance, never where you are. You can stop whenever you want.',
     'Se vuoi, in Oggi vedete quanto siete lontani: US usa la posizione approssimativa di questo telefono, solo ad app aperta. {name} vede solo la distanza, mai dove sei. Puoi smettere quando vuoi.': 'If you like, Today shows how far apart you are: US uses this phone’s approximate location, only while the app is open. {name} only sees the distance, never where you are. You can stop whenever you want.',
     // Revision fixes: Apple terms, Plus monthly checkout, Capsula exact hours, Play Us, Come stai Profile, Lettera, Mese, Calendar.

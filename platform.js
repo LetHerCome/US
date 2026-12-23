@@ -511,6 +511,9 @@
   window.UsPlatform = Object.freeze({
     isNative,
     platformName,
+    // App Review 5.1.1(iv), 23/12/2026: where Apple reviews, our words before a permission end only in
+    // the system's own question. «Continua», never «Attiva» nor «Non ora».
+    asksPlainly: platformName === 'ios',
     canUseServiceWorker: !isNative,
     canUseWebPush: !isNative,
     canUsePwaUpdates: !isNative,

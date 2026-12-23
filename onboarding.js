@@ -1106,6 +1106,8 @@
       if(text&&kind==='error')shake(node);
     }
     function setBusy(on){busy=on;primary.disabled=on;secondary.disabled=on;}
+    // iPhone: «Continua» only, and whatever the person answers to the system the setup goes on.
+    function plain(){return window.UsPlatform?.asksPlainly===true;}
     function sharingNow(){try{return Boolean(window.UsLocation?.isSharing?.());}catch(_e){return false;}}
     function kickerFor(step){
       // Patch 1.7.2: who joins with a code is at their third and last step; who
@@ -1126,7 +1128,7 @@
       // «Il tuo colore» says it above the dots (patch 1.7.2).
       if(step==='color')return '';
       if(step==='push')return 'Solo per le cose vostre, anche a US chiusa. Cosa ricevere lo scegli tu.';
-      if(step==='place')return 'Se la attivi, in Oggi vedete la distanza tra voi.';
+      if(step==='place')return plain()?'In Oggi vedete la distanza tra voi.':'Se la attivi, in Oggi vedete la distanza tra voi.';
       return mode==='device'?'Su questo telefono è tutto a posto.':'';
     }
     function refreshPartner(redrawReady=true){
@@ -1289,7 +1291,7 @@
       $('usSetupPlaceVis').hidden=step!=='place';
       $('usSetupPoints').hidden=step!=='place';
       $('usSetupReady').hidden=step!=='ready';
-      secondary.hidden=!(step==='push'||step==='place');
+      secondary.hidden=plain()||!(step==='push'||step==='place');
       const title=$('usSetupTitle');
       // D14: the other one has arrived, the two characters meet and make festa.
       if(step==='noi'){setTitle(title,'Ora siete ','in due');drawVenn(venn,{kind:'joined',role,partner:partnerName(),shape:profile?.character_shape});primary.textContent='Continua';}
@@ -1299,8 +1301,8 @@
       if(step!=='color'){$('usSetupColors').hidden=true;$('usSetupShapes').hidden=true;}
       // The one screen after the first access closes the setup (patch 1.7.2).
       if(i===steps.length-1&&step!=='ready')primary.textContent='Entra in US';
-      if(step==='push'){setTitle(title,'Non perderti ','un Ti penso');primary.textContent='Attiva le notifiche';}
-      if(step==='place'){setTitle(title,'Anche da ','lontano');primary.textContent='Attiva la posizione';}
+      if(step==='push'){setTitle(title,'Non perderti ','un Ti penso');primary.textContent=plain()?'Continua':'Attiva le notifiche';}
+      if(step==='place'){setTitle(title,'Anche da ','lontano');primary.textContent=plain()?'Continua':'Attiva la posizione';}
       if(step==='ready'){if(mode==='device')setTitle(title,'Eccoti ','di nuovo');else setTitle(title,'Il vostro US ','è pronto');primary.textContent='Entra in US';drawReady(false);}
       refreshPartner(false);
       overlay.scrollTop=0;
@@ -1321,6 +1323,7 @@
       if(ticket!==run||!isOpen)return;
       Promise.resolve().then(()=>window.refreshWebPushUi?.()).catch(()=>{});
       if(result?.ok){results.push=true;status('Notifiche attive ♡','success');later(advance,900);return;}
+      if(plain()&&result?.kind!=='busy'){results.push=false;status('');advance();return;}
       setBusy(false);
       if(result?.kind==='busy'){status('');return;}
       status(result?.kind==='denied'?'Permesso negato: puoi consentirle dalle impostazioni del telefono'
@@ -1330,6 +1333,7 @@
       setBusy(true);
       let ok=false;try{ok=window.UsLocation?.start?.()===true;}catch(_e){ok=false;}
       results.place=ok;
+      if(plain()){later(advance,600);return;}
       if(ok){status('Distanza attiva ♡','success');later(advance,900);return;}
       setBusy(false);status('Non riesco ad attivare la posizione','error');
     }

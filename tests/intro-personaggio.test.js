@@ -161,6 +161,33 @@ test('intro (patch 1.7.2): the notifications in the first intro, only while they
   } finally { await h.close(); }
 });
 
+// App Review 5.1.1(iv), 23/12/2026.
+test('intro on iPhone: the notifications with «Continua» only, then the system asks', async (t) => {
+  const chromium = loadChromium();
+  if (!chromium) return t.skip('Playwright unavailable');
+  const { start, pageFor } = require('./helpers/countdown-browser');
+  const h = await start();
+  try {
+    const { page, ctx, errors } = await pageFor(h, { width: 390, height: 844 });
+    await page.evaluate(() => {
+      window.__asked = 0;
+      window.UsPlatform = { ...window.UsPlatform, platformName: 'ios', asksPlainly: true };
+      window.UsNotifications = { ...window.UsNotifications, supported: () => true, getState: async () => ({ kind: 'inactive' }), enable: async () => { window.__asked += 1; return { ok: false, kind: 'denied' }; } };
+    });
+    assert.equal(await page.evaluate(() => window.UsIntro.start({ firstRun: true })), true);
+    for (let i = 0; i < 16 && await page.evaluate(() => document.getElementById('usIntro').dataset.step) !== 'notifiche'; i++) { await page.waitForTimeout(250); await page.click('[data-intro-next]'); await page.waitForTimeout(100); }
+    assert.equal(await page.locator('[data-intro-next]').innerText(), 'Continua');
+    assert.equal(await page.locator('[data-intro-skip]').isHidden(), true);
+    assert.doesNotMatch(await page.locator('#usIntroSay').innerText(), /Attiva/);
+    if (process.env.US_SHOTS) await page.waitForTimeout(900).then(() => page.screenshot({ path: `${process.env.US_SHOTS}/iphone-intro.png` }));
+    await page.click('[data-intro-next]');
+    assert.equal(await page.evaluate(() => window.__asked), 1);
+    await page.waitForFunction(() => document.getElementById('usIntro').dataset.step === 'profilo');
+    assert.deepEqual(errors, []);
+    await ctx.close();
+  } finally { await h.close(); }
+});
+
 test('intro: never over the opening, and the page holds its endless animations', () => {
   assert.match(intro, /!d\.documentElement\.classList\.contains\('us-launch-play'\)/);
   assert.match(read('struttura.css'), /html\.us-intro-open \.app \*,html\.us-intro-open \.app \*::before,html\.us-intro-open \.app \*::after\{animation-play-state:paused!important\}/);

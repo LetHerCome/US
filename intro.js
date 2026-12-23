@@ -42,6 +42,8 @@ const pushWanted = () => pushKind === 'inactive';
 function steps({ firstRun = false } = {}) {
   const name = nameOf(me(), ''), theirs = nameOf(other(), 'la tua persona'), some = theirs === 'la tua persona';
   const toMake = Boolean(P()?.locked?.(me()));
+  // iPhone (App Review 5.1.1(iv)): «Continua» only, then the system's own question.
+  const plain = w.UsPlatform?.asksPlainly === true;
   return [
     // Whole sentences, with and without the name, so the English dictionary finds each one.
     { id: 'domanda', target: () => firstVisible('#usDailyRitual'), optional: true, expr: 'felice',
@@ -50,8 +52,8 @@ function steps({ firstRun = false } = {}) {
     { id: 'tipenso', target: () => firstVisible('#thinkButton'), round: true, expr: 'curioso',
       say: `Questo è il Ti penso: toccalo e ${theirs} lo riceve sul telefono. Tanti tocchi, tanti cuori.`,
       other: 'Arrivato ♡', otherExpr: 'innamorato' },
-    ...(firstRun ? [{ id: 'notifiche', act: 'push', wanted: pushWanted, expr: 'curioso', later: 'Non ora', cta: 'Attiva le notifiche',
-      say: some ? 'Vuoi sapere quando la tua persona ti pensa, anche a US chiusa? Attiva le notifiche: cosa ricevere lo scegli tu.' : `Vuoi sapere quando ${theirs} ti pensa, anche a US chiusa? Attiva le notifiche: cosa ricevere lo scegli tu.` }] : []),
+    ...(firstRun ? [{ id: 'notifiche', act: 'push', wanted: pushWanted, expr: 'curioso', ...(plain ? { cta: 'Continua', noSkip: true } : { later: 'Non ora', cta: 'Attiva le notifiche' }),
+      say: plain ? (some ? 'US può dirti quando la tua persona ti pensa, anche da chiusa. Cosa ricevere lo scegli tu.' : `US può dirti quando ${theirs} ti pensa, anche da chiusa. Cosa ricevere lo scegli tu.`) : some ? 'Vuoi sapere quando la tua persona ti pensa, anche a US chiusa? Attiva le notifiche: cosa ricevere lo scegli tu.' : `Vuoi sapere quando ${theirs} ti pensa, anche a US chiusa? Attiva le notifiche: cosa ricevere lo scegli tu.` }] : []),
     { id: 'profilo', target: () => firstVisible('#home [data-us-self], .top [data-us-self]'), round: true, expr: 'bacio', otherExpr: 'bacio', duo: true,
       say: toMake ? 'Qui in alto ci sono io, ancora da sbloccare: toccami e creami quando vuoi. Il resto te lo racconto un po’ alla volta, una cosa al giorno.' : 'Qui in alto ci sono io: toccami per cambiarmi. Il resto te lo racconto un po’ alla volta, una cosa al giorno.', cta: 'Entra in US' }
   ];
@@ -210,7 +212,7 @@ function paintFoot() {
   const last = at === list.length - 1;
   nextBtn.textContent = last ? (forced ? 'Fine' : step.cta || 'Fine') : step.cta || 'Avanti';
   skip.textContent = step.later || 'Salta';
-  skip.hidden = last;
+  skip.hidden = last || Boolean(step.noSkip);
   root.querySelector('[data-intro-dots]').innerHTML = list.map((_, i) => `<i${i === at ? ' class="is-on"' : ''}></i>`).join('');
 }
 
