@@ -11,8 +11,9 @@ const path = require('node:path');
 const os = require('node:os');
 const { start, pageFor } = require('./helpers/countdown-browser');
 
-async function noi(h, { native }) {
+async function noi(h, { native, ios = false }) {
   const { page, ctx, errors } = await pageFor(h, { width: 390, height: 844 });
+  if (ios) await page.evaluate(() => { window.UsPlatform = { ...window.UsPlatform, platformName: 'ios', asksPlainly: true }; });
   await page.evaluate((withPlugin) => {
     const qa = window.__QA;
     const at = (hour) => { const d = new Date(); d.setHours(hour, 0, 0, 0); return d.toISOString(); };
@@ -146,6 +147,24 @@ test('browser: no button, no first sheet, but the partner\'s commitments are sho
     await page.waitForFunction(() => document.getElementById('usNoiDay')?.classList.contains('open'), null, { timeout: 4000 });
     assert.match(await page.evaluate(() => document.getElementById('usNoiDay').innerText), /dal calendario di Beatrice/);
     assert.equal(await page.evaluate(() => window.__QA.replaced.length), 0, 'the browser never sends');
+    assert.deepEqual(errors, []);
+    await ctx.close();
+  } finally { await h.close(); }
+});
+
+// App Review 5.1.1(iv), 23/12/2026: on iPhone no sheet with «Non ora» before the system's question.
+test('iPhone: no first sheet; the button in Noi opens the settings, whose switch asks', async (t) => {
+  const h = await start();
+  if (!h) return t.skip('Playwright unavailable');
+  try {
+    const { page, ctx, errors } = await noi(h, { native: true, ios: true });
+    await page.waitForTimeout(1500);
+    assert.equal(await page.evaluate(() => document.getElementById('usPhoneCalIntro').classList.contains('open')), false);
+    await page.click('#usNoiV2PhoneCal');
+    await page.waitForFunction(() => document.getElementById('usPhoneCalSheet').classList.contains('open'));
+    assert.equal(await page.evaluate(() => Boolean(window.__QA.granted)), false);
+    await page.evaluate(() => document.querySelector('[data-phone-cal-import]').click());
+    await page.waitForFunction(() => window.__QA.granted === true);
     assert.deepEqual(errors, []);
     await ctx.close();
   } finally { await h.close(); }

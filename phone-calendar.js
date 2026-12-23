@@ -284,6 +284,9 @@
     if (!available() || !userId() || state.promptTried) return;
     if (!$('bond')?.classList.contains('active')) return;
     if (readPrefs().asked) return;
+    // iPhone (App Review 5.1.1(iv)): no offer with «Non ora» before the system's question;
+    // the button in Noi opens the settings, whose switch asks directly.
+    if (w.UsPlatform?.asksPlainly) return;
     // Another surface owns the screen (the intro, an update note): next time.
     if (doc.body?.getAttribute?.('data-us-surface') === 'open') return;
     state.promptTried = true;

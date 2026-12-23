@@ -299,6 +299,35 @@ test('1.0 A2: Condividi, the code through a trip to another app, and the partner
   }finally{await h.close();}
 });
 
+// App Review 5.1.1(iv), 23/12/2026: the reviewer signed in on a new iPhone and found «Attiva la
+// posizione» with «Non ora». On iPhone each step has «Continua» only, always asks the system, and
+// goes on whatever the answer.
+test('iPhone: notifications and position with «Continua» only, then the system asks; a refusal goes on',async t=>{
+  const h=await start();if(!h)return t.skip('Playwright unavailable');const b=backend();
+  try{
+    const fresh=await pageFor(h,b,{user:'f1',signedOut:true,deviceProfile:{id:'f1',couple_id:'c1',display_name:'Francesco',role:'francesco'}});const page=fresh.page;
+    await page.evaluate(()=>{
+      window.__asked=[];
+      window.UsPlatform={...window.UsPlatform,platformName:'ios',asksPlainly:true};
+      window.UsNotifications={...window.UsNotifications,supported:()=>true,getState:async()=>({supported:true,kind:'inactive'}),enable:async()=>{window.__asked.push('push');return {ok:false,kind:'denied'};}};
+      window.UsLocation={...window.UsLocation,isSharing:()=>false,start:()=>{window.__asked.push('place');return true;}};
+    });
+    await page.waitForFunction(()=>document.getElementById('authLogin').classList.contains('active')&&!document.documentElement.classList.contains('us-auth-pending'));
+    await page.fill('#loginEmail','qa@example.test');await page.fill('#loginPassword','synthetic-local-password');await page.click('#loginBtn');
+    for(const step of ['push','place']){
+      await page.waitForFunction(s=>document.getElementById('usDeviceSetup').dataset.step===s,step);
+      assert.equal(await text(page,'#usSetupPrimary'),'Continua');
+      assert.equal(await page.locator('#usSetupSecondary').isHidden(),true,`${step}: nothing to put it off`);
+      assert.doesNotMatch(await page.locator('#usDeviceSetup').innerText(),/Attiva|Non ora|Se la attivi/);
+      if(process.env.US_SHOTS)await page.waitForTimeout(1400).then(()=>page.screenshot({path:`${process.env.US_SHOTS}/iphone-${step}.png`}));
+      await page.click('#usSetupPrimary');
+    }
+    await page.waitForFunction(()=>document.getElementById('usDeviceSetup').dataset.step==='ready');
+    assert.deepEqual(await page.evaluate(()=>window.__asked),['push','place']);
+    assert.deepEqual(fresh.errors,[]);await fresh.ctx.close();
+  }finally{await h.close();}
+});
+
 test('1.0 F5: on Android "Tutto pronto" offers the Ti penso widget once the launcher can pin it',async t=>{
   const h=await start();if(!h)return t.skip('Playwright unavailable');const b=backend();
   try{

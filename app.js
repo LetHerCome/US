@@ -1614,12 +1614,12 @@ function decideLocationRefresh({now=Date.now(),mineUpdatedAt=null,lastAttemptAt=
 }
 
 // Pure: what the capsule says. `server` is the last couple_distance() result.
-function distanceCapsuleModel({server=null,partnerName='',permission='unknown',supported=true,consent=false}={}){
+function distanceCapsuleModel({server=null,partnerName='',permission='unknown',supported=true,consent=false,plain=globalThis.UsPlatform?.asksPlainly===true}={}){
   if(!supported)return {state:'unsupported',visible:false,text:'',detail:'Posizione non disponibile'};
   if(!server?.sharing){
     if(consent&&permission==='denied')return {state:'denied',visible:true,text:'Posizione non disponibile',detail:'Riattivala dalle impostazioni del telefono.'};
     if(consent&&permission!=='prompt')return {state:'pending',visible:false,text:'',detail:''};
-    return {state:'needs-permission',visible:true,text:'Attiva posizione',detail:'Mostra la distanza tra voi.'};
+    return {state:'needs-permission',visible:true,text:plain?'Vedi la distanza':'Attiva posizione',detail:'Mostra la distanza tra voi.'};
   }
   if(!server.partner_sharing)return {state:'waiting',visible:true,text:'In attesa',detail:`In attesa di ${partnerName||'chi ami'}`,age:server.my_updated_at};
   const near=server.near===true;
@@ -1830,7 +1830,10 @@ function startLocationRefreshTimer(){
 
 // The explanation shown before the system permission dialog (Play prominent
 // disclosure). Nothing is read unless the person taps "Attiva".
+// On iPhone the system's question says the same words (Info.plist) and comes at once:
+// App Review 5.1.1(iv) wants no «Attiva» / «Non ora» of ours before it.
 async function openLocationDisclosure(){
+  if(window.UsPlatform?.asksPlainly)return startLocationSharing();
   const partner=usIdentity().partnerName||'La tua persona';
   const ok=await window.UsUiFoundation?.confirm?.({
     kicker:'POSIZIONE',
