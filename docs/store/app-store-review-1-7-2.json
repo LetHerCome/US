@@ -1,0 +1,60 @@
+{
+  "versionString": "1.7.2",
+  "texts": "docs/store/app-store-1-7-2.json",
+  "copyright": "2026 Francesco Monti",
+  "primaryCategory": "LIFESTYLE",
+  "contentRightsDeclaration": "USES_THIRD_PARTY_CONTENT",
+  "availability": {
+    "exclude": [
+      "CHN"
+    ],
+    "availableInNewTerritories": true
+  },
+  "urls": {
+    "it": {
+      "supportUrl": "https://www.uscouple.app/privacy",
+      "marketingUrl": "https://www.uscouple.app",
+      "privacyPolicyUrl": "https://www.uscouple.app/privacy"
+    },
+    "en": {
+      "supportUrl": "https://www.uscouple.app/privacy-en",
+      "marketingUrl": "https://www.uscouple.app",
+      "privacyPolicyUrl": "https://www.uscouple.app/privacy-en"
+    }
+  },
+  "ageRating": {
+    "alcoholTobaccoOrDrugUseOrReferences": "NONE",
+    "contests": "NONE",
+    "gambling": false,
+    "gamblingSimulated": "NONE",
+    "gunsOrOtherWeapons": "NONE",
+    "horrorOrFearThemes": "NONE",
+    "matureOrSuggestiveThemes": "INFREQUENT_OR_MILD",
+    "medicalOrTreatmentInformation": "NONE",
+    "profanityOrCrudeHumor": "NONE",
+    "sexualContentGraphicAndNudity": "NONE",
+    "sexualContentOrNudity": "NONE",
+    "violenceCartoonOrFantasy": "NONE",
+    "violenceRealistic": "NONE",
+    "violenceRealisticProlongedGraphicOrSadistic": "NONE",
+    "unrestrictedWebAccess": false,
+    "advertising": false,
+    "lootBox": false,
+    "healthOrWellnessTopics": false,
+    "parentalControls": false,
+    "ageAssurance": false,
+    "messagingAndChat": true,
+    "userGeneratedContent": true,
+    "ageRatingOverrideV2": "EIGHTEEN_PLUS",
+    "datingAndRelationships": true,
+    "sharedLocation": true,
+    "socialMedia": false,
+    "socialMediaAgeRestricted": false
+  },
+  "review": {
+    "contactFirstName": "Francesco",
+    "contactLastName": "Monti",
+    "contactEmail": "moonee.team@gmail.com",
+    "notes": "Resubmission after Guideline 5.1.1(iv) on version 1.7.1. Fixed in 1.7.2: the screens shown before the notification and location requests now have a single \"Continue\" button, with no \"Not Now\", and always lead to the system request. On the Today screen, tapping the distance opens the system request directly. The calendar sheet that could be postponed no longer appears by itself. The app keeps working whatever the user chooses.\n\nUS is a private app for couples: two people who invite each other share one space. The demo account in the Sign-In Information above is already paired with a second demo account, so every part of the app is visible.\n\nSign in: Accedi → email and password. \"Continua con Apple\" (Sign in with Apple) and \"Continua con Google\" are also available on the same screen. The app is in Italian; with the iPhone in English it is shown in English.\n\nThere is no public space: everything a person writes or uploads is seen only by their partner. In Settings each person can report a problem or content (Report), leave the couple (Leave the couple) and delete the account (Delete account).\n\nNotifications and location are offered during the first setup, after a short explanation with a single Continue button; the system request always follows. Location is used to show the distance between the two partners; only the distance is shown to the partner. Camera, microphone, calendar and Face ID are requested only when the user starts the related feature.\n\nNo in-app purchases in this version: \"US Plus\" is shown as \"coming soon\" with a button to be notified, and nothing can be bought."
+  }
+}

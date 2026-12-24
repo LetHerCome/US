@@ -22,6 +22,9 @@ export const LOCALES = { it: 'it', en: 'en-US' };
 const REVIEW_FIELDS = ['contactFirstName', 'contactLastName', 'contactEmail', 'notes'];
 const stateOf = (v) => v?.attributes?.appVersionState || v?.attributes?.appStoreState || '';
 
+// The build number is known only after TestFlight: it can come from the workflow.
+export const withBuild = (config, build) => (build ? { ...config, buildNumber: String(build).trim() } : config);
+
 export function checkConfig(config) {
   const fail = (m) => { throw new Error(m); };
   if (!/^\d+\.\d+\.\d+$/.test(config?.versionString || '')) fail('versionString deve essere tipo 1.7.1');
@@ -131,8 +134,10 @@ export async function prepareReview({ call, config, dryRun = true, bundleIdentif
     if (!verLoc || !infoLoc) { log(`${locale}: lingua mancante, prima ios-app-store-page`); continue; }
     const v = {};
     if (verLoc.attributes?.supportUrl !== urls.supportUrl) v.supportUrl = urls.supportUrl;
+    const description = config.descriptions?.[group];
+    if (description && verLoc.attributes?.description !== description) v.description = description;
     if (urls.marketingUrl && verLoc.attributes?.marketingUrl !== urls.marketingUrl) v.marketingUrl = urls.marketingUrl;
-    if (Object.keys(v).length) await write('PATCH', `/v1/appStoreVersionLocalizations/${verLoc.id}`, { data: { type: 'appStoreVersionLocalizations', id: verLoc.id, attributes: v } }, `${locale}: ${JSON.stringify(v)}`);
+    if (Object.keys(v).length) await write('PATCH', `/v1/appStoreVersionLocalizations/${verLoc.id}`, { data: { type: 'appStoreVersionLocalizations', id: verLoc.id, attributes: v } }, `${locale}: ${JSON.stringify({ ...v, ...(v.description ? { description: `${v.description.length} caratteri` } : {}) })}`);
     if (infoLoc.attributes?.privacyPolicyUrl !== urls.privacyPolicyUrl) {
       await write('PATCH', `/v1/appInfoLocalizations/${infoLoc.id}`, { data: { type: 'appInfoLocalizations', id: infoLoc.id, attributes: { privacyPolicyUrl: urls.privacyPolicyUrl } } }, `${locale}: privacy ${urls.privacyPolicyUrl}`);
     }
@@ -201,7 +206,11 @@ if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
   try {
     const privateKeyPem = await readFile(process.env.ASC_KEY_PATH, 'utf8');
     const call = client({ token: ascToken({ keyId: process.env.ASC_KEY_ID, issuerId: process.env.ASC_ISSUER_ID, privateKeyPem }) });
-    const config = checkConfig(JSON.parse(await readFile(process.argv[2], 'utf8')));
+    const config = checkConfig(withBuild(JSON.parse(await readFile(process.argv[2], 'utf8')), process.env.US_BUILD));
+    if (config.texts) {
+      const texts = JSON.parse(await readFile(config.texts, 'utf8'));
+      config.descriptions = { it: texts.it.description, en: texts.en.description };
+    }
     await prepareReview({ call, config, dryRun: process.env.US_DRY_RUN !== 'false' });
   } catch (error) {
     console.error(`::error::${error.message}`);
