@@ -2,7 +2,16 @@
 
 ## Uscita 1.7.2 «day one» (via di Francesco il 23/12/2026)
 
-Tutto il contenuto è nelle voci di «Dopo la 1.7.1» qui sotto. Ogni passo in produzione aspetta il via di Francesco.
+**Stato: IN PRODUZIONE dal 24/12/2026** (via di Francesco in chat, nona migrazione compresa). Il contenuto è nelle voci di «Dopo la 1.7.1» qui sotto.
+
+- **Web:** PR #395, merge `009e9da9`, build `us-rilascio-20261224-115` su `app.uscouple.app`, aperto in italiano e in inglese senza errori.
+- **Migrazioni in produzione, in ordine:** `20261220190000` (run 51530524358), `20261220193000` (51530590123), `20261222190000` (51530658999), `20261218090000` (51530731265), `20261218134452` (51530844682), `20261218134455` (51530892075), `20261218135111` (51530957561), `20261219183554` (51531024336), `20261224010000` (51531090000).
+- **8 funzioni Edge in produzione:** run 51531188054.
+- **Controlli in sola lettura:** 0 pacchetti «anno», `get_game_discovery_v1` solo per chi ha fatto l'accesso, `couple_sync` accetta `daily`, 13 testi inglesi nuovi, 12 cron senza errori prima e dopo; struttura uguale a US-STAGING, tranne le vecchie prove che vivono solo lì.
+- **Android:** AAB 1.7.2 (514499) nel test interno di Play (run 51531518433).
+- **iPhone:** TestFlight 1.7.2 dal workflow «iOS TestFlight» (run 51531393407).
+- **Staging = `main`** (`009e9da9`), stesse migrazioni; `game-v2-push` e `game-v2-push-worker` ridistribuite anche lì (run 51531599283).
+- **Restano:** prova dai due store di test, invio ad Apple (Francesco), Play per tutti col suo via, `STORES_LIVE`.
 
 ### Novità per Play e App Store (1.7.2)
 

@@ -1,11 +1,18 @@
 # US — Current State
 
 **Status:** OPERATIONAL STATUS AUTHORITY
-**Verified snapshot:** 2026-12-16 (la sezione del 16/12; le sezioni più vecchie restano alle loro date)
-**Verified main SHA:** d3e76d0a (PR #371, rilascio 1.7.1); web di produzione `us-rilascio-20261216-112` su `app.uscouple.app`
-**Staging SHA:** aefc3d27 sul ramo `mission/us-store-s3-1-public-auth-staging-20261011` (merge di main: stessi file di `main`)
+**Verified snapshot:** 2026-12-24 (la sezione del 24/12; le sezioni più vecchie restano alle loro date)
+**Verified main SHA:** 009e9da9 (PR #395, rilascio 1.7.2); web di produzione `us-rilascio-20261224-115` su `app.uscouple.app`
+**Staging SHA:** 009e9da9 sul ramo `mission/us-store-s3-1-public-auth-staging-20261011` (uguale a `main`)
 
 Stati: PROGETTATO / IN BRANCH / MERGED / SQL o Edge APPLICATO (staging? produzione?) / TESTATO SU DEVICE. Non confonderli. Ogni merge su `main` pubblica il web di produzione (Cloudflare Pages), ma non applica SQL né Edge. Merge, SQL di produzione, deploy Edge e pubblicazione Store richiedono ciascuno un'autorizzazione separata del founder.
+
+## Aggiornamento 24/12 — 1.7.2 in produzione
+
+- **1.7.2** (PR #395, merge `009e9da9`): primo accesso più semplice, personaggio da sbloccare, app più fluida, risposta del partner in tempo reale, carte e pacchetti del mese, solo «Continua» prima dei permessi su iPhone, controllo di tutti i testi in italiano e inglese. 9 migrazioni e 8 Edge in produzione, controllate; web `us-rilascio-20261224-115`; AAB 514499 nel test interno di Play. Run e ordine nella [nota della patch](store/PROSSIMA_PATCH_PRODUZIONE.md).
+- **Apple:** la 1.7.1 è stata respinta il 23/12 (5.1.1(iv)); si rimanda la 1.7.2 dopo la prova su TestFlight. L'invio lo fa Francesco.
+- **Play:** accesso alla produzione concesso il 18/12; la 1.7.2 per tutti solo col via di Francesco.
+- **Pacchetto d'oro dell'anno:** chiuso finché `private.feature_launches` non ha `recap_anno` (recap di gennaio).
 
 ## Aggiornamento 16/12 — 1.7.1 in produzione
 
