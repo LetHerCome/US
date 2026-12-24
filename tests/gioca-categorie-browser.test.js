@@ -74,7 +74,7 @@ test('Le vostre categorie: one tile per theme with Plus, plays that theme; none 
     await plus.page.evaluate(() => document.querySelector('#quizHub [data-gv2-family="tema_piccante"]').click());
     await plus.page.waitForFunction(() => window.__QA.started.length > 0, null, { timeout: 5000 });
     assert.deepEqual(await plus.page.evaluate(() => window.__QA.started), ['tema_piccante']);
-    await plus.page.waitForFunction(() => /Le categorie sono di US Plus/.test(document.body.innerText), null, { timeout: 5000 });
+    await plus.page.waitForFunction(() => /I temi sono di US Plus/.test(document.body.innerText), null, { timeout: 5000 });
     assert.deepEqual(plus.errors, []);
     await plus.ctx.close();
 
