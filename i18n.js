@@ -29,6 +29,13 @@
   const CAPTURE = (name) => (NUMERIC.test(name) ? '([0-9][0-9.,]*)' : name === 'date' ? '((?=[^0-9]*[0-9]).+?)' : '(.+?)');
   const dictionaries = new Map();
 
+  // The two names of the couple (app.js, resolveUsIdentity): «Rosa ti pensa» is
+  // «Rosa is thinking of you», never «Pink…» (controllo dei testi, 24/12/2026).
+  const people = new Set();
+  function keepNames(names) {
+    for (const name of names || []) if (typeof name === 'string' && name.trim()) people.add(collapse(name));
+  }
+
   const collapse = (text) => String(text).replace(/\s+/g, ' ').trim();
   const escapeRe = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -66,7 +73,7 @@
   function lookup(dict, text) {
     const raw = String(text ?? '');
     const key = collapse(raw);
-    if (!key || !/[A-Za-zÀ-ÿ]/.test(key)) return null;
+    if (!key || !/[A-Za-zÀ-ÿ]/.test(key) || people.has(key)) return null;
     let out = dict.exact.get(key);
     if (out === undefined) {
       for (const pattern of dict.patterns) {
@@ -78,7 +85,7 @@
           // A part may itself be a sentence with a number ("tra 18 giorni · 20:00",
           // bug hunting 18/12/2026): it is looked up whole, patterns included.
           // Always a shorter text than the key, so this ends.
-          values[name] = dict.exact.get(value) ?? (NUMERIC.test(name) ? value : (lookup(dict, value) ?? value));
+          values[name] = people.has(value) ? value : dict.exact.get(value) ?? (NUMERIC.test(name) ? value : (lookup(dict, value) ?? value));
         });
         out = pattern.out.replace(PLACEHOLDER, (all, name) => (name in values ? values[name] : all));
         break;
@@ -220,6 +227,14 @@
 
   if (w) w.usT = t;
 
+  // Italian article before a day: «il 3 marzo», but «l’8 marzo» and «dall’11 marzo».
+  // English keeps «il …», the way its dictionary knows the sentence.
+  const ELIDED = { il: 'l’', Il: 'L’', dal: 'dall’', Dal: 'Dall’', del: 'dell’' };
+  function withArticle(day, article = 'il') {
+    return locale === 'it' && ELIDED[article] && /^(8|11)(?![0-9])/.test(String(day)) ? `${ELIDED[article]}${day}` : `${article} ${day}`;
+  }
+  if (w) w.usIl = withArticle;
+
   // Avvio più veloce (27/11/2026): the English dictionary (about 230 KB) is
   // read only when the app speaks English. index.html names it on this tag
   // (data-us-en); written while the page is parsed, it still runs before the
@@ -235,6 +250,8 @@
     supported: SUPPORTED.slice(),
     STORE_KEY,
     t,
+    keepNames,
+    withArticle,
     register,
     choose,
     translateTree,

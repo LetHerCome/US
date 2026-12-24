@@ -122,7 +122,8 @@
     "20261219183554_controlli_server_1_7_2.sql",
     "20261220190000_pacchetto_anno_chiuso.sql",
     "20261220193000_carte_dal_primo_mese.sql",
-    "20261222190000_pacchetto_almeno_cinque_carte.sql"
+    "20261222190000_pacchetto_almeno_cinque_carte.sql",
+    "20261224010000_inglese_contenuti.sql"
   ],
   "forward_migrations": [
     "20261004110718_f2c_edge_cron_source_of_truth.sql",
@@ -240,7 +241,8 @@
     "20261219183554_controlli_server_1_7_2.sql",
     "20261220190000_pacchetto_anno_chiuso.sql",
     "20261220193000_carte_dal_primo_mese.sql",
-    "20261222190000_pacchetto_almeno_cinque_carte.sql"
+    "20261222190000_pacchetto_almeno_cinque_carte.sql",
+    "20261224010000_inglese_contenuti.sql"
   ],
   "counts": {
     "repo_files": 47,

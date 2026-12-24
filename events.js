@@ -123,7 +123,7 @@ function evDay(value){const d=parseISO(value);return d.toLocaleDateString(dateTa
 function evDateLine(row){const bits=[evDay(row.effective_date)];if(row.event_time)bits.push(String(row.event_time).slice(0,5));return bits.join(' · ');}
 function evIconChip(row){return `<span class="noi-ev-icon" aria-hidden="true"><span class="us-icon" data-us-icon="${evIcon(row)}"></span></span>`;}
 function evCard(row,i){
-  const main=`<span class="noi-ev-main"><b>${esc(row.title)}</b><small>${row.system?`<span>${esc(evDateLine(row))}</span> · <span>${esc(togetherLine(row))}</span>`:esc(evDateLine(row))}</small></span><span class="noi-ev-count">${esc(countdown(row.days_left))}</span>`;
+  const main=`<span class="noi-ev-main"><b${row.system?'':' translate="no"'}>${esc(row.title)}</b><small>${row.system?`<span>${esc(evDateLine(row))}</span> · <span>${esc(togetherLine(row))}</span>`:esc(evDateLine(row))}</small></span><span class="noi-ev-count">${esc(countdown(row.days_left))}</span>`;
   if(row.system)return `<button type="button" class="noi-ev-card is-system" style="--i:${i}" data-relationship-date="${esc(row.effective_date)}">${evIconChip(row)}${main}</button>`;
   return `<button type="button" class="noi-ev-card" style="--i:${i}" data-id="${esc(row.id)}" data-occurrence="${esc(row.effective_date)}">${evIconChip(row)}${main}</button>`;
 }
@@ -131,7 +131,7 @@ function evRow(row,i,state){
   const day=Number(row.effective_date.slice(-2));
   const note=state==='soon'?detailLine(row):evDay(row.effective_date);
   const tail=state==='lived'?'<span class="us-icon" data-us-icon="check" aria-hidden="true"></span>':state==='due'?'<span class="noi-ev-chip">Da segnare</span>':'';
-  const inner=`<span class="noi-ev-when"><small>${esc(monthShort(row.effective_date))}</small><b>${day}</b></span><span class="noi-ev-main"><b>${esc(row.title)}</b><small>${esc(note)}</small></span>${tail}`;
+  const inner=`<span class="noi-ev-when"><small>${esc(monthShort(row.effective_date))}</small><b>${day}</b></span><span class="noi-ev-main"><b${row.system?'':' translate="no"'}>${esc(row.title)}</b><small>${esc(note)}</small></span>${tail}`;
   const cls=`noi-ev-row is-${state}`;
   if(row.system)return `<button type="button" class="${cls} is-system" style="--i:${i}" data-relationship-date="${esc(row.effective_date)}">${inner}</button>`;
   return `<button type="button" class="${cls}" style="--i:${i}" data-id="${esc(row.id)}" data-occurrence="${esc(row.effective_date)}">${inner}</button>`;

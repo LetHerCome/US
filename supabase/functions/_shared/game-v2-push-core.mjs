@@ -48,7 +48,7 @@ const DEDUPE = {
 // Confrontatevi, Swipe is "Questo o quello"). Unknown family = no name.
 export const GAME_NAMES = Object.freeze({
   quanto_mi_conosci: Object.freeze({ it: 'Quanto mi conosci?', en: 'How well do you know me?' }),
-  scopritevi: Object.freeze({ it: 'Scopritevi', en: 'Discover each other' }),
+  scopritevi: Object.freeze({ it: 'Scopritevi', en: 'Get to know each other' }),
   ridete: Object.freeze({ it: 'Ridete', en: 'Laugh together' }),
   confrontatevi: Object.freeze({ it: 'Confrontatevi', en: 'Compare notes' }),
   e_se: Object.freeze({ it: 'Confrontatevi', en: 'Compare notes' }),

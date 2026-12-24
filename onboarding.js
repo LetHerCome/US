@@ -350,7 +350,7 @@
       const part=type=>parts.find(p=>p.type===type)?.value||'';
       // 1.7.1: through usT, so an English phone reads «expires on …» (the month is already in its language).
       const vars={date:`${part('day')} ${part('month')}`,time:`${part('hour')}:${part('minute')}`};
-      return typeof globalThis.usT==='function'?globalThis.usT('scade il {date} alle {time}',vars):`scade il ${vars.date} alle ${vars.time}`;
+      return typeof globalThis.usT==='function'?globalThis.UsI18n?.locale==='it'?`scade ${globalThis.usIl(vars.date)} alle ${vars.time}`:globalThis.usT('scade il {date} alle {time}',vars):`scade il ${vars.date} alle ${vars.time}`;
     }catch(_e){return '';}
   }
   // The invite page (invito.html) on this site; from the Android app and from
@@ -1124,7 +1124,7 @@
     }
     function copyFor(step){
       const partner=partnerName(),role=profile?.role;
-      if(step==='noi')return 'Da qui vi trovate i Ricordi, la domanda di oggi e i vostri giochi.';
+      if(step==='noi')return 'Qui trovate i Ricordi, la domanda di oggi e i vostri giochi.';
       // «Il tuo colore» says it above the dots (patch 1.7.2).
       if(step==='color')return '';
       if(step==='push')return 'Solo per le cose vostre, anche a US chiusa. Cosa ricevere lo scegli tu.';
@@ -1146,10 +1146,10 @@
       if(mode!=='device'){
         const typed=typedBirthday.userId===userId?typedBirthday.value:null;
         const saved=storeGet(localStorage,FIRST_RUN_KEYS.birthdaySaved(userId));
-        rows.push({icon:'user',title:profile?.display_name||'Tu',detail:typed?`Compleanno il ${typed.day} ${MONTHS[typed.month-1]}`:saved?'Compleanno nel vostro calendario':'Compleanno da aggiungere in Noi',ok:true});
+        rows.push({icon:'user',title:profile?.display_name||'Tu',detail:typed?`Compleanno ${globalThis.usIl?.(typed.day)??`il ${typed.day}`} ${MONTHS[typed.month-1]}`:saved?'Compleanno nel vostro calendario':'Compleanno da aggiungere in Noi',ok:true});
         let started='';try{started=window.UsCoupleContext?.snapshot?.()?.couple?.started_on||'';}catch(_e){}
         const days=daysTogether(started);
-        rows.push({icon:'heart',title:days===null?'I vostri giorni insieme':`Insieme da ${days.toLocaleString((globalThis.UsI18n?.tag||'it-IT'))} ${days===1?'giorno':'giorni'}`,detail:days===null?'Li contate in Oggi':`Dal ${italianDate(started)}`,ok:true});
+        rows.push({icon:'heart',title:days===null?'I vostri giorni insieme':`Insieme da ${days.toLocaleString((globalThis.UsI18n?.tag||'it-IT'))} ${days===1?'giorno':'giorni'}`,detail:days===null?'Li contate in Oggi':globalThis.usIl?.(italianDate(started),'Dal')??`Dal ${italianDate(started)}`,ok:true});
       }
       if(window.UsNotifications?.supported?.()){
         const on=results.push===true||pushKind==='active';

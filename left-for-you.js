@@ -356,7 +356,7 @@
     const days = Math.round((dayStart(now) - dayStart(at)) / 86400000);
     if (days <= 0) return `oggi alle ${time}`;
     if (days === 1) return `ieri alle ${time}`;
-    return `il ${at.toLocaleDateString(localeTag(), { day: 'numeric', month: 'long' })}`;
+    return ilGiorno(at.toLocaleDateString(localeTag(), { day: 'numeric', month: 'long' }));
   }
   // The words on top: "stamattina", "oggi pomeriggio", "stasera", "ieri", "il 3 novembre".
   function leftMoment(value, now = new Date()) {
@@ -365,7 +365,7 @@
     const days = Math.round((dayStart(now) - dayStart(at)) / 86400000);
     if (days <= 0) return at.getHours() < 12 ? 'stamattina' : at.getHours() < 18 ? 'oggi pomeriggio' : 'stasera';
     if (days === 1) return 'ieri';
-    return `il ${at.toLocaleDateString(localeTag(), { day: 'numeric', month: 'long' })}`;
+    return ilGiorno(at.toLocaleDateString(localeTag(), { day: 'numeric', month: 'long' }));
   }
   function renderLetterMarkup(item, inner) {
     const { name, role } = senderOf(item);
@@ -805,7 +805,7 @@
     if (days <= 0) return `oggi alle ${time}`;
     if (days === 1) return `ieri alle ${time}`;
     if (days < 7) return `${date.toLocaleDateString(tag, { weekday: 'long' })} alle ${time}`;
-    return `il ${date.toLocaleDateString(tag, { day: 'numeric', month: 'long' })} alle ${time}`;
+    return `${ilGiorno(date.toLocaleDateString(tag, { day: 'numeric', month: 'long' }))} alle ${time}`;
   }
 
   function lastOutcomeText(last, { conserved = false, now = new Date() } = {}) {
@@ -1010,6 +1010,9 @@
   function isPermissionDenied(error) {
     return error?.name === 'NotAllowedError' || error?.name === 'PermissionDeniedError';
   }
+
+  // «il 3 ottobre», «l’8 dicembre».
+  function ilGiorno(day) { return globalThis.usIl?.(day) ?? `il ${day}`; }
 
   function permissionPlace() {
     if (!window.UsPlatform?.isNative) return 'dalle impostazioni del browser per questo sito';

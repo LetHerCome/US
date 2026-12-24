@@ -46,9 +46,9 @@ In inglese da `i18n-en.js`. Compare una volta sola a chi usa già US; chi si isc
 
 ### Ordine in produzione
 
-1. **Build id:** `us-rilascio-20261223-115` in `index.html`, `manifest.webmanifest`, `service-worker.js`, `version.json`.
+1. **Build id:** `us-rilascio-20261224-115` in `index.html`, `manifest.webmanifest`, `service-worker.js`, `version.json`.
 2. **Merge su `main`** (PR da staging, CI verde). Cloudflare `us` pubblica da solo. Non serve la pausa: senza `get_game_discovery_v1` le schede di Gioca dicono quello che dicevano prima, e le altre migrazioni non cambiano nessuna firma.
-3. **8 migrazioni**, workflow «Supabase SQL (manual)», production, ref `main`, conferma PRODUZIONE, una alla volta e in quest'ordine:
+3. **9 migrazioni**, workflow «Supabase SQL (manual)», production, ref `main`, conferma PRODUZIONE, una alla volta e in quest'ordine:
    1. `20261220190000_pacchetto_anno_chiuso` (per prima, per la scadenza)
    2. `20261220193000_carte_dal_primo_mese` (dopo la 1: ridefinisce la stessa `get_carte_v1`)
    3. `20261222190000_pacchetto_almeno_cinque_carte` (dopo la 2: ridefinisce ancora `get_carte_v1`)
@@ -57,6 +57,7 @@ In inglese da `i18n-en.js`. Compare una volta sola a chi usa già US; chi si isc
    6. `20261218134455_evento_29_febbraio`
    7. `20261218135111_risposta_partner_tempo_reale`
    8. `20261219183554_controlli_server_1_7_2`
+   9. `20261224010000_inglese_contenuti` (solo testi inglesi di domande e carte)
 4. **8 funzioni Edge**, workflow «Supabase Edge deploy», production, ref `main`: `calendar-reminders-worker invite-reminder-job monthiversary-job us-ricorda-push-worker game-v2-push game-v2-push-worker daily-question-push-worker left-for-you-push-worker`. Le ultime due per le notifiche con tante coppie; `game-v2-push` e `game-v2-push-worker` anche per il nome «Un po’ di tutto» in `_shared/game-v2-push-core.mjs`.
 5. **Controlli in sola lettura:** `private.us_mese_ensure` contiene `recap_anno`; 0 pacchetti «anno»; `get_game_discovery_v1` esiste; `couple_sync` accetta `daily`; le 8 funzioni hanno la data di oggi.
 6. **Web:** `app.uscouple.app` serve il build id nuovo, nessun errore in console.
@@ -73,6 +74,19 @@ In inglese da `i18n-en.js`. Compare una volta sola a chi usa già US; chi si isc
 ## Dopo la 1.7.1 (in raccolta)
 
 Ogni cambio provato su staging si scrive qui, con le migrazioni e le funzioni Edge che porta.
+
+### Controllo di tutti i testi e del backend (24/12/2026, chiesto da Francesco prima dell'uscita)
+
+- **Nomi in inglese:** con l'app in inglese un nome uguale a una parola del dizionario veniva tradotto («Rosa ti pensa» → «Pink is thinking of you»). Ora i due nomi della coppia non si traducono mai (`UsI18n.keepNames`), e nemmeno i titoli degli eventi scritti dalla coppia.
+- **Italiano:** «l’8» e «l’11» al posto di «il 8» (`usIl`), «1 foto non è entrata», «1 partita», pulsante «Stacca», «Avvisatemi», «I temi sono di US Plus», «Qui trovate i Ricordi…», US al femminile, la data della relazione indicata in Impostazioni.
+- **Inglese:** testi che mancavano (Elimina account con Google, voci spente, due etichette) e circa 60 frasi sbagliate o innaturali. Virgolette “ ” e date «December 31» ovunque.
+- **Contenuti:** 1 domanda del giorno, 9 carte e 3 «Questo o quello» con l'inglese corretto: migrazione `20261224010000_inglese_contenuti`.
+- **Notifiche:** «Get to know each other» come nell'app (`_shared/game-v2-push-core.mjs`, già tra le Edge di questa uscita).
+- **Privacy (it/en):** aggiunto Accedi con Apple; tolto «(in Italian)» dalla pagina per eliminare l'account, che ora c'è anche in inglese.
+- **iPhone:** testo inglese del permesso calendario («the Us calendar»). Serve la build nuova, già prevista.
+- **Backend, sola lettura:** struttura di produzione e staging uguale, a parte le migrazioni di questa uscita e il vecchio check-in settimanale rimasto solo su staging; tutte le RPC usate dall'app esistono; 12 cron senza errori in 48 ore; funzioni Edge raggiungibili da sito, Android e iPhone.
+- **Da fare fuori dal codice:** le email di conferma e nuova password sono solo in italiano (modelli nel pannello Supabase, testi in `docs/store/ACCESSO_V1_SETUP_FOUNDER.md`); nelle schede degli store «bacheca» va cambiata in «preferiti».
+- Test: `tests/testi-nomi-articoli.test.js`, `tests/inglese-contenuti-db.test.js`.
 
 ### Permessi su iPhone (App Review 5.1.1(iv), 23/12/2026)
 

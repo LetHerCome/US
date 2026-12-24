@@ -353,7 +353,7 @@ function weekTitle(){
   const days=weekDays(),now=today();
   if(days.some(d=>d.day===now))return 'Questa settimana';
   const monday=days[0].when;
-  return `Settimana del ${monday.getDate()} ${months[monday.getMonth()]}`;
+  return `Settimana ${globalThis.usIl?.(monday.getDate(),'del')??`del ${monday.getDate()}`} ${months[monday.getMonth()]}`;
 }
 // The Lavagna Foglio opens over the month while the week mode is on, and
 // leaves (with the shared sheet exit) when it is off.

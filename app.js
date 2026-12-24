@@ -190,6 +190,7 @@ function resolveUsIdentity({viewerId,coupleId,profiles=[]}={}){
     const collision=p&&members.some(other=>other.id!==p.id&&Array.from(name(other))[0]?.toLocaleUpperCase('it')===initial);
     return collision?`${initial}${role==='francesco'?'1':'2'}`:initial;
   };
+  globalThis.UsI18n?.keepNames?.([name(own),name(partner)]);
   return {ownName:name(own)||'Tu',partnerName:name(partner)||'La tua persona',nameForRole,initialForRole,
     pairLabel:own&&partner&&name(own)&&name(partner)?[...members].sort((a,b)=>String(a.role).localeCompare(String(b.role))).reverse().map(name).join(' + '):'Voi due'};
 }
@@ -4226,7 +4227,7 @@ async function uploadMoment(){
     window.UsPlus?.refresh?.();
     // La sfida della settimana: its own line (points, or who is missing) instead of ours.
     const challengeNote=source?.kind==='challenge'&&!failed?window.UsWeeklyChallenge?.takeNote?.():'';
-    if(!(quota&&window.UsPlus?.handleError?.(quota,{reason:'foto'})))toast(challengeNote||(failed?`Ricordo aggiunto. ${failed} foto non sono entrate: riprova dall’album`:total>1?`Ricordo aggiunto con ${total} foto ♡`:'Ricordo aggiunto ♡'));
+    if(!(quota&&window.UsPlus?.handleError?.(quota,{reason:'foto'})))toast(challengeNote||(failed?(failed===1?'Ricordo aggiunto. 1 foto non è entrata: riprova dall’album':`Ricordo aggiunto. ${failed} foto non sono entrate: riprova dall’album`):total>1?`Ricordo aggiunto con ${total} foto ♡`:'Ricordo aggiunto ♡'));
     await hydrateMoments();
     if(!homePhotoPath)await hydrateHomePhoto(true);
   }catch(err){console.warn(err);window.UsFeedback?.error?.();if(window.UsPlus?.handleError?.(err,{reason:'foto'}))return;toast(err?.message==='SOURCE_TOO_LARGE'?'Foto troppo grande: massimo 20 MB':'Caricamento non riuscito');}
@@ -4667,8 +4668,8 @@ function renderRicordiRivivi(pick,signedUrls,names){
   if(entry.kind==='moment'){root.hidden=true;root.innerHTML='';return;}
   let body='';
   if(entry.kind==='daily')body=ricordiDailyAnswers(entry.row);
-  else if(entry.kind==='event')body=`<p class="ricordi-rivivi-detail">Vissuto insieme il ${escapeHtml(date)}.${entry.row.title_source==='live'?' Il titolo è quello di oggi: quello di allora non era registrato.':''}</p>`;
-  else body=`<p class="ricordi-rivivi-detail">Vissuta insieme il ${escapeHtml(date)}.</p>${entry.orphan?'':`<button type="button" class="ricordi-rivivi-link" data-ricordi-experience="${escapeHtml(entry.row.id)}">Apri nelle vostre idee</button>`}`;
+  else if(entry.kind==='event')body=`<p class="ricordi-rivivi-detail">Vissuto insieme ${globalThis.usIl?.(escapeHtml(date),'il')??`il ${escapeHtml(date)}`}.${entry.row.title_source==='live'?' Il titolo è quello di oggi: quello di allora non era registrato.':''}</p>`;
+  else body=`<p class="ricordi-rivivi-detail">Vissuta insieme ${globalThis.usIl?.(escapeHtml(date),'il')??`il ${escapeHtml(date)}`}.</p>${entry.orphan?'':`<button type="button" class="ricordi-rivivi-link" data-ricordi-experience="${escapeHtml(entry.row.id)}">Apri nelle vostre idee</button>`}`;
   root.innerHTML=`<div class="ricordi-kicker">RIVIVI</div><details class="ricordi-rivivi-card ricordi-rivivi-note" data-source-key="${escapeHtml(entry.sourceKey)}" data-rivivi-kind="${escapeHtml(entry.kind)}"><summary aria-label="Rivivi: ${escapeHtml(title||date)}"><span class="ricordi-rivivi-mark ricordi-rivivi-mark-${escapeHtml(entry.kind)}" aria-hidden="true"></span><span class="ricordi-rivivi-text"><small>${escapeHtml(pick.label)}</small><b${entry.kind==='daily'?'':' translate="no"'}>${escapeHtml(title||date)}</b><span>${escapeHtml(date)} · ${escapeHtml(RICORDI_SOURCE_LABEL[entry.kind])}</span></span></summary><div class="ricordi-rivivi-body">${body}</div></details>${ricordiSendButton(title,date)}`;
   root.hidden=false;
 }
@@ -4702,7 +4703,7 @@ function ricordiChapterRange(items,year){
   const firstDay=at(dates[0]).getDate();
   const first=at(dates[0]).toLocaleDateString(tag,{day:'numeric',month:'long'});
   const from=firstDay===8||firstDay===11?`dall’${first}`:`dal ${first}`;
-  if(dates.length===1)return `, il ${first}.`;
+  if(dates.length===1)return `, ${globalThis.usIl?.(first,'il')??`il ${first}`}.`;
   if(String(year)===localDateISO().slice(0,4))return `, ${from} a oggi.`;
   const month=at(dates[dates.length-1]).toLocaleDateString(tag,{month:'long'});
   const lastMonth=Number(dates[dates.length-1].slice(5,7));
@@ -5966,7 +5967,7 @@ async function usSendThinkNow(taps){
   let {data,error}=await sb.rpc('send_think',n>1?{operation_id:usThinkOperationId,p_taps:n}:{operation_id:usThinkOperationId});
   // A server without 20261127141307 knows only operation_id: the combo still leaves, as one Ti penso.
   if(error&&n>1&&(error.code==='PGRST202'||/p_taps/.test(String(error.message||''))))({data,error}=await sb.rpc('send_think',{operation_id:usThinkOperationId}));
-  if(error){console.warn(error);window.UsFeedback?.error?.();toast('Non riesco a inviare il segnale');return false;}
+  if(error){console.warn(error);window.UsFeedback?.error?.();toast('Non riesco a inviare il Ti penso');return false;}
   const result=Array.isArray(data)?data[0]:data;
   const messageId=result?.message_id;
   usThinkOperationId=null;

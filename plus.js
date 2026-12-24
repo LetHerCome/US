@@ -494,7 +494,7 @@
         return `<div class="us-plus-card is-gift"><b>US Plus regalato</b><span>${until ? `fino al ${esc(until)} · ` : ''}grazie per esserci dall’inizio</span></div>`;
       }
       const grace = state.status === 'grace';
-      const when = !until ? '' : state.will_renew === false ? `Scade il ${esc(until)}, poi tutto resta gratis. ` : `Si rinnova il ${esc(until)}. `;
+      const when = !until ? '' : state.will_renew === false ? `Scade ${globalThis.usIl?.(esc(until),'il')??`il ${esc(until)}`}, poi tutto resta gratis. ` : `Si rinnova ${globalThis.usIl?.(esc(until),'il')??`il ${esc(until)}`}. `;
       return `<div class="us-plus-card"><b>US Plus attivo</b><span>${when}Vale anche per l’altra persona.</span>
         <button type="button" class="us-plus-secondary" data-us-plus-act="manage">Gestisci abbonamento</button></div>
         ${grace ? `<div class="us-plus-card is-warn"><b>Il pagamento non è passato</b><span>US Plus resta attivo ancora qualche giorno. Controlla il metodo di pagamento su ${esc(storeName())}.</span><button type="button" class="us-plus-secondary" data-us-plus-act="manage">Apri ${esc(storeName())}</button></div>` : ''}`;

@@ -227,7 +227,7 @@
   function numbersOf(card) {
     const all = [['thinks', Number(card.thinks) || 0, 'Ti penso', 'in un mese'], ['games', Number(card.games) || 0, 'Partite', 'giocate'], ['questions', Number(card.questions) || 0, 'Domande', 'a due']];
     const hero = all.slice().sort((a, b) => b[1] - a[1])[0];
-    const minis = all.filter((x) => x !== hero).map((x) => [x[1], x[0] === 'thinks' ? 'Ti penso' : x[0] === 'games' ? 'partite' : 'domande a due']);
+    const minis = all.filter((x) => x !== hero).map((x) => [x[1], x[0] === 'thinks' ? 'Ti penso' : x[0] === 'games' ? (x[1] === 1 ? 'partita' : 'partite') : x[1] === 1 ? 'domanda a due' : 'domande a due']);
     return { hero, minis };
   }
 

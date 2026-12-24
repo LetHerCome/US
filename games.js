@@ -1157,7 +1157,7 @@ async function startRound(family, from) {
       : /too many open rounds/.test(msg) ? 'Prima finite uno dei giochi in corso.'
       : /out of season/.test(msg) ? 'Le domande di Natale tornano il 1° dicembre.'
       : /no pack/.test(msg) ? 'Il mese del pacchetto è finito: le sue domande restano nei vostri giochi.'
-      : /plus required/.test(msg) ? (themeOf(family) ? 'Le categorie sono di US Plus.' : 'Questo pacchetto è di US Plus.')
+      : /plus required/.test(msg) ? (themeOf(family) ? 'I temi sono di US Plus.' : 'Questo pacchetto è di US Plus.')
       : 'Non riesco ad aprire la partita. Riprova.');
     load();
   } finally { busy = false; opening(from, false); }

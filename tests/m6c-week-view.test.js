@@ -229,7 +229,7 @@ test('M6C (14): the Noi read reuses buildRangeOverlapFilter + filterEntriesInWin
 
 // (15) the header follows the mode.
 test('M6C (15): in week mode the header names the week and "Torna al mese" shows', () => {
-  assert.match(noi(), /return `Settimana del \$\{monday\.getDate\(\)\} \$\{months\[monday\.getMonth\(\)\]\}`/);
+  assert.match(noi(), /return `Settimana \$\{globalThis\.usIl\?\.\(monday\.getDate\(\),'del'\)\?\?`del \$\{monday\.getDate\(\)\}`\} \$\{months\[monday\.getMonth\(\)\]\}`/);
   assert.match(noi(), /if\(weekBack\)weekBack\.hidden=mode!=='week';/);
   assert.match(noi(), /root\.dataset\.mode=mode;/);
 });

@@ -738,7 +738,7 @@ function install(w){
   }
   async function removeNote(id,{ask=true}={}){
     if(ask){
-      const ok=await w.UsUiFoundation?.confirm?.({title:'Staccare il post-it?',body:'Sparisce per voi due.',confirmLabel:'Elimina',tone:'danger'});
+      const ok=await w.UsUiFoundation?.confirm?.({title:'Staccare il post-it?',body:'Sparisce per voi due.',confirmLabel:'Stacca',tone:'danger'});
       if(!ok)return false;
     }
     const client=db();if(!client)return false;

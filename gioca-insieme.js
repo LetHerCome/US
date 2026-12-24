@@ -193,7 +193,7 @@
     if (ago < 7) return `Giocato ${ago} giorni fa`;
     let date = '';
     try { date = new Date(`${isoOf(then)}T12:00:00Z`).toLocaleDateString(tag(), { day: 'numeric', month: 'long', timeZone: 'UTC' }); } catch (_) { date = isoOf(then); }
-    return `Giocato il ${date}`;
+    return `Giocato ${globalThis.usIl?.(date,'il')??`il ${date}`}`;
   }
   function sameShare(family) {
     const compared = Number(family?.compared) || 0, same = Number(family?.same) || 0;

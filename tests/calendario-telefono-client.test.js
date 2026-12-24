@@ -305,7 +305,7 @@ test('native plugin: read only, wired like the other local plugins on Android an
   for (const key of ['NSCalendarsFullAccessUsageDescription', 'NSCalendarsUsageDescription']) {
     assert.match(plist, new RegExp(`<key>${key}</key>\\s*<string>${text.replace(/\./g, '\\.')}</string>`), key);
     assert.match(read('ios/App/App/it.lproj/InfoPlist.strings'), new RegExp(`"${key}" = "${text.replace(/\./g, '\\.')}";`));
-    assert.match(read('ios/App/App/en.lproj/InfoPlist.strings'), new RegExp(`"${key}" = "US reads your commitments`));
+    assert.match(read('ios/App/App/en.lproj/InfoPlist.strings'), new RegExp(`"${key}" = "US reads your calendar events to show them in the Us calendar`));
   }
 });
 
