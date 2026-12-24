@@ -1,0 +1,60 @@
+name: iOS App Store submit
+
+# By hand, from main only: sends the version prepared by «iOS App Store review
+# prep» to App Review (scripts/ios-app-store-submit.mjs). The release stays
+# manual: approved does not mean published. prova = true only checks.
+
+on:
+  workflow_dispatch:
+    inputs:
+      configurazione:
+        description: 'File con le scelte per la revisione'
+        type: string
+        default: 'docs/store/app-store-review-1-7-2.json'
+      build:
+        description: 'Numero della build di TestFlight'
+        type: string
+        required: true
+      prova:
+        description: 'Solo controllare, senza inviare'
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  submit:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: ios-deploy
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Send the version to App Review
+        env:
+          US_DRY_RUN: ${{ inputs.prova }}
+          US_CONFIG: ${{ inputs.configurazione }}
+          US_BUILD: ${{ inputs.build }}
+          ASC_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          ASC_KEY_P8_B64: ${{ secrets.APP_STORE_CONNECT_KEY_P8_B64 }}
+        run: |
+          set -euo pipefail
+          case "$US_CONFIG" in docs/store/*.json) ;; *) echo "::error::Il file deve stare in docs/store/"; exit 1;; esac
+          mkdir -p "$RUNNER_TEMP/asc" && chmod 700 "$RUNNER_TEMP/asc"
+          printf '%s' "$ASC_KEY_P8_B64" | base64 --decode > "$RUNNER_TEMP/asc/AuthKey.p8"
+          chmod 600 "$RUNNER_TEMP/asc/AuthKey.p8"
+          export ASC_KEY_PATH="$RUNNER_TEMP/asc/AuthKey.p8"
+          node scripts/ios-app-store-submit.mjs "$US_CONFIG"
+
+      - name: Remove the key
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/asc"

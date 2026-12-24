@@ -1,0 +1,9 @@
+{
+  "versionName": "1.7.2",
+  "versionCode": "514499",
+  "texts": "docs/store/play-listing-1-7-2.json",
+  "releaseNotes": {
+    "it-IT": "US si apre in un attimo e scorre più fluida.\n\n• La risposta dell'altra persona compare subito, quando siete tutti e due nell'app\n• Un inizio più semplice: invito con un solo tasto, e puoi preparare US con una foto o un post-it mentre aspetti\n• Un personaggio da sbloccare creando il tuo avatar\n• Notifiche, date e molti testi sistemati anche in inglese\n• Tante correzioni in Play Us, Calendario, Ricordi e Trovami",
+    "en-US": "US opens in a moment and moves more smoothly.\n\n• Your partner's answer shows up right away when you're both in the app\n• An easier start: invite with one button, and get US ready with a photo or a sticky note while you wait\n• A character to unlock by creating your avatar\n• Notifications, dates and many texts fixed in English too\n• Plenty of fixes in Play Us, Calendar, Memories and Find me"
+  }
+}

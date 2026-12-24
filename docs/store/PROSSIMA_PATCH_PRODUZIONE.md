@@ -2,7 +2,16 @@
 
 ## Uscita 1.7.2 «day one» (via di Francesco il 23/12/2026)
 
-Tutto il contenuto è nelle voci di «Dopo la 1.7.1» qui sotto. Ogni passo in produzione aspetta il via di Francesco.
+**Stato: IN PRODUZIONE dal 24/12/2026** (via di Francesco in chat, nona migrazione compresa). Il contenuto è nelle voci di «Dopo la 1.7.1» qui sotto.
+
+- **Web:** PR #395, merge `009e9da9`, build `us-rilascio-20261224-115` su `app.uscouple.app`, aperto in italiano e in inglese senza errori.
+- **Migrazioni in produzione, in ordine:** `20261220190000` (run 51530524358), `20261220193000` (51530590123), `20261222190000` (51530658999), `20261218090000` (51530731265), `20261218134452` (51530844682), `20261218134455` (51530892075), `20261218135111` (51530957561), `20261219183554` (51531024336), `20261224010000` (51531090000).
+- **8 funzioni Edge in produzione:** run 51531188054.
+- **Controlli in sola lettura:** 0 pacchetti «anno», `get_game_discovery_v1` solo per chi ha fatto l'accesso, `couple_sync` accetta `daily`, 13 testi inglesi nuovi, 12 cron senza errori prima e dopo; struttura uguale a US-STAGING, tranne le vecchie prove che vivono solo lì.
+- **Android:** AAB 1.7.2 (514499) nel test interno di Play (run 51531518433).
+- **iPhone:** TestFlight 1.7.2 dal workflow «iOS TestFlight» (run 51531393407).
+- **Staging = `main`** (`009e9da9`), stesse migrazioni; `game-v2-push` e `game-v2-push-worker` ridistribuite anche lì (run 51531599283).
+- **Restano:** prova dai due store di test, invio ad Apple (Francesco), Play per tutti col suo via, `STORES_LIVE`.
 
 ### Novità per Play e App Store (1.7.2)
 
@@ -70,6 +79,14 @@ In inglese da `i18n-en.js`. Compare una volta sola a chi usa già US; chi si isc
 12. **Staging uguale a `main`.**
 
 **Se qualcosa va storto:** il web torna indietro col merge inverso su `main`; un AAB già pubblicato non si ritira, si ferma il rilascio e si carica una 1.7.3. Le migrazioni ridefiniscono funzioni esistenti e aggiungono solo `get_game_discovery_v1` e due trigger su `daily_answers`: per tornare indietro si riapplica la definizione precedente e si tolgono i due trigger.
+
+### Invio agli store (24/12/2026, Francesco: «prepara tutti i documenti e mandiamole», obiettivo entro il 31/12)
+
+- **Apple:** workflow «iOS App Store review prep» con `docs/store/app-store-review-1-7-2.json` e il numero della build di TestFlight (versione, build, descrizione, note sulla correzione 5.1.1(iv)), poi «iOS App Store submit» (`scripts/ios-app-store-submit.mjs`): controlla versione, build, telefono e account demo, segna risolto il problema della 1.7.1 e invia. Prima sempre in prova. Il rilascio resta **manuale**: approvata non vuol dire pubblicata.
+- **Google:** workflow «Android Play production» con `docs/store/play-release-1-7-2.json` (`scripts/play-production.mjs`): porta in produzione la 514499 già nel test interno, con note in italiano e inglese e la descrizione aggiornata, in una modifica sola. In prova Google la controlla e non si salva niente.
+- **Schede:** nella descrizione «una bacheca da sistemare insieme» è diventata «i Preferiti che scegliete insieme», come nell'app (`app-store-1-7-2.json`, `play-listing-1-7-2.json`). Schermate invariate.
+- **Pagina privacy su www:** il link dato ad Apple e Google è `www.uscouple.app/privacy`, progetto `us-sito` pubblicato a mano: va ripubblicata con la versione del 24/12 (Accedi con Apple).
+- Test: `tests/invio-store.test.js`.
 
 ## Dopo la 1.7.1 (in raccolta)
 

@@ -19,7 +19,7 @@ on:
       testi:
         description: 'File coi testi della scheda (vuoto = testi invariati)'
         type: string
-        default: 'docs/store/play-listing-1-7-0.json'
+        default: 'docs/store/play-listing-1-7-2.json'
       aggiungi_lingue:
         description: 'Schede nuove da creare, separate da virgola (es. en-US); vuoto = nessuna'
         type: string
