@@ -77,7 +77,7 @@ function renderCard(c,ctx={}){
   let body='';
   if(c.kind==='intro'){
     const p=r.period||{};
-    const span=p.full_year?`${esc(day(p.start))} – ${esc(day(p.end))}`:`Dal ${esc(day(p.start))} a oggi`;
+    const span=p.full_year?`${esc(day(p.start))} – ${esc(day(p.end))}`:`${globalThis.usIl?.(esc(day(p.start)),'Dal')??`Dal ${esc(day(p.start))}`} a oggi`;
     body=`<span class="us-recap-kicker">${span}</span><h2 class="us-recap-title">${esc(title(r))}</h2><span class="us-recap-sub">${esc(count(num(r.days_together),'giorno insieme','giorni insieme'))}</span>`;
   }else if(c.kind==='moments'){
     const m=r.moments;body=big(num(m.count),num(m.count)===1?'ricordo':'ricordi',esc(count(num(m.photos),'foto','foto')));
@@ -159,6 +159,8 @@ function install(w){
   });
   d.addEventListener('keydown',event=>{
     if(!opened())return;
+    // 1.7.2 (B6): Escape closes, as the other sheets of US.
+    if(event.key==='Escape'){event.preventDefault();close();return;}
     if(event.key==='ArrowRight'){event.preventDefault();go(1);}
     if(event.key==='ArrowLeft'){event.preventDefault();go(-1);}
   });

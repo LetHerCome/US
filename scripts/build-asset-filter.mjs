@@ -7,8 +7,8 @@
 // - APPROVED assets the app no longer shows (AGENTS.md: approved files are
 //   never deleted): the companions (retired, progression.js), the Settings
 //   gear (redesign D6) and the Stories icon (Stories retired).
-// - the star catalogue of Il vostro cielo, no longer loaded (sky.js stays in
-//   the repository, unloaded; docs/missions/premi-oggi.md).
+// - the star catalogue of Il vostro cielo, no longer loaded (its reader
+//   sky.js left the repository on 19/12/2026; docs/missions/premi-oggi.md).
 export const UNSHIPPED_ASSETS = Object.freeze([
   'assets/source/',
   'assets/derived/pet/',

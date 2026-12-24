@@ -24,18 +24,28 @@ public final class UsPushChannels {
         public final String name;
         public final String description;
         public final int importance;
+        public final String nameEn;
+        public final String descriptionEn;
 
-        Channel(String id, String name, String description, int importance) {
+        Channel(String id, String name, String description, String nameEn, String descriptionEn, int importance) {
             this.id = id;
             this.name = name;
             this.description = description;
+            this.nameEn = nameEn;
+            this.descriptionEn = descriptionEn;
             this.importance = importance;
         }
+
+        /** The name in the phone's language (UsPushNotices.english). */
+        public String name(boolean english) { return english ? nameEn : name; }
+        public String description(boolean english) { return english ? descriptionEn : description; }
     }
 
     public static final List<Channel> ALL = Collections.unmodifiableList(Arrays.asList(
-        new Channel(PARTNER, "Dalla tua persona", "Ti penso, Lasciato per te, risposte, quest e giochi.", IMPORTANCE_HIGH),
-        new Channel(REMINDERS, "Promemoria", "Domanda del giorno, calendario e ricorrenze.", IMPORTANCE_DEFAULT)
+        new Channel(PARTNER, "Dalla tua persona", "Ti penso, Lasciato per te, risposte e giochi.",
+            "From your person", "Thinking of you, Left for you, answers and games.", IMPORTANCE_HIGH),
+        new Channel(REMINDERS, "Promemoria", "Domanda del giorno, calendario e ricorrenze.",
+            "Reminders", "Question of the day, calendar and special dates.", IMPORTANCE_DEFAULT)
     ));
 
     /**

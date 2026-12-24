@@ -110,10 +110,8 @@ test('opening animation: installed app only, at load (never on resume), from the
   has('<div class="us-launch-intro" id="usLaunchIntro" aria-hidden="true">');
   has("if (!intro || (!native && !standalone)) { intro?.remove(); return; }");
   has("localStorage.getItem('us:splash-theme:v1')");
-  // L'apertura che accoglie (founder 27/11/2026; Apertura A before it): 1.4–3.2 s, always gone.
+  // The opening of the 1.7.2 (one movement when the app is ready): 0.3–3.2 s, always gone.
   has('setTimeout(() => { if (!over) late = true; done(); }, MAX_MS + 1600);');
-  has("localStorage.getItem('us:launch-duo:v1')");
-  has("localStorage.getItem('us:launch-hello:v1')");
   // It lives in the page markup: a resume does not reload the page, so it never replays.
   assert.ok(html.indexOf('id="usLaunchIntro"') < html.indexOf('id="usAppLock"'));
   assert.doesNotMatch(read('app.js') + read('notifications.js'), /usLaunchIntro|us-launch-play/);

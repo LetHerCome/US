@@ -17,11 +17,11 @@
 /* Page padding, Noi internal heights and Settings use this shared token.
    Only remove the shell clearance. The app's --us-safe-top still protects
    content from Android/iOS status bars and cutouts. */
-body:has(.app > .page.active:not(#home)) {
+body:is([data-us-page]:not([data-us-page="home"]),#x.x.x.x) {
   --us-top-chrome-clearance: 0px;
 }
 
-body:has(.app > .page.active:not(#home)) .top.us-premium-top {
+body:is([data-us-page]:not([data-us-page="home"]),#x.x.x.x) .top.us-premium-top {
   opacity: 0;
   visibility: hidden;
   transform: translateY(-26px) scale(.97);

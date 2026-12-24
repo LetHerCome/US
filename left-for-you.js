@@ -323,11 +323,13 @@
     if (kind === 'video') content = `<video class="left-for-you-video" controls preload="metadata" playsinline src="${escapeHtml(mediaUrl)}"></video>${body}`;
     if (kind === 'music') {
       const trackId = extractSpotifyTrackId(item?.media_path || '');
+      const safeMusicHref = /^https:\/\//i.test(String(item?.media_path || '').trim()) ? item.media_path.trim() : '';
       content = trackId
         ? `<div class="left-for-you-music-embed"><iframe src="${escapeHtml(spotifyEmbedUrl(trackId))}" width="100%" height="152" frameborder="0" allow="encrypted-media" loading="lazy" title="Brano Spotify"></iframe><a class="left-for-you-music-fallback" href="${escapeHtml(canonicalSpotifyTrackUrl(trackId))}" target="_blank" rel="noreferrer noopener">Apri su Spotify ↗</a></div>${body}`
-        : `<a class="left-for-you-music" href="${escapeHtml(item?.media_path || '')}" target="_blank" rel="noreferrer noopener"><span class="left-for-you-music-mark" aria-hidden="true">♪</span><span><b>Apri il brano</b><small>${escapeHtml(item?.media_path || '')}</small></span><span aria-hidden="true">↗</span></a>${body}`;
+        : safeMusicHref
+          ? `<a class="left-for-you-music" href="${escapeHtml(safeMusicHref)}" target="_blank" rel="noreferrer noopener"><span class="left-for-you-music-mark" aria-hidden="true">♪</span><span><b>Apri il brano</b><small>${escapeHtml(safeMusicHref)}</small></span><span aria-hidden="true">↗</span></a>${body}`
+          : `<div class="left-for-you-music"><span class="left-for-you-music-mark" aria-hidden="true">♪</span><span><b>Brano</b><small>${escapeHtml(item?.media_path || '')}</small></span></div>${body}`;
     }
-    if (kind === 'music') content += body;
     const letter = kind === 'text' || kind === 'photo';
     return `<article class="left-for-you-item${letter ? ' is-letter' : ''}" data-left-kind="${kind}"><div class="left-for-you-kind">${labelForKind(kind)}</div>${content}</article>`;
   }
@@ -354,7 +356,7 @@
     const days = Math.round((dayStart(now) - dayStart(at)) / 86400000);
     if (days <= 0) return `oggi alle ${time}`;
     if (days === 1) return `ieri alle ${time}`;
-    return `il ${at.toLocaleDateString(localeTag(), { day: 'numeric', month: 'long' })}`;
+    return ilGiorno(at.toLocaleDateString(localeTag(), { day: 'numeric', month: 'long' }));
   }
   // The words on top: "stamattina", "oggi pomeriggio", "stasera", "ieri", "il 3 novembre".
   function leftMoment(value, now = new Date()) {
@@ -363,7 +365,7 @@
     const days = Math.round((dayStart(now) - dayStart(at)) / 86400000);
     if (days <= 0) return at.getHours() < 12 ? 'stamattina' : at.getHours() < 18 ? 'oggi pomeriggio' : 'stasera';
     if (days === 1) return 'ieri';
-    return `il ${at.toLocaleDateString(localeTag(), { day: 'numeric', month: 'long' })}`;
+    return ilGiorno(at.toLocaleDateString(localeTag(), { day: 'numeric', month: 'long' }));
   }
   function renderLetterMarkup(item, inner) {
     const { name, role } = senderOf(item);
@@ -588,6 +590,8 @@
     activeItem = item;
     content.innerHTML = '<div class="left-for-you-loading-inline" aria-busy="true">Un attimo…</div>';
     const url = await mediaUrl(item);
+    const overlay = document.getElementById('leftForYouOverlay');
+    if (!overlay?.classList.contains('open') || items[currentIndex]?.id !== item.id) return;
     stopActiveAudioPlayer();
     content.innerHTML = renderItemMarkup(item, url);
     const kindLabel = document.getElementById('leftForYouKind');
@@ -801,7 +805,7 @@
     if (days <= 0) return `oggi alle ${time}`;
     if (days === 1) return `ieri alle ${time}`;
     if (days < 7) return `${date.toLocaleDateString(tag, { weekday: 'long' })} alle ${time}`;
-    return `il ${date.toLocaleDateString(tag, { day: 'numeric', month: 'long' })} alle ${time}`;
+    return `${ilGiorno(date.toLocaleDateString(tag, { day: 'numeric', month: 'long' }))} alle ${time}`;
   }
 
   function lastOutcomeText(last, { conserved = false, now = new Date() } = {}) {
@@ -1006,6 +1010,9 @@
   function isPermissionDenied(error) {
     return error?.name === 'NotAllowedError' || error?.name === 'PermissionDeniedError';
   }
+
+  // «il 3 ottobre», «l’8 dicembre».
+  function ilGiorno(day) { return globalThis.usIl?.(day) ?? `il ${day}`; }
 
   function permissionPlace() {
     if (!window.UsPlatform?.isNative) return 'dalle impostazioni del browser per questo sito';
@@ -1349,7 +1356,8 @@
     try {
       const devices = await window.navigator?.mediaDevices?.enumerateDevices?.();
       const switcher = document.getElementById('leftForYouCameraSwitch');
-      if (switcher) switcher.hidden = (devices || []).filter((item) => item.kind === 'videoinput').length < 2;
+      const hasMultipleCameras = (devices || []).filter((item) => item.kind === 'videoinput').length >= 2;
+      if (switcher) { switcher.disabled = !hasMultipleCameras; switcher.hidden = !hasMultipleCameras; }
       await requestCameraStream('environment');
       return true;
     } catch (error) {
@@ -1987,6 +1995,13 @@
     return (fromType || 'bin').replace(/[^a-z0-9]/gi, '') || 'bin';
   }
 
+  // Bug hunting 18/12/2026: the file goes up before the row. A server that answered
+  // with an error code wrote no row, so the file can go; with no answer (network)
+  // the row may be there, so the file stays and «Riprova» sends the same one
+  // (composer.uploaded) instead of one more copy.
+  function sendLeftNoRow(error) {
+    return Boolean(error && typeof error.code === 'string' && error.code.trim());
+  }
   async function uploadComposerMedia(file, kind, capsule = false) {
     const client = getClient();
     const me = window.usProfile;
@@ -2105,8 +2120,12 @@
     let uploaded = '';
     try {
       if (kind === 'photo' || kind === 'audio' || kind === 'video') {
-        mediaPath = await uploadComposerMedia(file, kind, Boolean(capsuleDay));
+        const again = composer.uploaded;
+        mediaPath = again && again.file === file && again.capsule === Boolean(capsuleDay)
+          ? again.path
+          : await uploadComposerMedia(file, kind, Boolean(capsuleDay));
         uploaded = mediaPath;
+        composer.uploaded = { file, capsule: Boolean(capsuleDay), path: mediaPath };
       }
       const { data: inserted, error } = await client.from('left_for_you').insert({
         couple_id: me.couple_id,
@@ -2119,6 +2138,7 @@
         ...(capsuleDay ? { opens_at: `${capsuleDay}T12:00:00Z` } : {}),
       }).select('id').single();
       if (error) throw error;
+      composer.uploaded = null;
       if (inserted?.id) window.sendWebPushEvent?.('left_for_you', inserted.id).catch?.(() => {});
       window.UsPlus?.noteGesture?.();
       if (PLUS_MEDIA.has(kind)) window.UsPlus?.refresh?.();
@@ -2130,9 +2150,12 @@
       setTimeout(() => { if (!composer.sending) closeComposer(); }, 1100);
     } catch (error) {
       console.warn('[US Left for You] send', error);
+      // Refused by the server (the quota too): the uploaded file goes, nothing stays half sent.
+      if (uploaded && (sendLeftNoRow(error) || window.UsPlus?.quotaFromError?.(error))) {
+        client.storage.from('us-media').remove([uploaded]).catch?.(() => {});
+        composer.uploaded = null;
+      }
       if (window.UsPlus?.quotaFromError?.(error)) {
-        // Refused by the quota: the uploaded file goes too, nothing stays half sent.
-        if (uploaded) client.storage.from('us-media').remove([uploaded]).catch?.(() => {});
         plusStop(error);
         return;
       }
@@ -2206,11 +2229,15 @@
     const days = daysBetween(romeDay(nowMs), romeDay(opensMs));
     if (days >= 2) return `mancano ${days} giorni`;
     if (days === 1) return 'si apre domani';
-    const h = Math.floor(left / 36e5);
-    const m = Math.max(1, Math.ceil((left % 36e5) / 6e4));
+    // Whole minutes first, then hours (bug hunting 18/12/2026: 2 h exactly said
+    // «2 ore e 1 minuto», 1 h 59 min 30 s «1 ora e 60 minuti»).
+    const total = Math.max(1, Math.ceil(left / 6e4));
+    const h = Math.floor(total / 60);
+    const m = total % 60;
     const mins = `${m} ${m === 1 ? 'minuto' : 'minuti'}`;
+    const hours = `${h} ${h === 1 ? 'ora' : 'ore'}`;
     // The verb follows the first number: «manca 1 ora e…», «mancano 20 minuti».
-    if (h) return `${h === 1 ? 'manca' : 'mancano'} ${h} ${h === 1 ? 'ora' : 'ore'} e ${mins}`;
+    if (h) return `${h === 1 ? 'manca' : 'mancano'} ${hours}${m ? ` e ${mins}` : ''}`;
     return `${m === 1 ? 'manca' : 'mancano'} ${mins}`;
   }
   // On the seal: «12g», «1g», «oggi».
@@ -2480,7 +2507,14 @@
 
   function boot() {
     window.addEventListener('us-identity-change', event=>{
-      if(!event.detail?.identityKey){profiles.clear();items=[];activeItem=null;close();closeComposer();refreshLastOutcome();}
+      if(!event.detail?.identityKey){
+        profiles.clear();items=[];activeItem=null;
+        unseenCount=0;envelopeResolved=false;lastRenderedItemId='';
+        capsules={waiting:[],mine:[]};
+        clearTimeout(capsuleTimer);capsuleTimer=0;
+        if(realtimeChannel){try{db()?.removeChannel?.(realtimeChannel);}catch(_){}realtimeChannel=null;}
+        close();closeComposer();refreshLastOutcome();
+      }
       for(const id of ['leftForYouPartnerName','leftForYouFromName']){
         const label=document.getElementById(id);if(label)label.textContent=partnerName();
       }
@@ -2524,7 +2558,7 @@
     refreshLastOutcome, lastOutcomeText, openedWhen,
     tap, applyEnvelopeState, updateEntry, envelopeStateFor, envelopeIsResolved, subscribeRealtime, handleIncoming, alignCurrentToRenderedItem,
     setComposerKind, openComposer, closeComposer, send, updateComposerValidity, composerCanSend,
-    refreshCapsules, setCapsule, capsuleChoice, capsuleDayLabel, capsuleCountdown, capsuleSealText, defaultCapsuleDay, capsuleBounds,
+    sendLeftNoRow, refreshCapsules, setCapsule, capsuleChoice, capsuleDayLabel, capsuleCountdown, capsuleSealText, defaultCapsuleDay, capsuleBounds,
     startRecording, stopRecording, discardRecording, toggleVoiceRecording,
     bindAudioStepPlayer, paintAudioStepPlayer, stopActiveAudioPlayer,
     openCamera, pickFile, closeCamera, switchCamera, captureCameraPhoto, useCameraPhoto, retakeCameraPhoto, discardCameraCapture, composer,

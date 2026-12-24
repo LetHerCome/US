@@ -111,7 +111,7 @@ test('personaggi.js draws a role as its avatar: the starting one, in the head\'s
   const api = require('../personaggi.js');
   const norm = (svg) => svg.replace(/uav[0-9a-z]+/g, 'U');
   const me = api.character('francesco', { size: 34 });
-  assert.match(me, /^<svg class="us-char us-avatar" xmlns="http:\/\/www\.w3\.org\/2000\/svg" viewBox="10 22 180 168" overflow="visible" style="--av-size:34px;--av-below:0px" width="34" height="32"/);
+  assert.match(me, /^<svg class="us-char us-avatar" xmlns="http:\/\/www\.w3\.org\/2000\/svg" data-chi="francesco" viewBox="10 22 180 168" overflow="visible" style="--av-size:34px;--av-below:0px" width="34" height="32"/);
   assert.deepEqual(api.avatarOf('francesco'), api.AVATAR_START.francesco);
   assert.deepEqual(api.avatarOf('beatrice'), api.AVATAR_START.beatrice);
   assert.equal(api.hasAvatar('francesco'), false);
@@ -125,4 +125,11 @@ test('personaggi.js draws a role as its avatar: the starting one, in the head\'s
   assert.equal(api.avatarValid({ face: 'boh', hair: 'mossi', hairColor: 'nero', skin: 'ambra' }), false);
   assert.equal(api.wideBox(me).includes('viewBox="-14 -6 228 211"'), true);
   assert.match(api.slot('quadrato', 40), /stroke-dasharray/);
+  // 1.7.2, tavola «Il primo giorno»: without an avatar, the character to unlock, in the colour asked for.
+  const mystery = api.mistero(40, { color: '#e59aa8' });
+  assert.match(mystery, /^<svg class="us-char us-avatar us-mistero"/);
+  assert.notEqual(mystery, api.mistero(40), 'neutral until it has a colour');
+  assert.ok(api.wideBox(mystery).includes('viewBox="-14 -6 228 211"'), 'the widgets draw it in the same box');
+  assert.match(read('widgets.js'), /Boolean\(P\.locked\?\.\(role\)\)/, 'unlocked with the starting avatar: the widget is drawn again');
+  assert.equal(api.locked('francesco'), false, 'the couple not read yet: nobody is told to unlock anything');
 });

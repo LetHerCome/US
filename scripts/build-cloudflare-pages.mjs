@@ -53,7 +53,6 @@ const RUNTIME_FILES = [
   'widget-hub.css',
   'fix4.css',
   'fix4.js',
-  'fastboot2.js',
   'events.css',
   'events.js',
   'moments-albums.css',

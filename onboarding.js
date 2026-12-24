@@ -162,6 +162,7 @@
     return {get state(){return state;},get epoch(){return epoch;},get userId(){return session?.user?.id||'';},load,reset,suspend,refresh,check,purge,
       create(fields){
         if(state.kind!=='AUTHENTICATED_NO_PROFILE')return Promise.resolve(null);
+        if(validName(fields.name)&&!validDate(fields.date))return Promise.resolve(publish({...state,message:'Controlla la data: deve esistere ed essere tra il 1900 e oggi.'}));
         if(!validName(fields.name)||!validDate(fields.date)||!validName(fields.coupleName?.trim()||'US.'))return Promise.resolve(publish({...state,message:'Inserisci un nome da 1 a 40 caratteri e una data valida, dal 1900 a oggi.'}));
         return mutate('create_couple',{p_display_name:fields.name.trim(),p_started_on:fields.date,p_couple_name:fields.coupleName?.trim()||'US.'},{membership:true});
       },
@@ -299,12 +300,15 @@
     if(storeGet(session,FIRST_RUN_KEYS.passwordSignIn)===userId)return 'device';
     return null;
   }
-  function setupSteps({mode,push,place}){
+  function setupSteps({mode,push,place,gift=false}){
     if(!mode)return [];
+    // Patch 1.7.2 (tavola approvata il 17/12/2026): after the first access one screen only (the
+    // two of you, or Chi sei for who joined); notifications and position come in the intro.
+    if(mode==='created')return ['noi'];
+    // 22/12/2026: whoever prepared US is seen last, just before entering.
+    if(mode==='joined')return gift?['color','dono']:['color'];
     if(mode==='device'&&!push&&!place)return [];
     const steps=[];
-    if(mode==='created')steps.push('noi');
-    if(mode==='joined')steps.push('color');
     if(push)steps.push('push');
     if(place)steps.push('place');
     steps.push('ready');
@@ -346,7 +350,7 @@
       const part=type=>parts.find(p=>p.type===type)?.value||'';
       // 1.7.1: through usT, so an English phone reads «expires on …» (the month is already in its language).
       const vars={date:`${part('day')} ${part('month')}`,time:`${part('hour')}:${part('minute')}`};
-      return typeof globalThis.usT==='function'?globalThis.usT('scade il {date} alle {time}',vars):`scade il ${vars.date} alle ${vars.time}`;
+      return typeof globalThis.usT==='function'?globalThis.UsI18n?.locale==='it'?`scade ${globalThis.usIl(vars.date)} alle ${vars.time}`:globalThis.usT('scade il {date} alle {time}',vars):`scade il ${vars.date} alle ${vars.time}`;
     }catch(_e){return '';}
   }
   // The invite page (invito.html) on this site; from the Android app and from
@@ -365,8 +369,10 @@
   // never translated. No expiry: the one who invites says it, if needed.
   // Answered today's question while waiting (09/11/2026): one more line, and
   // the partner answers to see it (the reveal of Oggi).
-  function inviteMessage(code,t,origin,{answered=false}={}){
+  // Patch 1.7.2 (tavola «US · La svolta», 22/12/2026): with a photo or a post-it already there, it says so.
+  function inviteMessage(code,t,origin,{answered=false,prepared=false}={}){
     const say=typeof t==='function'?t:(text=>text);
+    if(prepared)return [say('Ti ho lasciato una cosa su US ♡'),say('Entra e la trovi.'),say('Apri il mio invito:'),inviteLink(code,origin)].join('\n');
     const hook=answered?[say('Ho già risposto alla domanda di oggi: rispondi anche tu per vedere la mia.')]:[];
     return [say('Ti aspetto su US ♡'),...hook,say('Apri il mio invito:'),inviteLink(code,origin)].join('\n');
   }
@@ -417,6 +423,44 @@
     };
     return api;
   }
+  // «Prepara US» (tavola «US · La svolta», approvata il 22/12/2026): who waits leaves the first photo
+  // and a post-it, and the partner finds them on entering (the couple is the same: nothing moves).
+  // Same rule as today's question: it never holds the invite up; if it cannot be read, it is not there.
+  function waitingGifts(io){
+    const EMPTY=Object.freeze({status:'off',startedOn:'',photo:false,note:null,busy:'',error:''});
+    let key='',flight=null,state={...EMPTY};
+    const set=(owner,next)=>{if(key===owner)state={...state,...next};return state;};
+    const api={draft:'',preview:'',get state(){return state;},prepared:()=>state.status==='ready'&&Boolean(state.photo||state.note)};
+    api.load=profile=>{
+      const next=io&&profile?.id&&profile?.couple_id?`${profile.id}|${profile.couple_id}`:'';
+      if(next===key)return flight||Promise.resolve(state);
+      key=next;api.draft='';api.preview='';state={...EMPTY,status:next?'loading':'off'};
+      if(!next)return Promise.resolve(state);
+      const mine=flight=(async()=>{
+        let found=null;try{found=await io.read(profile);}catch(_e){}
+        if(flight===mine)flight=null;
+        // Not read: gone for now, asked again at the next screen.
+        if(!found){if(key===next){key='';state={...EMPTY};}return state;}
+        return set(next,{status:'ready',startedOn:found.startedOn||'',photo:Boolean(found.photo),note:found.note?.body?found.note:null});
+      })();
+      return mine;
+    };
+    api.addPhoto=async(profile,file)=>{
+      if(state.status!=='ready'||state.busy||state.photo||!file||!profile?.id)return state;
+      const owner=key;state={...state,busy:'photo',error:''};
+      try{await io.savePhoto(profile,file);return set(owner,{busy:'',photo:true});}
+      catch(error){return set(owner,{busy:'',error:error?.message==='SOURCE_TOO_LARGE'?'Foto troppo grande: massimo 20 MB':'Caricamento non riuscito'});}
+    };
+    api.saveNote=async(profile,text)=>{
+      if(state.status!=='ready'||state.busy||!profile?.id)return state;
+      const body=String(text||'').trim().slice(0,280),owner=key;
+      if(!body){state={...state,error:'Scrivi qualcosa prima'};return state;}
+      state={...state,busy:'note',error:''};
+      try{const saved=await io.saveNote(profile,{id:state.note?.id||'',body});if(!saved?.id)throw new Error('note');if(key===owner)api.draft='';return set(owner,{busy:'',note:{id:saved.id,body}});}
+      catch(_e){return set(owner,{busy:'',error:'Non riesco a salvare il post-it. Riprova.'});}
+    };
+    return api;
+  }
   // The share sheet where the phone has one (web, iOS); otherwise the message
   // goes to the clipboard. The Android app has no share sheet without a plugin.
   async function shareInvite(text,nav=globalThis.navigator){
@@ -452,7 +496,7 @@
   // circle reveal). The page itself switches at once (ids, focus, screen
   // readers); what leaves is a still copy without ids, painted in its place.
   const EASE_IN='cubic-bezier(.4,0,1,1)',LEAVE_MS=180;
-  const SCREEN_ORDER={tour:0,authLogin:1,usSignup:2,usVerifyEmail:3,usForgotPassword:4,usRecovery:5,me:6,error:6,choice:7,create:8,join:9,color:10,noi:10,waiting:11,push:12,place:13,ready:14};
+  const SCREEN_ORDER={tour:0,authLogin:1,usSignup:2,usVerifyEmail:3,usForgotPassword:4,usRecovery:5,me:6,error:6,choice:7,create:8,join:9,color:10,noi:10,waiting:11,dono:11,push:12,place:13,ready:14};
   const HEADER='.tiny,.us-ob-progress';
   const FREEZE=['display','position','top','right','bottom','left','width','height','min-width','max-width','min-height','box-sizing',
     'margin-top','margin-right','margin-bottom','margin-left','padding-top','padding-right','padding-bottom','padding-left',
@@ -652,7 +696,7 @@
   const memberRole=side=>{
     const role=side==='a'?'francesco':'beatrice';
     let rows=[];try{rows=globalThis.UsCoupleContext?.snapshot?.()?.profiles||[];}catch(_e){rows=[];}
-    return rows.some(p=>p?.role===role)||globalThis.usProfile?.role===role?role:'';
+    return rows.some(p=>p?.role===role)||(globalThis.usProfile||globalThis.UsPersonaggi?.aspetta?.())?.role===role?role:'';
   };
   function duoChar(side,{shape,reaction=''}={}){
     const draw=globalThis.UsPersonaggi?.character;
@@ -661,6 +705,8 @@
     const role=globalThis.UsAvatar?memberRole(side):'';
     try{return role?draw(role,{size:DUO_SIZE,reaction,color}):draw({shape,color},{size:DUO_SIZE,reaction});}catch(_e){return '';}
   }
+  // Il personaggio da sbloccare (22/12/2026): who has not arrived, or has no avatar yet.
+  const mystery=(size,color='')=>{try{return globalThis.UsPersonaggi?.mistero?.(size,{color})||'';}catch(_e){return '';}};
   const defaultShape=side=>side==='a'?'palla':'quadrato';
   // Primo accesso col redesign (02/12/2026, tavola «US · Primo accesso col
   // redesign», approved): the characters at the door. The two of you on the
@@ -688,13 +734,13 @@
     if(typeof document!=='object')return;
     if(view==='me'){
       const host=document.getElementById('mc3MeChar');
-      if(host&&!host.firstChild)host.innerHTML=doorChar('var(--us-tu)',{size:110});
+      if(host&&!host.firstChild)host.innerHTML=mystery(110,'var(--us-tu)')||doorChar('var(--us-tu)',{size:110});
       paintMeName();
     }
-    if(view==='choice'){
+    if(view==='create'||view==='join'){
       const create=document.querySelector('[data-us-pick="create"]'),join=document.querySelector('[data-us-pick="join"]');
-      if(create&&!create.firstChild)create.innerHTML=doorChar('var(--us-tu)',{size:88})+(globalThis.UsPersonaggi?.slot?.('quadrato',88,true)||'');
-      if(join&&!join.querySelector('.us-char'))join.insertAdjacentHTML('beforeend',doorChar('var(--us-partner)',{shape:'quadrato',size:88}));
+      if(create&&!create.firstChild)create.innerHTML=(mystery(88,'var(--us-tu)')||doorChar('var(--us-tu)',{size:88}))+(mystery(88)||globalThis.UsPersonaggi?.slot?.('quadrato',88,true)||'');
+      if(join&&!join.querySelector('.us-char'))join.insertAdjacentHTML('beforeend',mystery(88,'var(--us-partner)')||doorChar('var(--us-partner)',{shape:'quadrato',size:88}));
     }
   }
   if(typeof document==='object'){
@@ -706,26 +752,23 @@
     const known=r=>globalThis.UsPersonaggi?.shapeOf?.(r);
     const myShape=shape||known(role==='beatrice'?'beatrice':'francesco')||defaultShape(mine),theirShape=partnerShape||known(role==='beatrice'?'francesco':'beatrice')||defaultShape(other);
     const festa=kind==='joined'?'festa':'';
-    const slot=globalThis.UsPersonaggi?.slot?.(theirShape,DUO_SIZE)||'';
-    const cell=(side)=>side===mine
+    const slot=mystery(DUO_SIZE)||globalThis.UsPersonaggi?.slot?.(theirShape,DUO_SIZE)||'';
+    const char=(side)=>side===mine
       ?`<span class="ov-char ov-${side} ov-me">${duoChar(side,{shape:myShape,reaction:festa})}</span>`
       :kind==='wait'
         ?`<span class="ov-char ov-wait ov-wait-${side}">${slot}</span>`
         :`<span class="ov-char ov-${side} ov-partner">${duoChar(side,{shape:theirShape,reaction:festa})}</span>`;
+    // Patch 1.7.2, «Chi sei» (tavola approvata il 17/12/2026): the name under each
+    // avatar, where the small legend was; the halo of each one in its colour.
+    // Their real name stays as written; "Tu" and "La tua persona" follow the language.
+    const named=Boolean(partner&&partner!=='La tua persona');
+    const label=side=>side===mine?'<span class="ov-l-me ov-name">Tu</span>'
+      :`<span class="ov-l-partner ov-name"${named?' translate="no"':''}>${named?escapeHtml(partner):'La tua persona'}</span>`;
+    const cell=side=>`<span class="ov-cell ov-cell-${side}${side===mine?' is-me':''}">${char(side)}${label(side)}</span>`;
     host.dataset.kind=kind;
     host.innerHTML=`<div class="ov-duo">${cell('a')}${kind==='wait'?'':'<span class="ov-n" aria-hidden="true"></span>'}${cell('b')}${kind==='wait'?'':'<span class="ov-halo" aria-hidden="true"></span>'}</div>`;
-    const legend=document.createElement('div');legend.className='ov-l';
-    for(const side of ['a','b']){
-      const item=document.createElement('span'),dot=document.createElement('i'),label=document.createElement('span');
-      dot.className=`ov-dot ov-dot-${side}`;
-      label.className=side===mine?'ov-l-me':'ov-l-partner';
-      label.textContent=side===mine?'Tu':(partner||'La tua persona');
-      // Their real name stays as written; "Tu" and "La tua persona" follow the language.
-      if(side!==mine&&partner&&partner!=='La tua persona')label.translate=false;
-      item.append(dot,label);legend.append(item);
-    }
-    host.append(legend);
   }
+  function escapeHtml(value){return String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));}
   // D14: at the first opening each of you makes their character — the shape
   // here, the colour with the picker below (set_my_character_shape, the same
   // rule as the guardaroba). `redraw` paints the characters again.
@@ -795,8 +838,27 @@
     // A taken colour says whose it is (as in the intro).
     const whose=()=>{let n='';try{n=globalThis.UsIdentity?.current?.()?.partnerName||'';}catch(_){n='';}return n&&n!=='La tua persona'?`è di ${n}`:'è della tua persona';};
     const escapeAttr=v=>String(v??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+    // Patch 1.7.2, «Chi sei» (tavola approvata il 17/12/2026): «Il tuo colore» says what
+    // it is for above the dots; the partner's colour carries their mini avatar once they
+    // are in; under the dots, where your colour will show for them.
+    const partnerName=()=>{let n='';try{n=globalThis.UsIdentity?.current?.()?.partnerName||'';}catch(_){n='';}return n&&n!=='La tua persona'?n:'';};
+    const tint=c=>(globalThis.document?.documentElement?.dataset?.usLuce==='giorno'&&colors.PALETTE_GIORNO?.[c.id])||c.hex;
+    const partnerFace=()=>{
+      const them=profiles.find(p=>p.id!==profile.id&&p.id!=='~partner');
+      const draw=globalThis.UsPersonaggi?.character;
+      if(!them||typeof draw!=='function')return '';
+      try{return `<span class="us-ob-swatch-who" aria-hidden="true">${draw(them.role==='beatrice'?'beatrice':'francesco',{size:20,reaction:'',thing:''})}</span>`;}catch(_e){return '';}
+    };
     const paint=()=>{
-      host.innerHTML=colors.choices(profiles,profile.id).map(c=>`<button type="button" class="us-ob-swatch${c.mine?' is-on':''}" data-colour="${c.id}" aria-pressed="${c.mine}" aria-label="${escapeAttr(c.taken?`${c.name}, ${whose()}`:c.name)}"${c.taken?' disabled':''}><i style="background:${(globalThis.document?.documentElement?.dataset?.usLuce==='giorno'&&colors.PALETTE_GIORNO?.[c.id])||c.hex}"></i></button>`).join('');
+      const list=colors.choices(profiles,profile.id),mine=list.find(c=>c.mine)||null;
+      const n=partnerName(),own=String(profile.display_name||'').trim()||'Tu';
+      const head=`<div class="us-ob-colors-head"><b>Il tuo colore</b><small>Lo vedrete accanto al tuo nome, nei Ti penso e sui post-it.</small></div>`;
+      const dots=`<div class="us-ob-swatches">${list.map(c=>`<button type="button" class="us-ob-swatch${c.mine?' is-on':''}${c.taken?' is-taken':''}" data-colour="${c.id}" aria-pressed="${c.mine}" aria-label="${escapeAttr(c.taken?`${c.name}, ${whose()}`:c.name)}"${c.taken?' disabled':''}><i style="background:${tint(c)}"></i>${c.taken?partnerFace():''}</button>`).join('')}</div>`;
+      const preview=`<div class="us-ob-preview" aria-hidden="true"><span class="us-ob-preview-say"></span><span class="us-ob-preview-name"></span><span class="us-ob-preview-think">Ti penso</span><span class="us-ob-preview-note"></span></div>`;
+      host.innerHTML=head+dots+preview;
+      host.querySelector('.us-ob-preview-say').textContent=n?`Così ti vedrà ${n}:`:'Così ti vedrà la tua persona:';
+      const name=host.querySelector('.us-ob-preview-name');name.textContent=own;if(own!=='Tu')name.translate=false;
+      if(mine)host.style.setProperty('--us-ob-mine',tint(mine));else host.style.removeProperty('--us-ob-mine');
       host.hidden=false;
     };
     host.onclick=async event=>{
@@ -1013,12 +1075,12 @@
   // ---------- DOM: the phone setup after pairing ----------
   // What was typed in the "Tu" step in this tab, for the summary only.
   let typedBirthday={userId:'',value:null};
-  function mountSetup(){
+  function mountSetup({readGift}={}){
     const overlay=document.getElementById('usDeviceSetup');
     const $=id=>document.getElementById(id);
     if(!overlay)return Object.freeze({maybeOpen:async()=>false,close(){},markPasswordSignIn(){},get open(){return false;}});
     const primary=$('usSetupPrimary'),secondary=$('usSetupSecondary'),body=$('usSetupBody');
-    let isOpen=false,userId='',mode=null,profile=null,steps=[],index=0,busy=false,run=0,pushKind='unknown',results={push:null,place:null},isolated=[];
+    let gift=null,isOpen=false,userId='',mode=null,profile=null,steps=[],index=0,busy=false,run=0,pushKind='unknown',results={push:null,place:null},isolated=[];
     // The widget row of "Tutto pronto": idle → pending → asked → placed (or retry / missed / unsupported).
     let widget={offer:false,state:'idle',at:0},widgetTimer=0;
     const partnerName=()=>{try{return window.UsIdentity?.current?.()?.partnerName||'La tua persona';}catch(_e){return 'La tua persona';}};
@@ -1044,9 +1106,15 @@
       if(text&&kind==='error')shake(node);
     }
     function setBusy(on){busy=on;primary.disabled=on;secondary.disabled=on;}
+    // iPhone: «Continua» only, and whatever the person answers to the system the setup goes on.
+    function plain(){return window.UsPlatform?.asksPlainly===true;}
     function sharingNow(){try{return Boolean(window.UsLocation?.isSharing?.());}catch(_e){return false;}}
     function kickerFor(step){
-      if(step==='noi'||step==='color')return {text:'Voi · 2 di 4',progress:.5};
+      // Patch 1.7.2: who joins with a code is at their third and last step; who
+      // created has done all four and finds the other one here.
+      if(step==='color')return {text:'Chi sei · 3 di 3',progress:1,pieces:3};
+      if(step==='noi')return {text:'US · Tutto pronto',progress:1};
+      if(step==='dono')return {text:'US · Per te',progress:1,pieces:3};
       if(step==='push'||step==='place'){
         const label=step==='push'?'Notifiche':'Posizione';
         if(mode==='device'){const own=steps.filter(s=>s==='push'||s==='place'),n=own.indexOf(step)+1;return {text:`${label} · ${n} di ${own.length}`,progress:n/own.length};}
@@ -1056,30 +1124,32 @@
     }
     function copyFor(step){
       const partner=partnerName(),role=profile?.role;
-      if(step==='noi')return 'Da qui vi trovate i Ricordi, la domanda di oggi e i vostri giochi.';
-      if(step==='color')return 'Componi il tuo avatar e scegli il tuo colore: sarai così in tutta l’app.';
+      if(step==='noi')return 'Qui trovate i Ricordi, la domanda di oggi e i vostri giochi.';
+      // «Il tuo colore» says it above the dots (patch 1.7.2).
+      if(step==='color')return '';
       if(step==='push')return 'Solo per le cose vostre, anche a US chiusa. Cosa ricevere lo scegli tu.';
-      if(step==='place')return 'Se la attivi, in Oggi vedete la distanza tra voi.';
+      if(step==='place')return plain()?'In Oggi vedete la distanza tra voi.':'Se la attivi, in Oggi vedete la distanza tra voi.';
       return mode==='device'?'Su questo telefono è tutto a posto.':'';
     }
     function refreshPartner(redrawReady=true){
       if(!isOpen)return;
       const partner=partnerName(),step=steps[index];
-      $('usSetupCopy').textContent=copyFor(step);
+      $('usSetupCopy').textContent=copyFor(step);$('usSetupCopy').hidden=!copyFor(step);
       $('usSetupPushPartner').textContent=`${partner} ti pensa ♡`;
       $('usSetupPointPartner').textContent=`${partner} vede solo la distanza, mai dove sei.`;
       const label=$('usSetupVenn').querySelector('.ov-l-partner');if(label){label.textContent=partner;label.translate=partner==='La tua persona';}
       if(step==='ready'&&redrawReady)drawReady(false);
+      if(step==='dono'&&redrawReady){setTitle($('usSetupTitle'),`${partner} ti ha preparato `,'US');drawDono();}
     }
     function readyRows(){
       const rows=[];
       if(mode!=='device'){
         const typed=typedBirthday.userId===userId?typedBirthday.value:null;
         const saved=storeGet(localStorage,FIRST_RUN_KEYS.birthdaySaved(userId));
-        rows.push({icon:'user',title:profile?.display_name||'Tu',detail:typed?`Compleanno il ${typed.day} ${MONTHS[typed.month-1]}`:saved?'Compleanno nel vostro calendario':'Compleanno da aggiungere in Noi',ok:true});
+        rows.push({icon:'user',title:profile?.display_name||'Tu',detail:typed?`Compleanno ${globalThis.usIl?.(typed.day)??`il ${typed.day}`} ${MONTHS[typed.month-1]}`:saved?'Compleanno nel vostro calendario':'Compleanno da aggiungere in Noi',ok:true});
         let started='';try{started=window.UsCoupleContext?.snapshot?.()?.couple?.started_on||'';}catch(_e){}
         const days=daysTogether(started);
-        rows.push({icon:'heart',title:days===null?'I vostri giorni insieme':`Insieme da ${days.toLocaleString((globalThis.UsI18n?.tag||'it-IT'))} ${days===1?'giorno':'giorni'}`,detail:days===null?'Li contate in Oggi':`Dal ${italianDate(started)}`,ok:true});
+        rows.push({icon:'heart',title:days===null?'I vostri giorni insieme':`Insieme da ${days.toLocaleString((globalThis.UsI18n?.tag||'it-IT'))} ${days===1?'giorno':'giorni'}`,detail:days===null?'Li contate in Oggi':globalThis.usIl?.(italianDate(started),'Dal')??`Dal ${italianDate(started)}`,ok:true});
       }
       if(window.UsNotifications?.supported?.()){
         const on=results.push===true||pushKind==='active';
@@ -1211,23 +1281,28 @@
       $('usSetupKicker').textContent=kicker.text;
       $('usSetupProgress').style.setProperty('--us-ob-delay',`${Math.max(0,swap?.after||0)}ms`);
       $('usSetupProgress').style.setProperty('--us-progress',String(kicker.progress));
+      $('usSetupProgress').style.setProperty('--us-ob-pieces',String(kicker.pieces||4));
       // Your colour and "Tutto pronto" have no status line in the design.
-      if(['noi','color','ready'].includes(step))$('usSetupStatus').dataset.usEnter='skip';else delete $('usSetupStatus').dataset.usEnter;
+      if(['noi','color','dono','ready'].includes(step))$('usSetupStatus').dataset.usEnter='skip';else delete $('usSetupStatus').dataset.usEnter;
       const venn=$('usSetupVenn');
-      venn.hidden=!(step==='noi'||step==='color');
+      venn.hidden=!['noi','color','dono'].includes(step);
+      $('usSetupDono').hidden=step!=='dono';
       $('usSetupPushVis').hidden=step!=='push';
       $('usSetupPlaceVis').hidden=step!=='place';
       $('usSetupPoints').hidden=step!=='place';
       $('usSetupReady').hidden=step!=='ready';
-      secondary.hidden=!(step==='push'||step==='place');
+      secondary.hidden=plain()||!(step==='push'||step==='place');
       const title=$('usSetupTitle');
       // D14: the other one has arrived, the two characters meet and make festa.
       if(step==='noi'){setTitle(title,'Ora siete ','in due');drawVenn(venn,{kind:'joined',role,partner:partnerName(),shape:profile?.character_shape});primary.textContent='Continua';}
       // D14: who joined makes their character here: shape and colour.
       if(step==='color'){setTitle(title,'Chi sei in ','US?');const redraw=()=>drawVenn(venn,{kind:'join',role,partner:partnerName(),shape:profile?.character_shape});redraw();primary.textContent='Continua';mountColourPicker($('usSetupColors'),{profile});mountShapePicker($('usSetupShapes'),{profile,redraw});}
+      if(step==='dono'){setTitle(title,`${partnerName()} ti ha preparato `,'US');drawVenn(venn,{kind:'joined',role,partner:partnerName(),shape:profile?.character_shape});drawDono();}
       if(step!=='color'){$('usSetupColors').hidden=true;$('usSetupShapes').hidden=true;}
-      if(step==='push'){setTitle(title,'Non perderti ','un Ti penso');primary.textContent='Attiva le notifiche';}
-      if(step==='place'){setTitle(title,'Anche da ','lontano');primary.textContent='Attiva la posizione';}
+      // The one screen after the first access closes the setup (patch 1.7.2).
+      if(i===steps.length-1&&step!=='ready')primary.textContent='Entra in US';
+      if(step==='push'){setTitle(title,'Non perderti ','un Ti penso');primary.textContent=plain()?'Continua':'Attiva le notifiche';}
+      if(step==='place'){setTitle(title,'Anche da ','lontano');primary.textContent=plain()?'Continua':'Attiva la posizione';}
       if(step==='ready'){if(mode==='device')setTitle(title,'Eccoti ','di nuovo');else setTitle(title,'Il vostro US ','è pronto');primary.textContent='Entra in US';drawReady(false);}
       refreshPartner(false);
       overlay.scrollTop=0;
@@ -1248,6 +1323,7 @@
       if(ticket!==run||!isOpen)return;
       Promise.resolve().then(()=>window.refreshWebPushUi?.()).catch(()=>{});
       if(result?.ok){results.push=true;status('Notifiche attive ♡','success');later(advance,900);return;}
+      if(plain()&&result?.kind!=='busy'){results.push=false;status('');advance();return;}
       setBusy(false);
       if(result?.kind==='busy'){status('');return;}
       status(result?.kind==='denied'?'Permesso negato: puoi consentirle dalle impostazioni del telefono'
@@ -1257,47 +1333,22 @@
       setBusy(true);
       let ok=false;try{ok=window.UsLocation?.start?.()===true;}catch(_e){ok=false;}
       results.place=ok;
+      if(plain()){later(advance,600);return;}
       if(ok){status('Distanza attiva ♡','success');later(advance,900);return;}
       setBusy(false);status('Non riesco ad attivare la posizione','error');
     }
-    // "Entra in US": the setup fades (260 ms), then the two circles meet and
-    // become the logo, the words come, and a circle closes on the app.
-    const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
-    async function playIntro(ticket){
-      const intro=$('usSetupIntro');
-      const [a,b]=intro.querySelectorAll('.c'),logo=intro.querySelector('.logo'),word=intro.querySelector('.word');
-      const live=()=>ticket===run;
-      if(reducedMotion()){
-        overlay.classList.add('is-intro');intro.hidden=false;logo.style.opacity='1';
-        await wait(700);logo.style.opacity='';return live();
-      }
-      try{await animate(overlay,[{opacity:1},{opacity:0}],{duration:260,fill:'forwards'})?.finished;}catch(_e){return false;}
-      if(!live())return false;
-      overlay.classList.add('is-intro');intro.hidden=false;
-      overlay.getAnimations().forEach(x=>x.cancel());
-      const fill={fill:'forwards'};
-      const meet=animate(a,[{translate:'-120px 0',scale:.6,opacity:0},{translate:'-38px 0',scale:1,opacity:1,offset:.5},{translate:'0 0',scale:1.05,opacity:1}],{duration:1100,easing:EASE.io,...fill});
-      animate(b,[{translate:'120px 0',scale:.6,opacity:0},{translate:'38px 0',scale:1,opacity:1,offset:.5},{translate:'0 0',scale:1.05,opacity:1}],{duration:1100,easing:EASE.io,...fill});
-      try{await meet?.finished;}catch(_e){return false;}
-      if(!live())return false;
-      [a,b].forEach(circle=>animate(circle,[{scale:1.05,opacity:1},{scale:.2,opacity:0}],{duration:420,easing:EASE.io,...fill}));
-      animate(logo,[{opacity:0,scale:.6},{opacity:1,scale:1.06,offset:.7},{opacity:1,scale:1}],{duration:520,delay:140,easing:'ease-out',...fill});
-      try{await animate(word,[{opacity:0,translate:'0 8px'},{opacity:1,translate:'0 0'}],{duration:420,delay:420,easing:EASE.out,...fill})?.finished;}catch(_e){return false;}
-      await wait(450);if(!live())return false;
-      try{await animate(intro,[{clipPath:'circle(150% at 50% 46%)'},{clipPath:'circle(0% at 50% 46%)'}],{duration:620,easing:EASE.io,...fill})?.finished;}catch(_e){return false;}
-      return live();
-    }
     async function finish({silent=false}={}){
       if(!isOpen)return;
-      const id=userId,ticket=++run;
+      const id=userId;
       storeSet(localStorage,FIRST_RUN_KEYS.setupDone(id),'1');
       storeRemove(localStorage,FIRST_RUN_KEYS.setupPending(id));
       if(storeGet(sessionStorage,FIRST_RUN_KEYS.passwordSignIn)===id)storeRemove(sessionStorage,FIRST_RUN_KEYS.passwordSignIn);
       const firstEntry=!silent&&mode!=='device';
-      if(!silent){setBusy(true);if(!await playIntro(ticket)&&ticket!==run)return;}
+      // Patch 1.7.2 (tavola approvata): no more two circles; the app comes at once, then the intro
+      // with your avatar, which asks the notifications and the position at their place.
       close();
       // L'intro col tuo personaggio (26/11/2026): the first entry, not a new phone of someone already in.
-      if(firstEntry)setTimeout(()=>window.UsIntro?.start?.(),reducedMotion()?300:1400);
+      if(firstEntry)setTimeout(()=>window.UsIntro?.start?.({firstRun:true}),reducedMotion()?300:700);
       // Mockup UP.intro: once the circle has closed on the app, Oggi's blocks rise in.
       if(!silent&&!reducedMotion()){try{window.UsDueColori?.stagger?.(document.querySelector('.page.active')?.id||'home',0);}catch(_e){}}
     }
@@ -1306,10 +1357,8 @@
       const hadFocus=overlay.contains(document.activeElement);
       isOpen=false;busy=false;userId='';mode=null;profile=null;steps=[];index=0;shownStep='';
       openSwap?.swap.drop();openSwap=null;
-      overlay.classList.remove('is-intro');
       clearTimeout(widgetTimer);widget={offer:false,state:'idle',at:0};
       overlay.hidden=true;overlay.classList.remove('is-pending');delete overlay.dataset.step;delete overlay.dataset.mode;
-      $('usSetupIntro').hidden=true;
       overlay.querySelectorAll('.us-ob-flood').forEach(el=>el.remove());
       try{overlay.getAnimations({subtree:true}).forEach(a=>a.cancel());}catch(_e){}
       isolate(false);
@@ -1331,6 +1380,32 @@
       advance();
     });
     window.addEventListener('us-identity-change',()=>refreshPartner(true));
+    // «Mira ti ha preparato US»: what who invited left while waiting (22/12/2026). A photo or a
+    // post-it, never the date alone; if it does not arrive in time, the step is not there.
+    async function giftFor(profile){
+      if(typeof readGift!=='function')return null;
+      let g=null;
+      try{g=await Promise.race([readGift(profile),new Promise(done=>setTimeout(done,4000,null))]);}catch(_e){}
+      return g&&(g.photo||g.note?.body)?g:null;
+    }
+    function drawDono(){
+      const host=$('usSetupDono');host.replaceChildren();
+      if(!gift)return;
+      const make=(tag,cls,text,own=false)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(text)el.textContent=text;if(own)el.translate=false;return el;};
+      if(gift.note?.body){
+        const paper=make('div','us-dono-postit');
+        paper.append(make('p','',gift.note.body,true),make('b','',partnerName(),partnerName()!=='La tua persona'));
+        host.append(paper);
+      }
+      const tiles=make('div','us-dono-tiles'),days=daysTogether(gift.startedOn);
+      if(days!==null){const t=make('div','us-dono-tile');t.append(make('small','','Insieme da'),make('b','',`${days.toLocaleString(globalThis.UsI18n?.tag||'it-IT')} ${days===1?'giorno':'giorni'}`));tiles.append(t);}
+      if(gift.photo){
+        const t=make('div','us-dono-tile');t.append(make('small','','Nei Ricordi'),make('b','','La prima foto'));
+        if(gift.photoUrl){const img=document.createElement('img');img.alt='';img.decoding='async';img.onload=()=>t.classList.add('has-photo');img.onerror=()=>img.remove();img.src=gift.photoUrl;t.prepend(img);}
+        tiles.append(t);
+      }
+      host.append(tiles);
+    }
     async function maybeOpen(nextProfile){
       const id=nextProfile?.id||'';
       const nextMode=setupMode({userId:id,local:localStorage,session:sessionStorage});
@@ -1360,11 +1435,11 @@
         const swap=beginSwap({from,host:card,dir:1,hold:true});
         if(swap?.gone.length)openSwap={swap,bar};
       }
-      const [push,offer]=await Promise.all([pushStepState(window.UsNotifications),widgetOfferWanted(window.UsWidgets)]);
+      const [push,offer,found]=await Promise.all([pushStepState(window.UsNotifications),widgetOfferWanted(window.UsWidgets),nextMode==='joined'?giftFor(nextProfile):null]);
       if(ticket!==run||!isOpen)return false;
       widget={offer,state:'idle',at:0};
-      pushKind=push.kind;
-      steps=setupSteps({mode:nextMode,push:push.wanted,place:placeStepWanted(window.UsLocation,typeof navigator!=='undefined'&&Boolean(navigator.geolocation))});
+      pushKind=push.kind;gift=found;
+      steps=setupSteps({mode:nextMode,gift:Boolean(gift),push:push.wanted,place:placeStepWanted(window.UsLocation,typeof navigator!=='undefined'&&Boolean(navigator.geolocation))});
       if(!steps.length){await finish({silent:true});return false;}
       show(0);
       return true;
@@ -1373,14 +1448,14 @@
     return Object.freeze({maybeOpen,close,markPasswordSignIn,get open(){return isOpen;}});
   }
 
-  function mount({readProfile,readCouple,rpc,resume,signOut,openStep,insertEvent,daily}){
+  function mount({readProfile,readCouple,rpc,resume,signOut,openStep,insertEvent,daily,prepara}){
     colourIO=typeof readCouple==='function'&&typeof rpc==='function'?{readCouple,rpc}:null;
-    const waitingDay=waitingToday(daily);
+    const waitingDay=waitingToday(daily),gifts=waitingGifts(prepara);
     const root=document.getElementById('usOnboarding');
     const node=id=>document.getElementById(id);
     let mode='me',lastKind='',lastView='',lastInvite='',hiddenPrivate=[],me={name:'',birthday:null},meFor='',justCreated=false,note={text:'',kind:''},dismissed='';
     // L'invito che si rinnova (27/11/2026): one new code by itself per opening when the old one expired.
-    let autoRenewed=false,notifyState='';
+    let autoRenewed=false,autoCreated=false,todayOpen=false,notifyState='';
     // The button you pressed says what is happening while it works (the design's busy()).
     let pressed=null;
     // Paired from a step on screen: that step stays, still, until the setup takes its place.
@@ -1411,15 +1486,12 @@
         hiddenPrivate=[];
       }
     }
-    const daySelect=node('mc3BirthDay'),monthSelect=node('mc3BirthMonth');
-    for(let day=1;day<=31;day++)daySelect.add(new Option(String(day),String(day)));
-    MONTHS.forEach((month,i)=>monthSelect.add(new Option(month,String(i+1))));
     const dateDay=node('mc3DateDay'),dateMonth=node('mc3DateMonth'),dateYear=node('mc3DateYear');
     for(let day=1;day<=31;day++)dateDay.add(new Option(String(day),String(day)));
     MONTHS.forEach((month,i)=>dateMonth.add(new Option(month,String(i+1))));
     togetherYears().forEach(year=>dateYear.add(new Option(String(year),String(year))));
     const tour=mountTour({openStep});
-    const setup=mountSetup();
+    const setup=mountSetup({readGift:prepara?.gift});
     // Accedi con Apple (05/11/2026): Apple gives the name only at the first sign-in
     // (app.js keeps it for this session); the field starts from it, still editable.
     function appleName(uid){
@@ -1428,24 +1500,30 @@
     }
     function fillMe(){
       node('mc3Name').value=me.name||appleName(meFor);
-      daySelect.value=me.birthday?String(me.birthday.day):'';
-      monthSelect.value=me.birthday?String(me.birthday.month):'';
     }
+    // Patch 1.7.2 (tavola approvata il 17/12/2026): «Il vostro US» is one screen, the
+    // two choices as cards and the one you picked open under its card. Create is
+    // picked first, the code when an invite link opened US.
+    const invitePending=()=>Boolean(inviteCodeIn(storeGet(sessionStorage,PENDING_INVITE)));
+    const pickFirst=()=>invitePending()?'join':'create';
+    // Tu, Il vostro US, Chi sei, Invita: who joins with a code has three.
+    const STEPS={me:['Tu',1],create:['Il vostro US',2],join:['Il vostro US',2],color:['Chi sei',3],waiting:['Invita',4]};
     function viewFor(state){
-      if(state.kind==='AUTHENTICATED_NO_PROFILE')return ['me','choice','create','join'].includes(mode)?mode:'me';
+      if(state.kind==='AUTHENTICATED_NO_PROFILE')return ['me','create','join'].includes(mode)?mode:mode==='choice'?pickFirst():'me';
       if(state.kind==='MEMBER_WAITING_PARTNER')return mode==='color'?'color':'waiting';
       return 'error';
     }
     function render(state){
+      globalThis.UsPersonaggi?.aspetta?.(state.profile||null);
       // What was typed in "Tu" belongs to one account: never carry it across a switch.
       const uid=controller.userId;
-      if(uid&&uid!==meFor){me={name:'',birthday:null};justCreated=false;meFor=uid;}
+      if(uid&&uid!==meFor){me={name:'',birthday:null};justCreated=false;autoCreated=false;meFor=uid;}
       const active=!['SIGNED_OUT','PAIRED'].includes(state.kind);
       const changed=state.kind!==lastKind;
       if(changed){
         note={text:'',kind:''};dismissed='';
         if(state.kind==='SIGNED_OUT'){me={name:'',birthday:null};justCreated=false;}
-        mode=state.kind==='MEMBER_WAITING_PARTNER'&&justCreated?'color':me.name?'choice':'me';
+        mode=state.kind==='MEMBER_WAITING_PARTNER'&&justCreated?'color':me.name?pickFirst():'me';
       }
       // Paired from a step on screen (the join, or the invite that found its
       // partner): as in the design the step stays until the next one takes its
@@ -1477,7 +1555,8 @@
       const inviteKey=waiting?`${state.membership?.invite?.status}|${state.code}`:'';
       let swap=null;
       // A new code replaces the old one in one change, once it has arrived (the old one stays while "Genero…").
-      if(active&&(view!==lastView||(view==='waiting'&&!state.busy&&inviteKey!==lastInvite))){
+      const sameScreen=['create','join'].includes(view)&&['create','join'].includes(lastView);
+      if(active&&((view!==lastView&&!sameScreen)||(view==='waiting'&&!state.busy&&inviteKey!==lastInvite))){
         const overlay=node('authOverlay'),tourRoot=node('usTour');
         const from=lastView?root:tourRoot&&!tourRoot.hidden?tourRoot:overlay.querySelector('.auth-step.active');
         const dir=view===lastView?0:(SCREEN_ORDER[view]??6)<(SCREEN_ORDER[lastView||from?.id]??1)?-1:1;
@@ -1496,31 +1575,34 @@
       }
       if(changed){
         clearForms();
-        if(state.kind==='AUTHENTICATED_NO_PROFILE')fillMe();else{daySelect.value='';monthSelect.value='';}
+        if(state.kind==='AUTHENTICATED_NO_PROFILE')fillMe();
       }
       root.dataset.view=active?view:'';
       if(waiting&&role==='beatrice')node('authOverlay').dataset.usTone='beatrice';else delete node('authOverlay').dataset.usTone;
-      node('mc3Kicker').textContent=view==='me'?'Tu · 1 di 4':view==='error'?'US · Spazio privato':'Voi · 2 di 4';
+      const [stepName,stepAt]=STEPS[view]||['',0];
+      const stepsAll=view==='join'||(view==='me'&&invitePending())?3:4;
+      node('mc3Kicker').textContent=view==='error'?'US · Spazio privato':`${stepName} · ${stepAt} di ${stepsAll}`;
       node('mc3Progress').hidden=view==='error';
       // The bar moves once the old step has gone (a copied step leaves for 180 ms).
       node('mc3Progress').style.setProperty('--us-ob-delay',`${Math.max(0,swap?.after||0)}ms`);
-      node('mc3Progress').style.setProperty('--us-progress',view==='me'?'.25':'.5');
-      const titles={me:['Iniziamo da ','te'],choice:['Il vostro US, ','da qui'],create:['Crea il ','vostro spazio'],join:['Entra nel ','vostro US'],color:['Chi sei in ','US?'],waiting:['Il tuo spazio ','è pronto'],error:['Verifichiamo il tuo accesso','']};
+      node('mc3Progress').style.setProperty('--us-progress',String(stepAt/stepsAll||0));
+      node('mc3Progress').style.setProperty('--us-ob-pieces',String(stepsAll));
+      const titles={me:['Iniziamo da ','te'],create:['Il vostro US, ','da qui'],join:['Il vostro US, ','da qui'],color:['Chi sei in ','US?'],waiting:['Manca solo ','la tua persona'],error:['Verifichiamo il tuo accesso','']};
       setTitle(node('mc3Title'),...titles[view]);
       const ownName=waiting?state.profile.display_name.trim():me.name;
       const copy={
         me:'Il tuo nome lo vede la tua persona, accanto a quello che fai in US.',
-        choice:me.name?`${me.name}, ora crea il vostro spazio o raggiungi la tua persona.`:'Ora crea il vostro spazio o raggiungi la tua persona.',
-        create:'Da questa data partono i giorni insieme, il mesiversario e l’anniversario.',
-        join:'Scrivi il codice che ti ha mandato la tua persona.',
-        color:'Componi il tuo avatar e scegli il tuo colore: sarai così in tutta l’app.',
-        waiting:state.code?`${ownName}, manda questo codice alla tua persona.`:`${ownName}, invita la tua persona. Quando entrerà, troverete qui il vostro spazio.`,
+        create:'Lo crei tu, o entri in quello della tua persona.',
+        join:'Lo crei tu, o entri in quello della tua persona.',
+        color:'',
+        waiting:'',
         error:'Il tuo accesso resta valido: puoi riprovare o uscire.'
       }[view];
       // In the noi and colour steps the words follow the two characters.
-      node('mc3Copy').textContent=view==='color'?'':copy;node('mc3Copy').hidden=view==='color';
-      node('mc3ColorCopy').textContent=view==='color'?copy:'';
-      node('mc3Me').hidden=view!=='me';node('mc3Choice').hidden=view!=='choice';node('mc3Create').hidden=view!=='create';node('mc3Join').hidden=view!=='join';
+      node('mc3Copy').textContent=view==='color'?'':copy;node('mc3Copy').hidden=!node('mc3Copy').textContent;
+      node('mc3ColorCopy').textContent=view==='color'?copy:'';node('mc3ColorCopy').hidden=!node('mc3ColorCopy').textContent;
+      node('mc3Me').hidden=view!=='me';node('mc3Choice').hidden=!['create','join'].includes(view);node('mc3Create').hidden=view!=='create';node('mc3Join').hidden=view!=='join';
+      node('mc3ChooseCreate').setAttribute('aria-pressed',String(view==='create'));node('mc3ChooseJoin').setAttribute('aria-pressed',String(view==='join'));
       node('mc3Color').hidden=view!=='color';node('mc3Waiting').hidden=view!=='waiting';node('mc3Retry').hidden=state.kind!==ERROR;
       paintDoorStep(view);
       const status=node('mc3Status');
@@ -1533,7 +1615,7 @@
       if(message)status.dataset.kind='error';else if(note.text)status.dataset.kind=note.kind||'neutral';else status.removeAttribute('data-kind');
       if(status.dataset.kind==='error'&&status.textContent&&said!==`${status.textContent}|error`)shake(status);
       // "Il vostro US" and the colour have no status line in the design: an empty one is not a step of the entrance.
-      if(!message&&!note.text&&(view==='choice'||view==='color'))status.dataset.usEnter='skip';else delete status.dataset.usEnter;
+      if(!message&&!note.text&&view==='color')status.dataset.usEnter='skip';else delete status.dataset.usEnter;
       const labels={none:'Nessun invito attivo',pending:'Invito in attesa',expired:'Invito scaduto',revoked:'Invito revocato',used:'Invito utilizzato'};
       const invite=state.membership?.invite;
       node('mc3InviteStatus').textContent=waiting?(typeof globalThis.usT==='function'?globalThis.usT(labels[invite.status]||''):(labels[invite.status]||''))+(invite.status==='pending'&&invite.expires_at&&inviteExpiry(invite.expires_at)?' · '+inviteExpiry(invite.expires_at):''):'';
@@ -1546,16 +1628,31 @@
         node('mc3CodeShown').textContent=waiting&&state.code?state.code.replace(/(.{5})/g,'$1 ').trim():'';
         node('mc3Waiting').classList.toggle('has-code',Boolean(waiting&&state.code));
       }
-      node('mc3Generate').textContent=invite?.status==='none'?'Crea invito':'Genera nuovo codice';
+      // One button (tavola «Il primo giorno», 22/12/2026). After a reload the code is not known any
+      // more: a new one is made, and the words say that the invite already sent stops working.
+      const lostCode=waiting&&!state.code&&invite.status==='pending';
+      if(waiting&&!(pressed&&pressed.button===node('mc3ShareCode')))node('mc3ShareCode').textContent=lostCode?'Manda un nuovo invito':'Manda l’invito';
+      node('mc3WaitSay').querySelector('span').textContent=lostCode?'L’invito già mandato vale ancora. Se ne mandi uno nuovo, quello smette di funzionare.':'Il suo personaggio si sblocca quando entra.';
+      node('mc3Generate').textContent='Fai un codice nuovo';
       node('mc3Revoke').hidden=!waiting||invite?.status!=='pending';
       if(waiting&&active&&invite?.status==='expired'&&!state.busy&&!autoRenewed){autoRenewed=true;note={text:'Il codice era scaduto: eccone uno nuovo.',kind:'neutral'};setTimeout(()=>run(()=>controller.generate()),0);}
+      // Patch 1.7.2 (tavola approvata): the first invite makes itself, once per opening,
+      // when the invite screen is on and there is none yet («Crea invito» was one more tap).
+      if(view==='waiting'&&active&&invite?.status==='none'&&!state.busy&&!state.message&&!autoCreated){autoCreated=true;setTimeout(()=>{if(controller.state.kind==='MEMBER_WAITING_PARTNER'&&controller.state.membership?.invite?.status==='none'&&!controller.state.busy&&lastView==='waiting')run(()=>controller.generate());},0);}
       paintNotify(waiting&&active);
-      root.querySelectorAll('button,input,select').forEach(el=>{el.disabled=state.busy&&el.id!=='mc3Exit';});
+      // Keep disabled swatches (.is-taken) disabled and lock textareas while busy.
+      root.querySelectorAll('button,input,select,textarea').forEach(el=>{
+        if(el.classList?.contains?.('is-taken')){el.disabled=true;return;}
+        // The photo's picker is open while the app is behind: it must still be able to answer.
+        el.disabled=state.busy&&!['mc3Exit','mc3GiftFile'].includes(el.id);
+      });
       if(pressed&&state.busy&&active){if(pressed.label)pressed.button.textContent=pressed.label;pressed.button.dataset.usBusy='';root.dataset.usBusy='';}
       else{
         if(pressed){delete pressed.button.dataset.usBusy;if(pressed.text)pressed.button.textContent=pressed.text;pressed=null;}
         delete root.dataset.usBusy;
       }
+      // «Chi sei» left before its colour had landed: the disc does not follow onto the invite.
+      if(view!==lastView)document.querySelectorAll('.us-ob-flood').forEach(el=>el.remove());
       if(view==='color'&&lastView!=='color'){const redraw=()=>drawVenn(node('mc3Venn'),{kind:'wait',role,partner:'',shape:state.profile?.character_shape});redraw();mountColourPicker(node('mc3Colors'),{profile:state.profile});mountShapePicker(node('mc3Shapes'),{profile:state.profile,redraw});}
       // D14: while you wait, your character waits beside the other one's empty place.
       if(view==='waiting'&&lastView!=='waiting'&&node('mc3WaitDuo'))drawVenn(node('mc3WaitDuo'),{kind:'wait',role,partner:'',shape:state.profile?.character_shape});
@@ -1568,6 +1665,8 @@
       // Today's question under the invite: painted after the buttons above
       // took their busy state, loaded once per account and day.
       paintToday(state.busy);
+      paintGifts(state.busy);
+      if(lastView==='waiting'&&state.profile)gifts.load(state.profile).then(()=>paintGifts(Boolean(controllerRef?.state?.busy)),()=>{});
       if(lastView==='waiting')waitingDay.load(state.profile).then(()=>paintToday(Boolean(controllerRef?.state?.busy)),()=>{});
       if(state.profile?.couple_id)saveBirthday({profile:state.profile,local:localStorage,session:sessionStorage,insertEvent}).catch(()=>{});
       scheduleCheck(state);
@@ -1587,13 +1686,82 @@
       else if(!field.value&&waitingDay.draft)field.value=waitingDay.draft;
       field.readOnly=day.status==='answered';
       field.disabled=day.status==='saving';
+      const writing=todayOpen||Boolean(field.value);
+      node('mc3TodayField').hidden=!writing;
       button.hidden=day.status==='answered';
       button.disabled=day.status==='saving'||Boolean(busy);
-      button.textContent=day.status==='saving'?'Salvo…':'Rispondi';
+      button.textContent=day.status==='saving'?'Salvo…':writing?'Rispondi':'Rispondi intanto';
       node('mc3TodayDone').hidden=day.status!=='answered';
       status.textContent=day.error||'';status.hidden=!day.error;
       if(day.error)status.dataset.kind='error';else delete status.dataset.kind;
     }
+    // «Prepara US»: three rows, the date already there since the space was made.
+    let noteOpen=false;
+    function paintGifts(busy=false){
+      const box=node('mc3Gifts');if(!box)return;
+      const g=gifts.state,show=lastView==='waiting'&&g.status==='ready';
+      box.hidden=!show;
+      node('mc3Waiting').classList.toggle('has-gifts',show);
+      if(lastView!=='waiting')return;
+      const off=g.status==='off',all=g.photo&&g.note;
+      const head=off?['Manca solo ','la tua persona']:['Prepara US per ','la tua persona'];
+      if(node('mc3Title').textContent!==head.join(''))setTitle(node('mc3Title'),...head);
+      node('mc3Copy').textContent=off?'':all?'Fatto! Nell’invito diciamo che hai lasciato qualcosa.':'Due cose piccole, se ti va. Le trova quando entra.';
+      node('mc3Copy').hidden=off;
+      if(!show)return;
+      const wait=Boolean(busy||g.busy);
+      node('mc3GiftDate').textContent=italianDate(g.startedOn);
+      const mark=(row,done,icon,preview='')=>{
+        row.classList.toggle('is-done',done);
+        const m=row.querySelector('.us-ob-gift-mark'),want=done?'check':icon;
+        m.style.backgroundImage=preview?`url("${preview}")`:'';m.classList.toggle('has-photo',Boolean(preview));
+        const i=m.querySelector('[data-us-icon]');if(i&&i.dataset.usIcon!==want)m.innerHTML=`<span class="us-icon" data-us-icon="${want}"></span>`;
+      };
+      const photo=node('mc3GiftPhoto'),note=node('mc3GiftNote'),form=node('mc3GiftNoteForm'),text=node('mc3GiftNoteText'),status=node('mc3GiftStatus');
+      mark(photo,g.photo,'camera',gifts.preview);
+      node('mc3GiftPhotoSay').textContent=g.busy==='photo'?'Carico…':g.photo?'Aggiunta ai Ricordi':'Sarà lo sfondo di Oggi';
+      node('mc3GiftPhotoDo').hidden=g.photo||g.busy==='photo';
+      photo.disabled=wait||g.photo;
+      mark(note,Boolean(g.note),'pencil');
+      const say=node('mc3GiftNoteSay');
+      say.translate=!g.note;say.textContent=g.note?`«${g.note.body.replace(/\s+/g,' ')}»`:'Lo trova sulla lavagna';
+      node('mc3GiftNoteDo').textContent=g.note?'Cambia':'Scrivi';node('mc3GiftNoteDo').hidden=noteOpen;
+      note.disabled=wait;note.setAttribute('aria-expanded',String(noteOpen));
+      form.hidden=!noteOpen;
+      if(noteOpen&&!text.value)text.value=gifts.draft||g.note?.body||'';
+      text.disabled=g.busy==='note';
+      const save=node('mc3GiftNoteSave');save.disabled=wait;save.textContent=g.busy==='note'?'Salvo…':'Attaccalo';
+      status.textContent=g.error||'';status.hidden=!g.error;
+      if(g.error)status.dataset.kind='error';else delete status.dataset.kind;
+    }
+    const giftDone=before=>{
+      const now=gifts.state;
+      if(now.error)window.UsFeedback?.error?.();
+      else if(now.photo!==before.photo||now.note!==before.note)window.UsFeedback?.success?.();
+      paintGifts(controller.state.busy);
+    };
+    // The picker puts the app behind (suspended, reloaded on the way back): who asked is kept here.
+    let photoFor=null;
+    node('mc3GiftPhoto')?.addEventListener('click',()=>{photoFor=controller.state.profile;node('mc3GiftFile').click();});
+    node('mc3GiftFile')?.addEventListener('change',async event=>{
+      const file=event.target.files?.[0],who=photoFor;event.target.value='';
+      if(!file||!who||(controller.userId&&controller.userId!==who.id))return;
+      await gifts.load(who);
+      const before=gifts.state,saving=gifts.addPhoto(who,file);
+      paintGifts(controller.state.busy);await saving;
+      if(gifts.state.photo&&!before.photo){try{gifts.preview=URL.createObjectURL(file);}catch(_e){}}
+      giftDone(before);
+    });
+    node('mc3GiftNote')?.addEventListener('click',()=>{noteOpen=!noteOpen;paintGifts(controller.state.busy);if(noteOpen)node('mc3GiftNoteText').focus();});
+    node('mc3GiftNoteText')?.addEventListener('input',event=>{gifts.draft=event.target.value;});
+    node('mc3GiftNoteSave')?.addEventListener('click',async()=>{
+      const state=controller.state;if(state.kind!=='MEMBER_WAITING_PARTNER'||state.busy)return;
+      const before=gifts.state,saving=gifts.saveNote(state.profile,node('mc3GiftNoteText').value);
+      paintGifts(state.busy);await saving;
+      if(!gifts.state.error){noteOpen=false;node('mc3GiftNoteText').value='';}
+      giftDone(before);
+      if(!noteOpen)node('mc3GiftNote').focus({preventScroll:true});
+    });
     // While the invite screen is on and its code can still be used, look for
     // the partner every 10 s. Hidden or locked: suspend() stops it, the return
     // to the foreground reloads and starts it again. Paired: it stops.
@@ -1646,12 +1814,12 @@
       if(kind==='create'&&result?.kind!=='MEMBER_WAITING_PARTNER')justCreated=false;
       if(result?.kind==='PAIRED'){if(kind==='join')takeInvite({session:sessionStorage,used:true});resume();}
     };
-    const switchTo=(next,focusId)=>{
-      clearForms();mode=next;note={text:'',kind:''};
+    const switchTo=(next,focusId,{keep=false}={})=>{
+      if(!keep)clearForms();mode=next;note={text:'',kind:''};
       if(controller.state.kind==='AUTHENTICATED_NO_PROFILE')dismissed=controller.state.message||'';
       if(next==='me')fillMe();
       if(next==='create')node('mc3CreateName').value=me.name;
-      if(next==='join'){node('mc3JoinName').value=me.name;node('mc3JoinCode').value=takeInvite({location,history,session:sessionStorage});}
+      if(next==='join'){node('mc3JoinName').value=me.name;node('mc3JoinCode').value=node('mc3JoinCode').value||takeInvite({location,history,session:sessionStorage});}
       render(controller.state);node(focusId).focus();
     };
     // A step of this phone only (Tu, Voi, create, join, the colour to the
@@ -1681,28 +1849,29 @@
     node('mc3Name')?.addEventListener?.('input',paintMeName);
     node('mc3Me').addEventListener('submit',event=>{
       event.preventDefault();
-      const name=node('mc3Name').value,check=birthdayCheck(daySelect.value,monthSelect.value);
+      // Patch 1.7.2: only the name here (the birthday goes in the calendar of Noi).
+      const name=node('mc3Name').value;
       if(!validName(name)){note={text:'Scrivi il tuo nome (1–40 caratteri).',kind:'error'};render(controller.state);node('mc3Name').focus();return;}
-      if(!check.ok){note={text:check.message,kind:'error'};render(controller.state);(daySelect.value?monthSelect:daySelect).focus();return;}
-      me={name:name.trim(),birthday:check.value};note={text:'',kind:''};
-      const id=controller.userId;rememberBirthday(sessionStorage,id,check.value);typedBirthday={userId:id,value:check.value};
-      goTo('choice','mc3Title');
+      me={name:name.trim(),birthday:null};note={text:'',kind:''};
+      goTo(pickFirst(),'mc3Title');
     });
-    for(const [id,next,focusId] of [['mc3ChooseCreate','create','mc3DateDay'],['mc3ChooseJoin','join','mc3JoinCode'],['mc3BackCreate','choice','mc3Title'],['mc3BackJoin','choice','mc3Title'],['mc3BackMe','me','mc3Title']])node(id).addEventListener('click',()=>goTo(next,focusId));
+    // The two cards change what opens under them, on the same screen (nothing typed is lost).
+    for(const [id,next,focusId] of [['mc3ChooseCreate','create','mc3DateDay'],['mc3ChooseJoin','join','mc3JoinCode']])node(id).addEventListener('click',()=>{if(leaving||mode===next)return;switchTo(next,focusId,{keep:true});});
+    for(const id of ['mc3BackCreate','mc3BackJoin','mc3BackMe'])node(id).addEventListener('click',()=>goTo('me','mc3Title'));
     // App Links: an invite link opened the app (or the app was already open).
     // The code waits for «Ho un codice d’invito»; from «Voi» it goes straight there.
     const acceptInviteLink=value=>{
       const code=takeInvite({url:value,session:sessionStorage});
       if(!code||!inviteFromLink(value))return false;
       if(mode==='join'&&root.dataset.view==='join')node('mc3JoinCode').value=code;
-      else if(mode==='choice'&&root.dataset.view==='choice')goTo('join','mc3JoinCode');
+      else if(mode==='create'&&root.dataset.view==='create'){node('mc3JoinCode').value=code;switchTo('join','mc3JoinCode',{keep:true});}
       return true;
     };
     window.UsPlatform?.listenForNativeAppUrl?.(acceptInviteLink);
     Promise.resolve(window.UsPlatform?.getNativeLaunchUrl?.()).then(acceptInviteLink).catch(()=>{});
     node('mc3ColorNext').addEventListener('click',()=>{justCreated=false;goTo('waiting','mc3Title');});
     const press=(button,label,text='')=>{if(button&&!controller.state.busy)pressed={button,label,text};};
-    node('mc3Create').addEventListener('submit',event=>{event.preventDefault();justCreated=true;press(event.submitter||node('mc3Create').querySelector('[type=submit]'),'Creo…','Crea il nostro spazio');run(()=>controller.create({name:node('mc3CreateName').value,date:togetherDate(dateDay.value,dateMonth.value,dateYear.value),coupleName:node('mc3CoupleName').value}),'create');});
+    node('mc3Create').addEventListener('submit',event=>{event.preventDefault();justCreated=true;press(event.submitter||node('mc3Create').querySelector('[type=submit]'),'Creo…','Crea il nostro spazio');run(()=>controller.create({name:node('mc3CreateName').value,date:togetherDate(dateDay.value,dateMonth.value,dateYear.value),coupleName:''}),'create');});
     // The code box is a textarea (two lines, as in the design): Enter still sends.
     node('mc3JoinCode').addEventListener('keydown',event=>{if(event.key==='Enter'&&!event.shiftKey&&!event.isComposing){event.preventDefault();node('mc3Join').requestSubmit?.();}});
     node('mc3Join').addEventListener('submit',event=>{event.preventDefault();press(event.submitter||node('mc3Join').querySelector('[type=submit]'),'Entro…','Entra nel nostro US');const fields={name:node('mc3JoinName').value,code:node('mc3JoinCode').value};node('mc3JoinCode').value='';run(()=>controller.join(fields),'join');});
@@ -1712,7 +1881,7 @@
     node('mc3Retry').addEventListener('click',()=>run(()=>controller.refresh()));
     // A line under the invite that stays through the automatic checks.
     const say=(text,kind)=>{note={text,kind};render(controller.state);};
-    const selectCode=()=>{node('mc3Code').focus();node('mc3Code').select();say('Seleziona e copia il codice.','neutral');};
+    const selectCode=()=>{node('mc3More').open=true;node('mc3Code').focus();node('mc3Code').select();say('Seleziona e copia il codice.','neutral');};
     node('mc3CopyCode').addEventListener('click',async()=>{
       const code=controller.state.code,ticket=controller.epoch;if(!code)return;
       const still=()=>controller.epoch===ticket&&controller.state.code===code;
@@ -1720,9 +1889,10 @@
       catch(_error){if(still())selectCode();}
     });
     node('mc3ShareCode').addEventListener('click',async()=>{
+      if(!controller.state.code){press(node('mc3ShareCode'),'Preparo…','Manda l’invito');await run(()=>controller.generate());}
       const code=controller.state.code,ticket=controller.epoch;if(!code)return;
       const still=()=>controller.epoch===ticket&&controller.state.code===code;
-      const how=await shareInvite(inviteMessage(code,window.UsI18n?.t,undefined,{answered:waitingDay.answered()}));
+      const how=await shareInvite(inviteMessage(code,window.UsI18n?.t,undefined,{answered:waitingDay.answered(),prepared:gifts.prepared()}));
       if(!still())return;
       if(how==='shared')say('Fatto. Appena la tua persona entra, lo vedi qui.','success');
       else if(how==='copied')say('Messaggio copiato: incollalo nella chat con la tua persona.','success');
@@ -1734,6 +1904,7 @@
     node('mc3TodaySave')?.addEventListener('click',async()=>{
       const state=controller.state;
       if(state.kind!=='MEMBER_WAITING_PARTNER'||state.busy)return;
+      if(node('mc3TodayField').hidden){todayOpen=true;paintToday(false);node('mc3TodayAnswer').focus();return;}
       const saving=waitingDay.save(state.profile,node('mc3TodayAnswer').value);
       paintToday(state.busy);
       await saving;
@@ -1743,8 +1914,12 @@
     });
     node('mc3Exit').addEventListener('click',async()=>{const id=controller.userId;controller.suspend();clearForms();rememberBirthday(sessionStorage,id,null);me={name:'',birthday:null};justCreated=false;await signOut();});
     document.addEventListener('visibilitychange',()=>{
-      if(document.hidden){controller.suspend();clearForms();}
-      else if(controller.state.kind!== 'SIGNED_OUT'&&controller.state.kind!=='PAIRED')resume();
+      if(document.hidden){
+        // Keep the form and join/create step when switching briefly (e.g. to copy an invite code from WhatsApp);
+        // only suspend & clear sensitive generated codes when waiting on the invite screen.
+        if(controller.state.kind==='MEMBER_WAITING_PARTNER'){controller.suspend();clearForms();}
+      }
+      else if(controller.state.kind!=='SIGNED_OUT'&&controller.state.kind!=='PAIRED'&&controller.state.kind!=='AUTHENTICATED_NO_PROFILE')resume();
     });
     // Giro 02/12: opened without network, the check waited for a tap on Riprova; when the network comes back it tries again by itself.
     window.addEventListener('online',()=>{if(!document.hidden&&controller.state.kind===ERROR&&!controller.state.busy)run(()=>controller.refresh());});
@@ -1757,5 +1932,5 @@
   }
   return Object.freeze({route,validName,validDate,normalizeCode,validCode,inviteCodeIn,inviteLink,inviteFromLink,takeInvite,togetherDate,togetherYears,romeToday,errorMessage,createController,mount,
     FIRST_RUN_KEYS,tourWanted,birthdayCheck,nextBirthday,birthdayEvent,rememberBirthday,saveBirthday,setupMode,setupSteps,pushStepState,placeStepWanted,daysTogether,inviteExpiry,
-    inviteMessage,shareInvite,waitingToday,widgetOfferWanted,CHECK_MS,authSwap,authArrive,shake});
+    waitingGifts,inviteMessage,shareInvite,waitingToday,widgetOfferWanted,CHECK_MS,authSwap,authArrive,shake});
 });

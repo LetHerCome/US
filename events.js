@@ -23,7 +23,7 @@ function completionFor(eventId,date){return completions.find(c=>c.event_id===eve
 // Dates follow the app language (i18n.js sets UsI18n.tag); Italian otherwise.
 function dateTag(){return globalThis.UsI18n?.tag||'it-IT';}
 function formatDate(value,long=true){if(!value)return '';const d=parseISO(value),y=d.getFullYear();return d.toLocaleDateString(dateTag(),long?{weekday:'long',day:'numeric',month:'long',year:y!==new Date().getFullYear()?'numeric':undefined}:{day:'numeric',month:'short'});}
-function monthShort(value){return parseISO(value).toLocaleDateString('it-IT',{month:'short'}).replace('.','');}
+function monthShort(value){return parseISO(value).toLocaleDateString(dateTag(),{month:'short'}).replace('.','');}
 function countdown(days){if(days===0)return 'Oggi';if(days===1)return 'Domani';return `Tra ${days} giorni`;}
 // The mockup writes the countdown in lower case after a date: "sabato 31 ottobre · tra 18 giorni".
 function countdownLower(days){if(days===0)return 'oggi';if(days===1)return 'domani';return `tra ${days} giorni`;}
@@ -42,7 +42,7 @@ function createdDate(row){return localISOFromDate(row.created_at)||row.event_dat
 // "Da segnare" keeps only what happened in the last 30 days.
 const DUE_WINDOW_DAYS=30;
 // Why a lived event brought no points (xp_reason of complete_shared_event).
-const NO_XP_COPY={same_day:'Evento vissuto ♡ Niente punti: valgono gli eventi creati in anticipo',before_creation:'Evento vissuto ♡ Niente punti: valgono gli eventi creati in anticipo',daily_limit:'Evento vissuto ♡ Oggi un evento ha già fatto crescere la Sintonia'};
+const NO_XP_COPY={same_day:'Evento vissuto ♡ Niente punti: valgono gli eventi creati in anticipo',before_creation:'Evento vissuto ♡ Niente punti: valgono gli eventi creati in anticipo',daily_limit:'Evento vissuto ♡ Oggi un evento ha già dato i suoi punti'};
 
 function occurrence(row){
   const today=localTodayISO(),raw=row.event_date;if(!raw)return null;
@@ -119,11 +119,11 @@ function openRelationshipDay(date){
 const SURFACE_NEXT=3,SURFACE_PERIOD_DAYS=60;
 let loadedAt=0,surfaceSignature='';
 function evIcon(row){return row.system?'heart':row.recurs_yearly?'arrows-clockwise':row.location?'map-pin':'calendar-heart';}
-function evDay(value){const d=parseISO(value);return d.toLocaleDateString('it-IT',{day:'numeric',month:'long',year:d.getFullYear()!==new Date().getFullYear()?'numeric':undefined});}
+function evDay(value){const d=parseISO(value);return d.toLocaleDateString(dateTag(),{day:'numeric',month:'long',year:d.getFullYear()!==new Date().getFullYear()?'numeric':undefined});}
 function evDateLine(row){const bits=[evDay(row.effective_date)];if(row.event_time)bits.push(String(row.event_time).slice(0,5));return bits.join(' · ');}
 function evIconChip(row){return `<span class="noi-ev-icon" aria-hidden="true"><span class="us-icon" data-us-icon="${evIcon(row)}"></span></span>`;}
 function evCard(row,i){
-  const main=`<span class="noi-ev-main"><b>${esc(row.title)}</b><small>${row.system?`<span>${esc(evDateLine(row))}</span> · <span>${esc(togetherLine(row))}</span>`:esc(evDateLine(row))}</small></span><span class="noi-ev-count">${esc(countdown(row.days_left))}</span>`;
+  const main=`<span class="noi-ev-main"><b${row.system?'':' translate="no"'}>${esc(row.title)}</b><small>${row.system?`<span>${esc(evDateLine(row))}</span> · <span>${esc(togetherLine(row))}</span>`:esc(evDateLine(row))}</small></span><span class="noi-ev-count">${esc(countdown(row.days_left))}</span>`;
   if(row.system)return `<button type="button" class="noi-ev-card is-system" style="--i:${i}" data-relationship-date="${esc(row.effective_date)}">${evIconChip(row)}${main}</button>`;
   return `<button type="button" class="noi-ev-card" style="--i:${i}" data-id="${esc(row.id)}" data-occurrence="${esc(row.effective_date)}">${evIconChip(row)}${main}</button>`;
 }
@@ -131,7 +131,7 @@ function evRow(row,i,state){
   const day=Number(row.effective_date.slice(-2));
   const note=state==='soon'?detailLine(row):evDay(row.effective_date);
   const tail=state==='lived'?'<span class="us-icon" data-us-icon="check" aria-hidden="true"></span>':state==='due'?'<span class="noi-ev-chip">Da segnare</span>':'';
-  const inner=`<span class="noi-ev-when"><small>${esc(monthShort(row.effective_date))}</small><b>${day}</b></span><span class="noi-ev-main"><b>${esc(row.title)}</b><small>${esc(note)}</small></span>${tail}`;
+  const inner=`<span class="noi-ev-when"><small>${esc(monthShort(row.effective_date))}</small><b>${day}</b></span><span class="noi-ev-main"><b${row.system?'':' translate="no"'}>${esc(row.title)}</b><small>${esc(note)}</small></span>${tail}`;
   const cls=`noi-ev-row is-${state}`;
   if(row.system)return `<button type="button" class="${cls} is-system" style="--i:${i}" data-relationship-date="${esc(row.effective_date)}">${inner}</button>`;
   return `<button type="button" class="${cls}" style="--i:${i}" data-id="${esc(row.id)}" data-occurrence="${esc(row.effective_date)}">${inner}</button>`;
@@ -172,7 +172,7 @@ async function openEventEditor(id,occurrenceDate,{from='surface',date='',title='
 }
 function hydrateNoiEvents(){
   if(!window.usProfile)return Promise.resolve();
-  if(loadedAt&&Date.now()-loadedAt<30000){render();return Promise.resolve();}
+  if(loadedAt&&loadedFor===identityOf()&&Date.now()-loadedAt<30000){render();return Promise.resolve();}
   return hydrateEvents();
 }
 function bindSurface(){
@@ -197,35 +197,42 @@ function render(){
   const dueSection=$('usEventsDueSection'),dueList=$('usEventsDueList');if(dueSection)dueSection.hidden=!due.length;if(dueList)dueList.innerHTML=due.map(row=>eventButton(row,{due:true})).join('');dueList?.querySelectorAll('[data-id]').forEach(btn=>btn.addEventListener('click',()=>editEvent(btn.dataset.id,btn.dataset.occurrence)));
   const doneSection=$('usEventsDoneSection'),doneList=$('usEventsDoneList');if(doneSection)doneSection.hidden=!done.length;if(doneList)doneList.innerHTML=done.map(row=>eventButton(row,{done:true})).join('');doneList?.querySelectorAll('[data-id]').forEach(btn=>btn.addEventListener('click',()=>editEvent(btn.dataset.id,btn.dataset.occurrence)));
 }
+// 1.7.2 (B6): whose events these are. A read that comes back for another account
+// (logout, a new couple) is dropped, and the change of account empties the list.
+let loadedFor='';
+const identityOf=()=>{const p=window.usProfile;return p?`${p.id}:${p.couple_id}`:'';};
 async function loadEventsData(){
   if(!window.usProfile)return false;
+  const who=identityOf();
   const [eventsRes,completionRes,coupleRes,milestoneRes]=await Promise.all([
     sb.from('shared_events').select('id,couple_id,created_by,title,event_date,event_time,location,note,recurs_yearly,created_at,updated_at').eq('couple_id',window.usProfile.couple_id).order('event_date',{ascending:true}),
     sb.from('shared_event_completions').select('id,event_id,occurrence_date,completed_by,xp_awarded,completed_at').eq('couple_id',window.usProfile.couple_id).order('completed_at',{ascending:false}),
     sb.from('couples').select('started_on').eq('id',window.usProfile.couple_id).maybeSingle(),
     sb.from('relationship_milestones').select('milestone_date,kind,months_together,days_together,xp_awarded,awarded_at').eq('couple_id',window.usProfile.couple_id).order('milestone_date',{ascending:false}).limit(24)
   ]);
+  if(identityOf()!==who)return false;
   if(eventsRes.error)throw eventsRes.error;if(completionRes.error)throw completionRes.error;if(coupleRes.error)throw coupleRes.error;if(milestoneRes.error)throw milestoneRes.error;
-  rows=eventsRes.data||[];loadedAt=Date.now();completions=completionRes.data||[];coupleStartedOn=coupleRes.data?.started_on||null;milestones=milestoneRes.data||[];
+  loadedFor=who;rows=eventsRes.data||[];loadedAt=Date.now();completions=completionRes.data||[];coupleStartedOn=coupleRes.data?.started_on||null;milestones=milestoneRes.data||[];
   return true;
 }
 async function hydrateEvents(){
-  if(!window.usProfile)return;const list=$('usEventsList');
-  try{await loadEventsData();render();}
-  catch(error){console.warn('[US Events] load',error);const failed='<div class="us-events-empty">Non riesco a caricare gli eventi. Controlla la connessione e riprova.</div>';if(list)list.innerHTML=failed;const surface=$('noiEventsBody');if(surface&&!loadedAt){surfaceSignature='';surface.innerHTML=failed;}}
+  if(!window.usProfile)return;const list=$('usEventsList'),who=identityOf();
+  try{if(await loadEventsData()===false)return;render();}
+  catch(error){if(identityOf()!==who)return;console.warn('[US Events] load',error);const failed='<div class="us-events-empty">Non riesco a caricare gli eventi. Controlla la connessione e riprova.</div>';if(list)list.innerHTML=failed;const surface=$('noiEventsBody');if(surface&&!loadedAt){surfaceSignature='';surface.innerHTML=failed;}}
 }
 // Oggi refreshes that land together (Daily, Ti penso, foreground) share one
 // in-flight read; a realtime Events change always asks for a fresh one.
 let prioritySourceLoad=null;
 async function getTodayEventPrioritySource({fresh=false}={}){
   if(!window.usProfile)return null;
+  const who=identityOf();
   let load=prioritySourceLoad;
   if(fresh||!load){
     load=loadEventsData();prioritySourceLoad=load;
     const release=()=>{if(prioritySourceLoad===load)prioritySourceLoad=null;};
     load.then(release,release);
   }
-  await load;
+  if(await load===false||identityOf()!==who)return null;
   return upcomingRows().find(row=>row.days_left>=0&&row.days_left<=2)||null;
 }
 // Oggi's "Prossimo impegno" pill follows a save, a delete or a "Fatto" at once,
@@ -248,7 +255,7 @@ function editEvent(id,occurrenceDate=null){
   const when=$('usEventDetailWhen');if(when)when.textContent=capFirst(formatDate(editingOccurrenceDate))+(row.event_time?` · ${String(row.event_time).slice(0,5)}`:'');
   const where=$('usEventDetailWhere');if(where)where.textContent=[row.location||'Luogo da decidere',state==='next'?countdownLower(daysBetween(localTodayISO(),editingOccurrenceDate)):''].filter(Boolean).join(' · ');
   const note=$('usEventDetailNote');if(note){note.textContent=row.note||'';note.hidden=!row.note;}
-  const lead=$('usEventDetailLead');if(lead)lead.textContent=state==='done'?'Festeggiato insieme ♡':state==='due'?'L’avete vissuto? Segnatelo: vale per la vostra Sintonia.':'Quando arriva il giorno potrete segnarlo come vissuto.';
+  const lead=$('usEventDetailLead');if(lead)lead.textContent=state==='done'?'Festeggiato insieme ♡':state==='due'?'L’avete vissuto? Segnatelo: vale punti per il vostro livello.':'Quando arriva il giorno potrete segnarlo come vissuto.';
   if(!comp&&canComplete){completeBtn.hidden=false;completeBtn.disabled=false;completeBtn.innerHTML='<span class="us-icon" data-us-icon="check" aria-hidden="true"></span><span>Segna come vissuto</span>';}
   const hasAnyCompletion=completions.some(c=>c.event_id===row.id);$('usEventDeleteBtn').hidden=hasAnyCompletion?true:false;if(hasAnyCompletion)$('usEventStatus').textContent='Gli eventi già vissuti restano nello storico.';else $('usEventDeleteBtn').hidden=false;
   setFormMode('detail');showForm({focus:false});
@@ -300,6 +307,10 @@ function flushDeepLink(){if(deepLinkPending&&window.usProfile){deepLinkPending=f
 {const input=$('usEventTimeInput');input?.addEventListener('input',(event)=>window.UsQuickTime?.mask(event));input?.addEventListener('blur',()=>{const t=window.UsQuickTime?.normalize(input.value);if(t)input.value=t;});}
 window.hydrateNoiEvents=hydrateNoiEvents;window.openEventEditor=openEventEditor;window.openEvents=openEvents;window.closeEvents=closeEvents;window.beginAddEvent=beginAddEvent;window.editEvent=editEvent;window.cancelEventEdit=cancelEventEdit;window.hydrateEvents=hydrateEvents;window.getTodayEventPrioritySource=getTodayEventPrioritySource;window.completeEvent=completeEvent;
 $('usEventForm')?.addEventListener('submit',saveEvent);$('usEventDeleteBtn')?.addEventListener('click',deleteEvent);$('usEventEditBtn')?.addEventListener('click',editEventFields);$('usEventCompleteBtn')?.addEventListener('click',completeEvent);document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('usEventsOverlay')?.classList.contains('open'))closeEvents();});document.addEventListener('visibilitychange',()=>{if(!document.hidden&&$('usEventsOverlay')?.classList.contains('open'))hydrateEvents();});window.addEventListener('online',()=>{if($('usEventsOverlay')?.classList.contains('open'))hydrateEvents();});
+window.addEventListener('us-identity-change',()=>{
+  if(loadedFor===identityOf())return;
+  rows=[];completions=[];milestones=[];coupleStartedOn=null;loadedAt=0;loadedFor='';surfaceSignature='';prioritySourceLoad=null;
+});
 bindSurface();captureDeepLink();const bootTimer=setInterval(()=>{flushDeepLink();if(window.usProfile)clearInterval(bootTimer);},300);setTimeout(()=>clearInterval(bootTimer),30000);setInterval(()=>{if(!document.hidden&&$('usEventsOverlay')?.classList.contains('open')&&window.usProfile)hydrateEvents();},60000);
 console.info('[US Events] eventi e ricorrenze attivi');
 })();

@@ -38,7 +38,12 @@
 .us-ave-tile svg{display:block;max-width:100%;height:auto}
 .us-ave-tile span{font:700 11px Figtree,sans-serif;color:#f7efe9;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .us-ave-tile small{font:600 10px Figtree,sans-serif;color:#cdbfc6}
-.us-ave-tile.is-locked svg{opacity:.38;filter:grayscale(.6)}
+.us-ave-tile.is-locked :is(svg,.us-ave-art){opacity:.38;filter:grayscale(.6)}
+/* Patch 1.7.2: the tile's drawing as a still picture, in the same box as the drawing it replaces. */
+.us-ave-tile .us-ave-art{position:relative;display:block;max-width:100%;flex:none;overflow:visible}
+/* the name stays over the picture, as it stayed over the drawing */
+.us-ave-tile>span:not(.us-ave-art),.us-ave-tile>small{position:relative}
+.us-ave-art img{position:absolute;display:block;max-width:none;pointer-events:none;user-select:none;-webkit-user-drag:none}
 .us-ave-sws{display:flex;gap:8px;flex-wrap:wrap}
 .us-ave-sw{width:36px;height:36px;border:0;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}
 .us-ave-sw[aria-pressed="true"]{box-shadow:0 0 0 3px #170d17,0 0 0 5px #ff7c96}
@@ -49,8 +54,8 @@
 .us-ave-h{margin:0;font:600 34px/1.1 Fraunces,Georgia,serif}
 .is-esistenti .us-ave-h{font-size:27px;max-width:300px}
 .us-ave-p{margin:0 0 6px;font:500 15px/1.4 Figtree,sans-serif;color:#cdbfc6;max-width:320px}
-.us-ave-cards{display:flex;gap:12px;margin:10px 0 8px;width:100%;justify-content:center}
-.us-ave-card{flex:1;max-width:170px;border:0;border-radius:24px;background:rgba(255,255,255,.06);padding:12px 6px 14px;display:flex;flex-direction:column;align-items:center;gap:4px;box-shadow:inset 0 0 0 2px transparent}
+.us-ave-cards{display:flex;gap:10px;margin:10px 0 8px;width:100%;justify-content:center}
+.us-ave-card{flex:1;min-width:0;max-width:130px;border:0;border-radius:24px;background:rgba(255,255,255,.06);padding:16px 4px 14px;display:flex;flex-direction:column;align-items:center;gap:24px;box-shadow:inset 0 0 0 2px transparent}
 .us-ave-card[aria-pressed="true"]{background:rgba(255,124,150,.16);box-shadow:inset 0 0 0 2px #ff7c96}
 .us-ave-card b{font:800 17px Figtree,sans-serif}
 .us-ave-card svg{display:block}
@@ -94,5 +99,5 @@ html.us-onboarding-active:root body > div#usAvatarEditor#usAvatarEditor{visibili
 .ov-duo:has(.us-avatar.is-long){padding-bottom:32px}
 /* Hats stand above the head's box: room under the sheet's title; in the scrolling sheet the duo never shrinks under its avatars. */
 .us-angolo-duo:has(.us-avatar){padding-top:20px;flex-shrink:0}
-/* The island's two avatars are 28 px (personaggi.js): the bubble's tail under the centre of yours. */
-.top.us-premium-top:has(#usIsola .us-avatar) .us-fumetto[data-speaker="me"]{--us-fumetto-tail:calc(min(262px,calc(100vw - 48px)) / 2 + 14px - var(--us-isola-group-w,177px) / 2)}
+/* The island's two avatars (personaggi.js): the bubble's tail under the centre of yours. */
+.top.us-premium-top:has(#usIsola .us-avatar) .us-fumetto[data-speaker="me"]{--us-fumetto-tail:calc(min(262px,calc(100vw - 48px)) / 2 + 16px - var(--us-isola-group-w,185px) / 2)}

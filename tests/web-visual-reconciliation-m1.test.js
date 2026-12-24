@@ -115,7 +115,7 @@ test('M1.6 rende Home full-bleed senza cambiare il padding globale delle seconda
   const css = read('identity.css') + read('fix4.css') + read('styles.css');
   // M12B.1: Oggi fits by dropping the nav clearance of .app, never by clipping overflow.
   assert.match(css, /#home\.page\.active\{padding-bottom:0!important\}/);
-  assert.match(css, /body:has\(#home\.page\.active\) \.app\{padding-bottom:0!important\}/);
+  assert.match(css, /body:is\(\[data-us-page=\"home\"\],#x\.x\.x\) \.app\{padding-bottom:0!important\}/);
   assert.match(css, /#home \.home-hero-only\{[^}]*height:calc\(var\(--us-viewport-height\) - var\(--us-safe-top\)\)!important[^}]*min-height:0!important/);
   assert.match(css, /#home \.home-distance-pill\{[^}]*bottom:calc\(var\(--us-nav-height\) \+ var\(--us-safe-bottom\) \+ 18px\)!important/);
   assert.match(css, /#home \.push-optin-card\{[^}]*bottom:calc\(var\(--us-nav-height\) \+ var\(--us-safe-bottom\) \+ 70px\)!important/);

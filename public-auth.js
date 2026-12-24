@@ -39,6 +39,34 @@
     && value.length >= PASSWORD_MIN && value.length <= PASSWORD_MAX && !/^\s|\s$/.test(value);
   const GENERIC_MAIL = 'Se l’indirizzo ha un account, troverai le istruzioni nella tua email.';
   const TRY_AGAIN = 'Operazione non disponibile adesso. Attendi qualche minuto e riprova.';
+  // Bug hunting 18/12/2026: Supabase refuses these for good, waiting changes nothing.
+  const SAME_PASSWORD = 'La nuova password deve essere diversa da quella di prima.';
+  const WEAK_PASSWORD = 'Questa password è troppo facile da indovinare. Scegline un’altra.';
+  const PASSWORD_UPDATED = 'Password aggiornata. Ora accedi con la nuova password.';
+  const passwordRefusal = error => {
+    const code = String(error?.code || '');
+    return code === 'same_password' ? SAME_PASSWORD : code === 'weak_password' ? WEAK_PASSWORD : TRY_AGAIN;
+  };
+  // Patch 1.7.2 (17/12/2026): what the email link brought, read from the address alone,
+  // before supabase-js consumes it. Both the hash (implicit flow) and the query count.
+  function linkParams(loc) {
+    const out = new Map();
+    try {
+      for (const part of [String(loc?.search || '').replace(/^\?/, ''), String(loc?.hash || '').replace(/^#/, '')]) {
+        for (const [key, value] of new URLSearchParams(part)) if (!out.has(key)) out.set(key, value);
+      }
+    } catch (_) {}
+    return out;
+  }
+  const isRecoveryRedirect = loc => linkParams(loc).get('type') === 'recovery';
+  // Supabase sends an expired or already used link back with error and error_description
+  // (or error_code): never open the account in silence then.
+  function authLinkError(loc) {
+    const params = linkParams(loc);
+    const code = params.get('error_code') || (params.has('error_description') ? params.get('error') : '');
+    return code ? String(code).slice(0, 64) : '';
+  }
+  const LINK_EXPIRED = 'Questo link non è più valido: ogni link vale una volta sola e per poco tempo. Scrivi la tua email e te ne mandiamo uno nuovo.';
   function isStagingEndpoint(url) {
     if (!STAGING_ORIGIN) return false;
     try { return new URL(url).origin === STAGING_ORIGIN; } catch (_) { return false; }
@@ -63,6 +91,8 @@
     const VERIFY_GAP_MS = 15000, VERIFY_TRIES = 12;
     let verifyTries = 0, lastVerifyTry = -Infinity;
     let recoveryActive = false;
+    // A line for the sign-in that the SIGNED_OUT reset must not erase (takeNotice).
+    let notice = null;
     const state = () => Object.freeze({ mode, message, kind, pending, recoveryActive });
     const notify = () => { onChange(state()); return state(); };
     const publish = (text, status = 'neutral') => { message = text; kind = status; return notify(); };
@@ -105,7 +135,7 @@
             return { ok: false, kind: 'confirmation_required' };
           }
           if (error && !/user[_-]?already[_-]?(?:exists|registered)|email[_-]?exists|already[_-]?registered/i.test(String(error.code || ''))) {
-            publish(TRY_AGAIN, 'error');
+            publish(passwordRefusal(error), 'error');
             return { ok: false, kind: 'provider' };
           }
           verificationEmail = e;
@@ -185,6 +215,15 @@
       mode = 'new-password';
       return publish('');
     }
+    // The email link no longer works: «Password dimenticata» says so and asks for a new one.
+    function linkExpired() {
+      if (recoveryActive) return state();
+      epoch++;
+      pending = false;
+      verificationEmail = ''; verificationPassword = '';
+      mode = 'forgot';
+      return publish(LINK_EXPIRED, 'error');
+    }
     async function completeRecovery({ password, confirm }) {
       if (!recoveryActive || mode !== 'new-password') return { ok: false, kind: 'recovery_not_authorized' };
       if (!passwordValid(password)) { publish('Usa una password di almeno 10 caratteri (massimo 72).', 'error'); return { ok: false }; }
@@ -193,13 +232,18 @@
         try {
           const { error } = await auth.updateUser({ password });
           if (!alive(ticket)) return { ok: false, kind: 'stale' };
-          if (error) { publish(TRY_AGAIN, 'error'); return { ok: false, kind: 'provider' }; }
+          if (error) { publish(passwordRefusal(error), 'error'); return { ok: false, kind: 'provider' }; }
+          // The password is changed: whatever happens next, the sign-in says so.
+          // supabase-js announces SIGNED_OUT before signOut resolves and the app
+          // resets this controller then: the line waits in notice for the sign-in.
+          // recoveryActive stays until the session is gone: a boot started meanwhile
+          // (USER_UPDATED) must not open the couple with the recovery session.
+          notice = { text: PASSWORD_UPDATED, kind: 'success' };
           // Recovered session must not automatically open couple-private data.
-          await auth.signOut({ scope: 'local' });
-          if (!alive(ticket)) return { ok: false, kind: 'stale' };
+          try { await auth.signOut({ scope: 'local' }); } catch (_) { /* the boot finds what is left */ }
           recoveryActive = false;
           mode = 'login';
-          publish('Password aggiornata. Ora accedi con la nuova password.', 'success');
+          publish(PASSWORD_UPDATED, 'success');
           return { ok: true };
         } catch (_) {
           if (alive(ticket)) publish(TRY_AGAIN, 'error');
@@ -207,13 +251,24 @@
         }
       });
     }
+    // «Annulla» on the new password: the recovery session goes, the password stays the old one.
+    async function cancelRecovery() {
+      if (!recoveryActive || pending) return { ok: false, kind: 'busy' };
+      epoch++;
+      pending = true;
+      // As above: recoveryActive goes only with the session.
+      try { await auth.signOut({ scope: 'local' }); } catch (_) { /* the boot finds what is left */ }
+      finally { pending = false; recoveryActive = false; mode = 'login'; publish(''); }
+      return { ok: true };
+    }
+    function takeNotice() { const out = notice; notice = null; return out; }
     function reset() {
       epoch++; pending = false; mode = 'login';
       verificationEmail = ''; verificationPassword = ''; recoveryActive = false;
       return publish('');
     }
     return Object.freeze({ get state() { return state(); }, navigate, register, resend, enterIfVerified, forgot,
-      onRecoverySession, completeRecovery, reset });
+      onRecoverySession, linkExpired, completeRecovery, cancelRecovery, takeNotice, reset });
   }
   // A Google account (google-auth.js needsTerms) ticks the same 18+ and Terms
   // box once; it is recorded on the account exactly as the sign-up records it.
@@ -234,13 +289,15 @@
     if (!actions || !node('usSignup') || !node('usRecovery')) return null;
     actions.hidden = false;
     const ids = { signup: 'usSignup', verify: 'usVerifyEmail', forgot: 'usForgotPassword', 'new-password': 'usRecovery' };
-    const statuses = { signup: 'usSignupStatus', verify: 'usVerifyStatus',
+    const statuses = { login: 'loginStatus', signup: 'usSignupStatus', verify: 'usVerifyStatus',
       forgot: 'usForgotStatus', 'new-password': 'usRecoveryStatus' };
     // "Crea account" waits for the 18+ and Terms box.
     const terms = node('usSignupTerms');
     const accepted = () => terms?.checked === true;
+    const legalSuffix = globalThis.UsI18n?.locale === 'en' ? '-en' : '';
     for (const link of doc.querySelectorAll?.('[data-us-legal]') || []) {
-      const url = legalUrl(LEGAL_URLS[link.dataset.usLegal]);
+      const base = LEGAL_URLS[link.dataset.usLegal];
+      const url = legalUrl(base && legalSuffix ? `${base}${legalSuffix}` : base);
       if (url) { link.href = url; link.target = '_blank'; link.rel = 'noopener noreferrer'; }
     }
     // While it works the button says what is happening (the design's busy()):
@@ -333,19 +390,25 @@
       node('usRecoveryConfirm').value = '';
       return ctrl.completeRecovery({ password, confirm });
     });
+    node('usRecoveryCancel')?.addEventListener('click', () => ctrl.cancelRecovery());
     return Object.freeze({
       get recoveryActive() { return ctrl.state.recoveryActive; },
+      takeNotice() { return ctrl.takeNotice(); },
       onRecoverySession() {
         ctrl.onRecoverySession();
         openStep('usRecovery');
         node('usRecoveryPassword')?.focus();
         return true;
       },
+      onLinkError() {
+        ctrl.linkExpired();
+        return ctrl.state.mode === 'forgot';
+      },
       reset() { ctrl.reset(); },
       go
     });
   }
-  return Object.freeze({ isStagingEndpoint, isProductionEndpoint, publicAuthEnabled,
+  return Object.freeze({ isStagingEndpoint, isProductionEndpoint, publicAuthEnabled, isRecoveryRedirect, authLinkError,
     PRODUCTION_SIGNUP_RELEASED, PASSWORD_MIN, PASSWORD_MAX, LEGAL_URLS, legalUrl,
     cleanEmail, emailValid, passwordValid, createController, acceptTerms, mount });
 });

@@ -189,11 +189,11 @@ function install(w){
   }
   function since(started){
     const n=dayNumber(started);if(!Number.isFinite(n))return '';
-    try{return `Dal ${new Date(n*86400000+43200000).toLocaleDateString(tag(),{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'})}`;}catch(_){return '';}
+    try{const day=new Date(n*86400000+43200000).toLocaleDateString(tag(),{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'});return globalThis.usIl?.(day,'Dal')??`Dal ${day}`;}catch(_){return '';}
   }
   function paintList(){
     const together=relationship(state?.started_on);
-    const entries=[{id:'together',title:'Insieme da',value:together?.value||'',unit:together?.unit||'',date:since(state?.started_on),detail:together?`${together.value} ${together.unit}`:'Imposta la data in Noi → Impostazioni',disabled:!together},...(state?.items||[]).map(e=>({id:e.id,title:e.title,value:display(e)?.value||'',unit:display(e)?.unit||'',date:when(e),detail:[display(e)?.value,display(e)?.unit].filter(Boolean).join(' ')}))];
+    const entries=[{id:'together',title:'Insieme da',value:together?.value||'',unit:together?.unit||'',date:since(state?.started_on),detail:together?`${together.value} ${together.unit}`:'Imposta la data in Impostazioni › Data della relazione',disabled:!together},...(state?.items||[]).map(e=>({id:e.id,title:e.title,value:display(e)?.value||'',unit:display(e)?.unit||'',date:when(e),detail:[display(e)?.value,display(e)?.unit].filter(Boolean).join(' ')}))];
     // The number leads the row (as on Oggi); the accessible name keeps the original reading order.
     $('usCountdownList').innerHTML=entries.map(e=>`<div class="us-countdown-row"><button type="button" data-countdown-select="${esc(e.id)}" aria-pressed="${state?.active_id===e.id}" aria-label="${esc(e.title)}, ${esc(e.detail)}" ${busy||e.disabled||!state?'disabled':''}><span class="us-countdown-check" aria-hidden="true">${state?.active_id===e.id?'●':'○'}</span>${e.value?`<strong class="us-countdown-value">${esc(e.value)}</strong>`:''}<span class="us-countdown-copy"><b${e.id==='together'?'':' translate="no"'}>${esc(e.title)}</b><small>${esc(e.value?(e.date||e.unit):e.detail)}</small>${state?.active_id===e.id?'<em>In Oggi</em>':''}</span></button><button type="button" class="us-countdown-edit" data-countdown-edit="${esc(e.id)}" aria-label="Modifica ${esc(e.title)}" ${busy||e.disabled||!state?'disabled':''}><span class="us-icon" data-us-icon="pencil" aria-hidden="true"></span></button></div>`).join('');
     $('usCountdownHide').setAttribute('aria-pressed',String(state?.active_id===null));
@@ -400,7 +400,7 @@ function install(w){
   $('usCountdownStyles')?.addEventListener('click',event=>{
     const pick=event.target.closest('[data-countdown-style-pick]');if(!pick||!draft||busy)return;
     const s=STYLES.find(s=>s.id===pick.dataset.countdownStylePick);if(!s)return;
-    if(!available(s.id,progression())){w.toast?.(`Si sblocca al livello ${s.level} di Sintonia`,{quiet:true,icon:'lock-simple'});return;}
+    if(!available(s.id,progression())){w.toast?.(`Si sblocca al livello ${s.level}`,{quiet:true,icon:'lock-simple'});return;}
     draft.style=s.id;touched=true;styleTiles();
     // Since 13/12/2026 every style has its own drawing: the sample is rebuilt, then pops (mockup).
     preview();const art=$('usCountdownPreview').querySelector('.us-countdown-art');
@@ -426,7 +426,7 @@ function install(w){
     event.preventDefault();if(!draft||busy||!state)return;
     // A style not (or no longer) unlocked would be refused by the server: said here instead.
     const style=STYLES.find(s=>s.id===draft.style);
-    if(style?.reward&&!available(style.id,progression()))return fieldError(`Si sblocca al livello ${style.level} di Sintonia`);
+    if(style?.reward&&!available(style.id,progression()))return fieldError(`Si sblocca al livello ${style.level}`);
     let next=copy();
     if(draft.id==='together')next={...next,together_style:draft.style,active_id:'together'};
     else{

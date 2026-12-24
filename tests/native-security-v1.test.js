@@ -345,6 +345,67 @@ test('N1 verifica sessione indeterminata: dopo la biometria resta bloccata', asy
   assert.equal(env.nodes.get('usAppLockPrimary').textContent, 'Riprova');
 });
 
+// Blocco D2 (piano Antigravity, 18/12/2026): after the fingerprint the native side is
+// locked: false, so «Riprova» must ask the session again and never open on that alone.
+// Waits on the state (not a fixed number of ticks): steady also on a busy PC.
+async function until(ready, times = 200) { for (let i = 0; i < times && !ready(); i += 1) await tick(); await settle(); }
+test('N1 D2 verdetto unknown dopo lo sblocco: «Riprova» ricontrolla la sessione e resta bloccata se è ancora unknown', async () => {
+  const owner = await sha256(USER);
+  const plugin = makePlugin(nativeStatus({ enabled: true, ownerHash: owner }));
+  const env = loadAppLock({ plugin });
+  const verdicts = ['unknown', 'unknown', 'valid'];
+  const order = [];
+  env.lock.configure({
+    verifySession: async () => { order.push('verify'); return verdicts.shift(); },
+    accountLogin: async () => { order.push('destroy-session'); return true; },
+    reload: () => order.push('reload')
+  });
+  let result = null;
+  env.lock.gate({ userId: USER }).then((value) => { result = value; });
+  await until(() => env.nodes.get('usAppLock').dataset.mode === 'error');
+  assert.equal(plugin.calls.filter(([name]) => name === 'unlock').length, 1, 'la biometria è passata');
+  assert.equal(plugin.current.locked, false, 'il nativo ora dice locked: false');
+  assert.equal(env.nodes.get('usAppLock').dataset.mode, 'error');
+  assert.equal(order.length, 1);
+
+  env.nodes.get('usAppLockPrimary').click();
+  await until(() => order.length >= 2);
+  assert.deepEqual(order, ['verify', 'verify'], '«Riprova» richiama la verifica della sessione');
+  assert.equal(result, null, 'ancora unknown: l’app non si apre');
+  assert.equal(env.lock._state().phase, 'locked');
+  assert.equal(env.html.classList.contains('us-app-locked'), true);
+  assert.equal(env.app.getAttribute('inert'), '', 'il contenuto privato resta non interagibile');
+  assert.equal(env.nodes.get('usAppLock').dataset.mode, 'error');
+  assert.equal(env.nodes.get('usAppLockPrimary').textContent, 'Riprova');
+  assert.equal(plugin.calls.filter(([name]) => name === 'unlock').length, 1, 'nessun secondo prompt biometrico');
+
+  env.nodes.get('usAppLockPrimary').click();
+  await until(() => result !== null);
+  assert.deepEqual(order, ['verify', 'verify', 'verify']);
+  assert.equal(result, 'open', 'sessione confermata: solo ora si apre');
+  assert.equal(env.html.classList.contains('us-app-locked'), false);
+});
+
+test('N1 D2 verdetto unknown poi invalid a «Riprova»: si va al login, mai aperta', async () => {
+  const owner = await sha256(USER);
+  const plugin = makePlugin(nativeStatus({ enabled: true, ownerHash: owner }));
+  const env = loadAppLock({ plugin });
+  const verdicts = ['unknown', 'invalid'];
+  const order = [];
+  env.lock.configure({
+    verifySession: async () => { order.push('verify'); return verdicts.shift(); },
+    accountLogin: async () => { order.push('destroy-session'); return true; },
+    reload: () => order.push('reload')
+  });
+  let result = null;
+  env.lock.gate({ userId: USER }).then((value) => { result = value; });
+  await until(() => env.nodes.get('usAppLock').dataset.mode === 'error');
+  env.nodes.get('usAppLockPrimary').click();
+  await until(() => result !== null);
+  assert.deepEqual(order, ['verify', 'verify', 'destroy-session', 'reload']);
+  assert.equal(result, 'account-login');
+});
+
 test('N1 biometria cambiata (nuova impronta / Face ID): solo accesso con account', async () => {
   const owner = await sha256(USER);
   const plugin = makePlugin(nativeStatus({ enabled: true, ownerHash: owner }), { unlock: () => nativeError('invalidated') });
@@ -544,14 +605,14 @@ test('N1 settings: riga locale, logout rimuove la protezione solo dopo signOut',
 test('N1 HTML/CSS: lo shield copre tutto e il lock sta sopra ogni layer', () => {
   const html = read('index.html');
   const css = read('app-lock.css');
-  const body = html.indexOf('<body>');
+  const body = html.indexOf('<body ');
   assert.ok(html.indexOf('id="usAppLock"') > body && html.indexOf('id="usAppLock"') < html.indexOf('id="authOverlay"'));
   assert.ok(html.indexOf('href="/app-lock.css') < body, 'CSS del lock bloccante nel head');
   assert.ok(html.indexOf('src="/app-lock.js') > html.indexOf('src="/platform.js') && html.indexOf('src="/app-lock.js') < html.indexOf('src="/app.js'));
   assert.match(css, /html\.us-app-lock-pending body > :not\(#usAppLock\),\s*html\.us-app-locked body > :not\(#usAppLock\)\{\s*visibility:hidden!important;/);
   assert.match(read('ui-foundation.css'), /--us-layer-app-lock:2147483000;/);
   const build = read('scripts/build-capacitor-web.mjs');
-  assert.match(build, /<html lang="it" class="us-app-lock-pending">/);
+  assert.match(build, /<html lang="it" class="us-app-lock-pending"/);
   for (const file of ['scripts/build-capacitor-web.mjs', 'scripts/build-cloudflare-pages.mjs']) {
     assert.match(read(file), /'app-lock\.js',\r?\n  'app-lock\.css',/);
   }

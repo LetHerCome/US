@@ -112,7 +112,8 @@ test('Come stai: my avatar in the sheet and in the pill, the emoji stay without 
   const read = (file) => fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
   const js = read('member-status.js');
   assert.match(js, /putFace\(button\.querySelector\('\.us-status-emoji'\), myFace\(s\.key, 54\), s\.emoji\)/);
-  assert.match(js, /putFace\(pill\.querySelector\('\[data-status-mine-emoji\]'\), mine \? myFace\(mine\.key, 26\) : '', mine \? mine\.emoji : ''\)/);
+  // Patch 1.7.2: the pill size (UsPersonaggi.AV_SIZE.pill, 32 px)
+  assert.match(js, /putFace\(pill\.querySelector\('\[data-status-mine-emoji\]'\), mine \? myFace\(mine\.key, w\.UsPersonaggi\?\.AV_SIZE\?\.pill \|\| 32\) : '', mine \? mine\.emoji : ''\)/);
   assert.match(js, /if \(!html\) \{ if \(el\.__usHtml !== emoji\) \{ el\.textContent = emoji;/);
   assert.match(js, /if \(opened\(\)\) paintFaces\(\);/);
   assert.match(read('member-status.css'), /\.us-status-emoji\.is-char\{/);

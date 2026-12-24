@@ -375,14 +375,14 @@ const fmt = (n) => (Number(n) || 0).toLocaleString(window.UsI18n?.tag || 'it-IT'
 // «mancano 40 punti», «manca 1 punto».
 const pointsLeft = (n) => (Number(n) === 1 ? 'manca 1 punto' : `mancano ${fmt(n)} punti`);
 const canAnimate = (el) => typeof el?.animate === 'function' && !reducedMotion();
-// "+35 XP · Evento vissuto · Sintonia": rises, holds and leaves (1550 ms).
+// "+35 XP · Evento vissuto": rises, holds and leaves (1550 ms).
 function xpPop(n, label) {
   const xp = Math.round(Number(n) || 0);
   if (xp <= 0 || typeof document.createElement !== 'function' || !document.body) return false;
   const pop = document.createElement('div');
   pop.className = 'us-xp-pop';
   pop.setAttribute('role', 'status');
-  pop.innerHTML = `<b>+${xp} punti</b><small>${esc(label ? `${label} · Sintonia` : 'Sintonia')}</small>`;
+  pop.innerHTML = `<b>+${xp} punti</b><small>${esc(label || 'Il vostro angolo')}</small>`;
   document.body.appendChild(pop);
   const done = () => pop.remove();
   if (!canAnimate(pop)) { setTimeout(done, 1500); return true; }
@@ -790,23 +790,25 @@ function renderRhythm(next = state) {
   const block = $('usProgressionRhythm');
   if (block && block.hidden !== !SINTONIA_SHOW_RITMO) block.hidden = !SINTONIA_SHOW_RITMO;
   const days = Math.max(0, Number(next.rhythm_days) || 0);
-  const compact = days === 1 ? '1 giorno' : `${days} giorni`;
   const value = $('usProgressionRhythmValue');
   const copy = $('usProgressionRhythmCopy');
   // La vostra settimana (Il vostro angolo, 25/11/2026): «3 giorni di fila»,
   // a heart for each day; with none, an invitation, never an empty score.
-  setText(value, days > 0 ? `${compact} di fila` : '');
+  setText(value, days > 0 ? (days === 1 ? '1 giorno di fila' : `${days} giorni di fila`) : '');
   setText(copy, next.rhythm_today
     ? 'Oggi c’eravate.'
     : days > 0 ? 'Una piccola cosa oggi mantiene il Ritmo.' : 'Iniziate oggi: basta una risposta alla domanda.');
   const segments = Array.from($('usProgressionRhythmDays')?.children || []);
   const last = next.rhythm_today ? segments.length - 1 : segments.length - 2;
   segments.forEach((segment, i) => segment.classList?.toggle?.('on', i <= last && i > last - days));
-  // The seven days end today: each knows its weekday (L M M G V S D), today is marked.
+  // The seven days end today: each knows its weekday (L M M G V S D), today is marked;
+  // the initials follow the app's language (S M T W T F S in English).
   const today = new Date();
+  let initial = (d) => 'DLMMGVS'[d.getDay()];
+  try { const f = new Intl.DateTimeFormat(window.UsI18n?.tag || 'it-IT', { weekday: 'narrow' }); initial = (d) => f.format(d); } catch (_) { /* the Italian letters */ }
   segments.forEach((segment, i) => {
     const day = new Date(today.getFullYear(), today.getMonth(), today.getDate() - (segments.length - 1 - i));
-    segment.dataset && (segment.dataset.day = 'DLMMGVS'[day.getDay()]);
+    segment.dataset && (segment.dataset.day = initial(day));
     segment.classList?.toggle?.('today', i === segments.length - 1);
   });
   const hub = $('noiHubResonanceMeta');
@@ -1448,7 +1450,7 @@ $('usProgressionRewards')?.addEventListener('click', async (event) => {
     return;
   }
   if (data.locked === 'true') {
-    window.toast?.(`Si sblocca al livello ${data.level || ''} di Sintonia`, { quiet: true, icon: 'lock' });
+    window.toast?.(`Si sblocca al livello ${data.level || ''}`, { quiet: true, icon: 'lock' });
     if (canAnimate(tile)) tile.animate([{ translate: '0 0' }, { translate: '-5px 0' }, { translate: '5px 0' }, { translate: '-3px 0' }, { translate: '0 0' }], { duration: 320 });
     return;
   }
@@ -1575,7 +1577,8 @@ function syncIdentityLook() {
   if (!key) {
     state = null;
     const root = document.documentElement;
-    for (const name of ['usTheme', 'usAccent', 'usEffect', 'usRing', 'usSticker']) delete root.dataset[name];
+    // 1.7.2 (B6): the Ti penso effect too, never the previous person's.
+    for (const name of ['usTheme', 'usAccent', 'usEffect', 'usRing', 'usSticker', 'usThinkFx']) delete root.dataset[name];
     syncSplashTheme('');
     applyLook(null);
     return;

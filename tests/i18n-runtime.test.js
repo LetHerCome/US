@@ -25,6 +25,15 @@ test('i18n: exact text, whitespace and patterns with names in any order', () => 
   assert.equal(I18n.lookup(dict, '12:30'), null, 'numbers and symbols are never looked up');
 });
 
+// Bug hunting 18/12/2026: Noi › Eventi joins "tra 18 giorni · 20:00 · ogni anno" in one text.
+test('i18n: a part of a joined line that is itself a pattern is translated too', () => {
+  const dict = I18n.compile({ '{a} · {b}': '{a} · {b}', '{a} · {b} · {c}': '{a} · {b} · {c}', 'tra {n} giorni': 'in {n} days', 'ogni anno': 'every year', Festeggiato: 'Celebrated' });
+  assert.equal(I18n.lookup(dict, 'tra 18 giorni · 20:00'), 'in 18 days · 20:00');
+  assert.equal(I18n.lookup(dict, 'tra 18 giorni · 20:00 · ogni anno'), 'in 18 days · 20:00 · every year');
+  assert.equal(I18n.lookup(dict, 'Festeggiato · tra 3 giorni'), 'Celebrated · in 3 days');
+  assert.equal(I18n.lookup(dict, 'Bea · Mare'), null, 'parts nobody translates leave the line as it is');
+});
+
 test('i18n: the phone language decides unless this device chose one', () => {
   const win = (href, languages, saved) => {
     const store = new Map(saved ? [[I18n.STORE_KEY, saved]] : []);
@@ -96,6 +105,25 @@ test('i18n browser: an English phone sees the parsed page and later changes in E
     const dialog = new Promise((resolve) => page.once('dialog', async (d) => { resolve(d.message()); await d.dismiss(); }));
     await page.evaluate(() => { window.confirm('Vuoi davvero uscire?'); });
     assert.equal(await dialog, 'Do you really want to sign out?');
+  });
+});
+
+// Bug hunting 18/12/2026: a textarea's own text is what people write, but its
+// placeholder is UI ("Scrivi…" under the question of the day stayed Italian).
+test('i18n browser: a textarea keeps what was written and gets its placeholder in English', async (t) => {
+  await withPage(t, 'en', '<textarea id="ta" placeholder="Scrivi qualcosa">Oggi</textarea><div id="host"></div>', async (page) => {
+    const out = await page.evaluate(async () => {
+      const added = document.createElement('textarea');
+      added.placeholder = 'Oggi';
+      document.getElementById('host').append(added);
+      const ta = document.getElementById('ta');
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      const first = { parsed: ta.placeholder, value: ta.value, added: added.placeholder };
+      ta.setAttribute('placeholder', 'Oggi');
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      return { ...first, changed: ta.placeholder };
+    });
+    assert.deepEqual(out, { parsed: 'Write something', value: 'Oggi', added: 'Today', changed: 'Today' });
   });
 });
 

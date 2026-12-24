@@ -184,6 +184,41 @@ test('recovery token must be represented by Supabase PASSWORD_RECOVERY event, th
   assert.equal(ctrl.state.mode,'login');
 });
 
+// Bug hunting 18/12/2026: supabase-js announces SIGNED_OUT (and the app resets the
+// controller) before signOut resolves; the confirmation must still reach the sign-in.
+test('recovery: «Password aggiornata» survives the SIGNED_OUT reset and waits for the sign-in line',async()=>{
+  const auth=fakeAuth();let ctrl;
+  auth.signOut=async x=>{auth.calls.push(['signOut',x]);ctrl.reset();return {error:null};};
+  ctrl=S31.createController({auth});
+  ctrl.onRecoverySession();
+  const result=await ctrl.completeRecovery({password:SAMPLE_PASSWORD,confirm:SAMPLE_PASSWORD});
+  assert.equal(result.ok,true);
+  assert.equal(ctrl.state.mode,'login');
+  assert.deepEqual(ctrl.takeNotice(),{text:'Password aggiornata. Ora accedi con la nuova password.',kind:'success'});
+  assert.equal(ctrl.takeNotice(),null,'said once');
+});
+
+test('recovery: the same or a weak password says so; Annulla leaves without changing it',async()=>{
+  for(const [code,text] of [['same_password',/diversa da quella di prima/],['weak_password',/troppo facile/]]){
+    const auth=fakeAuth();
+    auth.updateUser=async x=>{auth.calls.push(['updateUser',x]);return {error:{code,status:422,message:'x'}};};
+    const ctrl=S31.createController({auth});
+    ctrl.onRecoverySession();
+    const result=await ctrl.completeRecovery({password:SAMPLE_PASSWORD,confirm:SAMPLE_PASSWORD});
+    assert.equal(result.ok,false);
+    assert.match(ctrl.state.message,text);
+    assert.equal(ctrl.state.mode,'new-password');
+  }
+  const auth=fakeAuth(),ctrl=S31.createController({auth});
+  ctrl.onRecoverySession();
+  const out=await ctrl.cancelRecovery();
+  assert.equal(out.ok,true);
+  assert.deepEqual(auth.calls.map(x=>x[0]),['signOut']);
+  assert.equal(ctrl.state.recoveryActive,false);
+  assert.equal(ctrl.state.mode,'login');
+  assert.equal(ctrl.takeNotice(),null);
+});
+
 test('S3.1 isolated preview switches only browser backend and Auth storage, never production source',async()=>{
   const {isolateStagingPreview} = await import('../scripts/build-s31-staging-preview.mjs');
   const fakeKey='sb_publishable_'+'A'.repeat(36);
@@ -327,4 +362,48 @@ test('beta fix 28/10: the verify step stays far below the sign-in rate limit (30
   for (t = 1000; t <= 600000; t += 1000) await ctrl.enterIfVerified(t);
   assert.ok(tries() <= 12, `${tries()} tries`);
   assert.equal((await ctrl.enterIfVerified(t + 60000)).kind, 'wait', 'then it stops: «Torna all\u2019accesso» still works');
+});
+
+// Patch 1.7.2 (17/12/2026): the recovery link must ask for the new password, and a link
+// that no longer works must say so, never open the account in silence.
+const at = (href) => new URL(href);
+test('1.7.2: a recovery link is recognised from the URL alone, before supabase-js reads it', () => {
+  assert.equal(S31.isRecoveryRedirect(at('https://app.uscouple.app/#access_token=a&refresh_token=b&type=recovery')), true, 'implicit flow');
+  assert.equal(S31.isRecoveryRedirect(at('https://app.uscouple.app/?code=abc&type=recovery')), true, 'query');
+  assert.equal(S31.isRecoveryRedirect(at('https://app.uscouple.app/#access_token=a&type=signup')), false);
+  assert.equal(S31.isRecoveryRedirect(at('https://app.uscouple.app/#access_token=a&type=recoveryX')), false);
+  assert.equal(S31.isRecoveryRedirect(at('https://app.uscouple.app/#invito=ABC')), false);
+  assert.equal(S31.isRecoveryRedirect(null), false);
+});
+
+test('1.7.2: an email link that no longer works is recognised (expired or already used)', () => {
+  assert.equal(S31.authLinkError(at('https://app.uscouple.app/#error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid+or+has+expired')), 'otp_expired');
+  assert.equal(S31.authLinkError(at('https://app.uscouple.app/?error=server_error&error_description=x')), 'server_error');
+  assert.equal(S31.authLinkError(at('https://app.uscouple.app/#access_token=a&type=recovery')), '');
+  assert.equal(S31.authLinkError(at('https://app.uscouple.app/?error=1')), '', 'an error needs Supabase\u2019s description or code');
+  assert.equal(S31.authLinkError(null), '');
+});
+
+test('1.7.2: a link that no longer works opens «Password dimenticata» with a clear message', () => {
+  const ctrl = S31.createController({ auth: fakeAuth() });
+  const s = ctrl.linkExpired();
+  assert.equal(s.mode, 'forgot');
+  assert.equal(s.kind, 'error');
+  assert.match(s.message, /link non è più valido/);
+  assert.doesNotMatch(s.message, /Francesco|Beatrice/);
+  ctrl.onRecoverySession();
+  assert.equal(ctrl.linkExpired().mode, 'new-password', 'a recovery session in progress always wins');
+});
+
+test('1.7.2: app.js reads the link before createClient and keeps the couple closed', () => {
+  const app = read('app.js');
+  const flag = app.indexOf('UsPublicAuthS31?.isRecoveryRedirect?.(location)');
+  const client = app.indexOf('window.supabase.createClient(SB_URL');
+  assert.ok(flag > 0 && flag < client, 'the recovery link is noted before supabase-js consumes it');
+  const linkError = app.indexOf('UsPublicAuthS31?.authLinkError?.(location)');
+  assert.ok(linkError > 0 && linkError < client, 'the expired link is noted before supabase-js reads it');
+  const init = app.slice(app.indexOf('async function initCloud(){'));
+  assert.ok(init.indexOf('usRecoveryRedirect') < init.indexOf('sb.auth.getSession()'), 'initCloud stops before restoring any session');
+  assert.ok(init.indexOf('usAuthLinkError') < init.indexOf('sb.auth.getSession()'));
+  assert.match(read('i18n-en.js'), /link non è più valido/, 'the message has its English');
 });

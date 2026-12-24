@@ -124,7 +124,7 @@ test('Oggi looks: themes never restyle global US — only --oggi-* tokens consum
   // Token blocks: one per theme, and the seasons of Stagioni (Sintonia V2) on top of theirs.
   const consumers = [...lookCss.matchAll(/^(html\[data-us-oggi-theme[^{]*)\{/gm)].map((m) => m[1]).filter((sel) => !/^html\[data-us-oggi-theme="[a-z]+"\](\[data-us-oggi-season="[a-z]+"\])?,/.test(sel));
   assert.ok(consumers.length > 3);
-  for (const sel of consumers) assert.match(sel, /#home|#homeHero|body:has\(#home\.page\.active\)/, `scoped to Oggi: ${sel}`);
+  for (const sel of consumers) assert.match(sel, /#home|#homeHero|body:is\(\[data-us-page=\"home\"\],#x\.x\.x\)/, `scoped to Oggi: ${sel}`);
   assert.doesNotMatch(lookCss, /data-us-theme=/, 'the global Atmosfera US stays progression.css territory');
   assert.match(read('progression.css'), /:root\[data-us-theme="rose"\]/, 'and keeps working');
 });

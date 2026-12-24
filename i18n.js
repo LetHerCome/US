@@ -29,6 +29,13 @@
   const CAPTURE = (name) => (NUMERIC.test(name) ? '([0-9][0-9.,]*)' : name === 'date' ? '((?=[^0-9]*[0-9]).+?)' : '(.+?)');
   const dictionaries = new Map();
 
+  // The two names of the couple (app.js, resolveUsIdentity): «Rosa ti pensa» is
+  // «Rosa is thinking of you», never «Pink…» (controllo dei testi, 24/12/2026).
+  const people = new Set();
+  function keepNames(names) {
+    for (const name of names || []) if (typeof name === 'string' && name.trim()) people.add(collapse(name));
+  }
+
   const collapse = (text) => String(text).replace(/\s+/g, ' ').trim();
   const escapeRe = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -66,7 +73,7 @@
   function lookup(dict, text) {
     const raw = String(text ?? '');
     const key = collapse(raw);
-    if (!key || !/[A-Za-zÀ-ÿ]/.test(key)) return null;
+    if (!key || !/[A-Za-zÀ-ÿ]/.test(key) || people.has(key)) return null;
     let out = dict.exact.get(key);
     if (out === undefined) {
       for (const pattern of dict.patterns) {
@@ -75,7 +82,10 @@
         const values = {};
         pattern.names.forEach((name, index) => {
           const value = match[index + 1];
-          values[name] = dict.exact.get(value) ?? value;
+          // A part may itself be a sentence with a number ("tra 18 giorni · 20:00",
+          // bug hunting 18/12/2026): it is looked up whole, patterns included.
+          // Always a shorter text than the key, so this ends.
+          values[name] = people.has(value) ? value : dict.exact.get(value) ?? (NUMERIC.test(name) ? value : (lookup(dict, value) ?? value));
         });
         out = pattern.out.replace(PLACEHOLDER, (all, name) => (name in values ? values[name] : all));
         break;
@@ -109,9 +119,12 @@
   let observer = null;
   const written = new WeakMap();
 
-  function blocked(node) {
+  // attrs: a textarea's text is what people write, but its placeholder and label
+  // are UI (bug hunting 18/12/2026: "Scrivi…" under the question stayed Italian).
+  function blocked(node, attrs = false) {
     const el = node.nodeType === 1 ? node : node.parentElement;
     if (!el) return true;
+    if (attrs && el.tagName === 'TEXTAREA') return el.getAttribute('translate') === 'no' || el.getAttribute('contenteditable') === 'true' || (el.parentElement ? blocked(el.parentElement) : false);
     if (SKIP.has(el.tagName)) return true;
     return Boolean(el.closest('[translate="no"],[contenteditable="true"],script,style,textarea,svg'));
   }
@@ -125,7 +138,7 @@
   }
 
   function translateAttributes(el) {
-    if (!active || el.nodeType !== 1 || blocked(el)) return;
+    if (!active || el.nodeType !== 1 || blocked(el, true)) return;
     for (const name of ATTRS) {
       const value = el.getAttribute(name);
       if (!value) continue;
@@ -143,12 +156,14 @@
     if (rootNode.nodeType === 3) { translateTextNode(rootNode); return; }
     if (rootNode.nodeType !== 1 && rootNode.nodeType !== 9 && rootNode.nodeType !== 11) return;
     if (rootNode.nodeType === 1) {
+      if (rootNode.tagName === 'TEXTAREA') { translateAttributes(rootNode); return; }
       if (blocked(rootNode)) return;
       translateAttributes(rootNode);
     }
     const doc = rootNode.ownerDocument || rootNode;
     const walker = doc.createTreeWalker(rootNode, 1 | 4, {
       acceptNode(node) {
+        if (node.nodeType === 1 && node.tagName === 'TEXTAREA') { translateAttributes(node); return 2; }
         if (node.nodeType === 1) return SKIP.has(node.tagName) || node.getAttribute('translate') === 'no' || node.getAttribute('contenteditable') === 'true' ? 2 : 1;
         return 1;
       }
@@ -212,6 +227,14 @@
 
   if (w) w.usT = t;
 
+  // Italian article before a day: «il 3 marzo», but «l’8 marzo» and «dall’11 marzo».
+  // English keeps «il …», the way its dictionary knows the sentence.
+  const ELIDED = { il: 'l’', Il: 'L’', dal: 'dall’', Dal: 'Dall’', del: 'dell’' };
+  function withArticle(day, article = 'il') {
+    return locale === 'it' && ELIDED[article] && /^(8|11)(?![0-9])/.test(String(day)) ? `${ELIDED[article]}${day}` : `${article} ${day}`;
+  }
+  if (w) w.usIl = withArticle;
+
   // Avvio più veloce (27/11/2026): the English dictionary (about 230 KB) is
   // read only when the app speaks English. index.html names it on this tag
   // (data-us-en); written while the page is parsed, it still runs before the
@@ -227,6 +250,8 @@
     supported: SUPPORTED.slice(),
     STORE_KEY,
     t,
+    keepNames,
+    withArticle,
     register,
     choose,
     translateTree,

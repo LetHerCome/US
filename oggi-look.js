@@ -410,7 +410,9 @@ function specialDayBurst() {
   let festa = false;
   try { festa = window.UsPersonaggi?.reactionOf?.(window.usProfile?.role || '') === 'festa'; } catch (_) { festa = false; }
   if (!festa) return;
-  const key = `us:oggi-fx:festa:${new Date().toISOString().slice(0, 10)}`;
+  const d = new Date();
+  const localDay = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const key = `us:oggi-fx:festa:${localDay}`;
   try { if (localStorage.getItem(key)) return; localStorage.setItem(key, '1'); } catch (_) { /* no storage: still once per open */ }
   setTimeout(burst, 900);
 }
@@ -473,7 +475,7 @@ function galleryMarkup() {
     : 'Un tocco leggero sopra la foto. Uno alla volta, mai sopra i comandi.';
   return `<p class="us-look-lead">${lead}</p>
     <div class="us-look-grid" data-slot="${tab}">${looks.map((look) => tileMarkup(tab, look, snapshot)).join('')}</div>
-    ${hidden ? '<p class="us-look-foot">Altri arrivano crescendo insieme in Sintonia.</p>' : '<p class="us-look-foot">I nuovi si sbloccano crescendo insieme in Sintonia.</p>'}`;
+    ${hidden ? '<p class="us-look-foot">Altri arrivano salendo di livello insieme.</p>' : '<p class="us-look-foot">I nuovi si sbloccano salendo di livello insieme.</p>'}`;
 }
 function detailMarkup() {
   const look = find(tab, focus);
@@ -484,7 +486,7 @@ function detailMarkup() {
   const current = applied[tab] === look.id;
   const touch = tab === 'effect' && TOUCH[look.id] ? `<p class="us-look-touch">${esc(TOUCH[look.id])} In Foto a fuoco.</p>` : '';
   const action = s.state === 'locked'
-    ? `<button type="button" class="us-look-apply" disabled>${icon('lock-simple')}Si sblocca al livello ${s.level} di Sintonia${s.plus ? ' con US Plus' : ''}</button>`
+    ? `<button type="button" class="us-look-apply" disabled>${icon('lock-simple')}Si sblocca al livello ${s.level}${s.plus ? ' con US Plus' : ''}</button>`
     : current
       ? `<button type="button" class="us-look-apply is-current" disabled>${icon('check')}In uso su Oggi</button>`
       : `<button type="button" class="us-look-apply primary" data-look-apply="${esc(look.id)}">Usa su Oggi</button>`;

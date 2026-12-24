@@ -215,10 +215,10 @@ test('«L\'avete fatto?»: the server tells a proposal from a lived idea; only a
   assert.equal(await run(null), false);
   const notes = read('couple-notes.js');
   assert.ok(notes.includes("fatto={...f,step:ok==='proposed'?'waiting':'photo'};"));
-  assert.ok(notes.includes('<h2 class="us-fatto-title" translate="no">Ora manca ${esc(partnerName())}</h2>'));
+  assert.ok(notes.includes('<h2 class="us-fatto-title" translate="no">${esc(w.usT?w.usT(\'Ora manca {name}\',{name:partnerName()}):`Ora manca ${partnerName()}`)}</h2>'), 'the name stays as written, «Ora manca» in the app\'s language');
   const waiting = notes.slice(notes.indexOf("if(f.step==='waiting')"), notes.indexOf("if(f.step==='photo')"));
   assert.doesNotMatch(waiting, /data-fatto-photo|foto/, 'no photo while the other yes is missing');
-  assert.ok(notes.includes("${f.partnerSaid?'Con il tuo sì l’idea è fatta e US vi propone una foto in Ricordi.':`Dopo il tuo sì manca quello di ${esc(partnerName())}: con tutti e due l’idea è fatta.`} Ve lo chiede una volta sola."));
+  assert.ok(notes.includes("${f.partnerSaid?'Con il tuo sì l’idea è fatta e US vi propone una foto in Ricordi. Ve lo chiede una volta sola.':`Dopo il tuo sì manca quello di ${esc(partnerName())}: con tutti e due l’idea è fatta. Ve lo chiede una volta sola.`}"));
   assert.doesNotMatch(notes, /Con un sì l’idea diventa fatta/);
 });
 
@@ -306,9 +306,16 @@ test('Gioca: Enter or a screen reader plays a side card of the giostra; a finger
   assert.ok(js.includes("if (button.dataset.gv2Slide && button.dataset.gv2Active === 'false' && event.detail !== 0) { centerSlide(button); return; }"));
 });
 
-test('the day is the Europe/Rome day in Noi and in app.js, as in Gioca and the post-its', () => {
+test("Noi's day is the phone's day, as in calendar.js; app.js keeps the Europe/Rome day, as in Gioca and the post-its", () => {
   const noi = read('noi-v2.js');
-  assert.match(noi, /const today = \(\) => \{try\{return new Intl\.DateTimeFormat\('en-CA',\{timeZone:'Europe\/Rome'/);
+  assert.doesNotMatch(noi, /Europe\/Rome/);
+  const line = noi.split('\n').find(l => l.startsWith('const today = () =>'));
+  const pad = n => String(n).padStart(2, '0');
+  const iso = (y, m, d) => `${y}-${pad(m + 1)}-${pad(d)}`;
+  // 23:30 in New York is already tomorrow in Rome: Noi stays on the phone's day.
+  class FakeDate extends Date { constructor(...a) { super(...(a.length ? a : [2026, 11, 19, 23, 30])); } }
+  const noiDay = vm.runInNewContext(`${line};today()`, { Date: FakeDate, iso });
+  assert.equal(noiDay, '2026-12-19');
   assert.match(noi, /const currentMonth = \(\) => \{const \[y,m\]=today\(\)\.split\('-'\)\.map\(Number\);return \[y,m-1\];\};/);
   const app = read('app.js');
   const fn = app.slice(app.indexOf('function localDateISO(){'), app.indexOf('\n}', app.indexOf('function localDateISO(){')) + 2);

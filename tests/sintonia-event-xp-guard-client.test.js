@@ -66,7 +66,7 @@ test('a completion without points is never celebrated: a quiet line says why', a
   const cases = [
     ['same_day', 'Evento vissuto ♡ Niente punti: valgono gli eventi creati in anticipo'],
     ['before_creation', 'Evento vissuto ♡ Niente punti: valgono gli eventi creati in anticipo'],
-    ['daily_limit', 'Evento vissuto ♡ Oggi un evento ha già fatto crescere la Sintonia'],
+    ['daily_limit', 'Evento vissuto ♡ Oggi un evento ha già dato i suoi punti'],
     [undefined, 'Evento vissuto ♡'],
   ];
   for (const [reason, copy] of cases) {

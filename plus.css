@@ -16,7 +16,7 @@
 .us-plus-handle{align-self:center;width:40px;height:5px;border-radius:3px;background:rgba(247,239,233,.25)}
 .us-plus-x{align-self:flex-end;margin-top:-8px;width:44px;height:44px;border:0;border-radius:22px;background:#301c27;color:inherit;display:flex;align-items:center;justify-content:center}
 .us-plus-x .us-icon{--us-icon-size:18px}
-.us-plus-duo{display:flex;justify-content:center;gap:4px;margin-top:-30px;min-height:24px}
+.us-plus-duo{display:flex;justify-content:center;gap:4px;margin:-30px 0 10px;min-height:24px}
 .us-plus-duo>*{flex:none}
 .us-plus-kicker{margin:0;text-align:center;font-size:12px;font-weight:800;letter-spacing:.12em;color:#e7b6ec}
 .us-plus-title{margin:-6px 0 0;text-align:center;font-family:var(--us-serif,Fraunces,serif);font-size:30px;font-weight:600;line-height:1.1}
@@ -33,7 +33,7 @@
 .us-plus-joined{color:var(--us-menta,#7fd8c4);font-weight:700}
 .us-plus-leave{display:block;margin:2px auto 0;min-height:44px;padding:0 14px;border:0;background:none;font:inherit;font-size:13px;color:var(--us-color-text-2,rgba(247,239,233,.72));text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .us-plus-leave[hidden]{display:none}
-.us-plus-primary{min-height:54px;border:0;border-radius:27px;background:var(--us-orchidea,#d98be0);color:var(--us-inchiostro,#1a1020);font:800 17px/1.2 var(--us-font-ui)}
+.us-plus-primary{min-height:54px;border:0;border-radius:27px;background:var(--us-orchidea,#d98be0);color:#1a1020;font:800 17px/1.2 var(--us-font-ui)}
 .us-plus-primary[disabled]{opacity:.6}
 .us-plus-secondary{min-height:44px;border:0;background:transparent;color:var(--us-color-text-2,rgba(247,239,233,.78));font:600 15px/1.2 var(--us-font-ui)}
 .us-plus-plans{display:flex;flex-direction:column;gap:10px}
@@ -44,7 +44,7 @@
 .us-plus-plan-main{display:flex;flex-direction:column;gap:2px;flex:1}
 .us-plus-plan-main b{font-size:15px}
 .us-plus-plan-main small{font-size:13px;color:var(--us-color-text-2,rgba(247,239,233,.72))}
-.us-plus-plan-badge{flex:none;padding:4px 8px;border-radius:999px;background:var(--us-menta,#7fd8c4);color:var(--us-inchiostro,#1a1020);font-size:12px;font-weight:800}
+.us-plus-plan-badge{flex:none;padding:4px 8px;border-radius:999px;background:var(--us-menta,#7fd8c4);color:#1a1020;font-size:12px;font-weight:800}
 .us-plus-fine{margin:-4px 0 0;text-align:center;font-size:12px;line-height:1.45;color:var(--us-color-text-2,rgba(247,239,233,.72))}
 .us-plus-links{display:flex;justify-content:center;gap:16px;font-size:13px}
 .us-plus-links a,.us-plus-links button{min-height:44px;display:inline-flex;align-items:center;border:0;background:none;padding:0;color:#e7b6ec;font:600 13px var(--us-font-ui);text-decoration:none}

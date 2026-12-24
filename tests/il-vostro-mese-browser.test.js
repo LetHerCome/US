@@ -20,7 +20,10 @@ test('the pack: torn by a drag, ten cards, the rare one last, the fan; one card 
   try {
     const { page, errors } = await mesePage(h, { width: 390, height: 844 });
     await openCarte(page);
-    assert.equal(await page.locator('#ricordiCarte .slot.before').count(), 2, 'the months before the couple, light');
+    // D5 (20/12/2026): the months before US are not in the album, even from an older server.
+    assert.equal(await page.locator('#ricordiCarte .slot.before').count(), 0, 'no «prima di voi»');
+    assert.equal(await page.locator('#ricordiCarte .uc-grid > *').count(), 10, 'from March');
+    assert.match(await page.locator('#ricordiCarte .uc-since').innerText(), /^Insieme da \d+ anni · su US da (\d+ mes[ei]|\d+ giorn[oi]|oggi)$/);
     assert.equal(await page.locator('#ricordiCarte .slot.closed').count(), 1, 'last month waits to be opened');
     assert.match(await page.locator('#ricordiCarte .uc-gold').innerText(), /31 dicembre/);
     assert.equal(await page.evaluate(() => document.querySelector('#moments .ricordi-story-head h3').textContent), 'Le vostre carte');
@@ -48,8 +51,16 @@ test('the pack: torn by a drag, ten cards, the rare one last, the fan; one card 
         assert.ok(await card.evaluate((n) => n.classList.contains('rare')), 'the rare one is last');
         assert.match(await page.locator('#usMese [data-um="hint"]').innerText(), /carta rara/);
       }
-      await card.click();
-      await page.waitForTimeout(i === 9 ? 950 : 560);
+      // One tap a card (22/12/2026): only the first and the rare one are turned by hand.
+      if (i === 0 || i === 9) await card.click();
+      else if (i === 1) {
+        // A second tap while it turns does not throw it away unseen.
+        await page.waitForFunction(() => document.querySelectorAll('#usMese .pile .um-card')[1].querySelector('.inner').style.transform);
+        await card.evaluate((n) => { for (const type of ['pointerdown', 'pointerup']) n.dispatchEvent(new PointerEvent(type, { clientX: 195, clientY: 400, bubbles: true })); });
+        assert.equal(await page.locator('#usMese [data-um="count"]').innerText(), '2 / 10');
+      }
+      if (i === 9) assert.notEqual(await card.evaluate((n) => n.querySelector('.inner').style.transform), '', 'turned by its own tap');
+      await page.waitForTimeout(i === 9 ? 950 : 700);
       assert.equal(await card.evaluate((n) => n.querySelector('.inner').style.transform), 'rotateY(180deg)', `card ${i + 1} flipped`);
       if (i === 9) {
         // The shine follows the finger.
@@ -58,7 +69,11 @@ test('the pack: torn by a drag, ten cards, the rare one last, the fan; one card 
         assert.ok(Math.abs(parseFloat(await card.evaluate((n) => n.querySelector('.front').style.getPropertyValue('--mx'))) - 80) < 0.5);
       }
       await card.click();
-      await page.waitForTimeout(470);
+      await page.waitForTimeout(i === 0 ? 0 : 470);
+      if (i === 8) {
+        await page.waitForTimeout(300);
+        assert.notEqual(await page.locator('#usMese .pile .um-card').nth(9).evaluate((n) => n.querySelector('.inner').style.transform), 'rotateY(180deg)', 'the rare one waits');
+      }
     }
     await page.waitForSelector('#usMese [data-um-part="finale"]:not([hidden])');
     assert.match(await page.locator('#usMese .finale h2').innerText(), /^Il vostro \w+/);
@@ -164,10 +179,10 @@ test('360×640 and reduced motion: everything fits, no sideways page, the pack o
     assert.ok(await fits('#usMese [data-um="open"]'), 'Apri senza strappare');
     await page.click('#usMese [data-um="open"]');
     await page.waitForFunction(() => document.querySelector('#usMese [data-um-part="pile"]')?.hidden === false);
-    for (let i = 0; i < 10; i += 1) {
-      await page.keyboard.press('Enter');
-      await page.keyboard.press('Enter');
-    }
+    // Enter, once a card: the first and the rare one ask for one more.
+    let enters = 0;
+    while (await page.locator('#usMese [data-um-part="finale"]').isHidden() && enters < 20) { await page.keyboard.press('Enter'); enters += 1; await page.waitForTimeout(60); }
+    assert.equal(enters, 12);
     await page.waitForSelector('#usMese [data-um-part="finale"]:not([hidden])', { timeout: 4000 });
     assert.ok(await fits('#usMese .actions'), 'the buttons of the end');
     await page.evaluate(() => document.querySelectorAll('#usMese .fan .mini')[9].click());

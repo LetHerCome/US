@@ -177,17 +177,24 @@
   // I got (1), the gesture's word (2), then the name (3: the face says who).
   const LEVELS = '123', FIT_MAX = 3, MIN_READABLE = 104;
   let fitting = false;
+  // What the last fit was for: the pill's content and the room of its row. The same again
+  // (a page change, its own resize after the fit): nothing to measure. Each fit measures
+  // the pill once per level, 8 style passes in a row on every tab change (20/12/2026).
+  let fitFor = '';
   const widthOf = (group, fitLevels) => {
     group.dataset.fit = fitLevels;
     // The content plus the pill's own border (scrollWidth leaves it out).
     return Math.ceil(group.scrollWidth + (group.offsetWidth - group.clientWidth)) + 1;
   };
-  function fit() {
+  function fit({ force = false } = {}) {
     const group = $('usOggiStatusGroup');
     if (!group || group.hidden || fitting) return;
+    const row = group.parentElement;
+    const key = `${row ? row.clientWidth : 0}|${sameHtml(group.innerHTML)}`;
+    if (!force && key === fitFor) return;
+    fitFor = key;
     fitting = true;
     try {
-      const row = group.parentElement;
       // The pill's own widths, measured free: the richest form and the readable one.
       group.style.flex = '0 0 auto';
       group.style.minWidth = '0px';
@@ -226,7 +233,7 @@
       her.hidden = !show || !hasPartner();
       if (!her.hidden) {
         const face = her.querySelector('[data-status-face]');
-        const html = faceOf(26);
+        const html = faceOf(w.UsPersonaggi?.AV_SIZE?.pill || 32);
         if (face && face.__usHtml !== sameHtml(html)) { face.innerHTML = html; face.__usHtml = sameHtml(html); }
         her.querySelector('[data-status-name]').textContent = shortName(name);
         her.querySelector('[data-status-her-word]').textContent = partner ? t(partner.word) : '?';
@@ -252,7 +259,7 @@
       pill.hidden = !show;
       if (show) {
         pill.dataset.mine = mine ? 'set' : 'none';
-        putFace(pill.querySelector('[data-status-mine-emoji]'), mine ? myFace(mine.key, 26) : '', mine ? mine.emoji : '');
+        putFace(pill.querySelector('[data-status-mine-emoji]'), mine ? myFace(mine.key, w.UsPersonaggi?.AV_SIZE?.pill || 32) : '', mine ? mine.emoji : '');
         pill.querySelector('[data-status-mine]').textContent = t('Tu');
         pill.setAttribute('aria-label', mine ? `${t('Tu')}: ${t(mine.word)}. ${t('Cambia come stai')}` : t('Come stai? Scegli'));
         pill.title = mine ? t(mine.word) : '';
@@ -359,7 +366,7 @@
   // state instead of its emoji, in the sheet and in the pill. Without the characters the emoji stay;
   // the widget and the notifications keep them.
   const myFace = (key, size) => {
-    try { const P = w.UsPersonaggi; return (P?.character && P.character(P.myRole(), { size, mood: key, reaction: '' })) || ''; } catch (_) { return ''; }
+    try { const P = w.UsPersonaggi; return (P?.character && !P.locked?.(P.myRole()) && P.character(P.myRole(), { size, mood: key, reaction: '' })) || ''; } catch (_) { return ''; }
   };
   function putFace(el, html, emoji) {
     if (!el) return;
@@ -623,12 +630,13 @@
       const form = target.closest('[data-status-form]');
       if (form) chooseForm(form.dataset.statusForm || null, form);
     });
-    d.addEventListener('keydown', (event) => { if (event.key === 'Escape' && personOpened()) closePerson(); });
+    d.addEventListener('keydown', (event) => { if (event.key !== 'Escape') return; if (personOpened()) closePerson(); else if (root()?.classList.contains('open')) close(); });
     const group = $('usOggiStatusGroup');
     if (group && typeof w.ResizeObserver === 'function') new w.ResizeObserver(() => fit()).observe(group);
-    else w.addEventListener('resize', fit);
-    try { d.fonts?.ready?.then(() => fit()); d.fonts?.addEventListener?.('loadingdone', () => fit()); } catch (_) { /* old webview */ }
-    w.addEventListener('us:aspetto', () => w.setTimeout(fit, 0));
+    else w.addEventListener('resize', () => fit());
+    // New letters or a new look change the widths with the same words: measured again.
+    try { d.fonts?.ready?.then(() => fit({ force: true })); d.fonts?.addEventListener?.('loadingdone', () => fit({ force: true })); } catch (_) { /* old webview */ }
+    w.addEventListener('us:aspetto', () => w.setTimeout(() => fit({ force: true }), 0));
   }
   // Signed out or a different couple: nothing of the old one stays.
   w.addEventListener('us-identity-change', (event) => {

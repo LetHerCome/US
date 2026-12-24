@@ -222,6 +222,7 @@
         done = true;
         clearTimeout(timer); controller?.abort();
         input.oninput = null; list.onclick = null; remove.onclick = null; overlay.onclick = null; input.onkeydown = null;
+        w.document.removeEventListener?.('keydown', onEscape, true);
         const close = () => { overlay.classList.remove('show'); overlay.setAttribute('aria-hidden', 'true'); };
         if (w.UsUiFoundation?.exitSurface) w.UsUiFoundation.exitSurface(overlay, close); else close();
         resolve(value);
@@ -250,6 +251,9 @@
       };
       remove.onclick = () => finish(null);
       overlay.onclick = (event) => { if (event.target.closest('[data-place-close]')) finish(undefined); };
+      // 1.7.2 (B6): Escape closes the sheet (and only it, not the memory under it).
+      function onEscape(event) { if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); finish(undefined); } }
+      w.document.addEventListener?.('keydown', onEscape, true);
     });
   }
 
@@ -401,6 +405,7 @@
     box.appendChild(note);
   }
 
+  let mapLoading = false;
   async function drawMap() {
     const box = w.document.getElementById('ricordiMap');
     if (!box) return;
@@ -418,10 +423,13 @@
       if (!before.length && mapPoints.length) fit(mapPoints, true);
       return;
     }
+    if (mapLoading) return;
+    mapLoading = true;
     box.classList.add('is-loading');
     let gl;
     try { gl = await loadMapLibre(); }
     catch (error) {
+      mapLoading = false;
       console.warn('[US Mappa] MapLibre', error);
       box.classList.remove('is-loading');
       box.dataset.error = '1';
@@ -429,6 +437,9 @@
       box.insertAdjacentHTML('beforeend', '<p class="ricordi-map-empty">La mappa non si apre: controlla la connessione e riprova.</p>');
       return;
     }
+    mapLoading = false;
+    if (map) { drawMap(); return; }
+    box.querySelectorAll('.ricordi-map-canvas').forEach((c) => c.remove());
     const canvas = w.document.createElement('div');
     canvas.className = 'ricordi-map-canvas';
     box.prepend(canvas);
@@ -576,6 +587,14 @@
     w.addEventListener('us:moments-updated', () => {
       if (w.document.getElementById('ricordiMap')?.hidden === false) drawMap();
       if (w.document.getElementById('ricordiBacheca')?.hidden === false) w.UsBacheca?.refresh?.();
+    });
+    w.addEventListener('us-identity-change', () => {
+      carteKnown = false;
+      mapPoints = [];
+      for (const marker of markers.values()) marker.remove();
+      markers = new Map();
+      if (map) { try { map.remove(); } catch (_) {} map = null; }
+      w.document.getElementById('ricordiMap')?.querySelectorAll('.ricordi-map-canvas').forEach((c) => c.remove());
     });
     w.document?.addEventListener?.('click', (event) => {
       const target = event.target;

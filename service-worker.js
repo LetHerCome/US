@@ -1,4 +1,4 @@
-const BUILD_ID = "us-rilascio-20261217-114";
+const BUILD_ID = "us-rilascio-20261224-115";
 const SHELL_CACHE_PREFIX = "us-shell-";
 const LEGACY_SHELL_CACHE_PREFIX = "us-shell-static-runtime-";
 const CACHE_NAME = `${SHELL_CACHE_PREFIX}${BUILD_ID}`;
@@ -51,7 +51,6 @@ const APP_SHELL = [
   versioned("/ui-foundation.js"),
   versioned("/fix4.css"),
   versioned("/fix4.js"),
-  versioned("/fastboot2.js"),
   versioned("/events.css"),
   versioned("/events.js"),
   versioned("/moments-albums.css"),
@@ -273,6 +272,7 @@ self.addEventListener("install", (event) => {
       await fetch(new Request("/", { cache: "reload" }))
     );
     if (!documentResponse) throw new Error("app document unavailable during install");
+    const vendor = usPrecacheVendor(documentResponse);
     const cache = await caches.open(CACHE_NAME);
     const requests = APP_SHELL
       .filter((url) => !APP_DOCUMENTS.has(url))
@@ -280,9 +280,33 @@ self.addEventListener("install", (event) => {
     await cache.addAll(requests);
     await cache.put("/", documentResponse.clone());
     await cache.put("/index.html", documentResponse);
+    await vendor;
     await self.skipWaiting();
   })());
 });
+
+// 1.7.2 (B6): a fresh install also keeps the pinned supabase-js (the file the
+// app document names), so a PWA just installed on iOS still opens offline when
+// WebKit empties its HTTP cache. Best effort: it never fails the install and
+// waits at most 5 s; the fetch handler below keeps the copy up to date.
+function usPrecacheVendor(documentResponse) {
+  const work = (async () => {
+    try {
+      const html = await documentResponse.clone().text();
+      const src = html.match(/https:\/\/cdn\.jsdelivr\.net\/npm\/@supabase\/supabase-js@[^"'\s]+/)?.[0];
+      if (!src || !US_VENDOR_SUPABASE.test(new URL(src).pathname)) return;
+      const cache = await caches.open(VENDOR_CACHE_NAME);
+      if (await cache.match(src, { ignoreVary: true })) return;
+      const response = await fetch(new Request(src, { mode: "cors", credentials: "omit" }));
+      if (!response.ok || response.type !== "cors") return;
+      await cache.put(src, response);
+      for (const old of await cache.keys()) if (old.url !== src) await cache.delete(old);
+    } catch (_) { /* only an optimization */ }
+  })();
+  let timer = 0;
+  const limit = new Promise((resolve) => { timer = setTimeout(resolve, 5000); });
+  return Promise.race([work, limit]).finally(() => clearTimeout(timer));
+}
 
 self.addEventListener("message", (event) => {
   if (event.data?.type === "US_SKIP_WAITING") self.skipWaiting();
@@ -634,6 +658,7 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(
       fetch(request, { cache: "no-store" })
         .then((response) => {
+    if (response.ok) {
           const copy = response.clone();
           event.waitUntil((async () => {
             try {
@@ -641,7 +666,8 @@ self.addEventListener("fetch", (event) => {
               await cache.put(versionKey, copy);
             } catch (_) {}
           })());
-          return response;
+        }
+        return response;
         })
         .catch(() => caches.match(versionKey))
     );
@@ -727,10 +753,14 @@ self.addEventListener("fetch", (event) => {
 
   // Static same-origin shell: stale-while-revalidate.
   event.respondWith((async () => {
+    // The exact ?v= only: a file of another build must never stand in while online
+    // (Antigravity 18/12/2026 matched any ?v= here; kept only for the offline fallback below).
     const cached = await caches.match(request);
     const refresh = fetch(request)
       .then((response) => {
-        event.waitUntil(usBestEffortCachePut(CACHE_NAME, request, response.clone()));
+        if (response && response.ok) {
+          event.waitUntil(usBestEffortCachePut(CACHE_NAME, request, response.clone()));
+        }
         return response;
       });
 
@@ -739,6 +769,6 @@ self.addEventListener("fetch", (event) => {
       return cached;
     }
 
-    return refresh.catch(() => caches.match(request));
+    return refresh.catch(async () => (await caches.match(request)) || (await caches.match(request, { ignoreSearch: true })) || Response.error());
   })());
 });

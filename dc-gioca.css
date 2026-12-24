@@ -1001,3 +1001,5 @@ body.us-gv2-sheet-open{overflow:hidden}
 #quiz #quizHub .us-gv2-aspetta.has-scena .us-gv2-aspetta-face{flex:0 0 96px}
 .us-play-card .us-play-duo.is-scena{align-self:center;justify-content:flex-end;width:156px;margin-right:-10px}
 .us-play-card .us-play-duo.is-scena .us-scena{flex:none;width:166px;max-width:none}
+/* «Ne avete scoperte 12 su 84» (18/12/2026): a quiet line on the first question, never on the cards. */
+.us-gv2-play .us-gv2-scoperte-nota{margin:2px 0 10px;font:600 12.5px/1.35 var(--us-font-ui);color:var(--us-color-text-3)}

@@ -218,11 +218,12 @@ test('ricordi: a card that has not rendered yet keeps the marker until it appear
 
 test('ricordi: creation wires the marker from the inserted id; CSS animates only .ricordi-new', () => {
   const app = read('app.js');
-  const upload = app.slice(app.indexOf('async function uploadMoment(){'),app.indexOf('async function ',app.indexOf('async function uploadMoment(){')+1));
-  assert.match(upload, /\.select\('id'\)\.single\(\)/, 'moment creation must return inserted id');
-  assert.match(upload, /if\(rowError\)\{[\s\S]*?await sb\.storage\.from\('us-media'\)\.remove\(cleanup\);[\s\S]*?throw rowError;/, 'original and derived media are cleaned on failed insert');
+  const fn = (name) => { const at = app.indexOf(`async function ${name}(`); assert.ok(at >= 0, name); return app.slice(at, app.indexOf('async function ', at + 1)); };
+  const upload = fn('uploadMoment'), store = fn('storeMoment');
+  assert.match(store, /\.select\('id'\)\.single\(\)/, 'moment creation must return inserted id');
+  assert.match(store, /if\(rowError\)\{[\s\S]*?await sb\.storage\.from\('us-media'\)\.remove\(cleanup\);[\s\S]*?throw rowError;/, 'original and derived media are cleaned on failed insert');
   assert.match(upload, /if\(created\?\.id\)markFreshRicordo\(created\.id\)/, 'one-shot animation uses actual inserted id');
-  assert.ok(upload.indexOf('throw rowError') < upload.indexOf('if(created?.id)markFreshRicordo(created.id)'), 'marker only after successful insert');
+  assert.ok(upload.indexOf('await storeMoment(') >= 0 && upload.indexOf('await storeMoment(') < upload.indexOf('if(created?.id)markFreshRicordo(created.id)'), 'marker only after successful insert');
   assert.match(app, /grid\.dataset\.loaded='1';grid\.dataset\.signature=signature;\s*consumeFreshRicordo\(grid\);/);
   const css = read('moments-albums.css');
   assert.match(css, /#moments \.moment-card\.ricordi-new\{animation:ricordi-settle/);

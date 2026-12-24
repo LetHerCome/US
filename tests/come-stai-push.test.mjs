@@ -40,6 +40,8 @@ function fakeAdmin({ tables = {}, rpc = {}, claimed = new Set(), failing = [] } 
     const answer = () => (failing.includes(name) ? { data: null, error: { message: 'down' } } : { data: rows(), error: null });
     const builder = {
       select() { return builder; },
+      order() { return builder; },
+      range() { return builder; },
       eq(column, value) { filters.push((row) => row[column] === value); return builder; },
       neq(column, value) { filters.push((row) => row[column] !== value); return builder; },
       in(column, values) { filters.push((row) => values.includes(row[column])); return builder; },

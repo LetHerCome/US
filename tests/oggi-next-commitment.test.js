@@ -64,7 +64,7 @@ function appRuntime() {
     const end = app.indexOf('\n}\n', start);
     return app.slice(start, end + 2);
   };
-  const context = vm.createContext({ globalThis: {}, Date, Number, String });
+  const context = vm.createContext({ globalThis: {}, window: {}, Date, Number, String });
   vm.runInContext([pick('oggiLocaleTag'), pick('oggiNextEventViewModel'), pick('oggiNearestNext')].join('\n'), context);
   return context;
 }
@@ -82,6 +82,10 @@ test('Oggi merges the next event and the next commitment, and the pill keeps the
   // A commitment already in progress yields to anything still to come.
   assert.equal(oggiNearestNext({ ...commitment, effective_date: '2026-10-15', days_left: 0, started: true }, event).id, 'e1');
   assert.equal(oggiNearestNext(null, null), null);
+  // In English US's own title is translated, one of yours is not (22/12/2026).
+  const en = appRuntime(); en.window.UsI18n = { t: (x) => ({ 'Mesiversario ♡': 'Monthiversary ♡', Cena: 'Dinner' })[x] || x };
+  assert.equal(en.oggiNextEventViewModel({ id: 'r', title: 'Mesiversario ♡', system: true, effective_date: '2026-10-16', days_left: 1 }).title, 'Monthiversary ♡');
+  assert.equal(en.oggiNextEventViewModel({ id: 'e', title: 'Cena', effective_date: '2026-10-16', days_left: 1 }).title, 'Cena');
   assert.equal(oggiNextEventViewModel({ id: 'r', title: 'Mesiversario ♡', system: true, effective_date: '2026-10-16', days_left: 1 }).kind, 'relationship');
 });
 

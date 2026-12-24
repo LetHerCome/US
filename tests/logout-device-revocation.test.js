@@ -20,6 +20,8 @@ function createHarness(overrides = {}) {
   const events = [];
   const stored = new Map([
     ['us:fix4:last-profile', 'profile'],
+    // 18/12/2026: the location consent belongs to whoever gave it, not to the phone.
+    ['us:location:consent', 'approximate-v1'],
     ['us:signed-url-cache:v2', 'signed'],
     ['us:boot:home-photo:v1', 'home'],
     ['us:home-photo:boot:v1', 'legacy-home'],

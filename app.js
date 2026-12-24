@@ -35,6 +35,8 @@ async function hydrateActivePage(id,{force=false}={}){
   if(id==='moments')work.push(Promise.resolve(hydrateMoments()));
   if(id==='bond'){work.push(Promise.resolve(hydrateBondSummary()));work.push(Promise.resolve(hydrateNoiIdeas()));}
   if(id==='settings')work.push(Promise.resolve(window.hydrateUsSettings?.()));
+  // Gioca's hub, if the couple changed while another page was on screen (games.js).
+  if(id==='quiz')work.push(Promise.resolve(window.USGameV2?.paintIfStale?.()));
   if(id==='home'){work.push(Promise.resolve(window.refreshOggiCalendarWidget?.()));work.push(Promise.resolve(window.UsOggiNext?.refresh?.({event:'read',calendar:'read'})));}
   if(!work.length)return;
   await Promise.allSettled(work);
@@ -53,6 +55,29 @@ function schedulePageHydration(id,{force=false}={}){
   // starts after the browser has had one frame to commit the navigation.
   requestAnimationFrame(()=>setTimeout(run,0));
 }
+// Which page is open, the photo in focus, the photo missing, the pill of the network, the countdown's
+// sheet: written once on <html> and <body> for the styles (22/12/2026). They used to ask the root,
+// :root:has(#home.page.active) and 40 more, and the phone looked for the answer in the whole page at
+// every frame of every animation: the largest part of each tap, and work even with the app at rest.
+// So no :has() on html, body or :root (tests/stato-pagina.test.js); the «#x.x.x» beside each attribute
+// in the styles matches nothing: it only keeps the priority the rule had with :has(). go() writes it at once, for who
+// reads the colours right after; the observer sees whoever else changes one of these.
+function usPaintState(){
+  const at=id=>document.getElementById(id),hero=at('homeHero'),pill=at('appStatusBar');
+  const state={usPage:document.querySelector('.page.active')?.id,usFocus:hero?.classList.contains('us-oggi-focus'),usSenzaFoto:Boolean(hero)&&!hero.classList.contains('has-home-photo'),
+    usAvviso:Boolean(pill)&&!pill.hidden,usCountdownAperto:at('usCountdownSheet')?.classList.contains('open')};
+  for(const el of [document.documentElement,document.body])for(const [key,on] of Object.entries(state)){
+    const value=on===true?'':on||undefined;
+    if(el.dataset[key]===value)continue;
+    if(value===undefined)delete el.dataset[key];else el.dataset[key]=value;
+  }
+}
+(function usWatchState(){
+  usPaintState();
+  if(typeof MutationObserver!=='function')return;
+  const watch=new MutationObserver(usPaintState);
+  for(const id of [...pages,'homeHero','appStatusBar','usCountdownSheet']){const el=document.getElementById(id);if(el)watch.observe(el,{attributes:true,attributeFilter:['class','hidden']});}
+})();
 function go(id,options={}){
   const current=document.querySelector('.page.active')?.id;
   if(current===id){
@@ -62,6 +87,10 @@ function go(id,options={}){
     return;
   }
   if(current==='bond')window.closeNoiSection?.();
+  // Read before the pages change: already at the top, the new page needs no scroll, and a
+  // scrollTo after the change made the phone style the whole new page there and then,
+  // once more than its first frame does (20/12/2026: the Profilo, ~1000 elements).
+  const scrolled=(window.scrollY||document.scrollingElement?.scrollTop||0)>0;
   // Il Profilo (redesign definitivo, D6) opens from all four pages: its back
   // arrow returns there (settings.js) and the bar keeps that page marked.
   if(id==='settings'&&current&&current!=='settings'){window.usSettingsFrom=current;document.documentElement.dataset.usFrom=current;window.usPaintSettingsBack?.();}
@@ -76,10 +105,11 @@ function go(id,options={}){
     if(pageId===id && options.swipe && !options.motionCommit)el.classList.add(options.swipe==='next'?'swipe-next':'swipe-prev');
     el.classList.toggle('active',pageId===id);
   });
+  usPaintState();
   if(options.nav&&!options.motionCommit&&direction)animatePageEntry(document.getElementById(id),direction);
   document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===id));
   if(options.swipe&&!options.motionCommit)setTimeout(()=>document.getElementById(id)?.classList.remove('swipe-next','swipe-prev'),190);
-  scrollTo({top:0,behavior:(options.swipe||options.motionCommit)?'auto':'smooth'});
+  if(scrolled)scrollTo({top:0,behavior:(options.swipe||options.motionCommit)?'auto':'smooth'});
   schedulePageHydration(id);
 }
 // Rientro (13/12/2026, index.html UsForeground.resumed): US closed by the phone
@@ -129,6 +159,14 @@ window.resetQuiz=resetQuiz;
 
 const SB_URL = 'https://iiakdfsxpywdkxravqjh.supabase.co';
 const SB_KEY = 'sb_publishable_JAB6USqhccAUg8_0ujgQ1A_NkRJRv_A';
+// Password dimenticata (patch 1.7.2, 17/12/2026): what the email link brought, read
+// before supabase-js consumes the address. A recovery link always asks for the new
+// password first; a link that no longer works (expired, already used) says so instead
+// of opening the account already saved in this browser. Each is used once (initCloud).
+let usRecoveryRedirect=Boolean(window.UsPublicAuthS31?.isRecoveryRedirect?.(location));
+let usAuthLinkError=window.UsPublicAuthS31?.authLinkError?.(location)||'';
+let usAuthLinkHold=false;
+if(usAuthLinkError){try{const u=new URL(location.href);for(const k of ['error','error_code','error_description'])u.searchParams.delete(k);if(/(^#|&)error/.test(u.hash))u.hash='';history.replaceState(history.state,'',u.pathname+u.search+u.hash);}catch(_e){}}
 const sb = window.supabase.createClient(SB_URL, SB_KEY, {
   auth: {
     persistSession: true,
@@ -152,6 +190,7 @@ function resolveUsIdentity({viewerId,coupleId,profiles=[]}={}){
     const collision=p&&members.some(other=>other.id!==p.id&&Array.from(name(other))[0]?.toLocaleUpperCase('it')===initial);
     return collision?`${initial}${role==='francesco'?'1':'2'}`:initial;
   };
+  globalThis.UsI18n?.keepNames?.([name(own),name(partner)]);
   return {ownName:name(own)||'Tu',partnerName:name(partner)||'La tua persona',nameForRole,initialForRole,
     pairLabel:own&&partner&&name(own)&&name(partner)?[...members].sort((a,b)=>String(a.role).localeCompare(String(b.role))).reverse().map(name).join(' + '):'Voi due'};
 }
@@ -161,7 +200,10 @@ function usIdentity(){
   return resolveUsIdentity(ready?{viewerId:profile.id,coupleId:profile.couple_id,profiles:usCoupleContextState.profiles}:{});
 }
 window.UsIdentity=Object.freeze({resolve:resolveUsIdentity,current:usIdentity});
-function refreshUsIdentityLabels(){
+// Who the last us-identity-change spoke for: the opening (20/12/2026, Xiaomi 17) sent it
+// twice for an empty couple nobody had seen yet, and each one repainted the whole app.
+let usAnnouncedProfileId='';
+function refreshUsIdentityLabels({announce=true}={}){
   const identity=usIdentity();
   // A real name stays as written (translate="no"); only the Tu / La tua persona / Voi due placeholders follow the language.
   for(const role of ['francesco','beatrice']){
@@ -175,10 +217,14 @@ function refreshUsIdentityLabels(){
   const pair=document.getElementById('usCoupleNames');if(pair){pair.textContent=identity.pairLabel;pair.translate=identity.pairLabel==='Voi due';}
   const ownInitial=document.getElementById('profileAvatarFallback');if(ownInitial)ownInitial.textContent=identity.initialForRole(window.usProfile?.role);
   const title=document.getElementById('thinkArrivalTitle');if(title)title.textContent=`${identity.partnerName} ti pensa`;
+  if(!announce)return;
+  usAnnouncedProfileId=window.usProfile?.id||'';
   window.dispatchEvent(new CustomEvent('us-identity-change',{detail:{identityKey:usCoupleContextState.identityKey}}));
 }
 const usCoupleContextState={couple:null,profiles:[],identityKey:'',generation:0};
 function clearUsCoupleContext(){
+  // Nothing to take away and nobody new: the labels only, no us-identity-change.
+  const had=Boolean(usCoupleContextState.identityKey||usCoupleContextState.couple||usCoupleContextState.profiles.length)||usAnnouncedProfileId!==(window.usProfile?.id||'');
   usCoupleContextState.generation++;
   usCoupleContextState.couple=null;
   usCoupleContextState.profiles=[];
@@ -193,14 +239,16 @@ function clearUsCoupleContext(){
   if(profileImage){profileImage.hidden=true;profileImage.removeAttribute('src');}
   const profileInitial=document.getElementById('profileAvatarFallback');if(profileInitial)profileInitial.textContent='·';
   window.UsPersonColors?.applyCoupleColors?.([]);
-  refreshUsIdentityLabels();
+  refreshUsIdentityLabels({announce:had});
 }
 async function hydrateUsCoupleContext(){
   const profile=window.usProfile;
   const coupleId=profile?.couple_id;
   if(!profile?.id||!coupleId){clearUsCoupleContext();return null;}
   const identityKey=`${profile.id}:${coupleId}`;
-  if(usCoupleContextState.identityKey!==identityKey)clearUsCoupleContext();
+  // Another couple's context goes first; an empty one (the boot) has nothing to clear, and
+  // the couple is announced once, when it arrives.
+  if(usCoupleContextState.identityKey!==identityKey&&(usCoupleContextState.identityKey||usCoupleContextState.couple||usCoupleContextState.profiles.length))clearUsCoupleContext();
   const generation=++usCoupleContextState.generation;
   let coupleResult,profilesResult;
   try{
@@ -947,10 +995,14 @@ async function clearPrivateDeviceState(profileId=window.usProfile?.id||''){
     US_HOME_BOOT_CACHE_KEY,
     'us:home-photo:boot:v1',
     'us:home-photo-bands:v1',
+    // 18/12/2026: the location consent is the person's, not the phone's. Left here,
+    // the next account on this phone shared its position without ever saying yes.
+    'us:location:consent',
     // L'apertura che accoglie: the two characters of the opening, and your names for its hello.
     'us:launch-duo:v1',
     'us:launch-duo-png:v1',
-    'us:launch-hello:v1'
+    'us:launch-hello:v1',
+    'us:resume:v1'
   ];
   if(profileId)storageKeys.push(`us:push:subscription:${profileId}`);
   for(const key of storageKeys){
@@ -976,16 +1028,22 @@ window.revokeCurrentDevice=revokeCurrentDevice;
 // its "account login" fallback destroys the local session first.
 async function usVerifySessionForAppLock(){
   let session=null;
+  let sessionError=null;
   try{
     const state=await usWithDeadline(sb.auth.getSession(),US_AUTH_SESSION_TIMEOUT_MS,'app lock session check timed out');
     session=state?.data?.session||null;
+    sessionError=state?.error||null;
   }catch(_e){return 'unknown';}
-  if(!session)return 'invalid';
+  if(!session){
+    // Offline with a saved local session (e.g. JWT expired >1 h ago): never wipe the account.
+    if((!navigator.onLine||usIsNetworkAuthError(sessionError))&&await usHasSavedAuthSession())return 'unknown';
+    return 'invalid';
+  }
   // A cached Supabase session can still exist while its access token is already
-  // expired. Offline we cannot ask the server, so fail closed on local expiry
-  // and only allow the offline path while the cached access token is current.
+  // expired. Offline we cannot ask the server, so fail closed on 'unknown' (retryable)
+  // without wiping the user's saved session.
   const expiresAtMs=Number(session.expires_at||0)*1000;
-  if(expiresAtMs&&expiresAtMs<=Date.now()+5000)return 'invalid';
+  if(expiresAtMs&&expiresAtMs<=Date.now()+5000)return navigator.onLine?'invalid':'unknown';
   if(!navigator.onLine)return 'valid';
   try{
     const {data,error}=await usWithDeadline(sb.auth.getUser(),2500,'app lock user check timed out');
@@ -1016,8 +1074,19 @@ let usInitCloudInFlight=null;
 let usAuthEpoch=0;
 let usAuthUserId='';
 let usInitCloudAgain=false;
+async function usReadGifts(profile){
+  const couple=profile.couple_id;
+  const [c,m,n]=await usWithDeadline(Promise.all([
+    sb.from('couples').select('started_on').eq('id',couple).maybeSingle(),
+    sb.from('moments').select('id,storage_path,thumbnail_path').eq('couple_id',couple).order('created_at',{ascending:true}).limit(1),
+    sb.from('couple_notes').select('id,body').eq('couple_id',couple).order('created_at',{ascending:true}).limit(1)
+  ]),5000);
+  if(c.error||m.error||n.error)throw c.error||m.error||n.error;
+  const photo=m.data?.[0],note=n.data?.[0];
+  return {startedOn:c.data?.started_on||'',photo:Boolean(photo),photoPath:photo?.thumbnail_path||photo?.storage_path||'',note:note?{id:note.id,body:String(note.body||'')}:null};
+}
 const usOnboarding=window.UsOnboarding.mount({
-  readProfile:id=>usWithDeadline(sb.from('profiles').select('id,display_name,role,couple_id,avatar_path,character_shape').eq('id',id).maybeSingle(),5000),
+  readProfile:id=>usWithDeadline(sb.from('profiles').select('id,display_name,role,couple_id,avatar_path,character_shape,character_avatar').eq('id',id).maybeSingle(),5000),
   // The first-run colour picker reads both of you, to leave the partner's colour taken.
   readCouple:coupleId=>usWithDeadline(sb.from('profiles').select('id,role,person_color,character_shape').eq('couple_id',coupleId),5000),
   // A mutation retains its guard until the real request settles: a local timer
@@ -1037,6 +1106,22 @@ const usOnboarding=window.UsOnboarding.mount({
     question:async()=>{await usContentLocaleReady();return usWithDeadline(sb.rpc('get_or_create_daily_question'),5000);},
     readAnswer:(questionId,userId)=>usWithDeadline(sb.from('daily_answers').select('answer').eq('question_id',questionId).eq('user_id',userId).maybeSingle(),5000),
     saveAnswer:row=>sb.from('daily_answers').upsert({...row,updated_at:new Date().toISOString()},{onConflict:'question_id,user_id'})
+  },
+  // «Prepara US» (22/12/2026): who waits leaves the first photo and a post-it; who enters finds them
+  // (gift: the same reading, with the photo to show). Rows and files as Ricordi and the lavagna make them.
+  prepara:{
+    read:profile=>usReadGifts(profile),
+    gift:async profile=>{
+      const found=await usReadGifts(profile);
+      return {...found,photoUrl:found.photoPath?await usGetSignedUrl(found.photoPath).catch(()=>null):null};
+    },
+    savePhoto:async(profile,file)=>storeMoment(profile,file,{date:validMomentDate(await detectMomentDate(file))||localDateISO()}),
+    saveNote:async(profile,{id,body})=>{
+      const table=sb.from('couple_notes');
+      const {data,error}=await (id?table.update({body}).eq('id',id):table.insert({id:crypto.randomUUID(),couple_id:profile.couple_id,title:'',body,items:[],color:'yellow'})).select('id').single();
+      if(error)throw error;
+      return data;
+    }
   },
   signOut:async()=>{
     const revocation=revokeCurrentDevice();
@@ -1063,11 +1148,11 @@ function usInvalidateAuth({revokePush=true,keepDevice=false}={}){
   }
   homePhotoRequestId++;
   homePhotoPath='';homePhotoHourKey='';homePhotoHasPainted=false;if(typeof usHomePhotoMeta!=='undefined')usHomePhotoMeta=null;if(typeof renderOggiCaption==='function')renderOggiCaption(null);if(typeof renderOggiNext==='function')renderOggiNext(null);
-  document.body.classList.remove('us-fastboot-photo');
   if(!keepDevice)clearPrivateDeviceState(previousId).catch(()=>{});
   for(const id of ['homePhotoLayerA','homePhotoLayerB']){
     const layer=document.getElementById(id);if(layer)layer.style.backgroundImage='';
   }
+  document.getElementById('homeHero')?.classList.remove('has-home-photo');
   usOnboarding.reset();
   usOnboarding.setup?.close?.();
   resetNoiIdeasForIdentityChange();
@@ -1175,6 +1260,11 @@ function usAuthOfflineWait(on){
   }
 }
 async function initCloud(){
+  // The recovery link: supabase-js announces PASSWORD_RECOVERY only after restoring
+  // the session (setTimeout 0), so the address decides first (patch 1.7.2).
+  if(usRecoveryRedirect){usRecoveryRedirect=false;if(!window.usS31Auth?.recoveryActive)window.usS31Auth?.onRecoverySession?.();}
+  if(usAuthLinkError){usAuthLinkError='';usAuthLinkHold=Boolean(window.usS31Auth?.onLinkError?.());}
+  if(usAuthLinkHold){document.getElementById('authOverlay').classList.remove('hidden');return;}
   // A Supabase PASSWORD_RECOVERY session is a credential-changing grant, not
   // permission to open couple-private US content. Stay inside the auth overlay.
   if(window.usS31Auth?.recoveryActive){
@@ -1268,7 +1358,10 @@ async function initCloud(){
       setCloudBadge(false,navigator.onLine?'accesso richiesto':'offline');
       document.getElementById('authOverlay').classList.remove('hidden');
       showAuthStep('authLogin');
-      setAuthStatus(
+      // «Password aggiornata» (bug hunting 18/12/2026): the line the recovery left for the sign-in.
+      const authNotice=window.usS31Auth?.takeNotice?.();
+      if(authNotice)setAuthStatus('loginStatus',authNotice.text,authNotice.kind);
+      else setAuthStatus(
         'loginStatus',
         navigator.onLine
           ? (authBootstrapIssue
@@ -1285,14 +1378,30 @@ async function initCloud(){
       return;
     }
 
-    // Accesso con Google: 18+ and the Terms, once, before anything private.
+    // Accesso con Google / Apple: 18+ and the Terms, once, before anything private.
     if(window.UsGoogleAuth?.needsTerms?.(session.user)){
       window.usProfile=null;
       document.documentElement.classList.remove('us-returning-device','us-auth-pending','us-auth-ready');
       setCloudBadge(false,'accesso richiesto');
+      const termsLede=document.getElementById('usGoogleTermsLede');
+      if(termsLede){
+        const isApple=Boolean(window.UsGoogleAuth?.usesApple?.(session.user));
+        termsLede.textContent=isApple
+          ? 'Hai scelto il tuo account Apple. Conferma una cosa, poi potrai creare il vostro spazio o accettare un invito.'
+          : 'Hai scelto il tuo account Google. Conferma una cosa, poi potrai creare il vostro spazio o accettare un invito.';
+      }
       document.getElementById('authOverlay').classList.remove('hidden');
       showAuthStep('usGoogleTerms');
       window.dispatchEvent(new CustomEvent('us-auth-resolved',{detail:{paired:false}}));
+      return;
+    }
+
+    // Offline with a still-valid cached JWT (<1 h): show the calm offline page
+    // instead of the onboarding error screen with an exposed «Esci» button.
+    if(cachedDeviceProfile&&navigator.onLine===false){
+      if(bootEpoch!==usAuthEpoch)return;
+      usAuthOfflineWait(true);
+      window.dispatchEvent(new CustomEvent('us-auth-resolved',{detail:{paired:false,returningDevice:true,offline:true}}));
       return;
     }
 
@@ -1301,6 +1410,11 @@ async function initCloud(){
     const result=await usOnboarding.load(session);
     if(bootEpoch!==usAuthEpoch||window.UsAppLock?.isLocked?.()||!result)return;
     if(result.kind!=='PAIRED'){
+      if(result.transient&&cachedDeviceProfile&&navigator.onLine===false){
+        usAuthOfflineWait(true);
+        window.dispatchEvent(new CustomEvent('us-auth-resolved',{detail:{paired:false,returningDevice:true,offline:true}}));
+        return;
+      }
       resetNoiIdeasForIdentityChange();
       // A failed read (onboarding.js transient) is the same account on the same
       // phone: its notifications and widgets stay. Only a real answer (no couple,
@@ -1501,12 +1615,12 @@ function decideLocationRefresh({now=Date.now(),mineUpdatedAt=null,lastAttemptAt=
 }
 
 // Pure: what the capsule says. `server` is the last couple_distance() result.
-function distanceCapsuleModel({server=null,partnerName='',permission='unknown',supported=true,consent=false}={}){
+function distanceCapsuleModel({server=null,partnerName='',permission='unknown',supported=true,consent=false,plain=globalThis.UsPlatform?.asksPlainly===true}={}){
   if(!supported)return {state:'unsupported',visible:false,text:'',detail:'Posizione non disponibile'};
   if(!server?.sharing){
     if(consent&&permission==='denied')return {state:'denied',visible:true,text:'Posizione non disponibile',detail:'Riattivala dalle impostazioni del telefono.'};
     if(consent&&permission!=='prompt')return {state:'pending',visible:false,text:'',detail:''};
-    return {state:'needs-permission',visible:true,text:'Attiva posizione',detail:'Mostra la distanza tra voi.'};
+    return {state:'needs-permission',visible:true,text:plain?'Vedi la distanza':'Attiva posizione',detail:'Mostra la distanza tra voi.'};
   }
   if(!server.partner_sharing)return {state:'waiting',visible:true,text:'In attesa',detail:`In attesa di ${partnerName||'chi ami'}`,age:server.my_updated_at};
   const near=server.near===true;
@@ -1657,7 +1771,11 @@ async function locationPermissionState(){
   try{
     if(!navigator.permissions?.query)return 'unknown';
     const permission=await navigator.permissions.query({name:'geolocation'});
-    return permission.state||'unknown';
+    const state=permission.state||'unknown';
+    // Patch 1.7.2: in the app the WebView is granted one request at a time
+    // (UsWebChromeClient, retain=false), so it always says «prompt»: the phone's
+    // own permission decides there, and the system asks only after «Attiva».
+    return window.UsPlatform?.isNative&&state==='prompt'?'unknown':state;
   }catch(_e){return 'unknown';}
 }
 function watchLocationPermission(){
@@ -1679,7 +1797,9 @@ async function maybeAutoRefreshLocation(reason='resume'){
   if(!window.usProfile)return;
   if(!navigator.geolocation){renderDistanceCapsule(distanceCapsuleModel({supported:false}));return;}
   await hydrateDistance();
-  usLocationRuntime.permission=await locationPermissionState();
+  const permission=await locationPermissionState();
+  // A refusal seen in the app (error 1) lasts until US is opened again: never re-ask.
+  usLocationRuntime.permission=permission==='unknown'&&usLocationRuntime.permission==='denied'&&window.UsPlatform?.isNative?'denied':permission;
   watchLocationPermission();
   if(usLocationRuntime.server)applyServerDistance(usLocationRuntime.server);
   const decision=decideLocationRefresh({
@@ -1711,7 +1831,10 @@ function startLocationRefreshTimer(){
 
 // The explanation shown before the system permission dialog (Play prominent
 // disclosure). Nothing is read unless the person taps "Attiva".
+// On iPhone the system's question says the same words (Info.plist) and comes at once:
+// App Review 5.1.1(iv) wants no «Attiva» / «Non ora» of ours before it.
 async function openLocationDisclosure(){
+  if(window.UsPlatform?.asksPlainly)return startLocationSharing();
   const partner=usIdentity().partnerName||'La tua persona';
   const ok=await window.UsUiFoundation?.confirm?.({
     kicker:'POSIZIONE',
@@ -1784,11 +1907,13 @@ window.UsLocation=Object.freeze({
 
 // The capsule's only interaction: a tiny sheet (same canonical surface as every
 // confirmation). "Attiva posizione" exists only where sharing is still off;
-// there is never a manual refresh.
+// there is never a manual refresh (only «Attiva», on a phone that never accepted).
 async function openDistanceDetail(){
   const model=usLocationRuntime.snapshot||distanceCapsuleModel({permission:usLocationRuntime.permission,supported:Boolean(navigator.geolocation),consent:locationConsentGiven()});
   const ui=window.UsUiFoundation;
-  if(model.state==='needs-permission'){
+  // Patch 1.7.2: shared from another phone (or the old web app) but never accepted on
+  // this one: nothing here refreshes it, so the tap offers the explanation and «Attiva».
+  if(model.state==='needs-permission'||(usLocationRuntime.server?.sharing&&!locationConsentGiven())){
     await openLocationDisclosure();
     return;
   }
@@ -2215,6 +2340,8 @@ function crossfadeHomePhoto(url,{path='',hourKey='',allowRetry=true}={}){
       next.classList.add('active');
       current.classList.remove('active');
       homePhotoActiveLayer=nextKey;
+      // By day the page is paper until a photo is really there (giorno.css, 22/12/2026).
+      hero.classList.toggle('has-home-photo',Boolean(url));
       if(url){
         homePhotoHasPainted=true;
         if(path){
@@ -2364,7 +2491,9 @@ function oggiNextEventViewModel(source){
   }
   if(!day)return null;
   const kind=source.kind==='calendar'?'calendar':source.system?'relationship':'event';
-  return {id:String(source.id),kind,date:String(source.effective_date),day,time,when:time?`${day}, ${time}`:day,title:String(source.title)};
+  // The title sits in a translate="no" span (yours stay as written): US's own is translated here.
+  const title=source.system?window.UsI18n?.t?.(String(source.title))||String(source.title):String(source.title);
+  return {id:String(source.id),kind,date:String(source.effective_date),day,time,when:time?`${day}, ${time}`:day,title};
 }
 // The nearest of the candidates (a shared event, a Noi calendar commitment):
 // what has not started yet comes first, by day and time; one already started
@@ -2537,6 +2666,7 @@ function setOggiFocusPhoto(active){
   usOggiFocusPhotoActive=active;
   const hero=document.getElementById('homeHero');
   hero?.classList.toggle('us-oggi-focus',active);
+  usPaintState();
   document.getElementById('usOggiFocusToggle')?.setAttribute('aria-pressed',String(active));
   const fadeTargets=[document.getElementById('usOggiCalendarWidget'),document.getElementById('usDailyRitual'),document.getElementById('distanceWidget'),document.getElementById('usCountdownDisplay'),document.getElementById('usCountdownEntry'),document.getElementById('usOggiNext')];
   for(const el of fadeTargets){
@@ -2572,8 +2702,8 @@ document.querySelector?.('.app>.top')?.addEventListener?.('click',event=>{
 
 // M10A — the empty-state invitation is a passive widget: it sits in the free
 // band between the countdown (1.0: visible without a photo too) and the dock
-// above the nav, and drops its secondary lines when that band is short, so it
-// never slides under either.
+// above the nav; the two of you shrink with it, and leave the button alone when it is
+// too short, so it never slides under either.
 function layoutOggiEmptyState(){
   const hero=document.getElementById('homeHero'),empty=document.getElementById('homeEmptyState'),stack=document.getElementById('usOggiStack');
   if(!hero||!empty||!stack||empty.hidden)return;
@@ -2595,11 +2725,14 @@ function layoutOggiEmptyState(){
     const rect=el&&!el.hidden?el.getBoundingClientRect():null;
     if(rect?.height)bottom=Math.min(bottom,rect.top-box.top-gap);
   }
-  empty.classList.remove('is-compact','is-tiny');
-  if(empty.offsetHeight>bottom-top)empty.classList.add('is-compact');
-  // Very short phones (320x568) with a countdown: even compact it covered the time and the
-  // daily card. Only the button stays; the invitation says the same thing (26/11/2026).
-  if(empty.offsetHeight>bottom-top)empty.classList.add('is-tiny');
+  // The two of you take the room there is (22/12/2026): 150 px each at most, 72 at least.
+  empty.classList.remove('is-tiny');
+  empty.style.setProperty('--duo','0px');
+  const duo=Math.min(150,Math.floor(bottom-top-empty.offsetHeight));
+  if(duo>=72)empty.style.setProperty('--duo',`${duo}px`);
+  // Very short phones (320x568) with a countdown: the two would cover the time and the
+  // daily card. Only the button stays (26/11/2026).
+  else empty.classList.add('is-tiny');
   const half=empty.offsetHeight/2,preferred=box.height*.48;
   const center=top+half<=bottom-half?Math.min(Math.max(preferred,top+half),bottom-half):(top+bottom)/2;
   empty.style.top=`${Math.round(center)}px`;
@@ -2758,7 +2891,10 @@ for(const [id,statusId] of [['usAppleSignIn','loginStatus'],['usAppleSignUp','us
 })();
 
 let usIncomingThink=null;
-let usThinkOperationId=null;
+// The id of a Ti penso whose answer was lost serves a prompt retry only (bug hunting
+// 18/12/2026): kept for ever, the next Ti penso, even hours later, was the same send.
+let usThinkOperationId=null,usThinkOperationAt=0;
+const US_THINK_RETRY_MS=2*60*1000;
 let usThinkReactionFinal=null;
 let usThinkReactionInFlight=false;
 // Ti penso ricevuto (tavola del 25/11/2026): the reply chosen at the tap, so the characters answer before the server does.
@@ -2878,7 +3014,9 @@ function dailyRitualRingMarkup(model){
   const P=window.UsPersonaggi;
   const me=P?.myRole?.()||'francesco',you=me==='beatrice'?'francesco':'beatrice';
   const mineIn=st==='attesa'||st==='pronte'||st==='svelate',theirsIn=st==='tocca'||st==='pronte'||st==='svelate';
-  const one=(role,on)=>!P?'':on?P.character(role,{size:26,reaction:''}):P.slot(P.shapeOf(role),26,false);
+  // Patch 1.7.2: the pill size (UsPersonaggi.AV_SIZE.pill, 32 px), never smaller.
+  const pill=P?.AV_SIZE?.pill||32;
+  const one=(role,on)=>!P?'':on?P.character(role,{size:pill,reaction:''}):P.slot(P.shapeOf(role),pill,false);
   return '<span class="ring us-daily-ritual-ring us-daily-duo" data-st="'+st+'" data-glyph="'+escapeHtml(model.glyph||'none')+'" data-us-attention-icon aria-hidden="true"><span class="r-me">'+one(me,mineIn)+'</span><span class="r-you">'+one(you,theirsIn)+'</span><span class="r-noi"><svg viewBox="0 0 256 256" focusable="false"><path d="M240,98a57.63,57.63,0,0,1-17,41L133.7,229.62a8,8,0,0,1-11.4,0L33,139a58,58,0,0,1,82-82.1L128,69.05l13.09-12.19A58,58,0,0,1,240,98Z"/></svg></span></span>';
 }
 // When I have just answered: my character takes my place with a small hop;
@@ -3023,6 +3161,8 @@ function renderDailyRitual(model){
   if(card.hidden||card.usDailyHtml!==same){card.innerHTML=html;card.usDailyHtml=same;}
   card.hidden=false;
   if(typeof paintDailyRitualClose==='function')paintDailyRitualClose(card);
+  // «Una cosa al giorno»: the first day it is this card (cosa-di-oggi.js).
+  window.UsCosaDiOggi?.paintWeek?.();
   // I just sent my answer: the characters tell it, once; if the other had
   // already answered, the two come close (redesign definitivo, D2).
   const answered=usDailyRitualAnswerPending&&(before==='answer'||before==='invited')&&['waiting','ready','revealed'].includes(model.state);
@@ -3200,7 +3340,7 @@ function readGameTurnFromHub(){
   if(!hub||hub.classList.contains('hidden'))return;
   const row=hub.querySelector('[data-gv2-session][data-tone="turn"]');
   const perVoi=hub.querySelector('[data-gv2-action="per-voi"][data-gv2-state="pending"]');
-  const next=row?{game:row.querySelector('b')?.textContent?.trim()||'Gioca',session:row.dataset.gv2Session}:perVoi?{game:'Per voi',perVoi:true}:null;
+  const next=row?{game:row.querySelector('b')?.textContent?.trim()||'Gioca',session:row.dataset.gv2Session}:perVoi?{game:'Un po’ di tutto',perVoi:true}:null;
   const key=turn=>turn?`${turn.session||''}:${turn.game}:${turn.perVoi?1:0}`:'';
   if(key(next)===key(usOggiGameTurn))return;
   usOggiGameTurn=next;
@@ -3521,13 +3661,13 @@ function usHeartLike(button){const turn=window.UsUiFoundation?.heartTurn?.(windo
 // Novità (founder, 30/10/2026): the beta testers see once, after the update,
 // what changed. One id per release; a new install does not see it.
 const US_WHATS_NEW=Object.freeze({
-  id:'1.7.0',
+  id:'1.7.2',
   title:'US si è aggiornata',
   items:[
-    'I personaggi sono diventati avatar: tocca il tuo in alto per cambiare faccia, capelli e colori.',
-    'Trovami: tieni premuto il cuore e il telefono della tua persona vibra finché le vostre dita non si trovano.',
-    'In Lasciato per te c’è «Da aprire il…»: una capsula che si apre alle 9 del giorno che scegli.',
-    'Scorri di lato tra Oggi, Noi, Ricordi e Gioca; in Ricordi pizzica le foto per vederle mese per mese.'
+    'US si apre in un attimo e scorre più fluida, da Oggi a Gioca.',
+    'Quando siete tutti e due nell’app, la risposta dell’altra persona alla domanda di oggi compare subito.',
+    'Se non hai ancora un avatar, trovi un personaggio col «?»: lo sblocchi creando il tuo.',
+    'In Ricordi l’album delle carte parte dal vostro primo mese su US.'
   ]
 });
 // Something in front that the Novità must not cover (1.7.0, 15/12/2026): the
@@ -4055,35 +4195,7 @@ async function uploadMoment(){
   if(window.UsPlus?.atLimit?.('foto')){if(!window.UsPlus.offer?.('foto'))toast('Avete 40 foto: con US Plus non c’è limite');return;}
   btn.disabled=true;btn.textContent='Ottimizzo…';momentUpBar('optimize');
   try{
-    const [compressed,thumbnail]=await compressImageVariants(file,[{maxDimension:1920,quality:.82},{maxDimension:720,quality:.72}]);
-    const safeName=`${Date.now()}-${crypto.randomUUID()}.webp`;
-    const path=`${window.usProfile.couple_id}/${window.usProfile.id}/${safeName}`;
-    const thumbnailPath=`${window.usProfile.couple_id}/${window.usProfile.id}/derived-thumbnails/${crypto.randomUUID()}.webp`;
-    btn.textContent=total>1?`Carico 1 di ${total}…`:'Carico…';momentUpBar('upload');
-    const {error:uploadError}=await sb.storage.from('us-media').upload(path,compressed,{contentType:'image/webp',upsert:false,cacheControl:'31536000'});
-    if(uploadError)throw uploadError;
-    let uploadedThumbnail=false;
-    try{
-      const {error:thumbnailError}=await sb.storage.from('us-media').upload(thumbnailPath,thumbnail,{contentType:'image/webp',upsert:false,cacheControl:'31536000'});
-      if(thumbnailError)throw thumbnailError;
-      uploadedThumbnail=true;
-    }catch(error){
-      console.warn('[US Media] thumbnail upload',error);
-    }
-    const {data:created,error:rowError}=await sb.from('moments').insert({
-      couple_id:window.usProfile.couple_id,
-      created_by:window.usProfile.id,
-      storage_path:path,
-      thumbnail_path:uploadedThumbnail?thumbnailPath:null,
-      caption:caption||null,
-      moment_date:momentDate,
-      ...(place?{place_lat:place.lat,place_lon:place.lon,place_label:place.label,place_source:place.source}:{})
-    }).select('id').single();
-    if(rowError){
-      const cleanup=[path];if(uploadedThumbnail)cleanup.push(thumbnailPath);
-      await sb.storage.from('us-media').remove(cleanup);
-      throw rowError;
-    }
+    const created=await storeMoment(window.usProfile,file,{caption,date:momentDate,place,onUpload:()=>{btn.textContent=total>1?`Carico 1 di ${total}…`:'Carico…';momentUpBar('upload');}});
     // M12A — only THIS creation earns the one-shot light catch (see consumeFreshRicordo).
     if(created?.id)markFreshRicordo(created.id);
     // R6 — the photo of something lived: one card "L'avete fatto". If the link
@@ -4098,11 +4210,14 @@ async function uploadMoment(){
       }catch(error){console.warn('[US Ricordi] link source',error);}
     }
     // R1 — the other photos join the memory's album, in the order they were picked.
-    let failed=0;
+    // 1.7.2 (B6): past the 40 photos of US Plus the next ones are not tried, and Plus says why.
+    let failed=0,quota=null;
     for(let i=0;i<extras.length;i++){
+      if(quota){failed++;continue;}
       btn.textContent=`Carico ${i+2} di ${total}…`;
       let ok=false;
-      try{ok=Boolean(created?.id)&&await window.UsMomentAlbums?.uploadPhoto?.(created.id,extras[i],{position:i+1})===true;}
+      const onError=error=>{if(window.UsPlus?.quotaFromError?.(error))quota=error;};
+      try{ok=Boolean(created?.id)&&await window.UsMomentAlbums?.uploadPhoto?.(created.id,extras[i],{position:i+1,onError})===true;}
       catch(error){console.warn('[US Ricordi] album photo',error);}
       if(!ok)failed++;
     }
@@ -4112,11 +4227,45 @@ async function uploadMoment(){
     window.UsPlus?.refresh?.();
     // La sfida della settimana: its own line (points, or who is missing) instead of ours.
     const challengeNote=source?.kind==='challenge'&&!failed?window.UsWeeklyChallenge?.takeNote?.():'';
-    toast(challengeNote||(failed?`Ricordo aggiunto. ${failed} foto non sono entrate: riprova dall’album`:total>1?`Ricordo aggiunto con ${total} foto ♡`:'Ricordo aggiunto ♡'));
+    if(!(quota&&window.UsPlus?.handleError?.(quota,{reason:'foto'})))toast(challengeNote||(failed?(failed===1?'Ricordo aggiunto. 1 foto non è entrata: riprova dall’album':`Ricordo aggiunto. ${failed} foto non sono entrate: riprova dall’album`):total>1?`Ricordo aggiunto con ${total} foto ♡`:'Ricordo aggiunto ♡'));
     await hydrateMoments();
     if(!homePhotoPath)await hydrateHomePhoto(true);
   }catch(err){console.warn(err);window.UsFeedback?.error?.();if(window.UsPlus?.handleError?.(err,{reason:'foto'}))return;toast(err?.message==='SOURCE_TOO_LARGE'?'Foto troppo grande: massimo 20 MB':'Caricamento non riuscito');}
   finally{btn.disabled=false;btn.textContent='Salva ricordo';momentUpBar('done');}
+}
+// One photo becomes one Ricordo: compressed, uploaded with its thumbnail, then its row
+// (the composer above, and «Prepara US» while you wait for your person: onboarding).
+async function storeMoment(profile,file,{caption='',date,place=null,onUpload}={}){
+  const [compressed,thumbnail]=await compressImageVariants(file,[{maxDimension:1920,quality:.82},{maxDimension:720,quality:.72}]);
+  const safeName=`${Date.now()}-${crypto.randomUUID()}.webp`;
+  const path=`${profile.couple_id}/${profile.id}/${safeName}`;
+  const thumbnailPath=`${profile.couple_id}/${profile.id}/derived-thumbnails/${crypto.randomUUID()}.webp`;
+  onUpload?.();
+  const {error:uploadError}=await sb.storage.from('us-media').upload(path,compressed,{contentType:'image/webp',upsert:false,cacheControl:'31536000'});
+  if(uploadError)throw uploadError;
+  let uploadedThumbnail=false;
+  try{
+    const {error:thumbnailError}=await sb.storage.from('us-media').upload(thumbnailPath,thumbnail,{contentType:'image/webp',upsert:false,cacheControl:'31536000'});
+    if(thumbnailError)throw thumbnailError;
+    uploadedThumbnail=true;
+  }catch(error){
+    console.warn('[US Media] thumbnail upload',error);
+  }
+  const {data:created,error:rowError}=await sb.from('moments').insert({
+    couple_id:profile.couple_id,
+    created_by:profile.id,
+    storage_path:path,
+    thumbnail_path:uploadedThumbnail?thumbnailPath:null,
+    caption:caption||null,
+    moment_date:date,
+    ...(place?{place_lat:place.lat,place_lon:place.lon,place_label:place.label,place_source:place.source}:{})
+  }).select('id').single();
+  if(rowError){
+    const cleanup=[path];if(uploadedThumbnail)cleanup.push(thumbnailPath);
+    await sb.storage.from('us-media').remove(cleanup);
+    throw rowError;
+  }
+  return created;
 }
 window.uploadMoment=uploadMoment;
 
@@ -4519,8 +4668,8 @@ function renderRicordiRivivi(pick,signedUrls,names){
   if(entry.kind==='moment'){root.hidden=true;root.innerHTML='';return;}
   let body='';
   if(entry.kind==='daily')body=ricordiDailyAnswers(entry.row);
-  else if(entry.kind==='event')body=`<p class="ricordi-rivivi-detail">Vissuto insieme il ${escapeHtml(date)}.${entry.row.title_source==='live'?' Il titolo è quello di oggi: quello di allora non era registrato.':''}</p>`;
-  else body=`<p class="ricordi-rivivi-detail">Vissuta insieme il ${escapeHtml(date)}.</p>${entry.orphan?'':`<button type="button" class="ricordi-rivivi-link" data-ricordi-experience="${escapeHtml(entry.row.id)}">Apri nelle vostre idee</button>`}`;
+  else if(entry.kind==='event')body=`<p class="ricordi-rivivi-detail">Vissuto insieme ${globalThis.usIl?.(escapeHtml(date),'il')??`il ${escapeHtml(date)}`}.${entry.row.title_source==='live'?' Il titolo è quello di oggi: quello di allora non era registrato.':''}</p>`;
+  else body=`<p class="ricordi-rivivi-detail">Vissuta insieme ${globalThis.usIl?.(escapeHtml(date),'il')??`il ${escapeHtml(date)}`}.</p>${entry.orphan?'':`<button type="button" class="ricordi-rivivi-link" data-ricordi-experience="${escapeHtml(entry.row.id)}">Apri nelle vostre idee</button>`}`;
   root.innerHTML=`<div class="ricordi-kicker">RIVIVI</div><details class="ricordi-rivivi-card ricordi-rivivi-note" data-source-key="${escapeHtml(entry.sourceKey)}" data-rivivi-kind="${escapeHtml(entry.kind)}"><summary aria-label="Rivivi: ${escapeHtml(title||date)}"><span class="ricordi-rivivi-mark ricordi-rivivi-mark-${escapeHtml(entry.kind)}" aria-hidden="true"></span><span class="ricordi-rivivi-text"><small>${escapeHtml(pick.label)}</small><b${entry.kind==='daily'?'':' translate="no"'}>${escapeHtml(title||date)}</b><span>${escapeHtml(date)} · ${escapeHtml(RICORDI_SOURCE_LABEL[entry.kind])}</span></span></summary><div class="ricordi-rivivi-body">${body}</div></details>${ricordiSendButton(title,date)}`;
   root.hidden=false;
 }
@@ -4554,7 +4703,7 @@ function ricordiChapterRange(items,year){
   const firstDay=at(dates[0]).getDate();
   const first=at(dates[0]).toLocaleDateString(tag,{day:'numeric',month:'long'});
   const from=firstDay===8||firstDay===11?`dall’${first}`:`dal ${first}`;
-  if(dates.length===1)return `, il ${first}.`;
+  if(dates.length===1)return `, ${globalThis.usIl?.(first,'il')??`il ${first}`}.`;
   if(String(year)===localDateISO().slice(0,4))return `, ${from} a oggi.`;
   const month=at(dates[dates.length-1]).toLocaleDateString(tag,{month:'long'});
   const lastMonth=Number(dates[dates.length-1].slice(5,7));
@@ -4842,6 +4991,7 @@ async function commitMomentDeletion(id){
     await hydrateMoments();
     homePhotoPath='';
     await hydrateHomePhoto(true);
+    window.UsPlus?.refresh?.();
   }catch(refreshError){console.warn('[US Ricordi] refresh after delete',refreshError);}
   return true;
 }
@@ -5812,11 +5962,12 @@ async function usSendThinkNow(taps){
   const btn=document.getElementById('thinkButton');
   const profiles=await getCoupleProfiles(),partner=partnerFromProfiles(profiles);
   if(!partner){toast('La tua persona non è ancora collegata');return false;}
-  if(!usThinkOperationId)usThinkOperationId=globalThis.crypto?.randomUUID?.()||String(Date.now())+'-'+Math.random().toString(16).slice(2);
+  if(usThinkOperationId&&Date.now()-usThinkOperationAt>US_THINK_RETRY_MS)usThinkOperationId=null;
+  if(!usThinkOperationId){usThinkOperationId=globalThis.crypto?.randomUUID?.()||String(Date.now())+'-'+Math.random().toString(16).slice(2);usThinkOperationAt=Date.now();}
   let {data,error}=await sb.rpc('send_think',n>1?{operation_id:usThinkOperationId,p_taps:n}:{operation_id:usThinkOperationId});
   // A server without 20261127141307 knows only operation_id: the combo still leaves, as one Ti penso.
   if(error&&n>1&&(error.code==='PGRST202'||/p_taps/.test(String(error.message||''))))({data,error}=await sb.rpc('send_think',{operation_id:usThinkOperationId}));
-  if(error){console.warn(error);window.UsFeedback?.error?.();toast('Non riesco a inviare il segnale');return false;}
+  if(error){console.warn(error);window.UsFeedback?.error?.();toast('Non riesco a inviare il Ti penso');return false;}
   const result=Array.isArray(data)?data[0]:data;
   const messageId=result?.message_id;
   usThinkOperationId=null;
@@ -5935,12 +6086,14 @@ function handleIncomingThink(row){
   setTimeout(()=>window.USOggiLook?.burst?.(),2800);
 }
 const usRealtimeRefreshTimers=new Map();
+let usRealtimeMissedWhileHidden=false;
 function scheduleUsRealtimeRefresh(kind){
   const previous=usRealtimeRefreshTimers.get(kind);
   if(previous)clearTimeout(previous);
   const timer=setTimeout(()=>{
     usRealtimeRefreshTimers.delete(kind);
-    if(!window.usProfile||document.hidden)return;
+    if(!window.usProfile)return;
+    if(document.hidden){usRealtimeMissedWhileHidden=true;return;}
     const active=document.querySelector('.page.active')?.id;
     if(kind==='daily'){hydrateToday();return;}
     if(kind==='quiz'){window.USGameV2?.refresh();return;}
@@ -5972,6 +6125,9 @@ function usOnCoupleSync(payload){
   if(kind==='stories')return window.usRefreshStories?.();
   // 27/11/2026: the other one changed colour, shape or outfit.
   if(kind==='looks')return refreshUsCoupleLooks();
+  // Bug hunting 18/12/2026: the partner answered the question of the day (their
+  // row is not readable, so Realtime never brings it; this signal does).
+  if(kind==='daily')return scheduleUsRealtimeRefresh('daily');
 }
 function startUsRealtime(){
   if(!window.usProfile)return;
@@ -6253,7 +6409,7 @@ let usNoteAppOpenAt=0,usNoteAppOpenFor='';
 function usNoteAppOpen(){const id=window.usProfile?.id;if(!id||navigator.onLine===false)return;const now=Date.now();if(usNoteAppOpenFor===id&&now-usNoteAppOpenAt<20*60000)return;usNoteAppOpenAt=now;usNoteAppOpenFor=id;Promise.resolve(sb.rpc('note_app_open_v1')).catch(()=>{});}
 window.addEventListener('us-auth-resolved',()=>usNoteAppOpen());
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)usNoteAppOpen();});
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&window.usProfile&&!usShortAway())refreshVisibleState({foreground:true});});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&window.usProfile&&(!usShortAway()||usRealtimeMissedWhileHidden)){usRealtimeMissedWhileHidden=false;refreshVisibleState({foreground:true});}});
 sb.auth.onAuthStateChange((event,_session)=>{
   if(event==='PASSWORD_RECOVERY' && window.usS31Auth?.onRecoverySession?.()){
     usInvalidateAuth();
@@ -6277,6 +6433,8 @@ sb.auth.onAuthStateChange((event,_session)=>{
 const loginBtn=document.getElementById('loginBtn');
 if(loginBtn) loginBtn.addEventListener('click', loginAccount);
 document.getElementById('usAuthOfflineRetry')?.addEventListener('click',()=>{initCloud();});
+// «Indietro» from the expired-link message: US goes on as before (patch 1.7.2).
+document.getElementById('usForgotBack')?.addEventListener('click',()=>{if(!usAuthLinkHold)return;usAuthLinkHold=false;initCloud();});
 const loginEnter=document.getElementById('loginEmail');
 const passwordEnter=document.getElementById('loginPassword');
 if(loginEnter) loginEnter.addEventListener('keydown',(e)=>{if(e.key==='Enter')loginAccount();});
@@ -6321,7 +6479,7 @@ if (canUseUsServiceWorker()) {
 }
 
 
-document.addEventListener('keydown',(event)=>{if(event.key==='Escape')closeToday();});
+document.addEventListener('keydown',(event)=>{if(event.key==='Escape'&&document.getElementById('today')?.classList.contains('open'))closeToday();});
 
 // «Ricordi in volo» (Premi di Oggi, grill D14): six of the couple's own photos,
 // the same six all day (the day picks them), with who added each. Read once per

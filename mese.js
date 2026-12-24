@@ -227,7 +227,7 @@
   function numbersOf(card) {
     const all = [['thinks', Number(card.thinks) || 0, 'Ti penso', 'in un mese'], ['games', Number(card.games) || 0, 'Partite', 'giocate'], ['questions', Number(card.questions) || 0, 'Domande', 'a due']];
     const hero = all.slice().sort((a, b) => b[1] - a[1])[0];
-    const minis = all.filter((x) => x !== hero).map((x) => [x[1], x[0] === 'thinks' ? 'Ti penso' : x[0] === 'games' ? 'partite' : 'domande a due']);
+    const minis = all.filter((x) => x !== hero).map((x) => [x[1], x[0] === 'thinks' ? 'Ti penso' : x[0] === 'games' ? (x[1] === 1 ? 'partita' : 'partite') : x[1] === 1 ? 'domanda a due' : 'domande a due']);
     return { hero, minis };
   }
 
@@ -271,7 +271,7 @@
     } else if (k === 'intesa') {
       const same = Number(card.same) || 0, all = Number(card.total) || 0;
       const close = all && same / all >= 0.6;
-      body = `<span class="glow4"></span><span class="lead3">In Gioca avete scelto uguale</span><span class="word4">${esc(same)} su ${esc(all)}</span><span class="meta4">${close ? 'Vi conoscete bene' : 'Ancora da scoprire'}</span><span class="bigduo">${who(me, 112, close ? { reaction: 'cuore' } : {})}${who(other, 112, close ? { reaction: 'cuore' } : {})}</span>`;
+      body = `<span class="glow4"></span><span class="lead3">In Gioca avete scelto uguale</span><span class="word4" style="--w:${fit(`${same} su ${all}`, 54, 8, 34)}px">${esc(same)} su ${esc(all)}</span><span class="meta4">${close ? 'Vi conoscete bene' : 'Ancora da scoprire'}</span><span class="bigduo">${who(me, 112, close ? { reaction: 'cuore' } : {})}${who(other, 112, close ? { reaction: 'cuore' } : {})}</span>`;
     }
     const rareBits = card.rare && !card.gone ? `${k === 'foto' ? '' : '<div class="rare-seal"><span><b>★</b>RARA</span></div>'}<div class="goldframe"></div>` : '';
     const gone = card.gone ? '<div class="gone">Questo ricordo non c’è più</div>' : '';
@@ -451,7 +451,8 @@
     const a = pack.querySelector('.lid')?.animate?.([{ transform: 'none' }, { transform: 'translate(150px, -140px) rotate(30deg)', opacity: 0 }], { duration: calm ? 1 : 520, easing: 'cubic-bezier(.3,.6,.2,1)', fill: 'forwards' });
     strip.style.pointerEvents = 'none';
     await a?.finished?.catch?.(() => {});
-    const b = pack.querySelector('.body').animate?.([{ transform: 'none' }, { transform: 'translateY(60px) scale(.96)', opacity: 0 }], { duration: calm ? 1 : 420, easing: 'cubic-bezier(.5,0,.75,0)', fill: 'forwards' });
+    if (!l.isConnected || !l.querySelector('[data-um-part="pile"]')) return;
+    const b = pack.querySelector('.body')?.animate?.([{ transform: 'none' }, { transform: 'translateY(60px) scale(.96)', opacity: 0 }], { duration: calm ? 1 : 420, easing: 'cubic-bezier(.5,0,.75,0)', fill: 'forwards' });
     l.querySelector('[data-um-part="pile"]').hidden = false;
     buildPile(l);
     if (!calm) l.querySelectorAll('.pile .um-card').forEach((c, i, all) => c.animate?.([{ transform: 'translateY(-120px) scale(.7)', opacity: 0 }, { transform: c.style.transform || 'none', opacity: 1 }], { duration: 520, delay: 80 + (all.length - 1 - i) * 30, easing: 'cubic-bezier(.2,1.2,.4,1)', fill: 'backwards' }));
@@ -470,7 +471,7 @@
       node.style.zIndex = String(100 - i);
       const off = Math.min(i, 4);
       node.style.transform = `translate(${off * 1.5}px, ${off * 3}px) rotate(${(i % 2 ? 1 : -1) * off * 0.6}deg)`;
-      return { node, data: state.pack.cards[i], flipped: false };
+      return { node, data: state.pack.cards[i], flipped: false, at: 0 };
     });
     paintPhotos(box);
     paintCount(l); bindTop(l);
@@ -511,16 +512,20 @@
       const g = drag; drag = null; if (!g) return;
       const dist = Math.hypot(g.dx, g.dy);
       if (!t.flipped) { if (dist < 12) flip(l, t); return; }
+      if (dist < 12 && turning(t)) return;
       if (dist < 12 || dist > 70) toss(l, t, dist < 12 ? null : g);
       else node.animate?.([{ transform: node.style.transform }, { transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.2,1.4,.4,1)' });
       if (dist >= 12 && dist <= 70) node.style.transform = 'none';
     };
     node.onpointercancel = () => { drag = null; node.style.transform = 'none'; };
     node.onpointerleave = () => { if (t.data.rare && t.flipped && !drag) node.querySelector('.inner').style.transform = 'rotateY(180deg)'; };
-    node.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (!t.flipped) flip(l, t); else toss(l, t, null); } };
+    node.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (!t.flipped) flip(l, t); else if (!turning(t)) toss(l, t, null); } };
   }
+  // Still turning (a double tap): not thrown away unseen.
+  const turning = (t) => !reduced() && performance.now() - t.at < 320;
   function flip(l, t) {
-    t.flipped = true;
+    if (t.flipped) return;
+    t.flipped = true; t.at = performance.now();
     const inner = t.node.querySelector('.inner'), calm = reduced(), rare = t.data.rare;
     t.node.querySelector('.back')?.getAnimations?.().forEach((a) => a.cancel());
     inner.animate?.([{ transform: 'rotateY(0) translateZ(0)' }, { transform: 'rotateY(90deg) translateZ(40px)', offset: 0.5 }, { transform: 'rotateY(180deg)' }], { duration: calm ? 1 : rare ? 900 : 520, easing: 'cubic-bezier(.3,.1,.2,1)' });
@@ -552,6 +557,9 @@
     state.idx += 1; paintCount(l);
     if (state.idx >= pile.length) { setTimeout(() => finale(l), reduced() ? 0 : 380); return; }
     bindTop(l);
+    // One tap a card (22/12/2026): the next one turns by itself. The rare one waits for its own tap.
+    const next = pile[state.idx];
+    if (!next.data.rare) setTimeout(() => { if (next.node.isConnected && pile[state.idx] === next) flip(l, next); }, reduced() ? 0 : 140);
   }
   function fan(target, cards, pack, onTap, spread = 50) {
     target.innerHTML = '';
@@ -570,9 +578,12 @@
     paintPhotos(target);
   }
   function finale(l) {
+    if (!l?.isConnected) return;
     const pack = state.pack, per = period(pack);
     const part = l.querySelector('[data-um-part="finale"]');
-    l.querySelector('[data-um-part="pile"]').hidden = true;
+    const pileEl = l.querySelector('[data-um-part="pile"]');
+    if (!pack || !part || !pileEl) return;
+    pileEl.hidden = true;
     part.hidden = false;
     part.innerHTML = `<h2>Il vostro ${esc(per.lower)}</h2><p class="sub">${cardsHTML(pack.cards.length)} · nella collezione in Ricordi</p><div class="fan" data-um="fan"></div><p class="fan-hint">Tocca una carta</p>
       <div class="actions"><button class="um-btn main" type="button" data-um="share">Condividi il mese</button><div class="um-row"><button class="um-btn soft" type="button" data-um="album">Collezione</button><button class="um-btn soft" type="button" data-um="again">Riapri</button></div></div>`;
@@ -708,12 +719,13 @@
     const rw = Math.max(180, Math.min(300, vw - 64, (vh - 330) * 9 / 16));
     l.style.setProperty('--rw', `${Math.round(rw)}px`);
     const me = myRole(), other = otherRole();
+    const hasRare = cards.some((c) => c.rare);
     l.innerHTML = `<button type="button" class="um-close" data-um="close" aria-label="Chiudi"><span class="us-icon" data-us-icon="x" aria-hidden="true"></span></button><h2>Condividi il mese</h2>
-      <div class="reel" data-um="reel" aria-hidden="true"><div class="dots" data-um="dots"></div><div class="slide on cover"><div class="cover"><span class="lg${per.gold ? ' gold' : ''}"></span><span class="duo">${who(me, 56)}${who(other, 56)}</span><b>${per.gold ? `Il nostro ${esc(per.year)}` : `Il nostro<br>${esc(per.lower)}`}</b><span class="cnt">${cardsHTML(cards.length)} · 1 rara</span></div></div>${cards.map((c) => `<div class="slide">${cardHTML(c, pack, { up: true })}</div>`).join('')}<span class="wm" translate="no">US · uscouple.app</span></div>
+      <div class="reel" data-um="reel" aria-hidden="true"><div class="dots" data-um="dots"></div><div class="slide on cover"><div class="cover"><span class="lg${per.gold ? ' gold' : ''}"></span><span class="duo">${who(me, 56)}${who(other, 56)}</span><b>${per.gold ? `Il nostro ${esc(per.year)}` : `Il nostro<br>${esc(per.lower)}`}</b><span class="cnt">${cardsHTML(cards.length)}${hasRare ? ' · 1 rara' : ''}</span></div></div>${cards.map((c) => `<div class="slide">${cardHTML(c, pack, { up: true })}</div>`).join('')}<span class="wm" translate="no">US · uscouple.app</span></div>
       <div class="share-ctl">
         <label class="sw"><span>Mostra le foto</span><input type="checkbox" data-um="photos"></label>
         <label class="sw"><span>Mostra le risposte</span><input type="checkbox" data-um="answers"></label>
-        <button class="um-btn main" type="button" data-um="go">Condividi su TikTok</button>
+        <button class="um-btn main" type="button" data-um="go">Condividi le carte</button>
         <p class="share-note">${esc(T('{n} immagini 9:16, una per carta più la copertina', { n: cards.length + 1 }))}</p>
       </div>`;
     l.querySelector('[data-um="close"]').onclick = () => back();
@@ -749,7 +761,13 @@
   const imgCache = new Map();
   function loadImg(src) {
     if (imgCache.has(src)) return imgCache.get(src);
-    const p = new Promise((resolve) => { const i = new Image(); i.decoding = 'async'; i.onload = () => resolve(i); i.onerror = () => resolve(null); i.src = src; });
+    const p = new Promise((resolve) => {
+      const i = new Image();
+      i.decoding = 'async';
+      i.onload = () => resolve(i);
+      i.onerror = () => { imgCache.delete(src); resolve(null); };
+      i.src = src;
+    });
     imgCache.set(src, p);
     return p;
   }
@@ -837,7 +855,7 @@
     const person = async (role, cx, cy, size, o = {}) => { const im = await charImg(role, o); if (im) ctx.drawImage(im, X(cx), Y(cy), F(size), F(size * 100 / 108)); };
     if (kind === 'foto') {
       const img = await photoImg(card.path);
-      if (img) cover(ctx, img, x, y, cw, ch, !opts.photos);
+      if (img) { cover(ctx, img, x, y, cw, ch, !opts.photos); try { img.close?.(); } catch (_) {} }
       else { const pg = ctx.createLinearGradient(x, y, x + cw, y + ch); pg.addColorStop(0, '#c98aa4'); pg.addColorStop(0.7, '#5b3a6e'); pg.addColorStop(1, '#2b2140'); ctx.fillStyle = pg; ctx.fillRect(x, y, cw, ch); }
       const sh = ctx.createLinearGradient(0, y, 0, y + ch); sh.addColorStop(0, 'rgba(20,10,20,.42)'); sh.addColorStop(0.24, 'rgba(20,10,20,0)'); sh.addColorStop(0.48, 'rgba(20,10,20,0)'); sh.addColorStop(1, 'rgba(20,10,20,.82)');
       ctx.fillStyle = sh; ctx.fillRect(x, y, cw, ch);
@@ -872,8 +890,8 @@
       text(ctx, '“', X(14), Y(120), serif(120, true, 600), 'rgba(143,127,208,.22)');
       ctx.font = serif(fit(card.body, 20, 90, 13));
       const ls = lines(ctx, card.body, F(190), 8);
-      if (opts.answers) ls.forEach((ln, i) => text(ctx, ln, X(20), Y(76) + i * F(fit(card.body, 20, 90, 13) * 1.22), serif(fit(card.body, 20, 90, 13)), '#2c2030'));
-      else bars(ctx, X(20), Y(66), F(190), Math.min(5, ls.length), 'rgba(44,32,48,.16)');
+      if (opts.answers) ls.forEach((ln, i) => text(ctx, ln, X(20), Y(card.rare ? 104 : 76) + i * F(fit(card.body, 20, 90, 13) * 1.22), serif(fit(card.body, 20, 90, 13)), '#2c2030'));
+      else bars(ctx, X(20), Y(card.rare ? 94 : 66), F(190), Math.min(5, ls.length), 'rgba(44,32,48,.16)');
       await person(card.by || other, 18, 300, 44);
       text(ctx, `${T('da')} ${nameOf(card.by || other)}`, X(70), Y(330), serif(15), '#75636b');
     } else if (kind === 'prima') {
@@ -889,7 +907,7 @@
     } else if (kind === 'scelta') {
       head();
       ctx.font = serif(19, false);
-      lines(ctx, card.question, F(196), 3).forEach((ln, i) => text(ctx, ln, X(16), Y(56) + i * F(21), serif(19, false), '#2c2030'));
+      lines(ctx, card.question, F(196), 3).forEach((ln, i) => text(ctx, ln, X(16), Y(card.rare ? 94 : 56) + i * F(21), serif(19, false), '#2c2030'));
       const gsize = fit(card.chosen, 118, 5, 34);
       await person(me, 44, 150, 48); await person(other, 86, 150, 48);
       if (opts.answers) text(ctx, card.chosen, X(-4), Y(296), serif(gsize, true, 600), acc);
@@ -911,14 +929,14 @@
       const map = await loadImg(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`);
       if (map) ctx.drawImage(map, x, y, cw, ch);
       head();
-      text(ctx, T('Dove siete stati'), X(16), Y(58), serif(25), '#2c2030');
+      text(ctx, T('Dove siete stati'), X(16), Y(card.rare ? 96 : 58), serif(25), '#2c2030');
       for (const p of layout.pins) await person(p.role === 'me' ? me : other, p.x, p.y, 34);
     } else if (kind === 'intesa') {
       head();
       const glow = ctx.createRadialGradient(X(120), Y(370), F(10), X(120), Y(370), F(150)); glow.addColorStop(0, 'rgba(255,150,170,.55)'); glow.addColorStop(1, 'rgba(255,150,170,0)');
       ctx.fillStyle = glow; ctx.fillRect(x, y, cw, ch);
       text(ctx, T('In Gioca avete scelto uguale').toUpperCase(), X(16), Y(card.rare ? 92 : 44), ui(8), '#75636b', { spacing: F(1.9) });
-      ctx.save(); ctx.translate(X(-6), Y(110)); ctx.rotate(-0.12); text(ctx, `${card.same} ${T('su')} ${card.total}`, 0, 0, serif(54, true, 600), acc); ctx.restore();
+      ctx.save(); ctx.translate(X(16), Y(110)); ctx.rotate(-0.12); text(ctx, `${card.same} ${T('su')} ${card.total}`, 0, 0, serif(fit(`${card.same} su ${card.total}`, 54, 8, 34), true, 600), acc); ctx.restore();
       const close = card.total && card.same / card.total >= 0.6;
       text(ctx, T(close ? 'Vi conoscete bene' : 'Ancora da scoprire'), X(210), Y(150), ui(10, 600), '#75636b', { align: 'right' });
       await person(me, 12, 254, 112, close ? { reaction: 'cuore' } : {}); await person(other, 116, 254, 112, close ? { reaction: 'cuore' } : {});
@@ -967,7 +985,8 @@
     if (b) ctx.drawImage(b, W / 2 + 10, 780, 240, 222);
     text(ctx, T(per.gold ? 'Il nostro {year}' : 'Il nostro', { year: per.year }), W / 2, 1150, 'italic 400 130px Fraunces, Georgia, serif', '#f6eee6', { align: 'center' });
     if (!per.gold) text(ctx, T(per.lower), W / 2, 1290, 'italic 400 130px Fraunces, Georgia, serif', '#f6eee6', { align: 'center' });
-    text(ctx, `${T(cardsLabel(cards.length)).toUpperCase()} · ${T('1 RARA')}`, W / 2, 1400, '700 40px Figtree, system-ui, sans-serif', 'rgba(246,238,230,.72)', { align: 'center', spacing: 4 });
+    const hasRare = cards.some((c) => c.rare);
+    text(ctx, `${T(cardsLabel(cards.length)).toUpperCase()}${hasRare ? ` · ${T('1 RARA')}` : ''}`, W / 2, 1400, '700 40px Figtree, system-ui, sans-serif', 'rgba(246,238,230,.72)', { align: 'center', spacing: 4 });
     watermark(ctx);
     files.push(new File([await canvasBlob(canvas)], 'us-mese-00.jpg', { type: 'image/jpeg' }));
     for (const [i, card] of cards.entries()) {
@@ -1034,8 +1053,34 @@
     state.collection = data; state.year = data.year;
     paintCollection(box, data);
   }
+  // Whole months from one day to another (ISO dates), null without both.
+  function monthsBetween(from, to) {
+    const a = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(from || '')), b = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(to || ''));
+    if (!a || !b) return null;
+    const n = (b[1] - a[1]) * 12 + (b[2] - a[2]) - (Number(b[3]) < Number(a[3]) ? 1 : 0);
+    return n >= 0 ? n : null;
+  }
+  // «Insieme da 11 anni · su US da 2 mesi» (grill del recap, D5, 20/12/2026): the years
+  // from the day they set (as Oggi), the months from the day they came to US. A server
+  // without the two dates keeps the old line.
+  function sinceLine(data, together, opened) {
+    if (!data.joined_on) return [together === 1 ? '1 mese insieme' : `${together} mesi insieme`, opened === 1 ? '1 pacchetto aperto' : `${opened} pacchetti aperti`];
+    const parts = [];
+    const sm = monthsBetween(data.started_on, data.today);
+    if (sm >= 12) parts.push(Math.floor(sm / 12) === 1 ? T('Insieme da 1 anno') : T('Insieme da {n} anni', { n: Math.floor(sm / 12) }));
+    else if (sm >= 1) parts.push(sm === 1 ? T('Insieme da 1 mese') : T('Insieme da {n} mesi', { n: sm }));
+    const um = monthsBetween(data.joined_on, data.today);
+    if (um >= 1) parts.push(um === 1 ? T('su US da 1 mese') : T('su US da {n} mesi', { n: um }));
+    else {
+      const days = Math.max(0, Math.round((Date.parse(`${String(data.today).slice(0, 10)}T12:00:00Z`) - Date.parse(`${String(data.joined_on).slice(0, 10)}T12:00:00Z`)) / 864e5) || 0);
+      parts.push(days === 0 ? T('su US da oggi') : days === 1 ? T('su US da 1 giorno') : T('su US da {n} giorni', { n: days }));
+    }
+    parts[0] = parts[0].charAt(0).toUpperCase() + parts[0].slice(1);
+    return parts;
+  }
   function paintCollection(box, data) {
-    const months = data.months || [];
+    // The months before US are not places of the album (D5); an older server still sends them.
+    const months = (data.months || []).filter((m) => m.state !== 'before');
     const years = data.years || [data.year];
     const yi = years.indexOf(data.year);
     const opened = months.filter((m) => m.state === 'opened').length;
@@ -1044,9 +1089,8 @@
     const slot = (m) => {
       const name = MONTHS[m.month - 1];
       const next = LOWER[m.month % 12];
-      if (m.state === 'before') return `<div class="slot before" aria-label="${esc(T('{month}: prima di voi', { month: T(name) }))}"><span class="when">prima di voi</span><span class="lbl">${esc(name)}</span></div>`;
       if (m.state === 'future') return `<div class="slot future"><span class="when"><span>arriva il</span><br><span>1° ${esc(next)}</span></span><span class="lbl">${esc(name)}</span></div>`;
-      if (m.state === 'empty') return `<div class="slot empty"><span class="when">nessuna carta</span><span class="lbl">${esc(name)}</span></div>`;
+      if (m.state === 'empty') return `<div class="slot empty"><span class="when">${m.count ? 'servono almeno 5 carte' : 'nessuna carta'}</span><span class="lbl">${esc(name)}</span></div>`;
       if (m.state === 'closed') return `<button type="button" class="slot closed" data-uc-open="${esc(m.pack)}" aria-label="${esc(T('{month}: da aprire', { month: T(name) }))}"><span class="new">Da aprire</span><span class="lbl">${esc(name)}</span></button>`;
       const c = m.cover || {};
       const cv = c.k === 'foto' && c.path && !c.gone ? `<img alt="" data-um-path="${esc(c.path)}" decoding="async">` : `<span class="cvk">${esc(T(TAGS[c.k] || 'Le vostre carte'))}</span>`;
@@ -1057,7 +1101,7 @@
     const gold = g.state === 'closed' || g.state === 'opened'
       ? `<button type="button" class="uc-gold" data-uc-${g.state === 'closed' ? 'open' : 'month'}="${esc(g.pack)}"><span class="g" aria-hidden="true"></span><span><b>L’anno ${esc(data.year)}</b><span>${g.state === 'closed' ? 'Il pacchetto d’oro è arrivato: le carte più belle dell’anno.' : 'Le carte più belle dell’anno.'}</span></span></button>`
       : `<div class="uc-gold"><span class="g" aria-hidden="true"></span><span><b>L’anno ${esc(data.year)}</b><span>Il pacchetto d’oro arriva il 31 dicembre: le 10 carte più belle dell’anno.</span></span></div>`;
-    box.innerHTML = `<div class="uc-year"><div class="uc-yearnav"><button type="button" data-uc-year="-1" aria-label="Anno prima"${yi <= 0 ? ' disabled' : ''}>‹</button><b>${esc(data.year)}</b><button type="button" data-uc-year="1" aria-label="Anno dopo"${yi < 0 || yi >= years.length - 1 ? ' disabled' : ''}>›</button></div><span><span>${esc(together === 1 ? '1 mese insieme' : `${together} mesi insieme`)}</span> · <span>${esc(opened === 1 ? '1 pacchetto aperto' : `${opened} pacchetti aperti`)}</span></span></div>
+    box.innerHTML = `<div class="uc-year"><div class="uc-yearnav"><button type="button" data-uc-year="-1" aria-label="Anno prima"${yi <= 0 ? ' disabled' : ''}>‹</button><b>${esc(data.year)}</b><button type="button" data-uc-year="1" aria-label="Anno dopo"${yi < 0 || yi >= years.length - 1 ? ' disabled' : ''}>›</button></div><span class="uc-since">${sinceLine(data, together, opened).map((part) => `<span>${esc(part)}</span>`).join(' · ')}</span></div>
       <div class="uc-grid">${months.map(slot).join('')}</div>${gold}<p class="uc-note">Un pacchetto non aperto vi aspetta per sempre. Ognuno apre il suo quando vuole.</p>`;
     box.onclick = (e) => {
       const t = e.target.closest?.('[data-uc-open],[data-uc-month],[data-uc-year]');

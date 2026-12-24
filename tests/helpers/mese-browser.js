@@ -43,7 +43,7 @@ function installMese() {
   const goldId = P(99);
   packs[goldId] = { id: goldId, kind: 'anno', period_start: iso(year, 1), opened: false, partner_opened: false, partner: true, cards };
   window.__QA.mese = { packs, months, opened: [], last, goldId };
-  window.__QA.rpc.get_carte_v1 = async () => ({ data: { year, today: rome, first_month: iso(year, 3), years: [year], partner: true, months: structuredClone(window.__QA.mese.months), gold: window.__QA.mese.gold || { state: 'future', pack: null, count: 0, partner_opened: false }, waiting: window.__QA.mese.months.filter((x) => x.state === 'closed').map((x) => ({ pack: x.pack, kind: 'mese', period_start: iso(year, x.month) })) }, error: null });
+  window.__QA.rpc.get_carte_v1 = async () => ({ data: { year, today: rome, first_month: iso(year, 3), started_on: '2015-10-10', joined_on: iso(year, 3, 10), years: [year], partner: true, months: structuredClone(window.__QA.mese.months), gold: window.__QA.mese.gold || { state: 'future', pack: null, count: 0, partner_opened: false }, waiting: window.__QA.mese.months.filter((x) => x.state === 'closed').map((x) => ({ pack: x.pack, kind: 'mese', period_start: iso(year, x.month) })) }, error: null });
   window.__QA.rpc.get_pacchetto_v1 = async ({ p_pack }) => ({ data: structuredClone(window.__QA.mese.packs[p_pack] || null), error: null });
   window.__QA.rpc.apri_pacchetto_v1 = async ({ p_pack }) => { window.__QA.mese.opened.push(p_pack); const s = window.__QA.mese.months.find((x) => x.pack === p_pack); if (s) { s.state = 'opened'; s.cover = cards[9]; } return { data: { opened: true, partner_opened: false }, error: null }; };
   // Drawn photos instead of the purple square of the fake storage.
@@ -64,7 +64,7 @@ async function mesePage(h, o = {}) {
 }
 async function openCarte(page) {
   await page.evaluate(() => window.usOpenCarte());
-  await page.waitForFunction(() => document.querySelectorAll('#ricordiCarte .slot').length === 12, null, { timeout: 8000 });
+  await page.waitForFunction(() => document.querySelector('#ricordiCarte .uc-gold') && document.querySelectorAll('#ricordiCarte .slot').length >= 1, null, { timeout: 8000 });
   await page.waitForTimeout(300);
 }
 async function openLastPack(page) {

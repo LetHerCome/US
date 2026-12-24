@@ -63,8 +63,9 @@ test('before the answers the card is the question; the streak replaces the gener
 });
 
 // Redesign definitivo, fase 5 (D9): the steps of the first week left Oggi;
-// the server still counts them, the card shows the day as after the week.
-test('redesign D9: no steps of the first week on Oggi', () => {
+// the server still counts them, the card shows the day as after the week. «Una cosa al
+// giorno» (22/12/2026) is a row of its own above it (prima-settimana-oggi.test.js).
+test('redesign D9: no steps of the first week on the daily card', () => {
   const { api } = load();
   for (const w of [week(), week({ current: 'think', done: 1 }), week({ current: 'moment', done: 3, ready: false, done_today: true }), week({ current: null, all_done: true, done: 7, finished_on: TODAY })]) {
     const m = api.decorate(revealed, s({ week: w }), { partner: 'Bea', today: TODAY });
@@ -75,7 +76,7 @@ test('redesign D9: no steps of the first week on Oggi', () => {
   assert.doesNotMatch(q.footHtml || '', /us-cdo-dots/);
   assert.equal(api.STEPS, undefined);
   assert.equal(api.weekOn, undefined);
-  assert.doesNotMatch(read('cosa-di-oggi.js'), /La vostra prima settimana|Settimana finita|step:/);
+  assert.doesNotMatch(read('cosa-di-oggi.js'), /Settimana finita|step:/);
 });
 
 test('names and words are escaped', () => {

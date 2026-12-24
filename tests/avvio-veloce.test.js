@@ -134,7 +134,8 @@ test('app.js marks the first screen after its photo and the question, never late
 
 test('warm start: after a short trip away the screen is not reread', () => {
   assert.match(app, /function usShortAway\(\)\{return Boolean\(window\.UsForeground\?\.shortAway\?\.\(\)\);\}/);
-  assert.match(app, /if\(!document\.hidden&&window\.usProfile&&!usShortAway\(\)\)refreshVisibleState\(\{foreground:true\}\)/);
+  // Antigravity 18/12/2026: a short trip rereads only if a live change arrived while away.
+  assert.match(app, /if\(!document\.hidden&&window\.usProfile&&\(!usShortAway\(\)\|\|usRealtimeMissedWhileHidden\)\)\{usRealtimeMissedWhileHidden=false;refreshVisibleState\(\{foreground:true\}\);\}/);
   assert.match(app, /if\(document\.hidden\|\|!window\.usProfile\|\|usShortAway\(\)\)return;\n\s*if\(document\.getElementById\('moments'\)/);
   const gates = {
     'countdown.js': /if\(key\(\)&&!w\.UsForeground\?\.shortAway\?\.\(\)\)hydrate\(\)/,
@@ -146,7 +147,6 @@ test('warm start: after a short trip away the screen is not reread', () => {
     'moments-albums.js': /if\(!document\.hidden&&window\.usProfile&&!window\.UsForeground\?\.shortAway\?\.\(\)\)\{/,
     'noi-v2.js': /classList\.contains\('active'\)&&!window\.UsForeground\?\.shortAway\?\.\(\)\)refresh\(\)/,
     'settings.js': /classList\.contains\('active'\)&&!window\.UsForeground\?\.shortAway\?\.\(\)\)hydrateUsSettings\(\)/,
-    'weekly-challenge.js': /#quiz\.active'\) && !globalThis\.UsForeground\?\.shortAway\?\.\(\)\) load\(\)/,
     'lavagna.js': /if\(loaded&&key\(\)===owner&&!w\.UsForeground\?\.shortAway\?\.\(\)\)load\(\{force:true\}\)/
   };
   for (const [file, pattern] of Object.entries(gates)) assert.match(read(file), pattern, file);

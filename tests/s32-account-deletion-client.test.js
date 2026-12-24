@@ -155,7 +155,7 @@ test('public page: standalone, Play sections present, pinned supabase-js with SR
     assert.doesNotMatch(source, /serviceWorker|service-worker/);
   }
   assert.doesNotMatch(html, /src="\/(app|settings|fastboot2|platform|ui-foundation)\.js/);
-  assert.deepEqual([...html.matchAll(/<script[^>]*src="([^"]+)"/g)].map((m) => m[1].split('/').pop()), ['supabase.js', 'account-deletion.js', 'elimina-account.js']);
+  assert.deepEqual([...html.matchAll(/<script[^>]*src="([^"]+)"/g)].map((m) => m[1].split('/').pop()), ['i18n.js', 'supabase.js', 'account-deletion.js', 'elimina-account.js'], 'i18n.js first: English phones get the page in English (fix 1.7.2)');
   assert.doesNotMatch(js, /createElement\('script'\)/);
   assert.match(html, /<html lang="it">/);
   assert.match(html, /App: <b>US<\/b>/);

@@ -32,10 +32,13 @@ const FAMILIES = [
 ];
 const FAMILY = Object.fromEntries(FAMILIES.map((f) => [f.id, f]));
 const OFFERED = FAMILIES.filter((f) => !f.retired && !f.seasonal && !f.pack);
-const PER_VOI = { id: 'per_voi', name: 'Per voi', icon: 'sparkle' };
+const PER_VOI = { id: 'per_voi', name: 'Un po’ di tutto', icon: 'sparkle' };
 const SWIPE = { id: 'swipe', name: 'Questo o quello', icon: 'cards-three' };
 const byId = (id) => document.getElementById(id);
 const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+// A label built from pieces is translated piece by piece: the whole sentence
+// is never a key of the English dictionary (fix 1.7.2, 19/12/2026).
+const tr = (text) => (globalThis.usT ? globalThis.usT(String(text ?? '')) : String(text ?? ''));
 const label = (role) => window.UsIdentity?.current().nameForRole(role) || 'La tua persona';
 // What the couple wrote (their own questions and options, free answers) is kept as written.
 const asWritten = (yes) => (yes ? ' translate="no"' : '');
@@ -200,7 +203,6 @@ function roundStatus(row) {
 // The partner's real name when US has it ('' while it is unknown), so a
 // sentence can fall back to "la tua persona" instead of a capitalised label.
 const knownPartner = () => { const name = partnerName(); return name === 'La tua persona' ? '' : name; };
-const ofPartner = () => (knownPartner() ? `di ${knownPartner()}` : 'della tua persona');
 // Inside a sentence the fallback is lowercase: «Aspetti la tua persona».
 const midName = (name) => (name === 'La tua persona' ? 'la tua persona' : name);
 
@@ -243,7 +245,7 @@ async function checkPerVoiQuestion() {
 function perVoiCopy() {
   const state = home?.per_voi?.state || 'idle';
   const row = (home?.open_rounds || []).concat(home?.recent || []).find((r) => r.id === home?.per_voi?.session_id);
-  const note = ['idle', 'pending', 'in_progress'].includes(state) && perVoiHasPartnerQuestion() ? `Dentro c’è la domanda ${ofPartner()}` : '';
+  const note = ['idle', 'pending', 'in_progress'].includes(state) && perVoiHasPartnerQuestion() ? (knownPartner() ? `Dentro c’è la domanda di ${knownPartner()}` : 'Dentro c’è la domanda della tua persona') : '';
   switch (state) {
     case 'reveal_ready': return { line: 'Risposte pronte ♡', cta: 'Scopri' };
     case 'waiting': return { line: `Aspetti ${waitingName()}`, cta: 'Apri' };
@@ -618,8 +620,13 @@ function cardAction(card, id) {
     const t = card.tone;
     return { text: t === 'ready' ? 'Scopri' : t === 'turn' ? 'Rispondi' : t === 'waiting' || t === 'seen' ? 'Apri' : 'Continua', cost: false };
   }
-  if (card.state === 'played') return id === 'per_voi' && home?.per_voi?.session_id ? { text: 'Rivedi', cost: false } : { text: 'Gioca ancora', cost: true };
-  return { text: 'Gioca', cost: true };
+  const hasPlus = Boolean(allowance()?.plus);
+  if (card.state === 'played') {
+    if (id === 'per_voi' && home?.per_voi?.session_id) return { text: 'Rivedi', cost: false };
+    if (allowance() && !freeLeft()) return { text: 'Rivedi', cost: false };
+    return { text: 'Gioca ancora', cost: !hasPlus };
+  }
+  return { text: 'Gioca', cost: !hasPlus };
 }
 // big: a card of the giostra (description, length, the button and its cost);
 // otherwise the small tile of «Tutti i giochi», as before.
@@ -636,10 +643,11 @@ function gameCard({ id, name, kind, action, extraClass = '', status, line: own =
   const slide = big ? ` data-gv2-slide="${esc(id)}"${first}` : '';
   const chip = card.chip === 'ready' ? '' : `<span class="us-gv2-stato" aria-hidden="true">${card.chip === 'played' ? CHIP_CHECK : ''}${CHIP_TEXT[card.chip]}</span>`;
   const art = big || scheda ? scena(id, big ? 176 : 148) : '';
+  const found = big || scheda ? discoveryOf(id) : null;
   const extra = big || scheda ? `${big ? `
       <span class="us-gv2-carta-desc" aria-hidden="true">${esc(GAME_DESC[id] || '')}</span>` : ''}
       <span class="us-gv2-carta-foot" aria-hidden="true"><span class="us-gv2-carta-meta">${esc(GAME_META[id] || '5 domande · 3 min')}</span><span class="us-gv2-carta-cta" data-cost="${act.cost}">${esc(act.text)}${act.cost ? TOKEN_MINI : ''}</span></span>` : '';
-  return `<button type="button" data-us-tile data-us-feedback="tap" class="us-gv2-game${scheda ? ' is-scheda' : ''}${art ? ' has-scena' : ''}${extraClass}" ${data} data-gv2-mode-state="${esc(card.state)}" data-gv2-chip="${card.chip}"${round}${attrs}${locked ? ' aria-disabled="true"' : ''} aria-label="${esc(name)}: ${esc(kind)}. ${esc(card.text)}"${act.cost ? ' aria-description="Usa un gettone"' : ''}${slide}>
+  return `<button type="button" data-us-tile data-us-feedback="tap" class="us-gv2-game${scheda ? ' is-scheda' : ''}${art ? ' has-scena' : ''}${extraClass}" ${data} data-gv2-mode-state="${esc(card.state)}" data-gv2-chip="${card.chip}"${round}${attrs}${locked ? ' aria-disabled="true"' : ''} aria-label="${esc(tr(name))}: ${esc(tr(kind))}. ${esc(tr(card.text))}${found ? `. ${esc(tr(`${found.seen} di ${found.total} domande scoperte`))}` : ''}"${act.cost ? ' aria-description="Usa un gettone"' : ''}${slide}>
       <span class="us-gv2-game-top">${badge ? `<span class="us-gv2-carta-badge" aria-hidden="true">${esc(badge)}</span>` : ''}<span class="us-gv2-glyph${art ? ' is-scena' : ''}" aria-hidden="true">${art || gameArt(id)}</span>${chip}</span>
       <span class="us-gv2-game-copy"><b>${esc(name)}</b><small>${esc(line)}</small>${meta.length ? `<span class="us-gv2-game-meta">${meta.map((m) => `<i>${esc(m)}</i>`).join('')}</span>` : ''}</span>${extra}
     </button>`;
@@ -762,15 +770,22 @@ function perVoiStatus(state) {
 // (Per voi and the five families, Questo o quello under them), then La vostra
 // domanda. No weekly challenge (it is hidden, its data stays), no week strip
 // and no Domanda di oggi (Oggi has it).
+// The hub waits for Gioca to be on screen (20/12/2026, the opening on the Xiaomi 17: the
+// couple's arrival rebuilt it, about a fifth of the longest freeze, with Oggi in front).
+let hubStale=false;
+function paintIfStale() {
+  if (hubStale && view === 'hub') renderHub();
+}
 function renderHub() {
  const root=byId('quizHub');if(!root)return;
+ hubStale=false;
  const pv=perVoiCopy(),pvState=home?.per_voi?.state||'idle';
  const onTiles=new Set();
  const tileStatus=(f)=>{const r=tileRound(f.id);if(r)onTiles.add(r.id);return modeStatus(f,r);};
  const spent=Boolean(allowance()&&!freeLeft());
  // The giostra holds the few games in the spotlight: Per voi, the game of the
  // day and Questo o quello; every question game stays a tile below, as before.
- const perVoi=gameCard({id:'per_voi',name:PER_VOI.name,kind:'Una partita preparata apposta',action:'per-voi',extraClass:' is-pervoi',status:perVoiStatus(pvState),line:pvState==='idle'&&spent?'':(pv.note||pv.line),attrs:` data-gv2-state="${esc(pvState)}"`,big:true});
+ const perVoi=gameCard({id:'per_voi',name:PER_VOI.name,kind:'Una partita preparata apposta',action:'per-voi',extraClass:' is-pervoi',status:perVoiStatus(pvState),line:pvState==='idle'&&spent?'':(pv.note||pv.line),attrs:` data-gv2-state="${esc(pvState)}"`,big:true,badge:window.UsCosaDiOggi?.inizio?.('partita')?'Cominciate da qui':''});
  const swipe=gameCard({id:'swipe',name:SWIPE.name,kind:'8 carte · veloce e privato',action:'swipe',extraClass:' is-swipe',status:tileStatus(SWIPE),big:true});
  const pick=dailyPick();
  const today=gameCard({id:pick.id,name:pick.name,kind:pick.kind,status:tileStatus(pick),big:true,badge:'Il gioco di oggi',extraClass:' is-oggi'});
@@ -787,7 +802,9 @@ function renderHub() {
  if(pack?.key)cards.pacchetto=gameCard({id:'pacchetto',name:pack.title||FAMILY.pacchetto.name,kind:pack.count?`Il pacchetto del mese · ${pack.count} domande`:FAMILY.pacchetto.kind,status:tileStatus(FAMILY.pacchetto),big:true,badge:'Nuovo',extraClass:' is-pacchetto'});
  const moodId=G?.MOOD_GAME?.[lead];
  if(moodId&&!cards[moodId]){const f=FAMILY[moodId];cards[moodId]=gameCard({id:f.id,name:f.name,kind:f.kind,status:tileStatus(f),big:true,badge:G.MOOD_BADGE[lead],extraClass:' is-umore'});}
- const order=(cards.pacchetto?['pacchetto']:[]).concat(xmasOn?['natale']:[]).concat(G?G.giostraOrder(['per_voi',pick.id,'swipe'],lead):['per_voi',pick.id,'swipe']);
+ const full=(cards.pacchetto?['pacchetto']:[]).concat(xmasOn?['natale']:[]).concat(G?G.giostraOrder(['per_voi',pick.id,'swipe'],lead):['per_voi',pick.id,'swipe']);
+ // A new couple starts from «Un po’ di tutto», «Cominciate da qui» (22/12/2026): first until the first round.
+ const order=window.UsCosaDiOggi?.inizio?.('partita')?['per_voi',...full.filter(id=>id!=='per_voi')]:full;
  // Tutti i giochi: each game on its own card, with its last time and how often
  // you answered the same, once the server knows.
  const fam=(id)=>intesaData?.families?.[id]||null;
@@ -875,6 +892,30 @@ function themeOf(id) {
   return key ? { key, name: PLUS_THEMES[key] || key.charAt(0).toUpperCase() + key.slice(1), line: THEME_LINE[key] || '' } : null;
 }
 const plusPreview = { data: null, at: 0 };
+// «Ne avete scoperte 12 su 84» (founder, 18/12/2026: «ogni volta che rigioco le domande sono
+// sempre differenti, però dobbiamo specificarlo»): per game, how many of its questions your
+// rounds have drawn (get_game_discovery_v1, counts only). Without it the cards say what they
+// said before.
+let discovery = null, discoveryOff = false, discoveryAt = 0;
+async function loadDiscovery() {
+  if (discoveryOff || Date.now() - discoveryAt < 30000 || typeof sb === 'undefined') return;
+  const sameIdentity = gameIdentityGuard();
+  try {
+    const { data, error } = await sb.rpc('get_game_discovery_v1');
+    if (!sameIdentity()) return;
+    if (error) { if (missingRpc(error)) discoveryOff = true; return; }
+    if (!data || typeof data !== 'object') return;
+    discoveryAt = Date.now();
+    const changed = JSON.stringify(data) !== JSON.stringify(discovery);
+    discovery = data;
+    if (changed && view === 'hub') renderHub();
+  } catch (_) { /* the cards keep their old line */ }
+}
+function discoveryOf(id) {
+  const g = id === 'swipe' ? discovery?.swipe : discovery?.families?.[id];
+  const seen = Number(g?.seen), total = Number(g?.total);
+  return Number.isFinite(seen) && Number.isFinite(total) && total > 0 ? { seen: Math.min(seen, total), total } : null;
+}
 async function loadPlusPreview() {
   if (Date.now() - plusPreview.at < 600000 || typeof sb === 'undefined') return;
   try {
@@ -921,14 +962,14 @@ function themeCard([key, n], tileStatus, open) {
   const pic = scena(`tema_${key}`, 148);
   const art = `<span class="us-gv2-glyph${pic ? ' is-scena' : ''}" aria-hidden="true">${pic || gameArt(`tema_${key}`)}</span>`;
   if (!open) {
-    return `<button type="button" data-us-feedback="tap" class="us-gv2-tema is-locked${hot}" data-gv2-action="plus-join" data-gv2-theme="${esc(key)}" aria-label="${esc(name)}: ${esc(t.line)}. Con US Plus">
+    return `<button type="button" data-us-feedback="tap" class="us-gv2-tema is-locked${hot}" data-gv2-action="plus-join" data-gv2-theme="${esc(key)}" aria-label="${esc(tr(name))}: ${esc(tr(t.line))}. ${esc(tr('Con US Plus'))}">
       <span class="us-gv2-tema-head${pic ? ' has-scena' : ''}">${art}<b>${esc(name)}</b></span><small>${esc(t.line)}</small>
       <span class="us-gv2-tema-foot" aria-hidden="true"><i>${icon('lock-simple')}${key === d?.pack?.key ? 'Nuovo · ' : ''}5 domande · con Plus</i></span>
     </button>`;
   }
   const card = cardState(tileStatus({ id: `tema_${key}` }));
   const act = cardAction(card, `tema_${key}`);
-  return `<button type="button" data-us-tile data-us-feedback="tap" class="us-gv2-tema${hot}" data-gv2-family="tema_${esc(key)}" data-gv2-mode-state="${esc(card.state)}"${card.session ? ` data-gv2-session="${esc(card.session)}" data-tone="${esc(card.tone || '')}"` : ''}${card.state === 'locked' ? ' aria-disabled="true"' : ''} aria-label="${esc(name)}: ${esc(t.line)}. ${n} domande. ${esc(card.text)}"${act.cost ? ' aria-description="Usa un gettone"' : ''}>
+  return `<button type="button" data-us-tile data-us-feedback="tap" class="us-gv2-tema${hot}" data-gv2-family="tema_${esc(key)}" data-gv2-mode-state="${esc(card.state)}"${card.session ? ` data-gv2-session="${esc(card.session)}" data-tone="${esc(card.tone || '')}"` : ''}${card.state === 'locked' ? ' aria-disabled="true"' : ''} aria-label="${esc(tr(name))}: ${esc(tr(t.line))}. ${esc(tr(`${n} domande`))}. ${esc(tr(card.text))}"${act.cost ? ' aria-description="Usa un gettone"' : ''}>
       <span class="us-gv2-tema-head${pic ? ' has-scena' : ''}">${art}<b>${esc(name)}</b></span><small>${esc(t.line)}</small>
       <span class="us-gv2-tema-foot" aria-hidden="true"><i>5 domande · 3 min</i><span class="us-gv2-carta-cta" data-cost="${act.cost}">${esc(act.text)}${act.cost ? TOKEN_MINI : ''}</span></span>
     </button>`;
@@ -974,11 +1015,13 @@ async function load() {
     home = data || null;
     if (weeklyJustCreated === 'pending') weeklyJustCreated = true;
     if (view === 'hub') renderHub();
+    else if (view === 'reveal') paintRoundXp();
     checkPerVoiQuestion();
     loadInsieme();
     // Once per opening (and after a real absence), never with every 45 s refresh of the hub.
     if (!meseEv.checked) meseEvento();
     loadPlusPreview();
+    loadDiscovery();
     return home;
   } catch (error) {
     console.warn('[US Gioca] home', error);
@@ -1053,6 +1096,7 @@ function closePanel() {
   run.finished.then(() => { if (closing === run) { closing = null; clearPanel(); } }, () => {});
 }
 function showHub() {
+  if (typeof clearTimeout === 'function') clearTimeout(autoNext);
   view = 'hub';
   current = null;
   index = 0;
@@ -1091,6 +1135,8 @@ async function startRound(family, from) {
   busy = true;
   opening(from, true);
   try {
+    await window.usContentLocaleReady?.();
+    if(!sameIdentity())return false;
     const requestId = startRequestIds.get(family) || uuid();
     startRequestIds.set(family, requestId);
     const { data, error } = await sb.rpc('start_game_round', { target_family: family, request_id: requestId });
@@ -1111,7 +1157,7 @@ async function startRound(family, from) {
       : /too many open rounds/.test(msg) ? 'Prima finite uno dei giochi in corso.'
       : /out of season/.test(msg) ? 'Le domande di Natale tornano il 1° dicembre.'
       : /no pack/.test(msg) ? 'Il mese del pacchetto è finito: le sue domande restano nei vostri giochi.'
-      : /plus required/.test(msg) ? (themeOf(family) ? 'Le categorie sono di US Plus.' : 'Questo pacchetto è di US Plus.')
+      : /plus required/.test(msg) ? (themeOf(family) ? 'I temi sono di US Plus.' : 'Questo pacchetto è di US Plus.')
       : 'Non riesco ad aprire la partita. Riprova.');
     load();
   } finally { busy = false; opening(from, false); }
@@ -1126,6 +1172,8 @@ async function startSwipe(from) {
   busy = true;
   opening(from, true);
   try {
+    await window.usContentLocaleReady?.();
+    if(!sameIdentity())return false;
     const requestId = startRequestIds.get('swipe') || uuid();
     startRequestIds.set('swipe', requestId);
     const { data, error } = await sb.rpc('start_swipe_round', { request_id: requestId });
@@ -1177,6 +1225,8 @@ async function chooseMode(family, from) {
 async function openSession(id) {
   const sameIdentity=gameIdentityGuard();
   try {
+    await window.usContentLocaleReady?.();
+    if(!sameIdentity())return false;
     const { data, error } = await sb.rpc('get_game_session', { target_session_id: id });
     if(!sameIdentity())return false;
     if (error) throw error;
@@ -1190,6 +1240,10 @@ async function openPerVoi(from) {
   const sid = home?.per_voi?.session_id;
   if (sid) return openSession(sid);
   if (busy) return;
+  if (allowance() && !freeLeft()) {
+    if (window.UsPlus?.offer?.('gioca')) return undefined;
+    return toast(EXHAUSTED);
+  }
   if (canSpend()) flyToken(from);
   return startRound('per_voi', from);
 }
@@ -1441,8 +1495,12 @@ function renderPlay({ dir = 1 } = {}) {
     ? `<label class="us-gv2-sr" for="usGv2Answer">La tua risposta</label><textarea id="usGv2Answer" maxlength="1000" rows="3" placeholder="Scrivi…">${esc(value ?? '')}</textarea>`
     : `<fieldset class="us-gv2-choices"><legend class="us-gv2-sr">${item.my_item_role === 'predictor' ? 'La tua previsione' : 'La tua scelta'}</legend>${(item.options || []).map((o, i) => `<label class="us-gv2-choice"><input type="radio" name="gv2choice" value="${i}" ${Number(value) === i && value !== null && value !== undefined ? 'checked' : ''}><i class="us-gv2-choice-key" aria-hidden="true">${key(i)}</i><span${asWritten(coupleWritten(item))}>${esc(o)}</span></label>`).join('')}</fieldset>`;
   const last = index === total - 1;
+  // «Ne avete scoperte 12 su 84» (18/12/2026): no longer on the cards of Gioca,
+  // a quiet line on the first question, the count from before this round.
+  const found = index === 0 ? discoveryOf(current.game_family) : null;
+  const scoperte = found ? `<p class="us-gv2-scoperte-nota">${found.seen >= found.total ? `Le avete scoperte tutte e ${found.total}: ora tornano` : `${total} domande nuove · ne avete già scoperte ${found.seen} di ${found.total}`}</p>` : '';
   const root = showPanel(`<article class="us-gv2-play" data-gv2-family="${esc(item.family || current.game_family)}">
-    ${pathMarkup(total)}
+    ${pathMarkup(total)}${scoperte}
     ${contextChip(item)}${authorChip(item)}
     ${hint ? `<p class="us-gv2-hint">${esc(hint)}</p>` : ''}
     <h2 class="us-gv2-question"${asWritten(coupleWritten(item))}>${esc(item.my_prompt || item.question_text)}</h2>
@@ -1487,6 +1545,7 @@ async function saveCurrent() {
 }
 
 async function submitAnswer() {
+  if (typeof clearTimeout === 'function') clearTimeout(autoNext);
   const sameIdentity=gameIdentityGuard();
   if (busy || !current) return;
   busy = true;
@@ -1658,12 +1717,37 @@ function revealHead(groups){
 // D4: a finished round gives the couple's level the points the server
 // already awarded (progression_award 'game', 15, once per round).
 const GAME_XP=15;
+// 1.7.2 (B6): the server gives 15, 8, 8 then 0 to the rounds of one Europe/Rome
+// day (bilanciamento_v1). Its number when the session carries one; else worked
+// out from the hub's last rounds, only when they hold the whole day; else null.
+function roundXp(state){
+  const given=state?.xp_awarded??state?.xp;
+  if(given!=null&&Number.isFinite(Number(given)))return Number(given);
+  const recent=Array.isArray(home?.recent)?home.recent:[];
+  const at=Date.parse(state?.completed_at||''),day=romeDayOf(state?.completed_at);
+  if(!Number.isFinite(at)||!day||!recent.some(r=>r?.id===state.id))return null;
+  const before=recent.filter(r=>r?.id!==state.id&&Date.parse(r?.completed_at||'')<at);
+  const oldest=before.reduce((min,r)=>Math.min(min,Date.parse(r.completed_at)),Infinity);
+  if(recent.length>=6&&!(romeDayOf(oldest)&&romeDayOf(oldest)<day))return null;
+  const earlier=before.filter(r=>romeDayOf(r.completed_at)===day).length;
+  return earlier===0?GAME_XP:earlier<=2?8:0;
+}
+const xpLine=xp=>xp>0?`<p class="us-gv5-livello"><span aria-hidden="true">${icon('heart-straight-fill')}</span><span>+${xp} per il vostro livello</span></p>`:'';
+// The reveal right after the last answer comes before the hub lists the round:
+// when load() brings it, the line joins in place (no second staging of the answers).
+function paintRoundXp(){
+  const root=panel()?.querySelector?.('[data-gv5-reveal]');
+  if(!root||root.querySelector('.us-gv5-livello'))return;
+  const line=xpLine(roundXp(current));
+  if(line)root.querySelector('.us-gv2-actions')?.insertAdjacentHTML?.('beforebegin',line);
+}
 function renderCompactReveal({first=false,swipe=false}={}){
   const groups={same:[],different:[],open:[]};
   const ordered=[];
   for(const [i,item] of current.items.entries()){const kind=revealKind(item);groups[kind].push({item,number:i+1});ordered.push({item,number:i+1,kind});}
   const reading=readingLine(current.items);
   const row=swipe?revealSwipeItem:revealCompactItem;
+  const xp=roundXp(current);
   const root=showPanel(`<article class="us-gv2-reveal us-gv5-reveal${swipe?' is-swipe':''}${first?' is-first-reveal':''}" data-gv5-reveal>
     ${swipe?'':`<div class="us-gv5-reveal-duo">${duo(44,groups.same.length*2>=Math.max(1,groups.same.length+groups.different.length)?'cuore':undefined)}</div>`}
     <div class="us-gv5-reveal-groups">
@@ -1672,7 +1756,7 @@ function renderCompactReveal({first=false,swipe=false}={}){
     </div>
     ${reading?`<p class="us-gv5-reading">${esc(reading)}</p>`:''}
     ${revealMove(groups)}
-    <p class="us-gv5-livello"><span aria-hidden="true">${icon('heart-straight-fill')}</span><span>+${GAME_XP} per il vostro livello</span></p>
+    ${xpLine(xp)}
     <div class="us-gv2-actions is-single"><button type="button" class="primary" data-gv2-action="back">Torna a Gioca</button></div>
   </article>`,{kicker:'LE VOSTRE SCELTE',title:revealHead(groups),label:familyName(current.game_family),tone:swipe?'ambra':'menta'});
   // The mockup's reveal: each answer rises in turn (first reveal only).
@@ -1811,7 +1895,7 @@ function onClick(event) {
   else if (action === 'leave-something') window.UsLeftForYou?.openComposer?.();
   else if (action === 'think') sendThink(button);
   else if (action === 'back') showHub();
-  else if (action === 'prev') { const item = current.items[index]; drafts.set(item.id, readInput(item)); index = Math.max(0, index - 1); renderPlay({ dir: -1 }); }
+  else if (action === 'prev') { if (typeof clearTimeout === 'function') clearTimeout(autoNext); const item = current.items[index]; drafts.set(item.id, readInput(item)); index = Math.max(0, index - 1); renderPlay({ dir: -1 }); }
   else if (action === 'refresh') {
     // The mockup's button says it is working while the round is read again.
     const text = button.querySelector?.('span:last-child');
@@ -1868,7 +1952,7 @@ function boot() {
 }
 
 window.USGameV2 = {
-  load, refresh, showHub, openPerVoi, startRound, startSwipe, openSession, chooseMode, chooseSwipe,
+  load, refresh, showHub, openPerVoi, startRound, startSwipe, openSession, chooseMode, chooseSwipe, paintIfStale,
   isOpen: () => view !== 'hub',
   close: showHub,
 };
@@ -1876,11 +1960,20 @@ window.addEventListener('us-identity-change', (event) => {
   if (!event.detail?.identityKey) {
     identityEpoch++;loadSeq++;current=null;home=null;drafts.clear();view='hub';
     revealedRounds.clear();intesaData=null;insiemeKey='';intesaOff=false;
+    plusPreview.data=null;plusPreview.at=0;
+    if (typeof clearTimeout === 'function') clearTimeout(meseEv.timer);
+    meseEv.shown=false;meseEv.checked=false;meseEv.timer=0;meseEv.tries=0;
+    perVoiPartnerQuestion.clear();
     startRequestIds.clear();weeklyRequestId=null;
     clearPanel();
     byId('quizHub')?.classList.remove('hidden');
   }
-  if(view==='hub')renderHub();
+  // Off Gioca a new couple waits for the page (app.js paints it as Gioca opens); a
+  // signed-out one is emptied at once.
+  if(view==='hub'){
+    if(!event.detail?.identityKey||byId('quiz')?.classList.contains('active'))renderHub();
+    else hubStale=true;
+  }
   else if(view==='waiting')renderWaiting();
   else if(view==='reveal')renderReveal();
   else if(view==='play'){

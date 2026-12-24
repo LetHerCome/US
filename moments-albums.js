@@ -46,7 +46,7 @@ function ensureUi(){
           </div>
           <div class="us-album-info">
             <div class="us-album-meta-line"><b id="usAlbumDate"></b><span id="usAlbumCount">1 foto</span></div>
-            <button type="button" class="us-album-place" id="usAlbumPlace"><span class="us-icon" data-us-icon="map-pin" aria-hidden="true"></span><span id="usAlbumPlaceLabel" translate="no">Aggiungi il posto</span></button>
+            <button type="button" class="us-album-place" id="usAlbumPlace"><span class="us-icon" data-us-icon="map-pin" aria-hidden="true"></span><span id="usAlbumPlaceLabel">Aggiungi il posto</span></button>
             <div class="us-album-caption-postit" id="usAlbumCoverNote" hidden><p id="usAlbumCoverCaption" translate="no"></p><small id="usAlbumCoverAuthor"></small></div>
             <div class="us-album-photo-actions">
               <button type="button" class="us-album-solo" id="usAlbumSolo" aria-pressed="false" aria-label="Solo la foto"><span class="us-icon" data-us-icon="eye-slash" aria-hidden="true"></span></button>
@@ -275,7 +275,8 @@ async function uploadAlbumPhoto(momentId,file,{caption='',position=1,onStage}={}
 window.UsMomentAlbums=Object.freeze({
   uploadPhoto:async(momentId,file,options)=>{
     try{return await uploadAlbumPhoto(momentId,file,options);}
-    catch(error){console.warn('[US Albums] upload',error);return false;}
+    // 1.7.2 (B6): the caller may want the reason (the 40 photos of US Plus).
+    catch(error){console.warn('[US Albums] upload',error);try{options?.onError?.(error);}catch(_){}return false;}
   }
 });
 
@@ -343,7 +344,9 @@ async function loadAlbum(momentId){
     hydrated.push({...row,url:signedUrl,author:names.get(row.created_by)||'Noi',own:row.created_by===window.usProfile.id,orphan:row.created_by==null});
   }
   albumRows=hydrated;
-  albumLoaded=(rows||[]).length===hydrated.length;
+  // 1.7.2 (B6): the album was read. A photo whose link cannot be signed now is
+  // only not shown: it never takes «Elimina» away (delete-moment cleans every file).
+  albumLoaded=true;
   renderAlbum();
 }
 
@@ -677,13 +680,14 @@ async function deleteAlbumPhoto(id,path,{orphan=false}={}){
     const {data,error}=await sb.functions.invoke('delete-moment',{body:{photo_id:id}});
     if(error||!data?.deleted){console.warn('[US Albums] delete departed photo',error||data);toast('Non riesco a eliminare la foto');return;}
   }else{
-    const {error:rowError}=await sb.from('moment_photos').delete().eq('id',id).eq('created_by',window.usProfile.id);
-    if(rowError){console.warn('[US Albums] delete row',rowError);toast('Non riesco a eliminare la foto');return;}
+    const {data:deletedRows,error:rowError}=await sb.from('moment_photos').delete().eq('id',id).eq('created_by',window.usProfile.id).select('id');
+    if(rowError||!Array.isArray(deletedRows)||!deletedRows.length){console.warn('[US Albums] delete row',rowError||'no row');toast('Non riesco a eliminare la foto');return;}
     const {error:storageError}=await sb.storage.from('us-media').remove([path]);
     if(storageError)console.warn('[US Albums] storage cleanup',storageError);
   }
   toast('Foto eliminata');
-  await loadAlbum(currentAlbum.id);
+  window.UsPlus?.refresh?.();
+  if(currentAlbum?.id)await loadAlbum(currentAlbum.id);
   await decorateMomentCards();
 }
 
@@ -891,7 +895,8 @@ function paintAlbumPlace(){
   if(!button||!label)return;
   button.hidden=!window.UsRicordiPlace;
   button.classList.toggle('has-place',Boolean(currentAlbum?.place));
-  label.textContent=currentAlbum?.place?.label||'Aggiungi il posto';
+  if(currentAlbum?.place){label.setAttribute('translate','no');label.textContent=currentAlbum.place.label;}
+  else{label.removeAttribute('translate');label.textContent='Aggiungi il posto';}
   button.setAttribute('aria-label',currentAlbum?.place?`Dove: ${currentAlbum.place.label}. Cambia il posto`:'Aggiungi il posto');
 }
 async function editAlbumPlace(){
@@ -1227,7 +1232,11 @@ console.info('[US] Moments Albums attivo');
   function updateMomentCount() {
     const total = document.querySelectorAll('#momentsGrid .moment-card').length;
     const el = document.getElementById('usMomentsTotal');
-    if (el) el.textContent = total ? `${total} ${total === 1 ? 'ricordo' : 'ricordi'}` : 'Nessun ricordo';
+    // «Nessun ricordo» only once the memories are really read (22/12/2026).
+    const read = document.getElementById('momentsGrid')?.dataset.loaded === '1';
+    if (el) el.textContent = total ? `${total} ${total === 1 ? 'ricordo' : 'ricordi'}` : read ? 'Nessun ricordo' : '';
+    // Few memories: the US symbol fills the empty space under them (dc-ricordi.css).
+    document.getElementById('momentsGrid')?.toggleAttribute('data-pochi', read && total <= 4);
   }
 
   function openComposer() {

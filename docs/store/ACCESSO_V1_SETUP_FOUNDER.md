@@ -34,23 +34,34 @@ Prima di accendere «Confirm email» in produzione, controlla in Authentication 
 
 **Authentication › Emails › Templates**: usa questi testi al posto di quelli inglesi.
 
-**Confirm signup.** Oggetto: `Conferma la tua email per US`
+**Confirm signup.** Oggetto: `Conferma la tua email per US · Confirm your email`
 
 ```html
-<h2>Benvenuto in US</h2>
+<h2>Ti diamo il benvenuto in US</h2>
 <p>Per attivare il tuo account conferma questo indirizzo email.</p>
 <p><a href="{{ .ConfirmationURL }}">Conferma la mia email</a></p>
 <p>Poi torna in US e accedi con email e password.</p>
 <p>Se non hai creato tu un account US, ignora questo messaggio.</p>
+<hr>
+<h2>Welcome to US</h2>
+<p>To activate your account, confirm this email address.</p>
+<p><a href="{{ .ConfirmationURL }}">Confirm my email</a></p>
+<p>Then go back to US and sign in with your email and password.</p>
+<p>If you didn't create a US account, ignore this message.</p>
 ```
 
-**Reset password.** Oggetto: `Scegli una nuova password per US`
+**Reset password.** Oggetto: `Scegli una nuova password per US · Choose a new password`
 
 ```html
 <h2>Nuova password</h2>
 <p>Hai chiesto di recuperare l'accesso a US.</p>
 <p><a href="{{ .ConfirmationURL }}">Scegli una nuova password</a></p>
 <p>Il link vale un'ora. Se non l'hai chiesto tu, ignora questo messaggio: la password resta quella di prima.</p>
+<hr>
+<h2>New password</h2>
+<p>You asked to recover your access to US.</p>
+<p><a href="{{ .ConfirmationURL }}">Choose a new password</a></p>
+<p>The link is valid for one hour. If it wasn't you, ignore this message: your password stays the same.</p>
 ```
 
 ## 3. Google Cloud: il progetto e i client (una volta)

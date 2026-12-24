@@ -78,7 +78,7 @@ export function characterSvgs() {
 // The web app moved from www to its own address (founder, 02/12/2026).
 export const WEB_APP = 'https://app.uscouple.app';
 export const PUBLIC_PAGES = [
-  'invito.html', 'invito.js',
+  'invito.html', 'invito.js', 'i18n.js', 'i18n-en.js',
   'elimina-account.html', 'elimina-account.js', 'account-deletion.js',
   'legal.css', 'privacy.html', 'privacy-en.html', 'termini.html', 'termini-en.html',
   '.well-known/assetlinks.json', '.well-known/apple-app-site-association',

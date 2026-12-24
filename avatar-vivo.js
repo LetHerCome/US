@@ -21,8 +21,9 @@
   const A = w.UsAvatar;
   if (!A || !w.BotAvatar || !w.AvatarMaker || !w.customElements) return;
   // v2 (12/12/2026): items out of the hanging locks; v3: no grey under the chin; v4: the faces at
-  // rest (eyes, mouth, the z of sleep), the laurel wreath and the heart boppers; v5: glasses closer to the face (they bent and slid on a turn)
-  const VERSION = 'v5';
+  // rest (eyes, mouth, the z of sleep), the laurel wreath and the heart boppers; v5: glasses closer to the face (they bent and slid on a turn);
+  // v6 (patch 1.7.2): rounded tips for Corti, Ciuffo and Spettinati (avatar.js ROUND_TIPS)
+  const VERSION = 'v6';
   const reduced = () => Boolean(w.matchMedia && w.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
   // ------------------------------------------------------------------ the layers
@@ -905,6 +906,11 @@
         else if (n.querySelectorAll) gone.push(...n.querySelectorAll('bot-avatar.us-live'));
       }
       for (const m of list) for (const n of m.addedNodes) if (n.nodeType === 1) scan(n, gone);
+      for (const el of gone) {
+        if (el.isConnected) continue;
+        live.delete(el);
+        try { io?.unobserve?.(el); } catch (_) {}
+      }
     }).observe(d.documentElement, { childList: true, subtree: true });
     d.addEventListener('pointerdown', onTap, { passive: true });
     d.addEventListener('pointerdown', (ev) => { if (!reduced()) glance(ev); }, { passive: true, capture: true });

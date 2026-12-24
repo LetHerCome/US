@@ -802,7 +802,7 @@ function install(w){
     empty.hidden=!loaded||strokes.length>0;
     // D5: empty, the two characters invite you to draw.
     const duo=empty.querySelector('.us-lav-tile-duo');
-    if(!empty.hidden&&duo&&!duo.firstChild&&w.UsPersonaggi?.character){try{duo.innerHTML=['francesco','beatrice'].map(role=>w.UsPersonaggi.character(role,{size:52})).join('');}catch(_){}}
+    if(!empty.hidden&&duo&&!duo.firstChild&&w.UsPersonaggi?.character){try{duo.innerHTML=['francesco','beatrice'].map(role=>w.UsPersonaggi.character(role,{size:w.UsPersonaggi.AV_SIZE?.card||64})).join('');}catch(_){}}
     const r=tileCanvas.getBoundingClientRect();
     if(!r.width||!r.height||!tileSeen)return;
     const ratio=Math.min(3,w.devicePixelRatio||1);
@@ -847,7 +847,7 @@ function install(w){
     const last=newest(saved);
     const signature=JSON.stringify([saved.length,saved.map(s=>s.id).join(','),board.clearedAt]);
     const ownDue=own&&(force||signature!==widgetSignature);
-    const partnerDue=partnerSide&&(!last||last.author_id===me()||saved.length<partnerCount)&&signature!==partnerSignature;
+    const partnerDue=partnerSide&&(last?last.author_id===me()||saved.length<partnerCount:partnerCount>0)&&signature!==partnerSignature;
     if(!ownDue&&!partnerDue)return false;
     const state=saved.length?'ready':'empty';
     let paper='',night='';
@@ -857,7 +857,8 @@ function install(w){
     }
     if(partnerDue){
       partnerSignature=signature;partnerCount=saved.length;
-      widgets.publishBoard('lavagna',{state,by:last?'me':'',at:last?.created_at||''},{light:paper,dark:night}).then(ok=>{if(!ok)partnerSignature='';}).catch(()=>{partnerSignature='';});
+      const byPartner=!last?.author_id?'':last.author_id===me()?'me':'partner';
+      widgets.publishBoard('lavagna',{state,by:byPartner,at:last?.created_at||''},{light:paper,dark:night}).then(ok=>{if(!ok)partnerSignature='';}).catch(()=>{partnerSignature='';});
     }
     if(!ownDue)return false;
     const ok=await widgets.syncLavagna({state,by:!last?.author_id?'':last.author_id===me()?'me':'partner',at:last?.created_at||'',light:paper,dark:night});

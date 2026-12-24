@@ -21,8 +21,9 @@ const weekdays = tag === 'it-IT' ? [['L','lunedì'],['M','martedì'],['M','merco
   : named(7, i => new Date(Date.UTC(2024, 0, 1 + i, 12)), {weekday:'narrow'}).map((short, i) => [short, new Date(Date.UTC(2024, 0, 1 + i, 12)).toLocaleDateString(tag, {weekday:'long', timeZone:'UTC'})]);
 const pad = n => String(n).padStart(2,'0');
 const iso = (y,m,d) => `${y}-${pad(m+1)}-${pad(d)}`;
-// Today is the Europe/Rome day, as for the rest of US (Gioca, the post-its, the server).
-const today = () => {try{return new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Rome',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());}catch(_){const d=new Date();return iso(d.getFullYear(),d.getMonth(),d.getDate());}};
+// Today is the phone's own day, as in calendar.js and phone-calendar.js: an evening
+// commitment stays in «today» for a couple outside Italy (1.7.2, plan B6).
+const today = () => {const d=new Date();return iso(d.getFullYear(),d.getMonth(),d.getDate());};
 const dateOf = value => {const [y,m,d]=String(value).split('-').map(Number);return new Date(y,m-1,d,12);};
 const currentMonth = () => {const [y,m]=today().split('-').map(Number);return [y,m-1];};
 const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -168,6 +169,8 @@ function itemsByDate(data=snapshot,span=nearMonths()) {
   for(const list of map.values())list.sort((a,b)=>a.sort.localeCompare(b.sort));
   return map;
 }
+// A day's label is built from pieces: each one in the app's language (fix 1.7.2, 19/12/2026).
+const trLabel=(text)=>globalThis.usT?.(text)??text;
 function dayLabel(day){return dateOf(day).toLocaleDateString((globalThis.UsI18n?.tag||'it-IT'),{weekday:'long',day:'numeric',month:'long'});}
 // The chosen day's heading carries the year only outside this year.
 function dayTitle(day){
@@ -230,9 +233,13 @@ function itemMarkup(day,item) {
   </button>`;
 }
 // La nostra settimana: one chip per commitment, in the colour of whose it is.
+function busyText(item){
+  // A phone slot shown only as busy: its own title in Italian, «Busy» in English (i18n-en.js).
+  return item?.busy&&typeof window!=='undefined'&&window.UsI18n?.locale==='en'?(window.usT?.('Occupato')||'Occupato'):item.title;
+}
 function chipMarkup(day,item){
-  const label=item.kind==='relationship'?esc(item.title):`<span translate="no">${esc(item.title)} · </span>${esc(item.time)}`;
-  return `<button type="button" class="us-noi-v2-chip${item.kind==='phone'?' is-phone':''}" data-noi-item="${itemAction(item)}"${item.kind==='phone'?` data-own="${phoneOpenable(item)?'1':'0'}"`:''} data-day="${esc(day)}" data-id="${esc(item.id||'')}"${item.kind==='relationship'?` data-months="${item.months}"`:''} data-owner="${ownerOf(item)}" aria-label="${esc(item.title)}, ${esc(ownerLabel(item))}, ${esc(item.time)}">${label}</button>`;
+  const label=item.kind==='relationship'?esc(item.title):`<span${item.busy?'':' translate="no"'}>${esc(busyText(item))} · </span>${esc(item.time)}`;
+  return `<button type="button" class="us-noi-v2-chip${item.kind==='phone'?' is-phone':''}" data-noi-item="${itemAction(item)}"${item.kind==='phone'?` data-own="${phoneOpenable(item)?'1':'0'}"`:''} data-day="${esc(day)}" data-id="${esc(item.id||'')}"${item.kind==='relationship'?` data-months="${item.months}"`:''} data-owner="${ownerOf(item)}" aria-label="${esc(busyText(item))}, ${esc(ownerLabel(item))}, ${esc(item.time)}">${label}</button>`;
 }
 // The Ricordi of the month (calendar.js readNoiMonth), by day.
 function ricordiByDay(data=snapshot){
@@ -247,7 +254,7 @@ function ricordiByDay(data=snapshot){
 // In a square the couple's dates say how much, on two lines if needed
 // (staging, 04/11/2026: «Mesiversario» became «Mesi…»); the agenda says the rest.
 function cellLabel(item){
-  if(item.kind!=='relationship')return item.title;
+  if(item.kind!=='relationship')return busyText(item);
   if(item.days)return `${item.days} giorni`;
   if(item.months===0)return 'Inizio';
   if(item.months%12===0){const years=item.months/12;return years===1?'1 anno':`${years} anni`;}
@@ -271,10 +278,10 @@ function calendarMarkup(index) {
     const day=iso(year,month,n),todayFlag=day===now,active=day===selected;
     const items=index.get(day)||[];
     const photo=(ricordi.get(day)||[]).find(m=>m.thumb);
-    const bars=items.slice(0,BAR_MAX).map(item=>`<span class="us-noi-v2-bar${item.kind==='relationship'?' is-milestone':item.kind==='phone'?' is-phone':''}" data-owner="${ownerOf(item)}"${item.kind==='relationship'?'':' translate="no"'}>${esc(cellLabel(item))}</span>`).join('');
+    const bars=items.slice(0,BAR_MAX).map(item=>`<span class="us-noi-v2-bar${item.kind==='relationship'?' is-milestone':item.kind==='phone'?' is-phone':''}" data-owner="${ownerOf(item)}"${item.kind==='relationship'||item.busy?'':' translate="no"'}>${esc(cellLabel(item))}</span>`).join('');
     const more=items.length>BAR_MAX?`<span class="us-noi-v2-more">+${items.length-BAR_MAX}</span>`:'';
     const plans=items.length===1?'1 impegno':items.length?`${items.length} impegni`:'niente in programma';
-    return `<button type="button" class="us-noi-v2-day${active?' is-selected':''}${photo?' has-photo':''}${todayFlag?' is-today':''}${day<now?' is-past':''}" data-noi-day="${day}" aria-pressed="${active}" ${todayFlag?'aria-current="date"':''} aria-label="${esc(dayLabel(day))}${todayFlag?', oggi':''}${photo?', con un Ricordo':''}, ${plans}">
+    return `<button type="button" class="us-noi-v2-day${active?' is-selected':''}${photo?' has-photo':''}${todayFlag?' is-today':''}${day<now?' is-past':''}" data-noi-day="${day}" aria-pressed="${active}" ${todayFlag?'aria-current="date"':''} aria-label="${esc([dayLabel(day),todayFlag&&trLabel('oggi'),photo&&trLabel('con un Ricordo'),trLabel(plans)].filter(Boolean).join(', '))}">
       ${photo?`<img class="us-noi-v2-day-photo" src="${esc(photo.thumb)}" alt="" loading="lazy" decoding="async">`:''}<span class="us-noi-v2-day-number">${n}</span><span class="us-noi-v2-day-bars" aria-hidden="true">${bars}${more}</span>
     </button>`;
   }).join('');
@@ -313,6 +320,7 @@ function freeEvenings(index,days){
   if(typeof reader!=='function'||!snapshot)return new Set();
   const now=today(),dates=days.filter(day=>day>=now),eventTimesByDate={};
   for(const day of dates)eventTimesByDate[day]=(index.get(day)||[]).filter(item=>item.kind==='event'&&clockOf(item.time)).map(item=>item.time);
+  // «Liberi insieme» stays with the couple's own commitments (decision: rimandata).
   try{return new Set(reader({appointments:snapshot.appointments||[],profiles:snapshot.profiles||[],dates,eventTimesByDate}));}
   catch(e){console.warn('[US Noi V2] free evenings',e);return new Set();}
 }
@@ -333,7 +341,7 @@ function weekMarkup(index) {
     const evening=free.has(day)?'<span class="us-noi-v2-chip us-noi-v2-free" data-owner="noi">Sera libera</span>':'';
     const lane=items.length||evening?sortedForBoard(items).map(item=>chipMarkup(day,item)).join('')+evening:'<small class="us-noi-v2-week-empty">Libero</small>';
     return `<section class="us-noi-v2-week-row${active?' is-selected':''}${isToday?' is-today':''}">
-      <button type="button" class="us-noi-v2-list-date" data-noi-day="${day}" aria-pressed="${active}" aria-label="${esc(dayLabel(day))}${isToday?', oggi':''}"><b>${when.getDate()}</b><small>${esc(weekdays[(when.getDay()+6)%7][1].slice(0,3))}</small></button>
+      <button type="button" class="us-noi-v2-list-date" data-noi-day="${day}" aria-pressed="${active}" aria-label="${esc(dayLabel(day))}${isToday?`, ${esc(trLabel('oggi'))}`:''}"><b>${when.getDate()}</b><small>${esc(weekdays[(when.getDay()+6)%7][1].slice(0,3))}</small></button>
       <div class="us-noi-v2-week-lane">${lane}</div>
     </section>`;
   }).join('');
@@ -345,7 +353,7 @@ function weekTitle(){
   const days=weekDays(),now=today();
   if(days.some(d=>d.day===now))return 'Questa settimana';
   const monday=days[0].when;
-  return `Settimana del ${monday.getDate()} ${months[monday.getMonth()]}`;
+  return `Settimana ${globalThis.usIl?.(monday.getDate(),'del')??`del ${monday.getDate()}`} ${months[monday.getMonth()]}`;
 }
 // The Lavagna Foglio opens over the month while the week mode is on, and
 // leaves (with the shared sheet exit) when it is off.
@@ -667,7 +675,7 @@ function renderMeet(){
     const m=Math.floor(left/60000),days=Math.floor(m/1440),hours=Math.floor((m%1440)/60),mins=m%60;
     const box=(n,unit)=>`<span class="us-noi-v2-meet-box"><b>${pad(n)}</b><small>${unit}</small></span>`;
     const label=`${days} ${days===1?'giorno':'giorni'}, ${hours} ${hours===1?'ora':'ore'} e ${mins} ${mins===1?'minuto':'minuti'}`;
-    middle=`<span class="us-noi-v2-meet-k">Vi rivedete tra</span><span class="us-noi-v2-meet-timer" role="timer" aria-label="${label}">${box(days,days===1?'GIORNO':'GIORNI')}${box(hours,'ORE')}${box(mins,'MIN')}</span>`;
+    middle=`<span class="us-noi-v2-meet-k">Vi rivedete tra</span><span class="us-noi-v2-meet-timer" role="timer" aria-label="${label}">${box(days,days===1?'GIORNO':'GIORNI')}${box(hours,hours===1?'ORA':'ORE')}${box(mins,'MIN')}</span>`;
   }
   const P=window.UsPersonaggi,me=window.usProfile?.role==='beatrice'?'beatrice':'francesco',partner=me==='beatrice'?'francesco':'beatrice';
   const char=role=>P?.character?P.character(role,{size:58,reaction:left<=0?'cuore':''}):'';

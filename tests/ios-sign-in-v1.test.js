@@ -187,7 +187,8 @@ test('UI: the onboarding starts from the name Apple gave, still editable', () =>
   const onboarding = read('onboarding.js');
   assert.match(onboarding, /node\('mc3Name'\)\.value=me\.name\|\|appleName\(meFor\);/);
   assert.match(onboarding, /saved\.uid===uid&&validName\(saved\.name\)/, 'only for this account, only a valid name');
-  assert.match(onboarding, /mode=state\.kind==='MEMBER_WAITING_PARTNER'&&justCreated\?'color':me\.name\?'choice':'me';/, 'the step with the birthday is not skipped');
+  // Patch 1.7.2: Tu asks only the name, and it is still shown to check the one Apple gave.
+  assert.match(onboarding, /mode=state\.kind==='MEMBER_WAITING_PARTNER'&&justCreated\?'color':me\.name\?pickFirst\(\):'me';/, 'Tu is not skipped');
 });
 
 test('deletion and leaving: an Apple account confirms with Apple, in Apple\'s words', async () => {

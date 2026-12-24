@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="it">
+<html lang="it" data-us-page="home" data-us-senza-foto>
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"/>
@@ -8,18 +8,18 @@
 <!-- Aspetto (24/11/2026): Giorno or Notte before the first paint (aspetto.js keeps it in step). -->
 <script>(function(){try{var c=localStorage.getItem("us:aspetto:v1");var d=window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches;var l=c==="giorno"||c==="notte"?c:(d?"notte":"giorno");document.documentElement.dataset.usLuce=l;if(l==="giorno"){document.querySelector('meta[name="theme-color"]').setAttribute("content","#f3ece1");document.querySelector('meta[name="color-scheme"]').setAttribute("content","light");}}catch(e){document.documentElement.dataset.usLuce="notte";}})();</script>
 <script>/* Giro 02/12: Android WebView older than 92-93 (minSdk 26) has no Array/String .at, crypto.randomUUID, Object.hasOwn (seen in client_errors). */(function(){function at(n){n=Math.trunc(n)||0;if(n<0)n+=this.length;return n<0||n>=this.length?undefined:this[n];}[Array.prototype,String.prototype].forEach(function(p){if(!p.at)Object.defineProperty(p,"at",{value:at,writable:true,configurable:true});});if(!Object.hasOwn)Object.defineProperty(Object,"hasOwn",{value:function(o,k){return Object.prototype.hasOwnProperty.call(o,k);},writable:true,configurable:true});var c=window.crypto;if(c&&c.getRandomValues&&typeof c.randomUUID!=="function"){try{c.randomUUID=function(){var b=c.getRandomValues(new Uint8Array(16)),h=[],i;b[6]=b[6]&15|64;b[8]=b[8]&63|128;for(i=0;i<16;i++)h.push((b[i]+256).toString(16).slice(1));h=h.join("");return h.slice(0,8)+"-"+h.slice(8,12)+"-"+h.slice(12,16)+"-"+h.slice(16,20)+"-"+h.slice(20);};}catch(e){}}})();</script>
-<meta name="us-build" content="us-rilascio-20261217-114"/>
+<meta name="us-build" content="us-rilascio-20261224-115"/>
 <!-- Game V2 production rollout -->
-<link rel="manifest" href="/manifest.webmanifest?v=us-rilascio-20261217-114"/>
-<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=us-rilascio-20261217-114"/>
-<link rel="icon" type="image/png" sizes="256x256" href="/assets/derived/runtime/us-symbol-256-v1.png?v=us-rilascio-20261217-114"/>
+<link rel="manifest" href="/manifest.webmanifest?v=us-rilascio-20261224-115"/>
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=us-rilascio-20261224-115"/>
+<link rel="icon" type="image/png" sizes="256x256" href="/assets/derived/runtime/us-symbol-256-v1.png?v=us-rilascio-20261224-115"/>
 <meta name="application-name" content="US"/>
 <meta name="apple-mobile-web-app-title" content="US"/>
 <meta name="mobile-web-app-capable" content="yes"/>
 <meta name="apple-mobile-web-app-capable" content="yes"/>
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
 <!-- Avvio più veloce (27/11/2026): i18n.js writes the English dictionary in only for English. -->
-<script src="/i18n.js?v=us-rilascio-20261217-114" data-us-en="/i18n-en.js?v=us-rilascio-20261217-114"></script>
+<script src="/i18n.js?v=us-rilascio-20261224-115" data-us-en="/i18n-en.js?v=us-rilascio-20261224-115"></script>
 <title>US — Il vostro spazio</title>
 <meta name="description" content="US è per due persone e basta: la domanda di oggi, i vostri Ricordi, i giochi e i piccoli gesti. Quello che condividete resta tra voi."/>
 <link rel="canonical" href="https://www.uscouple.app/"/>
@@ -41,59 +41,59 @@
 <link rel="preload" href="/assets/fonts/Fraunces-Soft-Roman.woff2" as="font" type="font/woff2" crossorigin/>
 <link rel="preload" href="/assets/fonts/Fraunces-Soft-Italic.woff2" as="font" type="font/woff2" crossorigin/>
 <link rel="preload" href="/assets/fonts/Figtree-Latin.woff2" as="font" type="font/woff2" crossorigin/>
-<link rel="stylesheet" href="/styles.css?v=us-rilascio-20261217-114"/>
-<link rel="stylesheet" href="/ui-foundation.css?v=us-rilascio-20261217-114"/>
-<link rel="stylesheet" href="/fix4.css?v=us-rilascio-20261217-114"/>
-<link rel="stylesheet" href="/events.css?v=us-rilascio-20261217-114" media="print" onload="this.media='all'"/>
-<link rel="stylesheet" href="/moments-albums.css?v=us-rilascio-20261217-114" media="print" onload="this.media='all'"/>
-<link rel="stylesheet" href="/ricordi-place.css?v=us-rilascio-20261217-114" media="print" onload="this.media='all'"/>
-<link rel="stylesheet" href="/games.css?v=us-rilascio-20261217-114" media="print" onload="this.media='all'"/>
-<link rel="stylesheet" href="/progression.css?v=us-rilascio-20261217-114"/>
-<link rel="stylesheet" href="/countdown.css?v=us-rilascio-20261217-114"/>
-<link rel="stylesheet" href="/year-recap.css?v=us-rilascio-20261217-114"/>
-<link rel="stylesheet" href="/couple-notes.css?v=us-rilascio-20261217-114"/>
-<link rel="stylesheet" href="/lavagna.css?v=us-rilascio-20261217-114"/>
-<link rel="stylesheet" href="/distance.css?v=us-rilascio-20261217-114"/>
-<link rel="stylesheet" href="/member-status.css?v=us-rilascio-20261217-114"/>
-<link rel="stylesheet" href="/settings.css?v=us-rilascio-20261217-114"/>
-<link rel="stylesheet" href="/identity.css?v=us-rilascio-20261217-114"/>
-<link rel="stylesheet" href="/settings2.css?v=us-rilascio-20261217-114" media="print" onload="this.media='all'"/>
-<link rel="stylesheet" href="/widget-hub.css?v=us-rilascio-20261217-114" media="print" onload="this.media='all'"/>
-<link rel="stylesheet" href="/left-for-you.css?v=us-rilascio-20261217-114"/>
-<link rel="stylesheet" href="/calendar.css?v=us-rilascio-20261217-114"/>
-<link rel="stylesheet" href="/state-system.css?v=us-rilascio-20261217-114"/>
-<link rel="stylesheet" href="/auth-first-run.css?v=us-rilascio-20261217-114"/>
-<link rel="stylesheet" href="/public-auth.css?v=us-rilascio-20261217-114"/>
-<link rel="stylesheet" href="/onboarding.css?v=us-rilascio-20261217-114"/>
-<link rel="stylesheet" href="/app-lock.css?v=us-rilascio-20261217-114"/>
-<link rel="stylesheet" href="/top-chrome.css?v=us-rilascio-20261217-114"/>
-<link rel="stylesheet" href="/modal-center.css?v=us-rilascio-20261217-114"/>
-<link rel="stylesheet" href="/ricordi-carousel.css?v=us-rilascio-20261217-114"/>
-<link rel="stylesheet" href="/ricordi-inline-carousel.css?v=us-rilascio-20261217-114"/>
-<link rel="stylesheet" href="/noi-v2.css?v=us-rilascio-20261217-114"/>
-<link rel="stylesheet" href="/oggi-look.css?v=us-rilascio-20261217-114"/>
-<link rel="stylesheet" href="/due-colori.css?v=us-rilascio-20261217-114"/>
-<link rel="stylesheet" href="/dc-oggi.css?v=us-rilascio-20261217-114"/>
-<link rel="stylesheet" href="/dc-noi.css?v=us-rilascio-20261217-114"/>
-<link rel="stylesheet" href="/dc-ricordi.css?v=us-rilascio-20261217-114"/>
-<link rel="stylesheet" href="/dc-gioca.css?v=us-rilascio-20261217-114"/>
-<link rel="stylesheet" href="/play-us.css?v=us-rilascio-20261217-114" media="print" onload="this.media='all'"/>
-<link rel="stylesheet" href="/toccatevi.css?v=us-rilascio-20261217-114" media="print" onload="this.media='all'"/>
-<link rel="stylesheet" href="/plus.css?v=us-rilascio-20261217-114" media="print" onload="this.media='all'"/>
-<link rel="stylesheet" href="/dc-popup.css?v=us-rilascio-20261217-114"/>
-<link rel="stylesheet" href="/dc-primo.css?v=us-rilascio-20261217-114"/>
-<link rel="stylesheet" href="/dc-settings.css?v=us-rilascio-20261217-114"/>
-<link rel="stylesheet" href="/struttura.css?v=us-rilascio-20261217-114"/>
-<link rel="stylesheet" href="/avatar-editor.css?v=us-rilascio-20261217-114"/>
-<link rel="stylesheet" href="/colori.css?v=us-rilascio-20261217-114"/>
-<link rel="stylesheet" href="/phone-calendar.css?v=us-rilascio-20261217-114"/>
-<link rel="stylesheet" href="/giorno.css?v=us-rilascio-20261217-114"/>
-<link rel="stylesheet" href="/vetro.css?v=us-rilascio-20261217-114"/>
+<link rel="stylesheet" href="/styles.css?v=us-rilascio-20261224-115"/>
+<link rel="stylesheet" href="/ui-foundation.css?v=us-rilascio-20261224-115"/>
+<link rel="stylesheet" href="/fix4.css?v=us-rilascio-20261224-115"/>
+<link rel="stylesheet" href="/events.css?v=us-rilascio-20261224-115" media="print" onload="this.media='all'"/>
+<link rel="stylesheet" href="/moments-albums.css?v=us-rilascio-20261224-115" media="print" onload="this.media='all'"/>
+<link rel="stylesheet" href="/ricordi-place.css?v=us-rilascio-20261224-115" media="print" onload="this.media='all'"/>
+<link rel="stylesheet" href="/games.css?v=us-rilascio-20261224-115" media="print" onload="this.media='all'"/>
+<link rel="stylesheet" href="/progression.css?v=us-rilascio-20261224-115"/>
+<link rel="stylesheet" href="/countdown.css?v=us-rilascio-20261224-115"/>
+<link rel="stylesheet" href="/year-recap.css?v=us-rilascio-20261224-115"/>
+<link rel="stylesheet" href="/couple-notes.css?v=us-rilascio-20261224-115"/>
+<link rel="stylesheet" href="/lavagna.css?v=us-rilascio-20261224-115"/>
+<link rel="stylesheet" href="/distance.css?v=us-rilascio-20261224-115"/>
+<link rel="stylesheet" href="/member-status.css?v=us-rilascio-20261224-115"/>
+<link rel="stylesheet" href="/settings.css?v=us-rilascio-20261224-115"/>
+<link rel="stylesheet" href="/identity.css?v=us-rilascio-20261224-115"/>
+<link rel="stylesheet" href="/settings2.css?v=us-rilascio-20261224-115" media="print" onload="this.media='all'"/>
+<link rel="stylesheet" href="/widget-hub.css?v=us-rilascio-20261224-115" media="print" onload="this.media='all'"/>
+<link rel="stylesheet" href="/left-for-you.css?v=us-rilascio-20261224-115"/>
+<link rel="stylesheet" href="/calendar.css?v=us-rilascio-20261224-115"/>
+<link rel="stylesheet" href="/state-system.css?v=us-rilascio-20261224-115"/>
+<link rel="stylesheet" href="/auth-first-run.css?v=us-rilascio-20261224-115"/>
+<link rel="stylesheet" href="/public-auth.css?v=us-rilascio-20261224-115"/>
+<link rel="stylesheet" href="/onboarding.css?v=us-rilascio-20261224-115"/>
+<link rel="stylesheet" href="/app-lock.css?v=us-rilascio-20261224-115"/>
+<link rel="stylesheet" href="/top-chrome.css?v=us-rilascio-20261224-115"/>
+<link rel="stylesheet" href="/modal-center.css?v=us-rilascio-20261224-115"/>
+<link rel="stylesheet" href="/ricordi-carousel.css?v=us-rilascio-20261224-115"/>
+<link rel="stylesheet" href="/ricordi-inline-carousel.css?v=us-rilascio-20261224-115"/>
+<link rel="stylesheet" href="/noi-v2.css?v=us-rilascio-20261224-115"/>
+<link rel="stylesheet" href="/oggi-look.css?v=us-rilascio-20261224-115"/>
+<link rel="stylesheet" href="/due-colori.css?v=us-rilascio-20261224-115"/>
+<link rel="stylesheet" href="/dc-oggi.css?v=us-rilascio-20261224-115"/>
+<link rel="stylesheet" href="/dc-noi.css?v=us-rilascio-20261224-115"/>
+<link rel="stylesheet" href="/dc-ricordi.css?v=us-rilascio-20261224-115"/>
+<link rel="stylesheet" href="/dc-gioca.css?v=us-rilascio-20261224-115"/>
+<link rel="stylesheet" href="/play-us.css?v=us-rilascio-20261224-115" media="print" onload="this.media='all'"/>
+<link rel="stylesheet" href="/toccatevi.css?v=us-rilascio-20261224-115" media="print" onload="this.media='all'"/>
+<link rel="stylesheet" href="/plus.css?v=us-rilascio-20261224-115" media="print" onload="this.media='all'"/>
+<link rel="stylesheet" href="/dc-popup.css?v=us-rilascio-20261224-115"/>
+<link rel="stylesheet" href="/dc-primo.css?v=us-rilascio-20261224-115"/>
+<link rel="stylesheet" href="/dc-settings.css?v=us-rilascio-20261224-115"/>
+<link rel="stylesheet" href="/struttura.css?v=us-rilascio-20261224-115"/>
+<link rel="stylesheet" href="/avatar-editor.css?v=us-rilascio-20261224-115"/>
+<link rel="stylesheet" href="/colori.css?v=us-rilascio-20261224-115"/>
+<link rel="stylesheet" href="/phone-calendar.css?v=us-rilascio-20261224-115"/>
+<link rel="stylesheet" href="/giorno.css?v=us-rilascio-20261224-115"/>
+<link rel="stylesheet" href="/vetro.css?v=us-rilascio-20261224-115"/>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="preconnect" href="https://iiakdfsxpywdkxravqjh.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="//cdn.jsdelivr.net">
 <link rel="dns-prefetch" href="//iiakdfsxpywdkxravqjh.supabase.co">
-<link rel="preload" href="/app.js?v=us-rilascio-20261217-114" as="script">
+<link rel="preload" href="/app.js?v=us-rilascio-20261224-115" as="script">
 <script>
 (() => {
   document.documentElement.classList.add('us-auth-pending');
@@ -361,65 +361,48 @@ html.us-returning-device .auth-overlay{
   display:none!important;
 }
 </style>
-<script defer src="/client-errors.js?v=us-rilascio-20261217-114"></script>
-<script defer src="/platform.js?v=us-rilascio-20261217-114"></script>
-<script defer src="/app-update.js?v=us-rilascio-20261217-114"></script>
-<script defer src="/person-colors.js?v=us-rilascio-20261217-114"></script>
-<script defer src="/aspetto.js?v=us-rilascio-20261217-114"></script>
-<script defer src="/avatar-capelli.js?v=us-rilascio-20261217-114"></script>
-<script defer src="/avatar-oggetti.js?v=us-rilascio-20261217-114"></script>
-<script defer src="/avatar.js?v=us-rilascio-20261217-114"></script>
-<script defer src="/personaggi.js?v=us-rilascio-20261217-114"></script>
-<script defer src="/avatar-editor.js?v=us-rilascio-20261217-114"></script>
-<script defer src="/bot-avatar.js?v=us-rilascio-20261217-114"></script>
-<script defer src="/bot-avatar-maker.js?v=us-rilascio-20261217-114"></script>
-<script defer src="/bot-avatar-layers.js?v=us-rilascio-20261217-114"></script>
-<script defer src="/avatar-vivo.js?v=us-rilascio-20261217-114"></script>
-<script defer src="/us-ricorda.js?v=us-rilascio-20261217-114"></script>
-<script defer src="/bacheca.js?v=us-rilascio-20261217-114"></script>
-<script defer src="/app-lock.js?v=us-rilascio-20261217-114"></script>
-<script defer src="/notifications.js?v=us-rilascio-20261217-114"></script>
-<script defer src="/auth-first-run.js?v=us-rilascio-20261217-114"></script>
-<script defer src="/widgets.js?v=us-rilascio-20261217-114"></script>
-<script defer src="/fastboot2.js?v=us-rilascio-20261217-114"></script>
+<script defer src="/client-errors.js?v=us-rilascio-20261224-115"></script>
+<script defer src="/platform.js?v=us-rilascio-20261224-115"></script>
+<script defer src="/app-update.js?v=us-rilascio-20261224-115"></script>
+<script defer src="/person-colors.js?v=us-rilascio-20261224-115"></script>
+<script defer src="/aspetto.js?v=us-rilascio-20261224-115"></script>
+<script defer src="/avatar-capelli.js?v=us-rilascio-20261224-115"></script>
+<script defer src="/avatar-oggetti.js?v=us-rilascio-20261224-115"></script>
+<script defer src="/avatar.js?v=us-rilascio-20261224-115"></script>
+<script defer src="/personaggi.js?v=us-rilascio-20261224-115"></script>
+<script defer src="/avatar-editor.js?v=us-rilascio-20261224-115"></script>
+<script defer src="/bot-avatar.js?v=us-rilascio-20261224-115"></script>
+<script defer src="/bot-avatar-maker.js?v=us-rilascio-20261224-115"></script>
+<script defer src="/bot-avatar-layers.js?v=us-rilascio-20261224-115"></script>
+<script defer src="/avatar-vivo.js?v=us-rilascio-20261224-115"></script>
+<script defer src="/us-ricorda.js?v=us-rilascio-20261224-115"></script>
+<script defer src="/bacheca.js?v=us-rilascio-20261224-115"></script>
+<script defer src="/app-lock.js?v=us-rilascio-20261224-115"></script>
+<script defer src="/notifications.js?v=us-rilascio-20261224-115"></script>
+<script defer src="/auth-first-run.js?v=us-rilascio-20261224-115"></script>
+<script defer src="/widgets.js?v=us-rilascio-20261224-115"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.112.4/dist/umd/supabase.js" integrity="sha384-ysv13JVP3fufiEXfjML9OdCa/rRbMJvUBOWyor82wfuK8INNZAvmbxHgKIHi+oqz" crossorigin="anonymous"></script>
 <script>window.__US_LEFT_FOR_YOU_ACTIVE__ = true;</script>
 <style id="usLaunchIntroStyle">
-/* L'apertura che accoglie (founder 27/11/2026, prototipo «L'apertura di US»; it
-   replaces Apertura A): cold start of the installed app only, never on resume. It
-   starts where the splash ends (same colour, same logo, same place); your two
-   characters lean out from behind the logo, turn to each other, a heart is born and
-   US says hello by name. It waits for the app (UsAppReady: 1.4 s at least, 3.2 s at
-   most), then the two fly into the island at the top and the app opens from behind.
-   The script below moves it: only transform and opacity, never a filter.
-   Il logo nuovo (founder 14/12/2026, prototipo «L'apertura di US col logo nuovo»):
-   the splash shows the white letters alone; here they bounce, then the colour of
-   the logo grows out of them as a circle with a soft edge, a few stars drift out
-   slowly, your two and the hello come as before, and at the end the colour closes
-   back into the middle, soft too, while the two fly into the island. The soft
-   circle is drawn once (the colours of the logo in a circle that fades at its edge)
-   and only scaled: on Android a mask redrawn every frame lagged while the app was
-   loading and, started by a timer, sometimes never showed (founder, 14/12/2026). */
+/* L'apertura (patch 1.7.2, founder 22/12/2026: «abbiamo ancora il problema con l'apertura non
+   fluida»). Cold start of the installed app only, never on resume. It starts where the splash
+   ends (same colour, same white letters, same place) and holds still while the app loads: what
+   used to move then (the colour, the two of you, the hello) moved while the phone was busy.
+   When Oggi is ready (UsAppReady), one movement of about half a second: the logo shrinks and
+   flies into its place at the top (.us-top-brand), the ground fades away over Oggi. Only
+   transform and opacity. The puck is the symbol of the lunetta (46 px there) drawn at 202 px,
+   the size at which its letters are the splash's: on the way the white ones turn into them. */
 .us-launch-intro{position:fixed;inset:0;z-index:2147483000;display:none;pointer-events:none;contain:strict}
 html.us-launch-play .us-launch-intro{display:block}
-.us-launch-intro .bg{position:absolute;inset:0;background:var(--us-launch-bg,#26142E)}
-.us-launch-intro .paint{position:absolute;inset:0}
-.us-launch-intro .wash{position:absolute;left:50%;top:50%;width:0;height:0;max-width:none;max-height:none;transform:scale(.01);opacity:0;will-change:transform}
-.us-launch-intro .spark{position:absolute;left:50%;top:50%;opacity:0;fill:#fff6fb}
-.us-launch-intro .logo{position:absolute;left:50%;top:50%;width:120px;height:120px;margin:-60px 0 0 -60px;background:url("/assets/derived/brand/us-launch-letters-v3.png") center/contain no-repeat}
-.us-launch-intro .duo{position:absolute;left:50%;top:50%;width:0;height:0;transform-origin:0 0;will-change:transform}
-/* 12/12/2026 (founder: «nella splash non si vedeva bene»): the two of you under the logo, big and whole, the heart between. */
-.us-launch-intro .duo>span{position:absolute;bottom:-158px;width:96px;margin-left:-48px;opacity:0;transform-origin:50% 100%;will-change:transform,opacity}
-.us-launch-intro .duo>span img{display:block;width:96px;height:auto}
-.us-launch-intro .heart{position:absolute;left:-11px;top:92px;width:22px;height:22px;fill:#ffffff;opacity:0}
-.us-launch-intro .hello{position:absolute;left:16px;right:16px;top:calc(50% + 92px);display:flex;flex-direction:column;gap:6px;text-align:center}
-.us-launch-intro .hello b{font:italic 400 26px/1.15 var(--us-font-display,Georgia,serif);color:#ffffff;opacity:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.us-launch-intro .hello span{min-height:1.3em;font:600 14px/1.3 var(--us-font-ui,system-ui,sans-serif);color:rgba(255,255,255,.88);opacity:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.us-launch-intro .hello span:empty{visibility:hidden}
-.us-launch-intro.has-duo .hello{top:calc(50% + 204px)}
+html.us-launch-play .us-top-brand{visibility:hidden}
+.us-launch-intro .bg{position:absolute;inset:0;background:var(--us-launch-bg,#26142E);will-change:opacity}
+.us-launch-intro .puck{position:absolute;left:50%;top:50%;width:202px;height:202px;margin:-100px 0 0 -101px;will-change:transform}
+.us-launch-intro .mark{position:absolute;inset:0;background:url("/assets/derived/runtime/us-symbol-256-v1.png") center/contain no-repeat;opacity:0;will-change:opacity}
+.us-launch-intro .logo{position:absolute;left:50%;top:50%;width:120px;height:120px;margin:-61px 0 0 -60px;background:url("/assets/derived/brand/us-launch-letters-v3.png") center/contain no-repeat;will-change:opacity}
+.us-launch-intro .wait{position:absolute;left:16px;right:16px;top:calc(50% + 92px);text-align:center;font:600 14px/1.3 var(--us-font-ui,system-ui,sans-serif);color:rgba(255,255,255,.88);opacity:0}
 </style>
 </head>
-<body>
+<body data-us-page="home">
 <script>
 // 1.7.1 (founder's video, 15/12/2026: 1.6 s of black on Android after the splash): the
 // splash stays until this page has painted its first frame (UsSplashThemePlugin.painted,
@@ -431,8 +414,8 @@ html.us-launch-play .us-launch-intro{display:block}
   try { requestAnimationFrame(() => requestAnimationFrame(say)); } catch (_) { say(); }
 })();
 </script>
-<!-- L'apertura che accoglie (27/11/2026): cold start of the installed app only. -->
-<div class="us-launch-intro" id="usLaunchIntro" aria-hidden="true"><span class="paint"><span class="bg"></span><canvas class="wash" width="256" height="256"></canvas></span><span class="duo"><span class="me"></span><span class="them"></span><svg class="heart" viewBox="0 0 256 256" focusable="false"><path d="M240,102c0,70-103.79,126.66-108.21,129a8,8,0,0,1-7.58,0C119.79,228.66,16,172,16,102A62.07,62.07,0,0,1,78,40c20.65,0,38.73,8.88,50,23.89C139.27,48.88,157.35,40,178,40A62.07,62.07,0,0,1,240,102Z"/></svg></span><span class="logo"></span><span class="hello" translate="no"><b></b><span></span></span></div>
+<!-- L'apertura: cold start of the installed app only. -->
+<div class="us-launch-intro" id="usLaunchIntro" aria-hidden="true"><span class="bg"></span><span class="puck"><span class="mark"></span><span class="logo"></span></span><span class="wait" translate="no"></span></div>
 <script>
 (() => {
   // Only the installed app (native shell or home-screen PWA), never a browser tab.
@@ -444,17 +427,15 @@ html.us-launch-play .us-launch-intro{display:block}
   // Back from the background after the phone closed US (UsForeground.resumed): no animation.
   // Closed by hand and opened again: always the opening (UsForeground.launch, 15/12/2026).
   if (w.UsForeground?.resumed) { intro.remove(); return; }
-  // Tempi del prototipo approvato (14/12/2026, the colour first): at least 2.3 s, at most 3.2 s; 0.9 s with Riduci movimento.
-  const MIN_MS = 2300, MAX_MS = 3200, CALM_MIN_MS = 900, FLY_MS = 600;
-  const SPRING = 'cubic-bezier(.22,1.45,.36,1)', OUT = 'cubic-bezier(.16,1,.3,1)';
+  // At least 0.3 s (never a flash), at most 3.2 s; then the one movement.
+  const MIN_MS = 300, MAX_MS = 3200, FLY_MS = 540;
   const timers = [];
-  let over = false, landing = null, how = '', gap = 0, late = false;
-  // The one way out: the opening goes, the island's own two come back.
+  let over = false, how = '', gap = 0, late = false;
+  // The one way out: the opening goes, the logo at the top is there in its place.
   function done() {
     if (over) return;
     over = true;
     timers.forEach(clearTimeout);
-    try { landing?.land?.(false); } catch (_) {}
     root.classList.remove('us-launch-play');
     intro.remove();
     // Misure d'avvio: the screen is in view now (UsBoot «shown»), and how the opening went
@@ -468,164 +449,33 @@ html.us-launch-play .us-launch-intro{display:block}
   const later = (fn, ms) => { timers.push(setTimeout(() => { if (!over) { try { fn(); } catch (_) {} } }, ms)); };
   const wait = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
   const settle = (a, ms) => Promise.race([a?.finished?.catch?.(() => {}) || wait(ms), wait(ms + 150)]);
-  const t = (text, vars) => (typeof w.usT === 'function' ? w.usT(text, vars) : String(text).replace(/\{(\w+)\}/g, (all, k) => vars?.[k] ?? all));
-
-  // The hello, from what the app kept last time (personaggi.js): never the network.
-  function greeting(now) {
-    let saved = null;
-    try { saved = JSON.parse(localStorage.getItem('us:launch-hello:v1') || 'null'); } catch (_) { saved = null; }
-    const clean = (v) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, 40) : '');
-    const name = clean(saved?.name), partner = clean(saved?.partner);
-    if (!name) return null;
-    const h = now.getHours();
-    const hello = t(h >= 5 && h < 12 ? 'Buongiorno, {name}' : h >= 12 && h < 18 ? 'Buon pomeriggio, {name}' : h >= 18 ? 'Buonasera, {name}' : 'Notte fonda, {name}', { name });
-    let sub = '';
-    if (partner) {
-      sub = t('tu e {name}', { name: partner });
-      // Days together as Oggi counts them: calendar days since «Insieme dal».
-      const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(saved?.since || ''));
-      const days = m ? Math.floor((Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) - Date.UTC(+m[1], +m[2] - 1, +m[3])) / 864e5) : -1;
-      if (days === 1) sub += ` · ${t('1 giorno insieme')}`;
-      else if (days > 1) sub += ` · ${t(`${days.toLocaleString(w.UsI18n?.tag || 'it-IT')} giorni insieme`)}`;
-    }
-    return { hello, sub };
-  }
-
   function play() {
     // The colour of the splash for the theme chosen last time (progression.js).
     const colors = { rose: '#35131F', midnight: '#181A3C', film: '#2C1E13', blue_hour: '#132242', graphite: '#222226' };
     let theme = '';
     try { theme = localStorage.getItem('us:splash-theme:v1') || ''; } catch (_) {}
     intro.style.setProperty('--us-launch-bg', colors[theme] || '#26142E');
-    // Your two characters as they were last time (personaggi.js keeps them); none yet: the logo alone.
-    let saved = null;
-    try { saved = JSON.parse(localStorage.getItem('us:launch-duo:v1') || 'null'); } catch (_) { saved = null; }
-    // A pair kept before 12/12/2026 had all its ids renamed to one (grey faces): the logo alone, once.
-    const safe = (svg) => typeof svg === 'string' && svg.length < 240000 && svg.startsWith('<svg class="us-char') && !/<script|<foreignObject|<image|\son[a-z]+\s*=|javascript:|href\s*=/i.test(svg) && !/ id="uavl[12]"/.test(svg);
-    const paint = intro.querySelector('.paint'), wash = intro.querySelector('.wash'), logo = intro.querySelector('.logo'), duo = intro.querySelector('.duo');
-    // The circle of colour: big enough that, whole, its soft edge (130 px) is past the corners
-    // of the screen; the colours of the logo across it, placed so that, whole, the screen shows
-    // them from corner to corner (coral bottom left, violet top right).
-    const vw = w.innerWidth || d.documentElement.clientWidth || 390, vh = w.innerHeight || d.documentElement.clientHeight || 844;
-    const R = Math.ceil(Math.hypot(vw, vh) / 2 + 140), f = (vw + vh) / (4 * R);
-    // Drawn once, small (256 px, the soft edge in its own pixels), and only scaled up: the phone
-    // moves a little picture instead of painting a screen-wide circle while the app loads.
-    const STOPS = [[0, '#fe8c83'], [22, '#f55c85'], [48, '#de4896'], [80, '#9841ca'], [100, '#7f43e4']];
-    wash.style.cssText = `width:${2 * R}px;height:${2 * R}px;margin:-${R}px 0 0 -${R}px`;
-    const g = typeof wash.getContext === 'function' ? wash.getContext('2d') : null;
-    if (g) {
-      const S = wash.width, lin = g.createLinearGradient(0, S, S, 0), rad = g.createRadialGradient(S / 2, S / 2, 0, S / 2, S / 2, S / 2);
-      for (const [p, c] of STOPS) lin.addColorStop(Math.min(1, Math.max(0, 0.5 + (p / 100 - 0.5) * f)), c);
-      g.fillStyle = lin;
-      g.fillRect(0, 0, S, S);
-      g.globalCompositeOperation = 'destination-in';
-      rad.addColorStop(0, '#000');
-      rad.addColorStop(Math.max(0, (R - 130) / R), '#000');
-      rad.addColorStop(1, 'rgba(0,0,0,0)');
-      g.fillStyle = rad;
-      g.fillRect(0, 0, S, S);
-    } else {
-      wash.style.borderRadius = '50%';
-      wash.style.background = `linear-gradient(45deg,${STOPS.map(([p, c]) => `${c} ${(50 + (p - 50) * f).toFixed(1)}%`).join(',')})`;
-    }
-    const me = duo.querySelector('.me'), them = duo.querySelector('.them'), heart = duo.querySelector('.heart');
-    const two = Boolean(saved && safe(saved.me) && safe(saved.them));
-    // The two as pictures (founder, 14/12/2026: on Android the opening lagged): an avatar is a
-    // heavy drawing, redrawn by the phone every time it changed size while the app was loading;
-    // a picture is drawn once and then only moved. As a picture an SVG runs nothing either.
-    // Better still, the PNGs personaggi.js prepares when the app is quiet: a drawing is still
-    // painted by the phone at the start, a PNG is decoded aside (founder: «non è ancora
-    // fluidissima proprio nell'inizio»).
-    let pngs = null;
-    try { pngs = JSON.parse(localStorage.getItem('us:launch-duo-png:v1') || 'null'); } catch (_) { pngs = null; }
-    const png = (s) => typeof s === 'string' && s.length < 400000 && /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(s);
-    const picture = (el, svg, ready) => {
-      const img = new Image();
-      img.alt = '';
-      img.decoding = 'async';
-      img.src = png(ready) ? ready : `data:image/svg+xml;charset=utf-8,${encodeURIComponent(/\sxmlns=/.test(svg.slice(0, 400)) ? svg : svg.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" '))}`;
-      el.appendChild(img);
-    };
-    if (two) { picture(me, saved.me, pngs?.me); picture(them, saved.them, pngs?.them); } else duo.remove();
-    // With the two of you under the logo the hello goes below them (not with Riduci movimento: they stay out).
-    const calm = typeof intro.animate !== 'function' || Boolean(w.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
-    if (two && !calm) intro.classList.add('has-duo');
-    const hello = intro.querySelector('.hello'), line = hello.querySelector('b'), sub = hello.querySelector('span');
-    const words = greeting(new Date());
-    if (words) { line.textContent = words.hello; sub.textContent = words.sub; } else hello.remove();
+    const bg = intro.querySelector('.bg'), puck = intro.querySelector('.puck'), mark = intro.querySelector('.mark'), logo = intro.querySelector('.logo'), word = intro.querySelector('.wait');
     root.classList.add('us-launch-play');
 
-    const ready = Promise.resolve(w.UsAppReady?.whenReady);
+    let reason = '';
+    const ready = Promise.resolve(w.UsAppReady?.whenReady).then((r) => { reason = r?.reason || ''; });
     const until = (min) => Promise.race([Promise.all([ready, wait(min)]), wait(MAX_MS)]);
     const can = typeof intro.animate === 'function';
+    const calm = !can || Boolean(w.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
     const A = (el, frames, opts) => (can && el?.isConnected ? el.animate(frames, { fill: 'both', ...opts }) : null);
-    // Still waiting after 2.1 s: a kind word instead of the small line.
-    const kind = (soft) => {
-      if (!words) return;
-      if (soft) A(sub, [{ opacity: 1 }, { opacity: 0 }, { opacity: 1 }], { duration: 500, fill: 'none' });
-      later(() => { sub.textContent = t('Un attimo, vi preparo la giornata'); }, soft ? 250 : 0);
-    };
-
-    // Riduci movimento: the logo and the hello, then a fade when the app is ready.
-    if (!can || w.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches) {
-      how = 'calmo';
-      if (!can) { line.style.opacity = '1'; sub.style.opacity = '1'; }
-      A(line, [{ opacity: 0 }, { opacity: 1 }], { duration: 300, delay: 150 });
-      A(sub, [{ opacity: 0 }, { opacity: 1 }], { duration: 300, delay: 250 });
-      later(() => kind(false), 2100);
-      return until(CALM_MIN_MS).then(() => settle(A(intro, [{ opacity: 1 }, { opacity: 0 }], { duration: 300, easing: 'ease-out' }), 300)).then(done, done);
-    }
-
-    // 1. The white letters where the splash left them: a bounce.
-    A(logo, [{ transform: 'scale(1)' }, { transform: 'scale(.9)', offset: 0.25 }, { transform: 'scale(1.12)', offset: 0.65 }, { transform: 'scale(1)' }], { duration: 600, easing: 'ease-out' });
-    // 2. The colour of the logo grows out of them: the soft circle, scaled up (no timer: the
-    // animation itself waits, and runs even while the app is busy loading).
-    A(wash, [{ transform: 'scale(.01)', opacity: 0 }, { opacity: 1, offset: 0.12 }, { transform: 'scale(1)', opacity: 1 }], { duration: 800, delay: 550, easing: 'cubic-bezier(.45,0,.2,1)' });
-    // 3. A few stars drift out of the middle, slowly.
-    for (let i = 0; i < 6; i++) {
-      const a = (i / 6) * Math.PI * 2 + (i % 2 ? 0.25 : -0.1), r = 95 + (i % 3) * 40, size = 8 + (i % 3) * 4;
-      const star = d.createElementNS('http://www.w3.org/2000/svg', 'svg');
-      star.setAttribute('viewBox', '0 0 24 24');
-      star.setAttribute('class', 'spark');
-      star.style.cssText = `width:${size}px;height:${size}px;margin:-${size / 2}px 0 0 -${size / 2}px`;
-      const p = d.createElementNS('http://www.w3.org/2000/svg', 'path');
-      p.setAttribute('d', 'M12 0C12.9 7.4 16.6 11.1 24 12C16.6 12.9 12.9 16.6 12 24C11.1 16.6 7.4 12.9 0 12C7.4 11.1 11.1 7.4 12 0Z');
-      star.appendChild(p);
-      paint.appendChild(star);
-      A(star, [{ opacity: 0, transform: 'translate(0, 0) scale(.6)' }, { opacity: 0.95, offset: 0.35 }, { opacity: 0, transform: `translate(${Math.round(Math.cos(a) * r)}px, ${Math.round(Math.sin(a) * r)}px) scale(1)` }], { duration: 1500, delay: 700 + (i % 3) * 140, easing: 'ease-out' });
-    }
-    if (two) {
-      // 4. The two of you come down from behind the logo, with a spring, once the colour is there.
-      A(me, [{ opacity: 0, transform: 'translate(0, -104px) scale(.45) rotate(0)' }, { opacity: 1, transform: 'translate(-58px, 0) scale(1) rotate(-7deg)' }], { duration: 640, delay: 1150, easing: SPRING });
-      A(them, [{ opacity: 0, transform: 'translate(0, -104px) scale(.45) rotate(0)' }, { opacity: 1, transform: 'translate(58px, 0) scale(1) rotate(7deg)' }], { duration: 640, delay: 1220, easing: SPRING });
-      // 5. They turn to each other and a heart is born between them; the eyes blink.
-      A(me, [{ transform: 'translate(-58px, 0) scale(1) rotate(-7deg)' }, { transform: 'translate(-52px, -2px) scale(1) rotate(4deg)' }], { duration: 420, delay: 1810, easing: OUT, fill: 'forwards' });
-      A(them, [{ transform: 'translate(58px, 0) scale(1) rotate(7deg)' }, { transform: 'translate(52px, -2px) scale(1) rotate(-4deg)' }], { duration: 420, delay: 1850, easing: OUT, fill: 'forwards' });
-      A(heart, [{ opacity: 0, transform: 'translateY(16px) scale(.2)' }, { opacity: 1, transform: 'translateY(-4px) scale(1.25)', offset: 0.6 }, { opacity: 1, transform: 'translateY(0) scale(1)' }], { duration: 520, delay: 1650, easing: OUT });
-      // On the phone, a light tap when the heart is born (UsFeedback: the haptics setting decides).
-      later(() => { if (native) w.UsFeedback?.landing?.(); }, 1650);
-    }
-    // 6. The hello.
-    A(line, [{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 520, delay: 1750, easing: OUT });
-    A(sub, [{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 520, delay: 1900, easing: OUT });
-    // 7. If the app takes longer: they breathe in turn, the heart beats, a kind word.
-    let idle = [];
+    // Still waiting after 2.1 s: a kind word under the logo.
     later(() => {
-      if (!two) return;
-      idle = [
-        A(me, [{ translate: '0 0' }, { translate: '0 -3px' }], { duration: 900, iterations: Infinity, direction: 'alternate', easing: 'ease-in-out', fill: 'none' }),
-        A(them, [{ translate: '0 -3px' }, { translate: '0 0' }], { duration: 900, iterations: Infinity, direction: 'alternate', easing: 'ease-in-out', fill: 'none' }),
-        A(heart, [{ scale: '1' }, { scale: '1.14' }, { scale: '1' }], { duration: 820, iterations: Infinity, easing: 'ease-in-out', fill: 'none' })
-      ];
-    }, MIN_MS);
-    later(() => kind(true), 2700);
+      const text = 'Un attimo, vi preparo la giornata';
+      word.textContent = typeof w.usT === 'function' ? w.usT(text) : text;
+      if (!A(word, [{ opacity: 0 }, { opacity: 1 }], { duration: 300 })) word.style.opacity = '1';
+    }, 2100);
 
-    // Before they fly, a quiet moment (founder, 15/12/2026: «l'uscita degli omini non è
-    // fluida»): the app has only just drawn its first screen and the phone is still busy with
-    // it. They go on breathing until three frames in a row come on time, at most 600 ms more.
+    // The app is ready, but the phone has only just drawn its first screen: the movement waits
+    // for three frames in a row on time, at most 400 ms more. The logo is still, so it is not seen.
     const quiet = (limit) => new Promise((resolve) => {
       const raf = w.requestAnimationFrame;
-      if (!limit || typeof raf !== 'function') { resolve(); return; }
+      if (typeof raf !== 'function') { resolve(); return; }
       let last = 0, good = 0, gone = false;
       const end = () => { if (!gone) { gone = true; resolve(); } };
       setTimeout(end, limit);
@@ -638,86 +488,37 @@ html.us-launch-play .us-launch-intro{display:block}
       raf.call(w, tick);
     });
 
-    return until(MIN_MS).then(() => quiet(two ? 600 : 0)).then(() => {
+    return until(MIN_MS).then(() => (calm ? null : quiet(400))).then(() => {
       timers.forEach(clearTimeout);
       timers.length = 0;
-      // Their breathing goes on under the flight: stopping it made a small jump (15/12/2026).
-      // 8. They fly into the lunetta, closed, smaller and smaller into its middle (founder,
-      // 14/12/2026: «devono andare dentro la lunetta»). It no longer opens for them: one
-      // measure, nothing else for the phone to work out while the app is still loading.
-      landing = two ? lunetta() : null;
-      const path = landing && flight(landing);
-      if (!path) {
-        // No island to fly to: the plain way out, a fade and a slight scale.
-        how = 'dissolvenza';
-        landing?.land?.(false);
-        return settle(A(intro, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(1.05)' }], { duration: 400, easing: 'cubic-bezier(.4,0,.2,1)' }), 400);
+      const to = calm ? null : home();
+      if (!to) {
+        // Riduci movimento, or no logo to fly to (the login, the lock): a fade.
+        how = calm ? 'calmo' : 'dissolvenza';
+        return settle(A(intro, [{ opacity: 1 }, { opacity: 0 }], { duration: 300, easing: 'ease-out' }), 300);
       }
       how = 'volo';
-      // The longest wait between two frames while they fly (Tempi d'apertura).
+      // The longest wait between two frames of the movement (Tempi d'apertura).
       if (typeof w.requestAnimationFrame === 'function') {
         let last = 0;
         const tick = (now) => { if (last) gap = Math.max(gap, now - last); last = now; if (!over) w.requestAnimationFrame(tick); };
         w.requestAnimationFrame(tick);
       }
-      A(logo, [{ opacity: 1, transform: 'scale(1.03)' }, { opacity: 0, transform: 'scale(.86)' }], { duration: 240, easing: 'ease-in' });
-      A(line, [{ opacity: 1 }, { opacity: 0, transform: 'translateY(-8px)' }], { duration: 200, easing: 'ease-in' });
-      A(sub, [{ opacity: 1 }, { opacity: 0, transform: 'translateY(-8px)' }], { duration: 180, easing: 'ease-in' });
-      A(heart, [{ opacity: 1 }, { opacity: 0, transform: 'translateY(-10px) scale(.6)' }], { duration: 220, easing: 'ease-in' });
-      A(me, path.me, { duration: FLY_MS, easing: 'linear' });
-      A(them, path.them, { duration: FLY_MS, easing: 'linear' });
-      const fly = A(duo, path.duo, { duration: FLY_MS, easing: 'linear' });
-      // Into the lunetta: at the very end they are gone inside it.
-      A(duo, [{ opacity: 1 }, { opacity: 1, offset: 0.7 }, { opacity: 0 }], { duration: FLY_MS, easing: 'linear' });
-      // The colour closes into the lunetta with them (founder, 14/12/2026: «se gli avatar vanno
-      // nella lunetta, il cerchio si deve chiudere nella lunetta»): the dark ground under it goes
-      // at once (the circle covers the whole screen), the circle shrinks and slides to the lunetta.
-      const tx = Math.round((landing.me.x + landing.them.x) / 2 - vw / 2), ty = Math.round((landing.me.y + landing.them.y) / 2 - vh / 2);
-      A(intro.querySelector('.bg'), [{ opacity: 0 }, { opacity: 0 }], { duration: FLY_MS });
-      A(wash, [{ transform: 'translate(0px, 0px) scale(1)', opacity: 1 }, { opacity: 1, offset: 0.85 }, { transform: `translate(${tx}px, ${ty}px) scale(.02)`, opacity: 0 }], { duration: FLY_MS, easing: 'cubic-bezier(.55,0,.35,1)' });
-      // 9. Landing: the lunetta takes them, with a little squash.
-      return settle(fly, FLY_MS).then(() => landing?.land?.(true));
+      A(word, [{ opacity: 0 }, { opacity: 0 }], { duration: 1 });
+      A(bg, [{ opacity: 1 }, { opacity: 0 }], { duration: FLY_MS * 0.8, easing: 'cubic-bezier(.4,0,.5,1)' });
+      A(mark, [{ opacity: 0 }, { opacity: 1, offset: 0.5 }, { opacity: 1 }], { duration: FLY_MS, easing: 'linear' });
+      A(logo, [{ opacity: 1 }, { opacity: 1, offset: 0.3 }, { opacity: 0, offset: 0.8 }, { opacity: 0 }], { duration: FLY_MS, easing: 'linear' });
+      const fly = A(puck, [{ transform: 'translate(0px, 0px) scale(1)' }, { transform: `translate(${to.x.toFixed(1)}px, ${to.y.toFixed(1)}px) scale(${to.k.toFixed(4)})` }], { duration: FLY_MS, easing: 'cubic-bezier(.55,0,.2,1)' });
+      return settle(fly, FLY_MS).then(() => { if (native) w.UsFeedback?.landing?.(); });
     }).then(done, done);
 
-    // The closed lunetta (the island at the top, struttura.css): its middle, the two side by
-    // side and small; landing, a little squash of the island (the scale property, so its own
-    // centring transform stays).
-    function lunetta() {
-      const b = d.getElementById('usIsola');
-      // Not shown yet (the profiles still on the way, a slow start): its place, the middle of
-      // the bar at the top (struttura.css), 56 × 44. Without it they used to fade away instead
-      // of flying: the opening changed from one time to the next (founder, 15/12/2026).
-      const bar = b?.hidden ? b.closest('.top') : null;
-      const r = b ? (bar || b).getBoundingClientRect() : null;
-      const vw = w.innerWidth || 0, vh = w.innerHeight || 0;
-      if (!r || !r.width || !r.height || r.bottom < 0 || r.right < 0 || (vh && r.top > vh) || (vw && r.left > vw)) return null;
-      const x = r.left + r.width / 2, y = r.top + r.height / 2, k = bar ? 22 : Math.min(r.width, r.height) / 2;
-      return {
-        me: { x: x - k * 0.3, y }, them: { x: x + k * 0.3, y }, width: k,
-        land(squash) { if (squash && !bar && !calm && typeof b.animate === 'function') b.animate([{ scale: '1' }, { scale: '1.1 0.9', offset: 0.35 }, { scale: '1' }], { duration: 380, easing: SPRING }); }
-      };
-    }
-
-    // One quadratic curve, sampled (30 samples, easeInOutCubic, linear in between), the
-    // same for the group and the two: scale and spacing end on the island's own two.
-    function flight(to) {
-      const from = duo.getBoundingClientRect();
-      const W = me.offsetWidth || 96, H = me.offsetHeight || 90;
-      const S = to.width / W, SEP = 52, SEP_END = (to.them.x - to.me.x) / 2 / S;
-      const cy = 158 - H / 2; // a character's centre, below the point of the group
-      const dx = (to.me.x + to.them.x) / 2 - from.left, dy = (to.me.y + to.them.y) / 2 - (from.top + S * cy);
-      if (![S, SEP_END, dx, dy].every(Number.isFinite) || S <= 0.1 || S > 2) return null;
-      const ease = (k) => (k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2);
-      const N = 30, ctrl = { x: dx * 0.12, y: dy * 0.72 }, out = { duo: [], me: [], them: [] };
-      for (let i = 0; i <= N; i++) {
-        const e = ease(i / N), u = 1 - e;
-        const x = 2 * u * e * ctrl.x + e * e * dx, y = 2 * u * e * ctrl.y + e * e * dy;
-        const k = 1 - (1 - S) * e, sep = SEP - (SEP - SEP_END) * e;
-        out.duo.push({ transform: `translate(${x.toFixed(2)}px, ${y.toFixed(2)}px) scale(${k.toFixed(4)})` });
-        out.me.push({ opacity: 1, transform: `translate(${(-sep).toFixed(2)}px, ${(-2 * u).toFixed(2)}px) rotate(${(4 * u).toFixed(2)}deg)` });
-        out.them.push({ opacity: 1, transform: `translate(${sep.toFixed(2)}px, ${(-2 * u).toFixed(2)}px) rotate(${(-4 * u).toFixed(2)}deg)` });
-      }
-      return out;
+    // Where the symbol lives, in the middle of the bar at the top (the lunetta).
+    // Behind the login or the lock it is not in view: nothing to fly to.
+    function home() {
+      if (reason === 'auth' || reason === 'lock') return null;
+      const r = d.querySelector('.us-top-brand-art')?.getBoundingClientRect(), from = puck.getBoundingClientRect();
+      if (!r?.width || !r.height || !from.width || r.bottom < 0 || r.top > (w.innerHeight || 1e4)) return null;
+      return { x: r.left + r.width / 2 - from.left - from.width / 2, y: r.top + r.height / 2 - from.top - from.height / 2, k: r.height / from.height };
     }
   }
 
@@ -763,7 +564,7 @@ html.us-launch-play .us-launch-intro{display:block}
           <section class="us-tour-slide" role="group" aria-roledescription="scheda" aria-label="3 di 3">
             <div class="us-tour-vis" aria-hidden="true"><img class="t3-p t3-pl" alt=""><img class="t3-p t3-pr" alt=""><div class="t3-ring"><svg viewBox="0 0 150 150" focusable="false"><circle class="t3-tr" cx="75" cy="75" r="64"/><circle class="t3-r" cx="75" cy="75" r="64" pathLength="100"/></svg><span class="us-tour-char" data-tour-char="a" data-size="50" style="left:38%;top:54%"></span><span class="us-tour-char" data-tour-char="b" data-size="50" style="left:62%;top:54%"></span></div><span class="t3-x">♡</span><span class="t3-c"><i></i>Livello 5 · Intesa rara</span></div>
             <h2>Crescete <em>insieme</em></h2>
-            <p class="us-auth-lede">Ricordi, calendario e giochi. Più cose fate insieme, più cresce la vostra Sintonia e si sbloccano sorprese.</p>
+            <p class="us-auth-lede">Ricordi, calendario e giochi. Più cose fate insieme, più salite di livello e si sbloccano sorprese.</p>
           </section>
         </div>
       </div>
@@ -803,8 +604,8 @@ html.us-launch-play .us-launch-intro{display:block}
     <div class="auth-step" id="usAuthOffline">
       <div class="tiny">US · SPAZIO PRIVATO</div>
       <span class="us-auth-chars" data-us-auth-chars="duo" aria-hidden="true"></span>
-      <h2>Sei <em>offline</em></h2>
-      <p class="us-auth-lede">Il tuo accesso è ancora qui. US si riapre da solo appena torna la connessione.</p>
+      <h2>Sei offline</h2>
+      <p class="us-auth-lede">Il tuo accesso è ancora qui. US si riapre da sola appena torna la connessione.</p>
       <button type="button" class="primary us-auth-primary" id="usAuthOfflineRetry">Riprova</button>
     </div>
     <form class="auth-step us-public-auth-form" id="usSignup" aria-labelledby="usSignupHeading">
@@ -846,7 +647,7 @@ html.us-launch-play .us-launch-intro{display:block}
     <form class="auth-step us-public-auth-form" id="usGoogleTerms" aria-labelledby="usGoogleTermsHeading">
       <div class="tiny">US · UN ULTIMO PASSO</div>
       <h2 id="usGoogleTermsHeading">Prima di <em>entrare</em></h2>
-      <p class="us-auth-lede">Hai scelto il tuo account Google. Conferma una cosa, poi potrai creare il vostro spazio o accettare un invito.</p>
+      <p class="us-auth-lede" id="usGoogleTermsLede">Hai scelto il tuo account Google. Conferma una cosa, poi potrai creare il vostro spazio o accettare un invito.</p>
       <label class="us-auth-consent" for="usGoogleTermsBox"><input id="usGoogleTermsBox" type="checkbox" required><span>Ho almeno 18 anni e accetto i <a data-us-legal="terms">Termini</a> e la <a data-us-legal="privacy">Privacy</a></span></label>
       <p class="auth-status" id="usGoogleTermsStatus" role="status" aria-live="polite"></p>
       <button class="primary us-auth-primary" id="usGoogleTermsSubmit" type="submit" disabled>Continua</button>
@@ -860,6 +661,7 @@ html.us-launch-play .us-launch-intro{display:block}
       <label class="us-auth-field" for="usRecoveryConfirm"><span>Conferma password</span><input type="password" id="usRecoveryConfirm" autocomplete="new-password" minlength="10" maxlength="72" required></label>
       <p class="auth-status" id="usRecoveryStatus" role="status" aria-live="polite"></p>
       <button type="submit" class="primary us-auth-primary" id="usRecoverySubmit">Aggiorna password</button>
+      <button class="us-auth-link us-public-auth-back us-auth-foot" id="usRecoveryCancel" type="button">Annulla</button>
     </form>
 
     <section class="auth-step us-ob-step" id="usOnboarding" aria-labelledby="mc3Title">
@@ -870,42 +672,37 @@ html.us-launch-play .us-launch-intro{display:block}
       <form id="mc3Me" hidden novalidate>
         <div class="us-ob-me" aria-hidden="true"><span class="us-ob-me-char" id="mc3MeChar"></span><span class="us-ob-me-name" id="mc3MeName">Tu</span></div>
         <label class="us-auth-field" for="mc3Name"><span>Il tuo nome</span><input id="mc3Name" autocomplete="given-name" autocapitalize="words" required></label>
-        <fieldset class="us-ob-bday" aria-describedby="mc3BirthHelp">
-          <legend>Il tuo compleanno · facoltativo</legend>
-          <div class="us-ob-bday-row">
-            <span class="us-ob-select"><select id="mc3BirthDay" aria-label="Giorno del compleanno"><option value="">Giorno</option></select></span>
-            <span class="us-ob-select"><select id="mc3BirthMonth" aria-label="Mese del compleanno"><option value="">Mese</option></select></span>
-          </div>
-          <p class="mc3-help" id="mc3BirthHelp">Solo giorno e mese. Lo aggiungiamo al vostro calendario, ogni anno.</p>
-        </fieldset>
         <button type="submit" class="primary us-auth-primary" id="mc3MeNext">Continua</button>
       </form>
       <div id="mc3Choice" class="mc3-actions us-ob-pick">
-        <button type="button" id="mc3ChooseCreate" class="us-ob-pick-card"><span class="us-ob-pick-vis" data-us-pick="create" aria-hidden="true"></span><span class="us-ob-pick-row"><span class="us-ob-pick-copy"><b>Crea il nostro spazio</b><small>Inizi tu, poi inviti la tua persona</small></span><span class="us-ob-pick-go" aria-hidden="true"></span></span></button>
-        <button type="button" id="mc3ChooseJoin" class="us-ob-pick-card" data-us-enter="with-prev"><span class="us-ob-pick-vis" data-us-pick="join" aria-hidden="true"><span class="us-ob-pick-icon"></span></span><span class="us-ob-pick-row"><span class="us-ob-pick-copy"><b>Ho un codice d’invito</b><small>La tua persona ha già creato lo spazio</small></span><span class="us-ob-pick-go" aria-hidden="true"></span></span></button>
+        <button type="button" id="mc3ChooseCreate" class="us-ob-pick-card" aria-pressed="false" aria-controls="mc3Create"><span class="us-ob-pick-vis" data-us-pick="create" aria-hidden="true"></span><span class="us-ob-pick-row"><span class="us-ob-pick-copy"><b>Crea il nostro spazio</b><small>Inizi tu, poi inviti la tua persona</small></span><span class="us-ob-pick-go" aria-hidden="true"></span></span></button>
+        <button type="button" id="mc3ChooseJoin" class="us-ob-pick-card" data-us-enter="with-prev" aria-pressed="false" aria-controls="mc3Join"><span class="us-ob-pick-vis" data-us-pick="join" aria-hidden="true"><span class="us-ob-pick-icon"></span></span><span class="us-ob-pick-row"><span class="us-ob-pick-copy"><b>Ho un codice d’invito</b><small>La tua persona ha già creato lo spazio</small></span><span class="us-ob-pick-go" aria-hidden="true"></span></span></button>
         <button type="button" id="mc3BackMe" class="mc3-back us-auth-link us-auth-foot">Indietro</button>
       </div>
       <form id="mc3Create" hidden>
         <label class="us-auth-field" for="mc3CreateName" hidden><span>Come ti chiami?</span><input id="mc3CreateName" autocomplete="off" tabindex="-1"></label>
-        <fieldset class="us-ob-bday us-ob-together" aria-describedby="mc3DateHelp">
-          <legend>Insieme dal</legend>
-          <div class="us-ob-date-row">
-            <span class="us-ob-select"><select id="mc3DateDay" aria-label="Giorno" required><option value="">Giorno</option></select></span>
-            <span class="us-ob-select"><select id="mc3DateMonth" aria-label="Mese" required><option value="">Mese</option></select></span>
-            <span class="us-ob-select"><select id="mc3DateYear" aria-label="Anno" required><option value="">Anno</option></select></span>
-          </div>
-        </fieldset>
-        <p class="mc3-help us-sr-only" id="mc3DateHelp">La vostra data, per contare i giorni insieme. Scegli una data dal 1900 a oggi.</p>
-        <label class="us-auth-field" for="mc3CoupleName"><span>Nome del vostro spazio · facoltativo</span><input id="mc3CoupleName" placeholder="US." autocapitalize="sentences" enterkeyhint="done"></label>
+        <div class="us-ob-pick-panel" data-us-enter="with-prev">
+          <fieldset class="us-ob-bday us-ob-together" aria-describedby="mc3DateHelp">
+            <legend>Insieme dal</legend>
+            <div class="us-ob-date-row">
+              <span class="us-ob-select"><select id="mc3DateDay" aria-label="Giorno" required><option value="">Giorno</option></select></span>
+              <span class="us-ob-select"><select id="mc3DateMonth" aria-label="Mese" required><option value="">Mese</option></select></span>
+              <span class="us-ob-select"><select id="mc3DateYear" aria-label="Anno" required><option value="">Anno</option></select></span>
+            </div>
+          </fieldset>
+          <p class="mc3-help" id="mc3DateHelp">Da qui partono i giorni insieme e l’anniversario.</p>
+        </div>
         <button type="submit" class="primary us-auth-primary">Crea il nostro spazio</button>
-        <button type="button" id="mc3BackCreate" class="mc3-back" data-us-enter="with-prev">Indietro</button>
+        <button type="button" id="mc3BackCreate" class="mc3-back" data-us-enter="with-prev" hidden>Indietro</button>
       </form>
       <form id="mc3Join" hidden>
         <label class="us-auth-field" for="mc3JoinName" hidden><span>Come ti chiami?</span><input id="mc3JoinName" autocomplete="off" tabindex="-1"></label>
-        <label class="us-auth-field" for="mc3JoinCode"><span>Codice d’invito</span><textarea id="mc3JoinCode" rows="2" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="26 caratteri" required aria-describedby="mc3CodeHelp"></textarea></label>
-        <p class="mc3-help us-sr-only" id="mc3CodeHelp">Puoi incollare il codice con spazi o trattini.</p>
+        <div class="us-ob-pick-panel" data-us-enter="with-prev">
+          <label class="us-auth-field" for="mc3JoinCode"><span>Codice d’invito</span><textarea id="mc3JoinCode" rows="2" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="26 caratteri" required aria-describedby="mc3CodeHelp"></textarea></label>
+          <p class="mc3-help us-sr-only" id="mc3CodeHelp">Puoi incollare il codice con spazi o trattini.</p>
+        </div>
         <button type="submit" class="primary us-auth-primary">Entra nel nostro US</button>
-        <button type="button" id="mc3BackJoin" class="mc3-back" data-us-enter="with-prev">Indietro</button>
+        <button type="button" id="mc3BackJoin" class="mc3-back" data-us-enter="with-prev" hidden>Indietro</button>
       </form>
       <div id="mc3Color" class="us-ob-color" hidden>
         <div class="us-ob-venn" id="mc3Venn" aria-hidden="true"></div>
@@ -916,26 +713,32 @@ html.us-launch-play .us-launch-intro{display:block}
       </div>
       <div id="mc3Waiting" data-us-enter="flat" hidden>
         <div class="us-ob-venn" id="mc3WaitDuo" aria-hidden="true"></div>
-        <p class="us-ob-wait-say" id="mc3WaitSay">Manda il codice: quando arriva l’altra persona, vi faccio fare il giro tutti e due.</p>
-        <p id="mc3InviteStatus" class="us-inv-st"></p>
-        <div id="mc3CodeArea" data-us-enter="flat" hidden>
-          <label class="us-auth-field" for="mc3Code" data-us-enter="with-prev"><span>Il nuovo codice</span><textarea id="mc3Code" readonly autocomplete="off" spellcheck="false" rows="2"></textarea><code class="us-inv-code" id="mc3CodeShown" aria-hidden="true" translate="no"></code></label>
-          <div class="mc3-code-actions">
-            <button type="button" id="mc3ShareCode">Condividi</button>
-            <button type="button" id="mc3CopyCode">Copia codice</button>
+        <div class="us-ob-gifts" id="mc3Gifts" role="group" aria-labelledby="mc3Title" hidden>
+          <div class="us-ob-gift is-done"><span class="us-ob-gift-mark" aria-hidden="true"><span class="us-icon" data-us-icon="check"></span></span><span class="us-ob-gift-copy"><b>La vostra data</b><small id="mc3GiftDate" translate="no"></small></span></div>
+          <button type="button" class="us-ob-gift" id="mc3GiftPhoto"><span class="us-ob-gift-mark" aria-hidden="true"><span class="us-icon" data-us-icon="camera"></span></span><span class="us-ob-gift-copy"><b>La prima foto</b><small id="mc3GiftPhotoSay">Sarà lo sfondo di Oggi</small></span><em id="mc3GiftPhotoDo">Scegli</em></button>
+          <input type="file" id="mc3GiftFile" accept="image/*" aria-label="La prima foto" hidden>
+          <button type="button" class="us-ob-gift" id="mc3GiftNote" aria-expanded="false" aria-controls="mc3GiftNoteForm"><span class="us-ob-gift-mark" aria-hidden="true"><span class="us-icon" data-us-icon="pencil"></span></span><span class="us-ob-gift-copy"><b>Un post-it</b><small id="mc3GiftNoteSay">Lo trova sulla lavagna</small></span><em id="mc3GiftNoteDo">Scrivi</em></button>
+          <div class="us-ob-gift-note" id="mc3GiftNoteForm" hidden><textarea id="mc3GiftNoteText" rows="3" maxlength="280" aria-label="Un post-it"></textarea><button type="button" id="mc3GiftNoteSave">Attaccalo</button></div>
+          <p class="mc3-help us-ob-gift-status" id="mc3GiftStatus" role="status" hidden></p>
+        </div>
+        <button type="button" id="mc3ShareCode" class="primary us-auth-primary">Manda l’invito</button>
+        <p class="mc3-help us-ob-wait-help" id="mc3WaitSay"><span>Il suo personaggio si sblocca quando entra.</span><span id="mc3InviteStatus" class="us-inv-st"></span></p>
+        <details class="us-ob-more" id="mc3More">
+          <summary>Altre opzioni</summary>
+          <div id="mc3CodeArea" hidden>
+            <label class="us-auth-field" for="mc3Code"><span>Il codice, se serve scriverlo a mano</span><textarea id="mc3Code" readonly autocomplete="off" spellcheck="false" rows="2"></textarea><code class="us-inv-code" id="mc3CodeShown" aria-hidden="true" translate="no"></code></label>
+            <button type="button" id="mc3CopyCode" class="us-ob-row">Copia il codice</button>
           </div>
-        </div>
-        <p class="mc3-help us-ob-invite-help">Il codice vale 14 giorni e resta qui finché non chiudi US. Uno nuovo annulla il precedente. Condividilo solo con la tua persona.</p>
-        <button type="button" id="mc3Notify" class="us-ob-link us-ob-notify" hidden>Avvisami quando entra</button>
-        <div class="mc3-actions us-ob-invite-actions">
-          <button type="button" id="mc3Generate" class="primary us-auth-primary">Crea invito</button>
-          <button type="button" id="mc3Revoke" class="us-ob-link" hidden>Revoca codice</button>
-          <button type="button" id="mc3Refresh" class="us-ob-link">Verifica accesso</button>
-        </div>
+          <button type="button" id="mc3Generate" class="us-ob-row">Fai un codice nuovo</button>
+          <button type="button" id="mc3Revoke" class="us-ob-row" hidden>Annulla l’invito</button>
+          <button type="button" id="mc3Notify" class="us-ob-row" hidden>Avvisami quando entra</button>
+          <button type="button" id="mc3Refresh" class="us-ob-row">Verifica accesso</button>
+          <p class="mc3-help us-ob-invite-help">Un codice nuovo annulla il precedente. Dallo solo alla tua persona.</p>
+        </details>
         <div class="us-ob-today" id="mc3Today" role="group" aria-labelledby="mc3TodayKicker" hidden>
           <p class="us-ob-today-kicker" id="mc3TodayKicker">Intanto, la domanda di oggi</p>
           <p class="us-ob-today-question" id="mc3TodayQuestion"></p>
-          <label class="us-auth-field" for="mc3TodayAnswer"><span>La tua risposta</span><textarea id="mc3TodayAnswer" rows="3" maxlength="1000"></textarea></label>
+          <label class="us-auth-field" id="mc3TodayField" for="mc3TodayAnswer"><span>La tua risposta</span><textarea id="mc3TodayAnswer" rows="3" maxlength="1000"></textarea></label>
           <p class="mc3-help us-ob-today-status" id="mc3TodayStatus" role="status" hidden></p>
           <button type="button" id="mc3TodaySave">Rispondi</button>
           <p class="mc3-help us-ob-today-done" id="mc3TodayDone" hidden>Fatto. La tua persona vedrà la tua risposta quando avrà dato la sua.</p>
@@ -981,13 +784,13 @@ html.us-launch-play .us-launch-intro{display:block}
         <li><span class="us-setup-point-icon us-setup-point-icon--lock" aria-hidden="true"></span><span><b>Decidi tu</b>La spegni e la cancelli quando vuoi.</span></li>
       </ul>
       <ul class="us-setup-ready" id="usSetupReady" hidden></ul>
+      <div class="us-setup-dono" id="usSetupDono" hidden></div>
       <p class="auth-status" id="usSetupStatus" role="status" aria-live="polite"></p>
       <div class="us-setup-actions">
         <button type="button" class="primary us-auth-primary" id="usSetupPrimary">Continua</button>
         <button type="button" class="us-setup-secondary" id="usSetupSecondary" hidden>Non ora</button>
       </div>
     </div>
-    <div class="us-setup-intro" id="usSetupIntro" aria-hidden="true" hidden><span class="c a"></span><span class="c b"></span><span class="logo"></span><span class="word">il vostro spazio</span></div>
   </div>
 </div>
 
@@ -1028,6 +831,9 @@ html.us-launch-play .us-launch-intro{display:block}
             </span>
           </div>
         </div>
+        <!-- Una cosa al giorno (22/12/2026): the first week of a new couple; painted by cosa-di-oggi.js. -->
+        <div class="us-primi-slot" id="usPrimi" hidden></div>
+        <span class="us-primi-tag" id="usPrimiTag" hidden></span>
         <!-- The answers read, the card goes away with a swipe or with «Togli» (27/11/2026): it sits on the card's corner. -->
         <button type="button" class="us-daily-ritual-close" id="usDailyRitualClose" hidden aria-label="Togli la domanda di oggi"><span class="us-icon" data-us-icon="x" aria-hidden="true"></span><span>Togli</span></button>
         <button type="button" class="us-daily-ritual us-attention-orbit" id="usDailyRitual" hidden onclick="openToday()" data-us-attention="off"></button>
@@ -1039,9 +845,9 @@ html.us-launch-play .us-launch-intro{display:block}
       </div>
       <button type="button" id="usOggiFocusToggle" class="us-oggi-focus-toggle" aria-pressed="false" aria-label="Attiva la foto a schermo intero"></button>
       <div class="home-empty-state" id="homeEmptyState" hidden>
-        <span class="home-empty-mark" aria-hidden="true">♡</span>
-        <span class="home-empty-copy"><b>Il primo ricordo inizia da qui</b></span>
-        <button type="button" class="home-empty-action" onclick="openMemoryComposer('')">Aggiungi un ricordo</button>
+        <div class="home-empty-duo" id="homeEmptyDuo" aria-hidden="true"></div>
+        <p class="home-empty-copy" id="homeEmptySay">La vostra prima foto prende il nostro posto</p>
+        <button type="button" class="home-empty-action" id="homeEmptyAction" data-go="foto"><span class="us-icon" data-us-icon="camera" aria-hidden="true"></span><span>Aggiungi la prima foto</span></button>
       </div>
     </section>
   </main>
@@ -1086,7 +892,7 @@ html.us-launch-play .us-launch-intro{display:block}
       <div class="us-angolo-duo" data-us-duo="big"></div>
       <!-- Tavola «US · Oggi e il vostro angolo» (founder, 25/11/2026): the level on top, then Voi, Guardaroba, Premi.
            noi-v2.js moves the Sintonia blocks into their slots; the tabs are personaggi.js. -->
-      <section id="usGiocaSintonia" class="us-gioca-sintonia" aria-label="Sintonia">
+      <section id="usGiocaSintonia" class="us-gioca-sintonia" aria-label="Il vostro livello">
         <div class="us-angolo-livello" data-angolo-slot="livello"></div>
         <div class="us-angolo-tabs" role="tablist" aria-label="Il vostro angolo">
           <button type="button" role="tab" id="usAngoloTabVoi" aria-selected="true" aria-controls="usAngoloVoi" data-angolo-tab="voi">Voi</button>
@@ -1219,7 +1025,7 @@ html.us-launch-play .us-launch-intro{display:block}
         <div id="todayKeep" class="today-keep" data-us-daily-keepsake aria-live="polite" hidden></div>
       </div>
       <!-- US Plus (02/12/2026): the questions of the days before (plus.js, get_question_archive_v1). -->
-      <button type="button" class="us-plus-archive-entry" data-us-plus-archive><span><b>Le domande dei giorni passati</b><small>Le risposte, e quelle perse, con US Plus</small></span><i>PLUS</i></button>
+      <button type="button" class="us-plus-archive-entry" data-us-plus-archive><span><b>Le domande dei giorni passati</b><small>Giorno per giorno, chi ha risposto</small></span><i hidden>PLUS</i></button>
       <p id="todaySyncStatus" class="today-sync-status" role="status" hidden></p>
       <button type="button" id="todayRetryBtn" onclick="hydrateToday()" hidden>Riprova</button>
       <div class="push-settings-row" id="pushSettingsRow" hidden>
@@ -1355,6 +1161,7 @@ html.us-launch-play .us-launch-intro{display:block}
 
       <!-- La lavagna (Noi, Fase B; lavagna.js draws in the slot, couple-notes.js pins the post-its on top). -->
       <section class="us-noi-board" id="usNoiBoard" aria-labelledby="usNoiBoardTitle">
+        <span class="us-primi-tag is-flow" id="usNoiBoardTag" hidden>Cominciate da qui</span>
         <header class="us-noi-board-head">
           <div><h2 id="usNoiBoardTitle">La lavagna</h2><small>Disegni, post-it e le vostre idee</small></div>
           <div class="us-noi-board-actions">
@@ -1369,10 +1176,10 @@ html.us-launch-play .us-launch-intro{display:block}
         <button type="button" class="us-noi-board-all" id="usNoiBoardAll" data-board-all hidden><span>Tutti i post-it</span><span class="us-icon" data-us-icon="caret-right" aria-hidden="true"></span></button>
       </section>
 
-      <article class="noi-resonance" aria-label="Sintonia attuale" data-s>
+      <article class="noi-resonance" aria-label="Livello attuale" data-s>
         <!-- Sintonia (moved into Gioca > Sintonia by noi-v2.js): the mockup's blocks, in its order. -->
-        <div class="noi-resonance-top"><div><div class="tiny">SINTONIA</div><b><span id="bondResonanceLevel" class="noi-resonance-level">Livello 1</span><span class="noi-resonance-dot" aria-hidden="true"> · </span><span id="bondRankTitle">Primo legame</span></b></div><span class="noi-resonance-mark" aria-hidden="true">∞</span></div>
-        <div class="bond-xp-track" id="bondProgressTrack" role="progressbar" aria-label="Progresso Sintonia verso il prossimo livello" aria-valuemin="0" aria-valuemax="150" aria-valuenow="0" aria-valuetext="0 di 150 punti nel livello 1"><div id="bondPageFill"></div></div>
+        <div class="noi-resonance-top"><div><div class="tiny">I VOSTRI PROGRESSI</div><b><span id="bondResonanceLevel" class="noi-resonance-level">Livello 1</span><span class="noi-resonance-dot" aria-hidden="true"> · </span><span id="bondRankTitle">Primo legame</span></b></div><span class="noi-resonance-mark" aria-hidden="true">∞</span></div>
+        <div class="bond-xp-track" id="bondProgressTrack" role="progressbar" aria-label="Progresso verso il prossimo livello" aria-valuemin="0" aria-valuemax="150" aria-valuenow="0" aria-valuetext="0 di 150 punti nel livello 1"><div id="bondPageFill"></div></div>
         <div class="noi-resonance-foot"><span id="bondLevelXp">0 / 150 punti</span><span id="bondNextXp">150 punti al livello 2</span><span id="bondCompletedCount" aria-hidden="true">0 esperienze</span></div>
         <div class="noi-resonance-legacy" aria-hidden="true"><span id="bondLevelValue">1</span><span id="bondTotalXp">0 punti</span><span id="bondRerollsLeft">3</span><span id="bondWeekReset">Nuove esperienze ogni lunedì</span><span id="bondBadges"></span></div>
       </article>
@@ -1402,12 +1209,12 @@ html.us-launch-play .us-launch-intro{display:block}
       </section>
 
       <section class="noi-resonance-guide" data-open="false" aria-labelledby="noiResonanceGuideTitle" data-s>
-        <button type="button" class="us-sintonia-fold" data-sintonia-fold aria-expanded="false" aria-controls="usSintoniaGrow"><span class="us-sintonia-fold-icon is-help" aria-hidden="true"></span><b id="noiResonanceGuideTitle">Come cresce la Sintonia<small><span id="noiResonanceTotal">0</span> punti accumulati insieme</small></b><span class="us-sintonia-fold-caret" aria-hidden="true"></span></button>
+        <button type="button" class="us-sintonia-fold" data-sintonia-fold aria-expanded="false" aria-controls="usSintoniaGrow"><span class="us-sintonia-fold-icon is-help" aria-hidden="true"></span><b id="noiResonanceGuideTitle">Come si sale di livello<small><span id="noiResonanceTotal">0</span> punti accumulati insieme</small></b><span class="us-sintonia-fold-caret" aria-hidden="true"></span></button>
         <ul class="us-sintonia-guide" id="usSintoniaGrow" hidden>
-          <li><b><button type="button" data-sintonia-go="quest">Idee</button> ed eventi</b>Le cose che completate insieme fanno crescere la Sintonia.</li>
+          <li><b><button type="button" data-sintonia-go="quest">Idee</button> ed eventi</b>Le cose che completate insieme fanno salire di livello.</li>
           <li><b><button type="button" data-sintonia-go="daily">Domanda di oggi</button> e <button type="button" data-sintonia-go="games">Gioca</button></b>Conta ogni risposta condivisa e ogni partita finita.</li>
           <li><b>Ti penso e <button type="button" data-sintonia-go="memory">Ricordi</button></b>Conta il primo gesto di ogni giorno.</li>
-          <li><b>Mesiversario e anniversario</b>Anche i vostri traguardi fanno crescere la Sintonia.</li>
+          <li><b>Mesiversario e anniversario</b>Anche i vostri traguardi fanno salire di livello.</li>
         </ul>
       </section>
 
@@ -1619,7 +1426,7 @@ html.us-launch-play .us-launch-intro{display:block}
           </div>
         </div>
         <div class="us-couple-stats">
-          <span><b id="usSettingsBondLevel">—</b><small>Sintonia</small></span>
+          <span><b id="usSettingsBondLevel">—</b><small>Livello</small></span>
           <span><b id="usSettingsMomentsCount">—</b><small>Ricordi</small></span>
           <span><b id="usSettingsEventsCount">—</b><small>Vissuti</small></span>
         </div>
@@ -2111,48 +1918,48 @@ html.us-launch-play .us-launch-intro{display:block}
 </div>
 
 
-<script defer src="/auth-storage.js?v=us-rilascio-20261217-114"></script>
-<script defer src="/onboarding.js?v=us-rilascio-20261217-114"></script>
-<script defer src="/public-auth.js?v=us-rilascio-20261217-114"></script>
-<script defer src="/google-auth.js?v=us-rilascio-20261217-114"></script>
-<script defer src="/app.js?v=us-rilascio-20261217-114"></script>
-<script defer src="/progression.js?v=us-rilascio-20261217-114"></script>
-<script defer src="/fix4.js?v=us-rilascio-20261217-114"></script>
-<script defer src="/left-for-you.js?v=us-rilascio-20261217-114"></script>
-<script defer src="/events.js?v=us-rilascio-20261217-114"></script>
-<script defer src="/gioca-scene.js?v=us-rilascio-20261217-114"></script>
-<script defer src="/gioca-insieme.js?v=us-rilascio-20261217-114"></script>
-<script defer src="/games.js?v=us-rilascio-20261217-114"></script>
-<script defer src="/play-us-maze.js?v=us-rilascio-20261217-114"></script>
-<script defer src="/play-us.js?v=us-rilascio-20261217-114"></script>
-<script defer src="/toccatevi.js?v=us-rilascio-20261217-114"></script>
-<script defer src="/settings.js?v=us-rilascio-20261217-114"></script>
-<script defer src="/widget-hub.js?v=us-rilascio-20261217-114"></script>
-<script defer src="/identity.js?v=us-rilascio-20261217-114"></script>
-<script defer src="/moments-albums.js?v=us-rilascio-20261217-114"></script>
-<script defer src="/ricordi-place.js?v=us-rilascio-20261217-114"></script>
-<script defer src="/partner-battery.js?v=us-rilascio-20261217-114"></script>
-<script defer src="/member-status.js?v=us-rilascio-20261217-114"></script>
-<script defer src="/weekly-challenge.js?v=us-rilascio-20261217-114"></script>
-<script defer src="/cosa-di-oggi.js?v=us-rilascio-20261217-114"></script>
-<script defer src="/ricordi-inline-carousel.js?v=us-rilascio-20261217-114"></script>
-<script defer src="/calendar-domain.js?v=us-rilascio-20261217-114"></script>
-<script defer src="/calendar.js?v=us-rilascio-20261217-114"></script>
-<script defer src="/phone-calendar.js?v=us-rilascio-20261217-114"></script>
-<script defer src="/noi-v2.js?v=us-rilascio-20261217-114"></script>
-<script defer src="/oggi-fx.js?v=us-rilascio-20261217-114"></script>
-<script defer src="/feste.js?v=us-rilascio-20261217-114"></script>
-<script defer src="/intro.js?v=us-rilascio-20261217-114"></script>
-<script defer src="/plus.js?v=us-rilascio-20261217-114"></script>
-<script defer src="/plus-purchase.js?v=us-rilascio-20261217-114"></script>
-<script defer src="/think-reward.js?v=us-rilascio-20261217-114"></script>
-<script defer src="/oggi-look.js?v=us-rilascio-20261217-114"></script>
-<script defer src="/navigation.js?v=us-rilascio-20261217-114"></script>
-<script defer src="/ui-foundation.js?v=us-rilascio-20261217-114"></script>
-<script defer src="/countdown.js?v=us-rilascio-20261217-114"></script>
-<script defer src="/year-recap.js?v=us-rilascio-20261217-114"></script>
-<script defer src="/couple-notes.js?v=us-rilascio-20261217-114"></script>
-<script defer src="/lavagna.js?v=us-rilascio-20261217-114"></script>
-<script defer src="/distance.js?v=us-rilascio-20261217-114"></script>
-<script defer src="/due-colori.js?v=us-rilascio-20261217-114"></script>
+<script defer src="/auth-storage.js?v=us-rilascio-20261224-115"></script>
+<script defer src="/onboarding.js?v=us-rilascio-20261224-115"></script>
+<script defer src="/public-auth.js?v=us-rilascio-20261224-115"></script>
+<script defer src="/google-auth.js?v=us-rilascio-20261224-115"></script>
+<script defer src="/app.js?v=us-rilascio-20261224-115"></script>
+<script defer src="/progression.js?v=us-rilascio-20261224-115"></script>
+<script defer src="/fix4.js?v=us-rilascio-20261224-115"></script>
+<script defer src="/left-for-you.js?v=us-rilascio-20261224-115"></script>
+<script defer src="/events.js?v=us-rilascio-20261224-115"></script>
+<script defer src="/gioca-scene.js?v=us-rilascio-20261224-115"></script>
+<script defer src="/gioca-insieme.js?v=us-rilascio-20261224-115"></script>
+<script defer src="/games.js?v=us-rilascio-20261224-115"></script>
+<script defer src="/play-us-maze.js?v=us-rilascio-20261224-115"></script>
+<script defer src="/play-us.js?v=us-rilascio-20261224-115"></script>
+<script defer src="/toccatevi.js?v=us-rilascio-20261224-115"></script>
+<script defer src="/settings.js?v=us-rilascio-20261224-115"></script>
+<script defer src="/widget-hub.js?v=us-rilascio-20261224-115"></script>
+<script defer src="/identity.js?v=us-rilascio-20261224-115"></script>
+<script defer src="/moments-albums.js?v=us-rilascio-20261224-115"></script>
+<script defer src="/ricordi-place.js?v=us-rilascio-20261224-115"></script>
+<script defer src="/partner-battery.js?v=us-rilascio-20261224-115"></script>
+<script defer src="/member-status.js?v=us-rilascio-20261224-115"></script>
+<script defer src="/weekly-challenge.js?v=us-rilascio-20261224-115"></script>
+<script defer src="/cosa-di-oggi.js?v=us-rilascio-20261224-115"></script>
+<script defer src="/ricordi-inline-carousel.js?v=us-rilascio-20261224-115"></script>
+<script defer src="/calendar-domain.js?v=us-rilascio-20261224-115"></script>
+<script defer src="/calendar.js?v=us-rilascio-20261224-115"></script>
+<script defer src="/phone-calendar.js?v=us-rilascio-20261224-115"></script>
+<script defer src="/noi-v2.js?v=us-rilascio-20261224-115"></script>
+<script defer src="/oggi-fx.js?v=us-rilascio-20261224-115"></script>
+<script defer src="/feste.js?v=us-rilascio-20261224-115"></script>
+<script defer src="/intro.js?v=us-rilascio-20261224-115"></script>
+<script defer src="/plus.js?v=us-rilascio-20261224-115"></script>
+<script defer src="/plus-purchase.js?v=us-rilascio-20261224-115"></script>
+<script defer src="/think-reward.js?v=us-rilascio-20261224-115"></script>
+<script defer src="/oggi-look.js?v=us-rilascio-20261224-115"></script>
+<script defer src="/navigation.js?v=us-rilascio-20261224-115"></script>
+<script defer src="/ui-foundation.js?v=us-rilascio-20261224-115"></script>
+<script defer src="/countdown.js?v=us-rilascio-20261224-115"></script>
+<script defer src="/year-recap.js?v=us-rilascio-20261224-115"></script>
+<script defer src="/couple-notes.js?v=us-rilascio-20261224-115"></script>
+<script defer src="/lavagna.js?v=us-rilascio-20261224-115"></script>
+<script defer src="/distance.js?v=us-rilascio-20261224-115"></script>
+<script defer src="/due-colori.js?v=us-rilascio-20261224-115"></script>
 </body></html>

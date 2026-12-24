@@ -159,3 +159,15 @@ test('release packages main feed files, not only the fullscreen Album file',()=>
    for(const asset of ['ricordi-inline-carousel.js','ricordi-inline-carousel.css'])
      assert.ok(read(p).includes("'"+asset+"'"));
 });
+
+// Patch 1.7.2 (founder, 18/12/2026: «le foto di Play Us nella griglia di Ricordi sono tagliate
+// male»): Play Us saves both retouches, so its memory is a small carousel. Its frame had stayed
+// 3:4 when the single photo went square in the ricamo: the photo was zoomed and ran under the
+// caption. The carousel has the single photo's shape.
+test('in the ricamo grid a memory with more photos has the same frame as a single photo', () => {
+  const css = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'dc-ricordi.css'), 'utf8');
+  const single = css.indexOf('#moments #momentsGrid.ricordi-story article.moment-card.moment-postit>img{aspect-ratio:1/1!important');
+  const album = css.indexOf('#moments #momentsGrid.ricordi-story article.moment-card.moment-postit>.ricordi-inline-stage{position:relative;z-index:1;flex:none;width:100%!important;aspect-ratio:1/1!important;border-radius:2px!important}');
+  const wide = css.indexOf('#moments #momentsGrid.ricordi-story article.moment-card.moment-postit:is(.ricordi-feature,.ricordi-wide)>.ricordi-inline-stage{aspect-ratio:4/3!important}');
+  assert.ok(single > 0 && album > single && wide > album, 'square like the photo, 4:3 in the wide cards, after the old 3:4 rules');
+});

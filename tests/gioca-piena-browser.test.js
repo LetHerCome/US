@@ -109,6 +109,14 @@ test('busy day: the scene of each game in Vi aspetta; discoveries from opened ro
       assert.equal(state.voi, 'Su 20 domande avete risposto uguale 14 volte');
       assert.deepEqual(state.voiFaces, ['cuore', 'cuore']);
       assert.ok(state.found.length >= 2 && !state.found.includes('q'), `opened rounds only: ${state.found}`);
+      // 18/12/2026 (founder's phone): the bar of the game cards shared this section's class and laid
+      // it out in a row, the answers one letter per line. The head sits above, the rows take the width.
+      const box = await page.evaluate(() => {
+        const s = document.querySelector('#quizHub section.us-gv2-scoperte'), r = (el) => el.getBoundingClientRect();
+        const head = r(s.querySelector('.us-gv2-section-head')), rows = r(s.querySelector('.us-gv2-scoperte-rows'));
+        return { display: getComputedStyle(s).display, headAbove: head.bottom <= rows.top + 0.5, fullWidth: rows.width >= r(s).width - 1 };
+      });
+      assert.deepEqual(box, { display: 'block', headAbove: true, fullWidth: true }, 'Cosa avete scoperto keeps its own layout');
       assert.equal(state.week, 1);
       // D4: a result ends with the points the round gave to your level.
       await page.evaluate(() => window.USGameV2.openSession('w'));

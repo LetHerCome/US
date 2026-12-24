@@ -90,7 +90,7 @@ test('the bar, the glow, each page and the main buttons take the steps', () => {
   for (const page of ['home', 'bond', 'moments', 'quiz']) {
     assert.ok(css.includes(`.us-nav-premium button[data-page="${page}"]{--us-nav-c:var(--us-pg-${page})}`), page);
     assert.ok(css.includes(`.us-nav:has(> button[data-page="${page}"].active){--us-nav-blob:var(--us-pg-${page})}`), page);
-    assert.ok(css.includes(`:root:has(#${page}.page.active){--us-tab:var(--us-pg-${page})}`), page);
+    assert.ok(css.includes(`:root:is([data-us-page="${page}"],#x.x.x){--us-tab:var(--us-pg-${page})}`), page);
   }
   assert.match(css, /#moments,#ricordiChapterOverlay,[^{]*\{--us-pg:var\(--us-pg-moments\);--us-ambra:var\(--us-pg\)\}/);
   assert.match(css, /#quiz\{--us-pg:var\(--us-pg-quiz\);--us-menta:var\(--us-pg\);--us-noi:var\(--us-pg\)\}/);

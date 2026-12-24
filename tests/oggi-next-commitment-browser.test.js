@@ -10,7 +10,7 @@ const pill=page=>page.evaluate(()=>{const b=document.getElementById('usOggiNext'
 test('a commitment for tomorrow added in Noi is Oggi\'s next one, refreshed after add, delete and the way back',async t=>{
  const h=await start();if(!h)return t.skip('Playwright unavailable');
  try{
-  const {page,ctx,errors}=await pageFor(h);
+  const {page,ctx,errors}=await pageFor(h,{started:new Date(Date.now()-(3*365+15)*864e5).toISOString().slice(0,10)}); // no mesiversario within two days (it failed on the 22nd)
   await page.evaluate(()=>{window.__QA.persistWrites=true;});
   assert.equal((await pill(page)).hidden,true,'nothing within two days yet (the only event is 12 days away)');
   const tomorrow=await page.evaluate(()=>{const d=new Date();d.setDate(d.getDate()+1);return d.toLocaleDateString('en-CA');});

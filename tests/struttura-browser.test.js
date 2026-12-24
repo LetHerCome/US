@@ -119,3 +119,119 @@ test('the heart in the middle of the bar sends a Ti penso with one tap, on every
     await h.close();
   }
 });
+
+// Passaggio a Profilo (founder, 20/12/2026: «tagliato e bruttissimo»). From Oggi the
+// top bar (envelope, logo, your character) stays on Oggi for the whole slide, pinned and
+// moving with it, then goes at once; the Profilo slides in whole, no block rising behind
+// it. Back to Oggi the bar comes back with Oggi. Animations slowed 10x through CDP.
+test('the Profilo opens with your colour from your character, and the page comes back from there', async (t) => {
+  const h = await start();
+  if (!h) return t.skip('Playwright unavailable');
+  try {
+    const { page, ctx, errors } = await pageFor(h, { width: 393, height: 852 });
+    const cdp = await ctx.newCDPSession(page);
+    await cdp.send('Animation.enable');
+    await cdp.send('Animation.setPlaybackRate', { playbackRate: 0.1 });
+    const flood = () => page.evaluate(() => {
+      const layer = document.querySelector('.us-flood');
+      const disc = layer?.querySelector('.us-flood-disc');
+      if (!disc || layer.dataset.on !== '1') return null;
+      return { x: parseFloat(disc.style.left) + 240, y: parseFloat(disc.style.top) + 240, color: disc.style.getPropertyValue('--us-flood').trim() };
+    });
+    const me = await page.evaluate(() => {
+      const el = document.querySelector('.app>.top [data-us-self]');
+      const b = el.getBoundingClientRect();
+      const css = getComputedStyle(document.documentElement);
+      return { x: Math.round(b.left + b.width / 2), y: Math.round(b.top + b.height / 2), tu: css.getPropertyValue('--us-tu').trim() };
+    });
+    await page.click('.app>.top [data-us-self]');
+    const open = await flood();
+    assert.ok(open, 'the colour is on');
+    assert.equal(open.color, me.tu, 'my colour');
+    assert.ok(Math.abs(open.x - me.x) <= 1 && Math.abs(open.y - me.y) <= 1, `from the character (${open.x},${open.y} vs ${me.x},${me.y})`);
+    assert.equal(await page.evaluate(() => document.querySelectorAll('.us-slide-ghost,.us-slide-veil').length), 0, 'no slide');
+    await page.waitForFunction(() => document.getElementById('settings').classList.contains('active') && document.querySelector('.us-flood')?.dataset.on !== '1', null, { timeout: 20000 });
+
+    const homeColor = await page.evaluate(() => getComputedStyle(document.querySelector('.us-nav button[data-page="home"]')).getPropertyValue('--us-nav-c').trim());
+    await page.evaluate(() => history.back());
+    await page.waitForFunction(() => document.querySelector('.us-flood')?.dataset.on === '1', null, { timeout: 5000 });
+    const back = await flood();
+    assert.equal(back.color, homeColor, 'the colour of the page it goes back to');
+    assert.ok(Math.abs(back.x - me.x) <= 1 && Math.abs(back.y - me.y) <= 1, 'from where the character is');
+    await page.waitForFunction(() => document.getElementById('home').classList.contains('active') && document.querySelector('.us-flood')?.dataset.on !== '1', null, { timeout: 20000 });
+    assert.deepEqual(errors, []);
+    await ctx.close();
+  } finally {
+    await h.close();
+  }
+});
+
+// L'apertura (20/12/2026, Xiaomi 17): the couple arriving rebuilt Gioca's hub with Oggi on
+// screen, part of the longest freeze. Off Gioca the hub waits; opening Gioca paints it.
+test('the couple arriving off Gioca leaves the hub for when Gioca opens', async (t) => {
+  const h = await start();
+  if (!h) return t.skip('Playwright unavailable');
+  try {
+    const { page, ctx, errors } = await pageFor(h, { width: 393, height: 852 });
+    await page.waitForFunction(() => document.querySelector('#quizHub')?.firstElementChild);
+    const mark = () => page.evaluate(() => { const el = document.querySelector('#quizHub').firstElementChild; el.dataset.qaOld = '1'; });
+    const old = () => page.evaluate(() => Boolean(document.querySelector('#quizHub [data-qa-old]')));
+    await mark();
+    await page.evaluate(() => window.UsCoupleContext.hydrate());
+    assert.equal(await old(), true, 'off Gioca the hub is not rebuilt');
+    await page.evaluate(() => window.go('quiz', { nav: true }));
+    await page.waitForFunction(() => !document.querySelector('#quizHub [data-qa-old]') && document.querySelector('#quizHub')?.firstElementChild, null, { timeout: 10000 });
+    // On Gioca the couple's arrival rebuilds it at once, as before.
+    await mark();
+    await page.evaluate(() => window.UsCoupleContext.hydrate());
+    assert.equal(await old(), false, 'on Gioca the hub follows the couple at once');
+    assert.deepEqual(errors, []);
+    await ctx.close();
+  } finally {
+    await h.close();
+  }
+});
+
+// The rallentamenti (20/12/2026): the same drawing is not written again (a live head put back
+// starts over), a page already at the top is not scrolled, Come stai measures only what changed.
+test('a repaint with nothing new leaves the avatars, the scroll and the pill alone', async (t) => {
+  const h = await start();
+  if (!h) return t.skip('Playwright unavailable');
+  try {
+    const { page, ctx, errors } = await pageFor(h, { width: 393, height: 852 });
+    await page.waitForFunction(() => document.querySelector('.app>.top [data-us-self]')?.firstElementChild);
+    const same = await page.evaluate(() => {
+      const holder = document.querySelector('.app>.top [data-us-self]');
+      const before = holder.firstElementChild;
+      window.dispatchEvent(new CustomEvent('us:think-updated'));
+      return holder.firstElementChild === before;
+    });
+    assert.equal(same, true, 'the same avatar stays in place');
+    const calls = await page.evaluate(() => {
+      let n = 0;
+      const real = window.scrollTo;
+      window.scrollTo = function (...a) { n += 1; return real.apply(this, a); };
+      window.go('bond', { nav: true, motionCommit: true });
+      window.go('home', { nav: true, motionCommit: true });
+      window.scrollTo = real;
+      return n;
+    });
+    assert.equal(calls, 0, 'at the top already: no scrollTo');
+    const scrolled = await page.evaluate(async () => {
+      window.go('bond', { motionCommit: true });
+      document.body.style.minHeight = '4000px';
+      window.scrollTo(0, 600);
+      await new Promise((r) => setTimeout(r, 50));
+      window.go('home', { motionCommit: true });
+      await new Promise((r) => setTimeout(r, 50));
+      const y = window.scrollY;
+      document.body.style.minHeight = '';
+      return y;
+    });
+    assert.equal(scrolled, 0, 'scrolled down: back to the top');
+    assert.deepEqual(errors, []);
+    await ctx.close();
+  } finally {
+    await h.close();
+  }
+});

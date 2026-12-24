@@ -68,18 +68,26 @@ for(const [width,height] of [[320,568],[390,844],[844,390]])test(`MC3 create/inv
   assert.equal(await page.locator('.app').evaluate(el=>getComputedStyle(el).visibility),'hidden');
   assert.equal(await page.locator('.app').evaluate(el=>el.inert),true);assert.equal(await page.locator('#usAuthInstall').isVisible(),false);
   await capture(page,'me',width);await tuStep(page,'Mira');
-  await capture(page,'choice',width);await page.click('#mc3ChooseCreate');
-  assert.equal(await page.locator('#mc3DateDay').evaluate(el=>el===document.activeElement),true);
+  // Patch 1.7.2: «Il vostro US» is one screen, create picked first and open under its card.
+  await capture(page,'choice',width);
+  assert.equal(await page.getAttribute('#mc3ChooseCreate','aria-pressed'),'true');assert.equal(await page.locator('#mc3DateDay').isVisible(),true);
   assert.equal(await page.inputValue('#mc3CreateName'),'Mira');assert.equal(await page.locator('#mc3CreateName').isVisible(),false);
   await page.selectOption('#mc3DateDay','29');await page.selectOption('#mc3DateMonth','2');await page.selectOption('#mc3DateYear','2024');await capture(page,'create',width);
-  await page.setViewportSize({width,height:320});await page.locator('#mc3CoupleName').focus();await page.locator('#mc3CoupleName').scrollIntoViewIfNeeded();
-  assert.equal(await page.locator('#mc3CoupleName').evaluate(el=>{const r=el.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight;}),true);
+  // The other card opens the code on the same screen; back on create, the date is still there.
+  await page.click('#mc3ChooseJoin');await page.waitForFunction(()=>document.activeElement?.id==='mc3JoinCode');
+  assert.equal(await page.locator('#mc3DateDay').isVisible(),false);assert.equal(await page.getAttribute('#mc3ChooseJoin','aria-pressed'),'true');
+  await page.click('#mc3ChooseCreate');await page.waitForFunction(()=>document.activeElement?.id==='mc3DateDay');
+  assert.equal(await page.inputValue('#mc3DateYear'),'2024');
+  assert.equal(await page.locator('#mc3CoupleName').count(),0,'the space keeps the name US');
+  await page.setViewportSize({width,height:320});await page.locator('#mc3DateYear').focus();await page.locator('#mc3DateYear').scrollIntoViewIfNeeded();
+  assert.equal(await page.locator('#mc3DateYear').evaluate(el=>{const r=el.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight;}),true);
   await capture(page,'keyboard',width);await page.setViewportSize({width,height});
   await page.locator('#mc3Create button[type=submit]').click();await page.waitForFunction(()=>!document.getElementById('mc3Color').hidden);
   assert.equal(await page.evaluate(()=>window.usProfile),null);await capture(page,'color',width);
   await page.click('#mc3ColorNext');await page.waitForFunction(()=>!document.getElementById('mc3Waiting').hidden);
-  await page.click('#mc3Generate');await page.waitForFunction(()=>document.getElementById('mc3Code').value.length>0);
-  const token=await page.inputValue('#mc3Code');await page.click('#mc3CopyCode');assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),token);
+  // Patch 1.7.2: the first invite makes itself.
+  await page.waitForFunction(()=>document.getElementById('mc3Code').value.length>0);
+  const token=await page.inputValue('#mc3Code');await page.click('#mc3More summary');await page.click('#mc3CopyCode');assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),token);
   await capture(page,'waiting',width);
   await page.locator('#mc3Refresh').scrollIntoViewIfNeeded();await capture(page,'waiting-actions',width);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
@@ -103,11 +111,11 @@ test('MC3 four users / two couples: partner join and creator soft transition pre
   await a.page.waitForFunction(()=>window.UsIdentity?.current().partnerName==='Beatrice');assert.equal(await a.page.locator('#usOnboarding').isVisible(),false);await capture(a.page,'paired',390);
   await tuStep(creator.page,'Mira');await creator.page.click('#mc3ChooseCreate');await creator.page.selectOption('#mc3DateDay','1');await creator.page.selectOption('#mc3DateMonth','1');await creator.page.selectOption('#mc3DateYear','2024');await creator.page.locator('#mc3Create button[type=submit]').click();await creator.page.waitForFunction(()=>!document.getElementById('mc3Color').hidden);
   await creator.page.click('#mc3ColorNext');await creator.page.waitForFunction(()=>!document.getElementById('mc3Waiting').hidden);
-  await creator.page.click('#mc3Generate');await creator.page.waitForFunction(()=>document.getElementById('mc3Code').value);const token=await creator.page.inputValue('#mc3Code');
+  await creator.page.waitForFunction(()=>document.getElementById('mc3Code').value);const token=await creator.page.inputValue('#mc3Code');
   const partner=await pageFor(h,b,{user:'u2'});await tuStep(partner.page,'Nico');await partner.page.click('#mc3ChooseJoin');await partner.page.fill('#mc3JoinCode',token.match(/.{1,4}/g).join(' - '));await partner.page.locator('#mc3Join button[type=submit]').click();
   await partner.page.waitForFunction(()=>window.usProfile?.id==='u2'&&window.UsIdentity?.current().partnerName==='Mira');
   // 1.0 (A2): the waiting screen checks by itself every 10 s; tap only if it has not got there yet.
-  await creator.page.evaluate(()=>{const b=document.getElementById('mc3Refresh');if(b&&b.getClientRects().length&&!b.disabled)b.click();});await creator.page.waitForFunction(()=>window.usProfile?.id==='u1'&&window.UsIdentity?.current().partnerName==='Nico');
+  await creator.page.evaluate(()=>{const b=document.getElementById('mc3Refresh');document.getElementById('mc3More').open=true;if(b&&b.getClientRects().length&&!b.disabled)b.click();});await creator.page.waitForFunction(()=>window.usProfile?.id==='u1'&&window.UsIdentity?.current().partnerName==='Nico');
   assert.equal(await creator.page.evaluate(()=>window.usProfile.role),'beatrice');assert.equal(await partner.page.evaluate(()=>window.usProfile.role),'francesco');
   assert.equal(await creator.page.inputValue('#mc3Code'),'');assert.equal(b.profiles.length,4);assert.equal(b.couples.length,2);
   assert.deepEqual(b.calls.find(c=>c.name==='create_couple').args,{p_display_name:'Mira',p_started_on:'2024-01-01',p_couple_name:'US.'});

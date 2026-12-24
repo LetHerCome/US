@@ -162,6 +162,9 @@ test('get_carte_v1: the pack of last month is made once, the same for both; anot
   const month = await lastMonth();
   const m = await moment(h.F, month, { caption: 'Il mese scorso', place: 'Padova' });
   await moment(h.B, month.replace(/-01$/, '-15'), { caption: 'A metà mese' });
+  // Five cards, the least a pack needs (22/12/2026, pacchetto-cinque-carte-db.test.js).
+  await moment(h.B, month.replace(/-01$/, '-20'), { caption: 'Verso la fine' });
+  await think(month.replace(/-01$/, '-10') + 'T10:00:00Z');
   const first = await h.as(db, h.F, 'select public.get_carte_v1() r');
   const again = await h.as(db, h.B, 'select public.get_carte_v1() r');
   assert.equal((await q('select count(*)::int c from public.us_mese_pacchi where couple_id = $1 and period_start = $2::date', [h.A, month]))[0].c, 1, 'one pack per month');
@@ -169,7 +172,7 @@ test('get_carte_v1: the pack of last month is made once, the same for both; anot
   if (first.year === Number(month.slice(0, 4))) {
     assert.equal(slot(first).state, 'closed');
     assert.equal(slot(first).pack, slot(again).pack, 'the same pack for both');
-    assert.equal(slot(first).count, 3, 'two photos and the place');
+    assert.equal(slot(first).count, 5, 'three photos, the place, the numbers');
   }
   assert.ok(first.waiting.some((w) => w.kind === 'mese' && w.period_start === month));
   const pack = first.waiting.find((w) => w.period_start === month).pack;
@@ -215,6 +218,8 @@ test('get_carte_v1: the pack of last month is made once, the same for both; anot
 });
 
 test('the golden pack of the year arrives on 31 December, not before', async () => {
+  // Since 20/12/2026 only with the recap switched on (pacchetto-anno-chiuso-db.test.js).
+  await q("insert into private.feature_launches(feature) values ('recap_anno')");
   await q("update public.couples set created_at = '2026-03-10T10:00:00Z' where id = $1", [h.A]);
   await moment(h.F, '2026-05-02', { caption: 'Maggio' });
   await q("select private.us_mese_ensure($1, '2026-12-30')", [h.A]);
@@ -267,8 +272,8 @@ test('every kind read live, mine and theirs from each side; an answer deleted tu
 test('leaving the couple: who leaves loses their openings; the packs stay with the other', async () => {
   await q("update public.couples set created_at = now() - interval '70 days' where id = $1", [h.A]);
   await moment(h.F, await lastMonth(), { caption: 'Il mese scorso' });
-  const r = await h.as(db, h.F, 'select public.get_carte_v1() r');
-  const pack = r.waiting[0].pack;
+  await h.as(db, h.F, 'select public.get_carte_v1() r');
+  const pack = (await q('select id from public.us_mese_pacchi where couple_id = $1 and period_start = $2::date', [h.A, await lastMonth()]))[0].id;
   await h.as(db, h.F, 'select public.apri_pacchetto_v1($1) r', [pack]);
   await h.as(db, h.B, 'select public.apri_pacchetto_v1($1) r', [pack]);
   assert.equal((await q("select public.s32_leave_couple($1, 'app') r", [h.B]))[0].r.mode, 'departed');

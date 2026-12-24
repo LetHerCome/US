@@ -81,7 +81,7 @@ function serviceWorker() {
     addEventListener(type, handler) { listeners.set(type, handler); },
     async skipWaiting() {}
   };
-  vm.runInContext(worker, vm.createContext({ self, caches, fetch: async (input) => respond(input), URL, Request: AbsoluteRequest, Response, console }), { filename: 'service-worker.js' });
+  vm.runInContext(worker, vm.createContext({ self, caches, fetch: async (input) => respond(input), URL, Request: AbsoluteRequest, Response, console, setTimeout, clearTimeout }), { filename: 'service-worker.js' });
   const extendable = async (type) => { const waits = []; listeners.get(type)({ waitUntil: (p) => waits.push(p) }); await Promise.all(waits); };
   const fetchEvent = async (pathname, extra = {}) => {
     let responded; const waits = [];
@@ -136,6 +136,7 @@ test('perf 1.0: concurrent Oggi refreshes share one Events read; a realtime chan
   let loads = 0; const pending = [];
   const context = vm.createContext({
     window: { usProfile: { id: 'f', couple_id: 'c' } },
+    identityOf: () => 'f:c',
     loadEventsData: () => { loads += 1; return new Promise((resolve) => pending.push(resolve)); },
     upcomingRows: () => [{ id: 'e', days_left: 1 }]
   });

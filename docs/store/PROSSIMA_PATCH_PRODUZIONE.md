@@ -1,10 +1,331 @@
 # Prossima patch in produzione
 
+## Uscita 1.7.2 «day one» (via di Francesco il 23/12/2026)
+
+Tutto il contenuto è nelle voci di «Dopo la 1.7.1» qui sotto. Ogni passo in produzione aspetta il via di Francesco.
+
+### Novità per Play e App Store (1.7.2)
+
+**Italiano (it-IT):**
+
+US si apre in un attimo e scorre più fluida.
+
+• La risposta dell'altra persona compare subito, quando siete tutti e due nell'app
+• Un inizio più semplice: invito con un solo tasto, e puoi preparare US con una foto o un post-it mentre aspetti
+• Un personaggio da sbloccare creando il tuo avatar
+• Notifiche, date e molti testi sistemati anche in inglese
+• Tante correzioni in Play Us, Calendario, Ricordi e Trovami
+
+**English (en-US):**
+
+US opens in a moment and moves more smoothly.
+
+• Your partner's answer shows up right away when you're both in the app
+• An easier start: invite with one button, and get US ready with a photo or a sticky note while you wait
+• A character to unlock by creating your avatar
+• Notifications, dates and many texts fixed in English too
+• Plenty of fixes in Play Us, Calendar, Memories and Find me
+
+Play: il workflow scrive solo le note in italiano; quelle inglesi si incollano nella Play Console. App Store: «Novità di questa versione» si incolla a mano. Se la 1.7.2 fosse la prima versione pubblica, Apple non chiede quel campo.
+
+### Novità in app (id `1.7.2`)
+
+- US si apre in un attimo e scorre più fluida, da Oggi a Gioca.
+- Quando siete tutti e due nell’app, la risposta dell’altra persona alla domanda di oggi compare subito.
+- Se non hai ancora un avatar, trovi un personaggio col «?»: lo sblocchi creando il tuo.
+- In Ricordi l’album delle carte parte dal vostro primo mese su US.
+
+In inglese da `i18n-en.js`. Compare una volta sola a chi usa già US; chi si iscrive adesso non la vede.
+
+### Prima dell'uscita
+
+- **Scadenza 31/12:** `20261220190000_pacchetto_anno_chiuso` deve essere in produzione prima del 31/12. Controllo del 22/12 in sola lettura: non c'è ancora, 0 pacchetti «anno». Se la 1.7.2 slitta, si porta su `main` da sola con il suo test.
+- **Prova sui telefoni:** account nuovo da zero, invito vero, «Prepara US», ingresso della seconda persona; con due telefoni Ti penso, Trovami, Play Us, notifiche; password dimenticata; blocco dell'app; inglese.
+- **iOS:** `simulator-build` verde il 23/12 sul codice della PR #394 (run 51299300386). Resta la prova vera di Bea da TestFlight: posizione e notifiche con il solo «Continua».
+- **Android:** APK di staging (run 51157853255) provato da Francesco il 23/12: va bene. La PR #394, venuta dopo, cambia solo l'iPhone.
+
+### Ordine in produzione
+
+1. **Build id:** `us-rilascio-20261224-115` in `index.html`, `manifest.webmanifest`, `service-worker.js`, `version.json`.
+2. **Merge su `main`** (PR da staging, CI verde). Cloudflare `us` pubblica da solo. Non serve la pausa: senza `get_game_discovery_v1` le schede di Gioca dicono quello che dicevano prima, e le altre migrazioni non cambiano nessuna firma.
+3. **9 migrazioni**, workflow «Supabase SQL (manual)», production, ref `main`, conferma PRODUZIONE, una alla volta e in quest'ordine:
+   1. `20261220190000_pacchetto_anno_chiuso` (per prima, per la scadenza)
+   2. `20261220193000_carte_dal_primo_mese` (dopo la 1: ridefinisce la stessa `get_carte_v1`)
+   3. `20261222190000_pacchetto_almeno_cinque_carte` (dopo la 2: ridefinisce ancora `get_carte_v1`)
+   4. `20261218090000_gioca_scoperte_v1`
+   5. `20261218134452_play_us_abbandono_salvato`
+   6. `20261218134455_evento_29_febbraio`
+   7. `20261218135111_risposta_partner_tempo_reale`
+   8. `20261219183554_controlli_server_1_7_2`
+   9. `20261224010000_inglese_contenuti` (solo testi inglesi di domande e carte)
+4. **8 funzioni Edge**, workflow «Supabase Edge deploy», production, ref `main`: `calendar-reminders-worker invite-reminder-job monthiversary-job us-ricorda-push-worker game-v2-push game-v2-push-worker daily-question-push-worker left-for-you-push-worker`. Le ultime due per le notifiche con tante coppie; `game-v2-push` e `game-v2-push-worker` anche per il nome «Un po’ di tutto» in `_shared/game-v2-push-core.mjs`.
+5. **Controlli in sola lettura:** `private.us_mese_ensure` contiene `recap_anno`; 0 pacchetti «anno»; `get_game_discovery_v1` esiste; `couple_sync` accetta `daily`; le 8 funzioni hanno la data di oggi.
+6. **Web:** `app.uscouple.app` serve il build id nuovo, nessun errore in console.
+7. **AAB 1.7.2** (workflow «Android Play bundle», upload, internal, note in italiano) e **TestFlight 1.7.2**, tutti e due dallo stesso commit di `main`.
+8. **Prova dai due store di test:** Francesco dal test interno di Play, Bea da TestFlight.
+9. **Play in produzione:** promozione dal test interno, solo col via di Francesco. Paesi, scheda e stato di operatore commerciale controllati prima.
+10. **App Store:** la 1.7.1 (502604) è stata respinta il 23/12 per le schermate prima dei permessi; Francesco ha scelto «1.7.2 ovunque», quindi non si rimanda. Dopo TestFlight si scrive `docs/store/app-store-review-1-7-2.json` (copia della 1.7.1 con versione, numero di build vero e nota sui permessi qui sotto), arriva su `main`, e il workflow «iOS App Store review prep» cambia la versione respinta in 1.7.2: prima in prova, poi per davvero. Risposta ad Apple e invio li fa Francesco, dopo la prova di Bea.
+    - Nota sui permessi per la revisione, al posto di «Permissions are asked only when a feature is used», che col primo accesso nuovo non è più vera: "Notifications and location are offered during the first setup, after a short explanation with a single Continue button; the system request always follows and the app works whatever the user chooses. Location is used to show the distance between the two partners; only the distance is shown to the partner. Camera, microphone, calendar and Face ID are requested only when the user starts the related feature."
+11. **Sito www:** `STORES_LIVE = true` in `scripts/build-sito.mjs` quando le app si scaricano davvero, col link App Store.
+12. **Staging uguale a `main`.**
+
+**Se qualcosa va storto:** il web torna indietro col merge inverso su `main`; un AAB già pubblicato non si ritira, si ferma il rilascio e si carica una 1.7.3. Le migrazioni ridefiniscono funzioni esistenti e aggiungono solo `get_game_discovery_v1` e due trigger su `daily_answers`: per tornare indietro si riapplica la definizione precedente e si tolgono i due trigger.
+
 ## Dopo la 1.7.1 (in raccolta)
 
 Ogni cambio provato su staging si scrive qui, con le migrazioni e le funzioni Edge che porta.
 
+### Controllo di tutti i testi e del backend (24/12/2026, chiesto da Francesco prima dell'uscita)
+
+- **Nomi in inglese:** con l'app in inglese un nome uguale a una parola del dizionario veniva tradotto («Rosa ti pensa» → «Pink is thinking of you»). Ora i due nomi della coppia non si traducono mai (`UsI18n.keepNames`), e nemmeno i titoli degli eventi scritti dalla coppia.
+- **Italiano:** «l’8» e «l’11» al posto di «il 8» (`usIl`), «1 foto non è entrata», «1 partita», pulsante «Stacca», «Avvisatemi», «I temi sono di US Plus», «Qui trovate i Ricordi…», US al femminile, la data della relazione indicata in Impostazioni.
+- **Inglese:** testi che mancavano (Elimina account con Google, voci spente, due etichette) e circa 60 frasi sbagliate o innaturali. Virgolette “ ” e date «December 31» ovunque.
+- **Contenuti:** 1 domanda del giorno, 9 carte e 3 «Questo o quello» con l'inglese corretto: migrazione `20261224010000_inglese_contenuti`.
+- **Notifiche:** «Get to know each other» come nell'app (`_shared/game-v2-push-core.mjs`, già tra le Edge di questa uscita).
+- **Privacy (it/en):** aggiunto Accedi con Apple; tolto «(in Italian)» dalla pagina per eliminare l'account, che ora c'è anche in inglese.
+- **iPhone:** testo inglese del permesso calendario («the Us calendar»). Serve la build nuova, già prevista.
+- **Backend, sola lettura:** struttura di produzione e staging uguale, a parte le migrazioni di questa uscita e il vecchio check-in settimanale rimasto solo su staging; tutte le RPC usate dall'app esistono; 12 cron senza errori in 48 ore; funzioni Edge raggiungibili da sito, Android e iPhone.
+- **Da fare fuori dal codice:** le email di conferma e nuova password sono solo in italiano (modelli nel pannello Supabase, testi in `docs/store/ACCESSO_V1_SETUP_FOUNDER.md`); nelle schede degli store «bacheca» va cambiata in «preferiti».
+- Test: `tests/testi-nomi-articoli.test.js`, `tests/inglese-contenuti-db.test.js`.
+
+### Permessi su iPhone (App Review 5.1.1(iv), 23/12/2026)
+
+- **Cosa ha detto Apple:** la 1.7.1 (502604) è stata respinta il 23/12/2026 per un solo motivo. Prima della richiesta di posizione c'era una nostra schermata con «Attiva la posizione» e «Non ora». Apple vuole «Continua» e basta, e poi sempre la domanda del telefono.
+- **Ora, solo su iPhone** (`UsPlatform.asksPlainly`): i passi Notifiche e Posizione del primo accesso hanno solo «Continua», e il giro va avanti qualunque sia la risposta. Lo stesso per le notifiche nell'intro. Da Oggi la distanza chiede subito al telefono («Vedi la distanza»). Il foglio del calendario non si apre più da solo: si collega dal pulsante in Noi. Android resta com'era.
+- Solo web dentro l'app: nessuna migrazione, nessuna Edge. Serve una build iPhone nuova.
+- **Risposta per App Store Connect** (da mandare insieme alla build nuova):
+
+> Hello, thank you for the clear explanation. We fixed this in version 1.7.2. The screens shown before the location and notification requests now have a single "Continue" button, with no "Not Now" option, and they always lead to the system permission request. When the user taps the distance on the Today screen, the system request appears directly. The calendar sheet that could be postponed with "Not Now" no longer appears. The app keeps working whatever the user chooses. Thank you.
+
+- Test: `tests/m12a-location.test.js`, `tests/dc-primo-first-run-browser.test.js`, `tests/intro-personaggio.test.js`, `tests/calendario-telefono-browser.test.js`.
+
+### Notifiche con tante coppie (ramo `claude/uscita-1-7-2`, 22/12/2026, controllo del backend chiesto da Francesco)
+
+- **Il problema:** il lavoro della domanda del giorno metteva tutte le persone nell'indirizzo di una sola richiesta. Con 22 persone funziona; con qualche centinaio la richiesta è troppo lunga, la lettura fallisce e la notifica non parte per nessuno. Oltre 1000 persone, chi viene dopo la millesima non era letto. Mandava anche una notifica alla volta: in produzione il giro dura già 3–5 secondi e 6 chiamate del cron su 456 (circa 6 ore) hanno superato il limite di 5 secondi.
+- **Ora:** elenchi a gruppi di 50, persone e risposte lette a pagine, 8 invii insieme (`_shared/many-rows.mjs`). Stesse chiavi, stessi testi, nessun doppione. Elenchi a gruppi anche per Gioca, US vi ricorda e Lasciato per te.
+- **Edge:** `daily-question-push-worker` `game-v2-push-worker` `us-ricorda-push-worker` `left-for-you-push-worker`. **Distribuite su US-STAGING il 22/12/2026** (run 51157838084; lì i cron sono spenti). Nessuna migrazione.
+- Test: `tests/push-tante-persone.test.js` (1300 persone la mattina, 2400 la sera).
+
+### Ritocchi a carte e sfondo (ramo `claude/uscita-1-7-2`, 22/12/2026, Francesco: «Sì, tutti e due»)
+
+- **Pacchetto del mese da almeno 5 carte (server + web):** in produzione i pacchetti avevano da 0 a 8 carte, e una coppia arrivata a fine mese ne avrebbe trovato uno quasi vuoto. Con meno di 5 carte il pacchetto non si offre e l'album dice «servono almeno 5 carte». Le app già uscite dicono «nessuna carta». Chi quel pacchetto l'ha già aperto continua a vederlo.
+  - Migrazione: `20261222190000_pacchetto_almeno_cinque_carte` (ridefinisce solo `public.get_carte_v1`, dopo `20261220193000_carte_dal_primo_mese`). **Applicata su US-STAGING il 22/12/2026** (run 51157809949). Nessuna Edge.
+- **Un tocco per carta:** dopo la prima, ogni carta si gira da sola (12 tocchi per 10 carte invece di 20). La rara aspetta il suo tocco. Un doppio tocco non butta via la carta che si sta ancora girando.
+- **Due carte sistemate:** in «Una prima volta» l'avatar non copre più la scritta; in «L'intesa del mese» il numero non esce più dal bordo, nell'app e nell'immagine da condividere.
+- **Via la scritta «us» dietro alle pagine** (filigrana del 13/12) con la sua stellina. Il simbolo vero di US resta solo in Ricordi con al massimo 4 ricordi, nel vuoto sotto le foto.
+- Test: `tests/pacchetto-cinque-carte-db.test.js`, `tests/il-vostro-mese-db.test.js`, `tests/il-vostro-mese-browser.test.js`.
+
+### Pacchetto d'oro 2026 chiuso fino al recap (ramo `claude/pacchetto-anno-chiuso`, 20/12/2026, grill del recap D11 e D4)
+
+- **Da mettere in produzione PRIMA del 31/12, anche da sola, senza aspettare la 1.7.2.** Dal 31/12 `private.us_mese_ensure` creava il pacchetto d'oro «anno» e l'app di oggi l'avrebbe aperto con le sole 10 carte, bruciando la sorpresa del recap stile Wrapped che esce a gennaio. Ora il pacchetto «anno» non si crea e `get_carte_v1` non lo offre (posto d'oro «arriva il 31 dicembre», niente busta in attesa) finché in `private.feature_launches` non c'è `recap_anno`. Quella riga la mette la versione col recap; le carte si scelgono allora sull'anno intero. Regola D4: una coppia su US da meno di 30 giorni al 31/12 (iscritta dopo il 1° dicembre) non ha il pacchetto di quell'anno, il suo primo recap è gennaio. I pacchetti dei mesi non cambiano.
+  - Migrazione: `20261220190000_pacchetto_anno_chiuso` (ridefinisce solo `private.us_mese_ensure` e `public.get_carte_v1`). **Applicata su US-STAGING il 20/12/2026** (run 50631013007); in produzione col via di Francesco. Nessuna funzione Edge, nessun cambio nell'app.
+  - Controllo dopo: `select count(*) from public.us_mese_pacchi where kind = 'anno'` resta 0 anche dopo il 31/12; `select * from private.feature_launches where feature = 'recap_anno'` vuoto.
+  - Test: `tests/pacchetto-anno-chiuso-db.test.js`.
+
+### Le vostre carte dal primo mese su US (ramo `claude/carte-dal-primo-mese`, sopra `claude/pacchetto-anno-chiuso`, 20/12/2026, grill del recap D5)
+
+- **Album delle carte senza «prima di voi» (server + web):** in Ricordi → Carte l'anno in cui la coppia è arrivata su US aveva le caselle «prima di voi» per i mesi precedenti, e in alto «2 mesi insieme» anche per chi sta insieme dal 2015. Ora l'album parte dal primo mese su US e in alto dice «Insieme da 11 anni · su US da 2 mesi»: gli anni da `couples.started_on` (come Oggi), i mesi su US da `couples.created_at` (meno di un mese: «su US da N giorni»). L'app nuova nasconde i mesi «prima di voi» anche con un server senza la migrazione; l'app vecchia con la migrazione vede solo i mesi da quello d'arrivo.
+  - Migrazione: `20261220193000_carte_dal_primo_mese` (ridefinisce solo `public.get_carte_v1`, con dentro il pacchetto d'oro chiuso della migrazione prima). **Applicata su US-STAGING il 20/12/2026** (run 50631065586), dopo `20261220190000_pacchetto_anno_chiuso`.
+  - Test: `tests/carte-dal-primo-mese-db.test.js`, `tests/il-vostro-mese-browser.test.js`.
+
+### Patch 1.7.2 «day one» (PR #380 unita in staging il 18/12; poi ramo `claude/apertura-avatar-interi`)
+
+- **Password dimenticata (17/12/2026):** il link dell'email di recupero chiede sempre la nuova password prima di aprire US: l'app riconosce `type=recovery` dall'indirizzo prima che supabase-js lo legga (supabase-js annuncia `PASSWORD_RECOVERY` solo dopo aver ripristinato la sessione). Un link scaduto o già usato (`#error=…&error_code=otp_expired`) non apre più in silenzio l'account già salvato nel browser: apre «Password dimenticata» con «Questo link non è più valido…» per chiederne uno nuovo; «Indietro» riprende l'avvio normale. Riprodotto in Chromium con supabase-js 2.112.4 vero (`tests/recupero-password-browser.test.js`). Solo web (`public-auth.js`, `app.js`, `i18n-en.js`): niente migrazioni né Edge.
+- **Distanza che non si aggiornava da sola (17/12/2026):** nelle app il WebView non ricorda il permesso della posizione (Android lo concede richiesta per richiesta, `UsWebChromeClient` con `retain=false`), quindi con ogni probabilità risponde «prompt» alla Permissions API (dedotto dal codice, da confermare sul telefono), e US leggeva «prompt» come «non chiedere»: dopo il consenso la distanza non si aggiornava mai. Ora nell'app decide il permesso del telefono; un rifiuto vero ferma i tentativi fino alla prossima apertura, e il sito resta com'era. Inoltre, chi condivideva già da un altro telefono o dalla vecchia web app (la riga sul server c'è) ma su questo telefono non ha mai accettato la spiegazione, toccando la distanza trova la spiegazione con «Attiva» invece del foglio di sola lettura: prima non c'era modo di riattivarla. Spiega le letture ferme dei fondatori (16/10, passaggio all'app di Play; 17/11). Solo web (`app.js`). Dopo l'uscita: ciascuno tocca una volta la distanza e preme «Attiva».
+- **Editor dell'avatar più leggero nei cambi (17/12/2026):** ogni tocco ricostruiva tutto l'editor (palco, schede e ogni casella, ciascuna un avatar intero). Ora una scelta che non cambia il disegno delle caselle (un'altra faccia, un altro taglio) sposta solo la selezione; colori e oggetti ridisegnano le caselle, mai palco e schede. La memoria dei disegni (`personaggi.js`) toglie il più vecchio invece di svuotarsi tutta a 80. Misura nel browser con CPU rallentata 4×: tocco su faccia o taglio da ~170 a ~70 ms; colori e schede invariati. Nessun cambio visivo. Solo web (`avatar-editor.js`, `personaggi.js`).
+- **Caselle dell'editor come immagini ferme (18/12/2026, punto 4 della tavola approvato):** ogni casella dell'editor era un avatar disegnato dentro la pagina (circa 1.800 elementi nella sola scheda Oggetti), da ridisporre e ridipingere a ogni cambio: era lo scatto di circa un secondo aprendo Oggetti sul telefono. Ora ogni casella è un'immagine dello stesso disegno, dipinta una volta e tenuta in memoria; mentre sei ferma su una scheda, le immagini delle altre due si preparano nei momenti liberi. Il disegno che si muove resta solo l'avatar grande in alto. Confronto pixel per pixel delle 39 caselle (Faccia, Capelli, Oggetti) prima e dopo: stesse misure, 18 identiche, nelle altre solo sfumature di bordo (65 pixel su 290.000 sopra la soglia di 48/255). Misura nel browser con CPU rallentata 4×, mediana di 7 prove con una pausa fra i tocchi: aprire Oggetti da ~230 a ~80–115 ms, Capelli da ~115 a ~60–75, un oggetto da ~245 a ~120–155, un colore dei capelli da ~175 a ~105–115. Il primo tocco su un oggetto mai visto resta lento, un po' più di prima (~350 ms prima, ~380–470 ora): le sue immagini vanno dipinte la prima volta. Solo web (`avatar-editor.js`, `avatar-editor.css`).
+- **Avatar: tre misure e punte dei capelli arrotondate (18/12/2026, punto 7 della tavola approvato):** gli avatar piccoli hanno tre misure fisse, mai sotto i 32 px (`UsPersonaggi.AV_SIZE`): 32 nelle pillole (chip di Come stai, i due della domanda di oggi, la finestra de «Il vostro angolo»), 44 in alto (il tondo del Profilo), 64 nelle schede (la lavagna vuota di Noi, con lo spazio per i capelli lunghi sopra la scritta). Nei tondi il disegno riempie il cerchio: la faccia sta intera, mento compreso, escono solo le punte dei capelli. Nella finestra dell'angolo il mento non è più tagliato e la finestra è 8 px più larga, così la pillola resta centrata e i capelli lunghi non toccano la scritta (spostati di conseguenza il «×N» dei cuori, la coda del fumetto e il punto dove arrivano i cuori). Nei tagli Corti (di lei e di lui), Ciuffo e Spettinati le punte delle ciocche sono arrotondate nel disegno (`avatar.js`, calcolato una volta per taglio dal tracciato di `avatar-capelli.js`, che resta com'è): si smussano solo le punte, non gli incavi, e niente si ingrossa. Le teste vive passano alla versione v6 (`avatar-vivo.js`) e si ridisegnano una volta con le punte nuove. Gli avatar nei momenti a tutto schermo (Play Us, Ti penso, Toccatevi, feste) restano alle loro misure. Solo web (`personaggi.js`, `avatar.js`, `avatar-vivo.js`, `app.js`, `member-status.js`, `lavagna.js`, `struttura.css`, `member-status.css`, `lavagna.css`, `avatar-editor.css`).
+- **Apertura: avatar interi (18/12/2026):** nell'apertura i due avatar sono immagini, e un'immagine finisce al suo riquadro: i capelli lunghi (e il mento) erano tagliati dritti sotto. Ora l'avatar salvato per l'apertura (`personaggi.js`, `whole()`) ha il riquadro allungato per i capelli e il mento, e l'apertura (`index.html`) li fa pendere sotto la testa, che resta dov'era. Le immagini salvate si rifanno da sole al primo avvio dopo l'aggiornamento (dal secondo avvio sono intere). Solo web.
+- **SUPERATA il 22/12/2026 dall'apertura in un movimento solo.** Apertura più corta e morbida (18/12/2026, scelta di Francesco «più corta e morbida»): un solo movimento di circa 1,8 s invece di 3 (minimo 1,4 s, volo 0,5 s): il colore si apre subito dal logo, i due entrano dai lati con un rimbalzo morbido mentre il colore si allarga, si guardano, il cuore, il saluto, e scivolano nella lunetta. Se l'app non è pronta restano a respirare come prima (massimo 3,2 s). Con Riduci movimento non cambia nulla. Solo web (`index.html`).
+- **Gioca: domande scoperte (18/12/2026, scelta di Francesco «quante ne avete viste»):** la prima domanda di ogni partita dice «5 domande nuove · ne avete già scoperte 12 di 84», così nessuno pensa di rigiocare sempre la stessa partita; quando le avete viste tutte: «Le avete scoperte tutte e 84: ora tornano». Le schede del carosello dicono «5 nuove ogni partita · 3 min» (Questo o quello: «8 nuove ogni partita · 2 min»). All'inizio il conteggio era una barretta sotto ogni scheda di «Tutti i giochi»: è uscito da lì con «Gioca a schede piccole» (sotto). I numeri vengono da una funzione nuova di sola lettura, `get_game_discovery_v1()` (migrazione `20261218090000_gioca_scoperte_v1`: solo conteggi, le domande di US Plus contano solo con Plus, quelle di stagione solo in stagione). Senza la funzione la partita non dice nulla in più. Migrazione applicata su US-STAGING il 18/12 (run 50310250550); in produzione va col rilascio. Web: `games.js`, `dc-gioca.css`, `i18n-en.js`.
+- **Gioca: «Cosa avete scoperto» di nuovo in colonna (18/12/2026, visto sul telefono di Francesco):** la barretta delle scoperte usava la stessa classe della sezione «Cosa avete scoperto», che andava in riga con le risposte una lettera per riga. Corretto insieme a «Gioca a schede piccole». Solo web (`games.js`, `dc-gioca.css`).
+- **ANNULLATA il 22/12/2026, Gioca torna come nella 1.7.1.** Gioca a schede piccole (18/12/2026, tavola «Gioca a schede piccole», scelta di Francesco «per me righe»):** la pagina passa da circa 2.440 a 1.430–1.650 px con US Plus, a seconda che Play Us sia ancora in cima. «Come giocare» diventa una scheda unica a righe: scena, nome e una riga per gioco; la riga intera è il pulsante, senza durata, barretta o «Gioca» ripetuto. Il gioco di oggi sta solo nel carosello e non si ripete nella lista. Play Us resta dov'era: la scheda grande in cima finché oggi non avete giocato, poi la prima riga di «Come giocare» («Domani di nuovo», con Plus «Ancora 2 oggi»), ora con la sua scena. I temi di «Di cosa parlare» stanno tutti in una fila che scorre col dito (scena e nome; «Rispondi», «Giocato» o «Con Plus» quando serve), senza «Altri N temi». Il carosello «Oggi per voi» è un po' più basso. Solo web (`games.js`, `play-us.js`, `dc-gioca.css`, `i18n-en.js`): niente migrazioni.
+- **Gioca, «Voi due» non dice più «Giocate qualche partita» a chi ha giocato (19/12/2026, visto da Francesco):** l'intesa conta solo le domande a scelta a cui avete risposto tutti e due (le risposte libere e gli «indovina l'altro» non si confrontano) e si mostra da 5 in su. Una partita di Per voi ne porta di solito una sola: su US-STAGING la coppia di prova aveva una partita finita e una sola domanda confrontabile, quindi restava la frase per chi non ha mai giocato. Ora, dopo almeno una partita finita, la riga dice «Ancora qualche partita e qui vedrete la vostra intesa» (frase scelta da Francesco, senza numero); chi non ha mai giocato legge la frase di prima. Il conto resta quello del server (`get_game_intesa_v1`, invariata). Solo web (`gioca-insieme.js`, `i18n-en.js`): niente migrazioni.
+- **Ricordi: le foto di Play Us non sono più tagliate (18/12/2026, segnalato in produzione):** Play Us salva i due ritocchi in un solo ricordo, che nella griglia diventa un piccolo carosello. La sua cornice era rimasta 3:4 quando con il ricamo la foto singola è diventata quadrata: la foto era ingrandita, perdeva i lati e usciva sotto la didascalia. Ora il carosello ha la forma della foto singola (quadrata, 4:3 nelle schede larghe). Vale per ogni ricordo con più foto. Solo web (`dc-ricordi.css`).
+- **«Chi sei in US?» più chiaro (17/12/2026, tavola approvata):** sopra i pallini «Il tuo colore» dice a cosa serve («Lo vedrete accanto al tuo nome, nei Ti penso e sui post-it»); il colore già preso dalla tua persona porta il suo mini avatar; sotto, una riga mostra come ti vedrà (il tuo nome, un Ti penso, un post-it nel tuo colore). Sotto ogni avatar c'è il nome, al posto della legenda coi puntini, e ognuno ha un alone del suo colore. Vale per chi crea lo spazio e per chi entra con l'invito. Solo web (`onboarding.js`, `onboarding.css`, `i18n-en.js`).
+- **Primo accesso in quattro passaggi (17/12/2026, tavola approvata, versione leggera):** Tu, Il vostro US, Chi sei, Invita (chi entra col codice ne ha tre). «Tu» chiede solo il nome: il compleanno non si chiede più qui (si aggiunge nel calendario di Noi). «Il vostro US» è una schermata sola: le due scelte sono schede, quella scelta si apre sotto di sé («Insieme dal» per creare, il codice per entrare) e si passa dall'una all'altra senza perdere quello che si è scritto; se l'app è stata aperta da un link d'invito parte già su «Ho un codice». Il nome dello spazio esce: resta «US.» come prima quando era vuoto. Il contatore e la barra dicono il passaggio giusto («Il vostro US · 2 di 4», «Chi sei · 3 di 3»). «Insieme dal» resta in tre tendine (giorno, mese, anno) come dalla correzione della beta del 28/10, invece della data unica della tavola: col calendario del telefono arrivare al 1980 era scomodo. Solo web (`index.html`, `onboarding.js`, `dc-primo.css`, `i18n-en.js`): niente migrazioni.
+- **L'invito si crea da solo (17/12/2026, tavola approvata):** arrivati a «Invita» il codice c'è già, senza toccare «Crea invito» (una volta per apertura, solo se non c'è un invito; un codice revocato resta revocato finché non chiedi «Genera nuovo codice»). Titolo «Manca solo la tua persona» al posto di «Il tuo spazio è pronto»; il pulsante dice «Condividi l'invito». L'attesa resta com'era (domanda di oggi, «Avvisami quando entra», «Verifica accesso»). Solo web (`onboarding.js`, `index.html`, `i18n-en.js`).
+- **Dopo il primo accesso: subito dentro, notifiche e posizione nell'intro (17/12/2026, tavola approvata):** finito il primo accesso c'è una schermata sola («Ora siete in due» per chi ha creato, «Chi sei in US?» per chi è entrato col codice) con «Entra in US»; via «Notifiche», «Posizione» e «Il vostro US è pronto», e via l'animazione dei due cerchi. L'intro col tuo avatar, la prima volta, ha due tappe in più dopo il Ti penso: «Attiva le notifiche» (solo se si possono attivare e sono spente) e «Attiva la posizione» (solo se la distanza non è già condivisa), ognuna con «Non ora» che salta solo quella tappa. La tappa della posizione dice le stesse cose della spiegazione di prima (posizione approssimativa, solo ad app aperta, l'altra persona vede solo la distanza, si smette quando si vuole). Un telefono nuovo di chi è già dentro (accesso con password) tiene la configurazione com'era, con «Tutto pronto» e il widget. Solo web (`onboarding.js`, `intro.js`, `index.html`, `dc-primo.css`, `i18n-en.js`).
+
 - **Privacy iPhone, errori dell'app (17/12/2026):** il manifesto `ios/App/App/PrivacyInfo.xcprivacy` dichiara anche «Altri dati diagnostici» (gli errori che l'app manda a `private.client_errors` dalla 1.4.2), come le etichette di App Store Connect in `docs/store/ios/PRIVACY_LABELS.md`. Solo nativo: entra con la prossima build iOS, nessun effetto sul web.
+
+### Revisione di Antigravity (ramo `claude/antigravity-integrazione`, 18/12/2026)
+
+Revisione completa di US fatta da Antigravity, in sola lettura, poi corretta da lui sul ramo `antigravity/revisione`. Claude l'ha unita sopra lo staging e l'ha controllata. Il resoconto e il piano dei lavori rimasti sono in `docs/audit/2026-12-18-antigravity/`. Solo web e app nativa: nessuna migrazione, nessuna Edge.
+
+- **Play Us:**
+  - aprire la fotocamera nella tappa 2 non fa più abbandonare la partita, perché si contano i 60 secondi veri da quando l'altra persona esce;
+  - nella tappa 5 il microfono si chiude quando alzi il dito o cambi tappa;
+  - il ritocco non cancella i tratti già disegnati;
+  - il salvataggio si può riprovare;
+  - chi invita entra appena l'altra persona accetta;
+  - il messaggio «Avete già giocato oggi» ora è tradotto in inglese.
+- **Blocco dell'app:**
+  - «Riprova» controlla davvero la sessione, invece di aprire l'app solo perché il telefono dice «sbloccato»;
+  - offline, con l'accesso scaduto da più di un'ora, l'app resta chiusa ma non butta più fuori dall'account.
+- **US Plus:** scegliendo il piano mensile, il bottone e le righe legali dicono il prezzo mensile, non più «7 giorni gratis» e il prezzo annuale. In inglese i link portano a Termini e Privacy in inglese.
+- **Calendario del telefono:**
+  - nessuna lettura in automatico mentre sono aperte le impostazioni;
+  - passando a «Solo Impegno» durante una lettura, si rilegge subito;
+  - una pulizia vecchia non cancella quella nuova.
+- **Accesso e offline:**
+  - «Sei offline» ora si traduce;
+  - il testo dei Termini nomina Apple o Google a seconda di come entri;
+  - offline con l'accesso ancora valido compare la schermata offline, non un errore;
+  - l'invito non si azzera quando vai su WhatsApp a copiare il codice.
+- **Avviso all'uscita:** la frase dice «la tua email, Google o Apple». All'uscita si dimentica anche la ripresa dell'apertura (`us:resume:v1`).
+- **Service worker:**
+  - la versione si salva solo dalle risposte riuscite;
+  - offline, se manca il file esatto, usa lo stesso file con un altro `?v=` invece di fallire.
+- **Rientro veloce:** se mentre eri fuori è arrivato un cambiamento in tempo reale, tornando subito la schermata si ricarica.
+- **Widget e link Android:** aspettano che il blocco dell'app sia aperto prima di aprire qualcosa. Polaroid e pillole del widget sono in inglese.
+- **Notifiche:**
+  - su Android le notifiche normali suonano di nuovo a ogni arrivo;
+  - silenziare «la tua persona» non spegne più Trovami.
+- **Lasciato per te:**
+  - un brano con un link non sicuro non diventa un link;
+  - la didascalia non compare due volte;
+  - un contenuto arrivato dopo la chiusura non si mostra;
+  - all'uscita si azzera tutto.
+- **Trovami:** il punto dell'altra persona sparisce anche se tu non tocchi; in background i timer si fermano; il multi-touch non confonde il dito.
+- **Oggi e personaggi:**
+  - in modalità Giorno, su Oggi senza foto, la scritta «Il primo ricordo inizia da qui» si legge;
+  - «Non dirmelo più» non compare su Scopri e Guardaroba;
+  - la Lettera del Ti penso ha la data vera;
+  - all'uscita si azzerano feste, ricordi e personaggi;
+  - corretta una perdita di memoria degli avatar vivi.
+- **Noi e Calendario:**
+  - un orario scritto male non si salva più in silenzio come «Tutto il giorno»;
+  - dopo una modifica il dettaglio si chiude;
+  - «1 ORA» al singolare nel conto alla rovescia;
+  - in inglese «Busy» per gli impegni del telefono segnati solo come occupati;
+  - dopo un annulla, la lavagna manda al widget il nome giusto.
+- **Ricordi:**
+  - cancellare una foto di un album aggiorna i conteggi di Plus;
+  - la mappa non apre due volte la stessa vista.
+- **Indietro:** non chiude tutto un foglio a più passaggi (cerca, post-it, carte).
+- **Gioca:**
+  - niente «♡1» per chi ha Plus;
+  - «Rivedi» senza costo;
+  - «Per voi» controlla i gettoni;
+  - il passaggio automatico si ferma tornando al menu;
+  - il gioco aspetta la lingua prima di partire.
+- **Carte del mese:**
+  - niente errori chiudendo durante l'animazione;
+  - «· 1 rara» solo se c'è davvero;
+  - scritte non più sotto il sigillo d'oro;
+  - bottone «Condividi le carte».
+- **Inglese:** circa 35 testi in più; «Impegno» torna «Plan»; aggiornate le pagine `/elimina-account` e `/invito`.
+
+Corretto da Claude prima di unirlo:
+
+- **Service worker:** il file con un altro `?v=` si usa solo offline. Online una build nuova riceveva il file vecchio.
+- **«Liberi insieme» senza il calendario del telefono:** Antigravity ce li aveva messi, ma era una decisione rimandata.
+- **Bug corretti due volte:** dove Antigravity rifaceva una correzione già in staging dal bug hunting (password, Capsula, mesiversario, notifica iPhone), resta quella del bug hunting.
+- **Test:** 7 test aggiornati ai comportamenti nuovi:
+  - Lasciato per te provato con il foglio aperto;
+  - etichetta «Busy»;
+  - frase con Apple;
+  - rientro veloce, in due test;
+  - ripresa dell'apertura dimenticata all'uscita;
+  - file di un'altra build solo offline.
+
+### Il primo giorno, correzioni sicure (ramo `claude/opus-app-review-b4f5f8`, 22/12/2026, censimento `docs/audit/2026-12-22-opus/BUG.md`)
+
+Solo app: nessuna migrazione, nessuna Edge. Da provare su Android e iPhone veri la barra di stato.
+
+- **Ora e batteria leggibili in Giorno (1):** l'app dice al telefono se sotto la barra c'è carta (icone scure) o una foto o un foglio scuro (icone chiare), con `SystemBars.setStyle` (`aspetto.js`). Su iPhone si tocca solo la barra di stato: lì il plugin ignora quale barra gli si chiede.
+- **Oggi senza foto (2):** via il velo scuro finché non c'è davvero una foto, anche mentre carica; le parole diventano d'inchiostro (`giorno.css`, classe `has-home-photo` da `app.js`).
+- **US Plus (4, 7, 9, 10, 16):** «Quello che usate oggi resta gratis» diventa «Ti penso, la domanda di oggi, i widget e il calendario restano gratis, per sempre.», detta una volta sola; pulsante leggibile; capelli non più sul titolo; l'etichetta PLUS sulle domande passate compare solo quando si può comprare.
+- **Ricordi (5):** «Nessun ricordo» solo a lettura finita.
+- **Inglese (6):** «Mesiversario ♡» e «Anniversario ♡» tradotti nella riga di Oggi.
+- **Piccoli (8, 11, 13, 14, 15):** niente avviso «Distanza attiva» sopra l'intro; una data impossibile dice che è la data; stella decorativa lontana da ricerca e frecce; tessere del guardaroba senza vuoto; Esc chiude Come stai.
+
+### Il primo giorno, le schermate (stesso ramo, 22/12/2026, tavola «US · Il primo giorno (1.7.2)» approvata da Francesco)
+
+Solo app: nessuna migrazione, nessuna Edge. `app.js` legge `character_avatar` anche nel primo profilo (colonna già in produzione dalla 1.7.0).
+
+- **Personaggio da sbloccare (3):** senza avatar non si è più «Lui» o «Lei» a seconda di chi ha creato la coppia, ma un personaggio neutro col «?», nel proprio colore (`personaggi.js` `mistero`, `locked`). Vale in tutta l'app e nelle teste dei widget. Vale anche per chi usa già US e non ha mai fatto l'avatar. Quando l'avatar arriva, sul telefono di entrambi il «?» gira e compare il viso (una volta sola; con Riduci movimento cambia e basta).
+- **Come sei?:** Lui, Lei o Da zero. «Più tardi» non salva niente.
+- **Chi aspetta da solo:** l'avatar fatto prima che entri l'altra persona si vede subito in «Chi sei» e nell'invito (prima restava il viso di partenza).
+- **Oggi senza foto:** i due avatar al posto della foto, con «Aggiungi la prima foto» o «Crea il tuo avatar». Si stringono con lo spazio; sotto i 670 px d'altezza circa resta solo il pulsante. Su carta i tondi in alto sono chiari.
+- **Intro in 4 tappe (12):** domanda, Ti penso, notifiche (solo al primo accesso e se spente), saluto. Avatar e colore si chiedono una volta sola. Il resto lo dice US vi ricorda, una cosa al giorno. La posizione si accende da «Attiva posizione» su Oggi. Chi ha già visto l'intro non la rivede.
+- **Invito:** un solo pulsante, «Manda l'invito»; codice, copia, codice nuovo e annulla sotto «Altre opzioni». Se US è stata chiusa e il codice non si conosce più, il pulsante dice «Manda un nuovo invito» e avvisa che il vecchio smette di funzionare.
+- **Trovati provando:** l'intro saluta subito anche se la domanda di oggi non è ancora arrivata; la goccia di colore di «Chi sei» non resta più sopra l'invito se si tocca subito «Invita la tua persona».
+- **Da provare su telefoni veri:** l'animazione di sblocco sui due telefoni, la condivisione dell'invito, i widget con il «?».
+
+### Nomi più chiari (stesso ramo, 22/12/2026, Francesco: «si falli… metterei tutto nella 1.7.2»)
+
+- **«Per voi» diventa «Un po’ di tutto»** («A bit of everything»), in Gioca, in «tocca a te» e nelle notifiche. **Edge:** `_shared/game-v2-push-core.mjs` cambia il nome nel testo della notifica: va ridistribuita la funzione che lo usa.
+- **Via la parola «Sintonia»:** resta «Il vostro angolo» per il posto e «livello» per il numero, in italiano e in inglese (niente più «Sync»). Aggiornate anche privacy ed eliminazione dell'account, solo nel nome.
+- Nome negli store proposto per la scheda della 1.7.2: «US Couple: il posto per due».
+
+### Lunetta e Gioca come in produzione, app più fluida (ramo `claude/lunetta-gioca-produzione`, 22/12/2026)
+
+Solo app: nessuna migrazione, nessuna Edge. Annulla la lunetta e la Gioca della PR #391 e le «righe» del 18/12 (Francesco, 22/12/2026: «rivoglio quella che al momento è in produzione», «dobbiamo fare in modo di rendere tutto più fluido possibile»).
+
+- **La lunetta è quella della 1.7.1:** il simbolo US nella pillola scura; al tocco si allarga con le due testoline e «Il vostro angolo · Livello N · tocca qui». Due segnali in più: il simbolo risponde al dito, e finché uno non è mai entrato nel vostro angolo la lunetta si apre da sola una volta al giorno, dal giorno dopo e per tre volte al massimo.
+- **Gioca è quella della 1.7.1:** Play Us, Vi aspetta, la giostra «Oggi per voi», La vostra domanda, Tutti i giochi a tessere, Di cosa parlare. Restano la nota «5 domande nuove · ne avete già scoperte 12 di 84» nella prima domanda, «Cominciate da qui» per le coppie nuove e il nome «Un po’ di tutto» (in produzione è ancora «Per voi»).
+- **Apertura, un movimento solo:** le lettere bianche della schermata d'avvio restano ferme mentre l'app carica; quando Oggi è pronta volano nella lunetta in 0,54 secondi e diventano il simbolo. Via il cerchio di colore, gli avatar grandi e il saluto. Minimo 0,3 s, massimo 3,2 s; dopo 2,1 s «Un attimo, vi preparo la giornata». All'accesso, col blocco e con Riduci movimento sfuma e basta.
+- **App più fluida.** Causa principale: 44 regole CSS chiedevano alla radice della pagina quale scheda fosse aperta (`:root:has(#home.page.active)` e simili), e il telefono rifaceva il conto a ogni fotogramma di ogni animazione. Ora `app.js` (`usPaintState`) lo scrive su `<html>` e `<body>` quando cambia; `tests/stato-pagina.test.js` impedisce che tornino. Poi: il caricamento di Lasciato per te girava anche a foglio chiuso, l'alone sfocato attorno alla domanda e quello del «+» facevano ridisegnare di continuo (il movimento resta), e il primo cambio di scheda calcolava la pagina due volte.
+- **Misure** (Chromium sul PC, processore rallentato 6 volte, confronto con la 1.7.1; una prova per versione): Oggi ferma, lavoro in 2,5 secondi da 2382 a 16 ms; apertura della lunetta, fotogrammi in ritardo da 14 a 3 e il peggiore da 238 a 78 ms; primo ingresso in Gioca, blocco più lungo da 813 a 392 ms; ritorno su Oggi, fotogrammi in ritardo da 10 a 2. Scorrimento e giostra restano come prima. **Da misurare su un telefono vero.**
+
+### La svolta (ramo `claude/opus-app-review-b4f5f8`, 22/12/2026, tavola «US · La svolta (1.7.2)», https://claude.ai/artifact/WwEN8uS5E3j5t9ESEhfYos)
+
+Solo app: nessuna migrazione, nessuna Edge nuova. L'icona resta quella attuale (scelta di Francesco).
+
+- **«Prepara US»:** chi aspetta trova la data già spuntata (è obbligatoria per creare la coppia), la prima foto (va nei Ricordi e su Oggi) e un post-it (va sulla lavagna di Noi). Il server lo permetteva già. Se la lettura non riesce, la schermata resta «Manca solo la tua persona».
+- **Invito:** con foto o post-it il messaggio dice «Ti ho lasciato una cosa su US ♡ / Entra e la trovi.»; altrimenti resta quello di prima.
+- **«… ti ha preparato US»:** chi entra, dopo «Chi sei», vede post-it, giorni insieme e prima foto. Compare solo se c'è una foto o un post-it, e non aspetta la rete più di 4 secondi.
+- **Da provare su telefoni veri:** scelta della foto dall'invito, condivisione del messaggio, lunetta sotto la fotocamera.
+- **«Una cosa al giorno» su Oggi:** solo per le coppie nuove, nei primi sette giorni da quando entra la seconda persona. Il primo giorno l'etichetta «Cominciate da qui» sta sulla domanda; poi una riga sopra la domanda con la cosa del giorno e sette puntini: prima foto, una partita, un post-it, un Ti penso, i compleanni, la prima settimana. Quello già fatto si salta, quello lasciato indietro torna, all'ottavo giorno sparisce. La finestra la dà il server (`cosa_di_oggi`, `week.started_on`, in produzione dal 14/11); cosa è già fatto si legge dalle righe della coppia, uguale sui due telefoni. Se una lettura non riesce non si mostra niente. I personaggi di «US vi ricorda» non ripetono gli stessi primi passi.
+- **Noi e Gioca restano tutte aperte:** «Cominciate da qui» sulla lavagna fino al primo post-it e su «Un po’ di tutto» fino alla prima partita (in quei giorni è la prima carta della giostra, anche prima di Natale).
+
+### Passaggio a Profilo e fluidità (ramo `claude/profilo-scorrimento`, 20/12/2026)
+
+- **Profilo col colore dall'avatar (20/12/2026, Francesco: lo scorrimento era «tagliato e bruttissimo», poi «non mi piace che quando passo al profilo parta lo slide», «colore dell'avatar che parte proprio dal cerchietto del profilo come gli altri cambi di pagina»):** tolto lo scorrimento da destra (`due-colori.js`, `due-colori.css`). Toccando il tuo avatar, il tuo colore (`--us-tu`) si allarga dal cerchietto toccato come nei cambi di scheda e Profilo si apre da lì coi blocchi che salgono. Tornando a una pagina (Indietro, la freccia o una scheda) il colore di quella pagina parte dallo stesso punto, dove c'è il suo avatar. Spariscono anche il velo, la barra di Oggi fissata durante lo scorrimento e la testa che spariva. Solo web, niente migrazioni né Edge. Test nel browser in `tests/struttura-browser.test.js`.
+
+- **Apertura più fluida (20/12/2026, Francesco: «l'apertura continua a non essere fluida»):** misurata sullo Xiaomi 17 (blocchi da 100–190 ms durante l'animazione) e sull'emulatore con le tracce di Chrome. All'avvio il segnale «coppia aggiornata» (`us-identity-change`) partiva 3–4 volte e a ogni volta tutta l'app si ridisegnava, due volte per una coppia ancora vuota. Ora (`app.js`) la svuotatura annuncia solo se c'era qualcosa o se la persona è cambiata, e la prima lettura annuncia una volta sola all'arrivo della coppia. Il guardaroba dell'angolo si disegna solo ad angolo aperto (`personaggi.js`) e l'hub di Gioca solo con Gioca a schermo (`games.js`, lo ridisegna `hydrateActivePage` all'apertura di Gioca; un account uscito lo svuota subito). Emulatore a processore rallentato 4 volte: tempo bloccato da ~1,7 s a ~1,1 s, blocco più lungo da ~660 a ~315 ms. Test nel browser in `tests/struttura-browser.test.js`.
+
+- **Rallentamenti trovati girando l'app sull'emulatore (20/12/2026):** (1) `personaggi.js` riscriveva gli avatar in alto, nel duo e nell'isola anche quando erano identici, e la testa viva ripartiva da capo: ora lo stesso disegno resta dov'è (come già il guardaroba e Come stai). (2) `go()` in `app.js` chiamava `scrollTo` anche con la pagina già in cima, e il telefono ricalcolava subito tutta la pagina nuova: ora solo se la pagina era scorsa. (3) La pillola di Come stai (`member-status.js`) si rimisurava 8 volte a ogni cambio di scheda: ora solo se cambiano parole o spazio, o arrivano nuovi caratteri. Emulatore col processore rallentato 4 volte, somma dei blocchi lunghi: verso Oggi da ~530 a ~365 ms, ritorno da Profilo da ~590 a ~390 ms, isola dal secondo tocco da ~300 a ~135 ms. L'apertura di Profilo resta sui ~0,7 s: è il costo di disegnare la pagina. Test nel browser in `tests/struttura-browser.test.js`.
+
+### Server dalla revisione di Antigravity, Blocco A2–A4 (ramo `claude/fix-1-7-2-server`, 19/12/2026)
+
+Le Carte del mese in inglese (A1) restano fuori: si rivedono con Francesco.
+
+- **Promemoria del calendario in inglese (A2):** chi ha l'app in inglese riceve «In one hour: …», «Tomorrow at 20:30: …», «<nome> reminds you: Dinner, tomorrow at 20:30 ♡» (senza nome «Your person»), titolo «US. · Calendar». La lingua è quella del destinatario (`profiles.locale`); l'italiano non cambia. Edge: `calendar-reminders-worker` (con `_shared/calendar-reminder-copy.mjs`).
+- **Worker delle notifiche più resistenti (A3):** `us-ricorda-push-worker` e `invite-reminder-job` leggono la chiave VAPID solo quando parte davvero un Web Push: un problema del Web Push non blocca più le notifiche ad Android e iPhone (FCM/APNs). `monthiversary-job` confronta la chiave del cron a tempo costante (`sameSecret`) e dà a ogni notifica una chiave stabile (`relationship:<coppia>:<giorno>:<persona>`), così se il cron riparte nessuno la riceve due volte; la chiave VAPID resta letta prima dei premi (regola F2C). Edge: `us-ricorda-push-worker`, `invite-reminder-job`, `monthiversary-job`. Test: `tests/vapid-pigro-1-7-2.test.js`, `tests/m6d-reminders.test.js`.
+- **Controlli SQL (A4):** migrazione `20261219183554_controlli_server_1_7_2`, **applicata su US-STAGING il 20/12/2026** (run 50554601823). (1) `set_member_status` restituisce anche `reply_gesture` e `reply_at`: il gesto dell'altra persona sparisce subito quando cambi stato (il server lo toglieva già, il telefono lo teneva fino al ricaricamento). (2) Chi lascia la coppia o cancella l'account si porta via anche la copia della lavagna e dei post-it per i widget (`widget_board_state` della coppia). Già a posto, senza modifiche: il link musicale di Lasciato per te accetta solo `https://` anche nel database (vincolo `left_for_you_music_contract_check`); telefoni (`device_push_tokens`) e credenziali dei widget (`widget_action_tokens`) di chi esce spariscono col suo profilo. `us-widget-state` (vecchia) non è pubblicata da nessun workflow automatico, ma il workflow manuale `supabase-edge-deploy.yml` la accetterebbe se qualcuno ne scrivesse il nome: non va pubblicata. Test: `tests/controlli-server-1-7-2-db.test.js` (rosso senza la migrazione per i punti 1 e 2).
+
+### App dalla revisione di Antigravity: pulizia, inglese, bug residui e test (ramo `claude/fix-1-7-2-finali`, 19/12/2026)
+
+Il resto del piano approvato da Francesco (`docs/audit/2026-12-18-antigravity/PIANO-PER-CLAUDE.md`), tranne il Blocco C (strutturale, con tavole) e le Carte del mese. Solo web e app nativa: le parti server sono nella voce qui sopra.
+
+- **Pulizia (B1–B3):** via `fastboot2.js` (leggeva una chiave che nessuno scrive più) e `sky.js` (Il vostro cielo, non caricato da niente). `weekly-challenge.js` resta perché mette ancora il segno «Sfida» sulle foto delle sfide passate in Ricordi, ma Gioca non chiama più `get_weekly_challenge` a ogni ritorno. Impostazioni legge US Plus solo da `plus.js` (`get_plus_v2`): via `plusSoonModal`, `get_couple_plus` e il vecchio foglio dei colori; la riga bloccata «Il tuo colore» apre il foglio di US Plus. Via «le Stories» dai testi di Elimina account ed Esci dalla coppia, via «quest» dalla descrizione del canale Android «Dalla tua persona». `showStoryArchive` resta: sul web c'è ancora «Archivio Stories».
+- **Inglese (B4–B5):** tolte 19 chiavi doppie di `i18n-en.js` (stessa traduzione) e 8 non più usate; il test `tests/i18n-en-guard.test.js` blocca i doppioni e i pezzi senza inglese nei titoli e pulsanti di `index.html` (trovati e tradotti: le forme di «Come stai», Giorno/Notte, «Rivedi l'intro»). Le date del calendario seguono la lingua dell'app (Intl, stesso italiano di prima). Le etichette per i lettori di schermo dei giorni di Noi, delle schede e dei temi di Gioca si traducono pezzo per pezzo. «Ora manca {name}» nella lingua dell'app. `/invito` ed `/elimina-account` caricano `i18n.js`: su un telefono non italiano escono in inglese, anche sul sito (`build-sito.mjs` copia `i18n.js` e `i18n-en.js`); via «(in Italian)» da `privacy-en`. Il test di copertura dell'inglese legge anche calendario, note, eventi, progressi, Gioca, invito ed eliminazione.
+- **Bug residui (B6):** Noi usa il giorno del telefono, non più sempre quello di Roma (coppie fuori dall'Italia); il reveal di Gioca mostra i punti veri (15/8/8, dal server o dalle partite del giorno) e niente quando non si sanno o sono 0; il service worker salva anche supabase-js all'installazione (best effort, al massimo 5 s), così una PWA appena installata regge offline; su Android promemoria, ricorrenze, richiami, sfide e invito vanno sul canale «Promemoria»; eventi e bacheca scartano le risposte arrivate dopo un cambio di account; Notifiche in Impostazioni si aggiorna sul posto invece di chiudersi e riaprirsi; Elimina di un album non si blocca se una foto non si firma; con più foto, al limite delle 40 foto si ferma e mostra il messaggio di US Plus; le spunte rapide di un post-it si salvano una dopo l'altra; il sottotitolo «Le vostre idee» non è più tagliato (`couple-notes.css`); al logout via l'effetto del Ti penso e i link firmati del carosello; Escape chiude «Dove» e «Il vostro anno». Non fatto, di proposito: la revoca ritentata dei widget al logout offline (il token si cancella già dal telefono, il server non accetterebbe la revoca senza sessione e il primo accesso dopo revoca già i vecchi; ritentarla annullerebbe il token nuovo).
+- **Test di guardia (D):** Play Us (l'altra persona che esce dopo 2 minuti non chiude la partita al primo controllo; il microfono non parte se il dito si è alzato), blocco dell'app («Riprova» dopo un verdetto incerto ricontrolla la sessione e resta bloccata), US Plus mensile (pulsante e riga legale a 4,99 €/mese, senza prova gratis), calendario del telefono («Solo Impegno» durante un invio, scollegamento durante un invio), Capsula a 1 h 59 min 59 s. Tutti falliscono col codice di prima delle correzioni. Nuovo banco `tests/helpers/mini-dom.js`.
+- **Da vedere sul telefono, non provabile qui:** l'ellissi del post-it, il canale Android dei promemoria (serve una build), il service worker su iPhone, le pagine `/invito` e `/elimina-account` con un telefono in inglese.
+
+### Bug hunting prima dell'uscita pubblica (ramo `claude/bug-hunting-1-7-2`, 18/12/2026)
+
+Elenco completo dei bug trovati (confermati, dei revisori, sospetti) nelle note della sessione; qui solo le correzioni approvate da Francesco, una per commit.
+
+- **La posizione non passa più all'account dopo (privacy):** il consenso alla distanza (`us:location:consent`) restava sul telefono dopo «Scollega questo telefono», «Esci dalla coppia» o l'eliminazione dell'account: chi entrava dopo sullo stesso telefono o browser condivideva la posizione all'apertura senza aver mai detto sì, e l'intro saltava «Attiva la posizione». Ora si toglie con il resto dello stato privato del telefono. Chi rientra col proprio account tocca una volta «Attiva». Solo web (`app.js`).
+- **Nuova password, i messaggi giusti:** dopo il cambio riuscito la schermata d'accesso dice «Password aggiornata. Ora accedi con la nuova password.» (prima non lo diceva mai: supabase-js annuncia l'uscita prima di finire e l'app azzerava il messaggio). Se la nuova password è uguale a quella di prima o troppo facile, US lo dice invece di «Attendi qualche minuto e riprova» (vale anche alla registrazione per la password troppo facile). Sotto c'è «Annulla», che chiude il recupero senza cambiare la password: prima non c'era modo di uscire. Provato in Chromium col supabase-js vero (`tests/recupero-password-browser.test.js`). Solo web (`public-auth.js`, `app.js`, `index.html`, `i18n-en.js`).
+- **In inglese, i suggerimenti nei campi di testo lunghi:** il traduttore saltava i `textarea` interi, scritta grigia compresa, quindi in inglese restavano «Scrivi…» sotto la domanda del giorno, «26 caratteri» nel codice d'invito, «Che cosa volete ricordare?» nella didascalia, «Nota», «Biglietti nella mail», «Scrivi qualcosa per {name}…». Ora si traduce la scritta grigia e mai quello che c'è scritto dentro. Visto nell'app in inglese col finto Supabase. Solo web (`i18n.js`).
+- **In inglese, date e righe di Noi › Eventi:** le date di Eventi, la fine di Play Us («Play Us · 18 dicembre»), i post-it e «L'avete fatto?» erano scritte sempre in italiano; le iniziali del Ritmo erano sempre «D L M M G V S». Ora seguono la lingua dell'app. Le righe composte come «tra 18 giorni · 20:00 · ogni anno» o «3 mesi insieme · tra 12 giorni» restavano mezze italiane: il traduttore ora traduce anche le parti che sono a loro volta frasi con un numero. Visto nell'app in inglese. Restano in italiano alcune etichette per i lettori di schermo (giorni del calendario di Noi, schede di Gioca). Solo web (`i18n.js`, `events.js`, `couple-notes.js`, `play-us.js`, `progression.js`).
+- **Notifiche nella lingua dell'app (nativo):** l'app è in italiano solo sui telefoni in italiano e in inglese su tutti gli altri, ma le notifiche Android erano in inglese solo sui telefoni in inglese: su un telefono in tedesco, francese o spagnolo arrivavano in italiano (Ti penso, Trovami, l'invito di Play Us con «Accetta / Non ora»). Ora seguono la stessa regola dell'app e dei widget. Anche i nomi dei canali Android («Dalla tua persona», «Promemoria») hanno l'inglese, e su iPhone «Ricambia» e «Accetta» seguono la stessa regola («Send one back», «Accept»). Test Java del plugin verdi (`UsPushNoticesTest`, nuovo caso col tedesco) e app Android compilata. **Solo nativo: entra con il prossimo AAB e la prossima build TestFlight**, nessun effetto sul web (`UsPushNotices.java`, `UsPushChannels.java`, `UsPushSupportPlugin.java`, `UsGuardedMessagingService.java`, `UsPushSupportPlugin.swift`). Restano in italiano i promemoria del calendario su iPhone e Web Push (li scrive il server senza lingua).
+- **Play Us: una partita già contata non si perde più (server):** se dopo la tappa 4 (la partita è già quella del giorno) nessuno dei due tornava nell'app per qualche minuto, la pulizia automatica la chiudeva come «abbandonata» senza salvarla: niente ricordo, niente punti, la partita del giorno usata, e la schermata diceva «Quello che avete fatto è salvato». Ora la pulizia la chiude come già faceva «Esci» dalla partita: ricordo con le foto ritoccate e punti. Le partite perse così prima della migrazione restano come sono. Provato su PGlite con tutta la catena delle migrazioni (`tests/play-us-abbandono-db.test.js`, rosso senza la migrazione).
+  - Migrazione: `20261218134452_play_us_abbandono_salvato` (solo `private.play_us_tidy`). **Applicata su US-STAGING il 18/12/2026** (run 50312336796); niente Edge, niente web.
+- **Evento «ogni anno» del 29 febbraio (server):** negli anni senza 29 febbraio l'app lo mostra il 28 con «Segna come vissuto», ma il server voleva lo stesso giorno e mese e rispondeva «Non riesco a completarlo»: un compleanno del 29 febbraio non si poteva mai segnare (né dava punti) tre anni su quattro. Ora il 28 conta per lui quando febbraio non ha il 29; negli anni bisestili resta il 29. Provato su PGlite (`tests/evento-29-febbraio-db.test.js`, rosso senza la migrazione).
+  - Migrazione: `20261218134455_evento_29_febbraio` (solo `public.complete_shared_event`, il resto identico a `20261214090000_punti_data_vera`). **Applicata su US-STAGING il 18/12/2026** (run 50312445222); niente Edge, niente web.
+- **Profilo, il mesiversario al giorno giusto:** la riga «Insieme da … · mesiversario tra N giorni» era indietro di un giorno ogni giorno (il giorno del mesiversario diceva «mesiversario domani», mai «oggi»); per chi ha iniziato il 29, 30 o 31 nei mesi corti puntava al 1° del mese dopo, mentre il server festeggia l'ultimo giorno del mese. Ora conta i giorni di calendario con la stessa regola del server. Solo web (`settings.js`), `tests/profilo-mesiversario.test.js`.
+- **Capsula del tempo, i minuti giusti:** nelle ultime ore il conto diceva «mancano 2 ore e 1 minuto» a 2 ore esatte e «manca 1 ora e 60 minuti» a un'ora e 59 minuti e mezzo. Ora conta i minuti interi e poi le ore («mancano 2 ore», «manca 1 ora e 1 minuto»). Solo web (`left-for-you.js`, `i18n-en.js`).
+- **Lasciato per te, niente file abbandonati nello storage:** foto, vocali e video si caricano prima della riga; se poi la riga falliva (rete, regole, giorno della capsula non valido) il file restava nello storage senza niente che lo usasse, e ogni «Riprova» ne caricava un altro (fino a 25 MB l'uno) che nessuna pulizia trova. Ora, se il server ha risposto con un errore, il file si toglie; se la risposta non è arrivata (la riga potrebbe esserci), il file resta e «Riprova» manda lo stesso invece di caricarne un altro. Solo web (`left-for-you.js`).
+- **Ti penso dopo una rete persa:** se la risposta di un Ti penso si perdeva (rete caduta subito dopo l'invio) ma il server l'aveva già salvato, il Ti penso dopo, anche ore più tardi, veniva preso per lo stesso: «Già inviato» e all'altra persona non arrivava niente. Ora l'invio rimasto in sospeso vale solo per un nuovo tentativo entro due minuti (che resta senza doppioni); dopo, un Ti penso è un Ti penso nuovo. Solo web (`app.js`), `tests/ti-penso-ripresa.test.js`.
+- **La risposta dell'altra persona arriva subito (server + web):** con tutti e due nell'app, chi aveva già risposto alla domanda del giorno vedeva la risposta dell'altra persona solo dopo fino a un minuto (il controllo periodico di Oggi) o tornando nell'app: l'app ascoltava le risposte, ma le regole fanno leggere a ognuno solo la propria riga, quindi il tempo reale non portava mai quella dell'altro. Ora ogni risposta nuova o cambiata muove `couple_sync` «daily» (solo un numero, nessuna risposta dentro), che tutti e due leggono, e l'app rilegge Oggi con le sue regole di sempre. `tests/risposta-partner-tempo-reale-db.test.js` (rosso senza la migrazione), `tests/couple-sync-client.test.js`.
+  - Migrazione: `20261218135111_risposta_partner_tempo_reale` (tipo `daily` in `couple_sync` e due trigger su `daily_answers`). **Applicata su US-STAGING il 18/12/2026** (run 50312549590). L'ordine con il web non conta: un'app vecchia ignora il tipo nuovo, l'app nuova senza la migrazione non sente niente come oggi.
 
 ## Uscita del 17/12/2026: Accedi con Apple e pagina App Store
 
@@ -25,7 +346,7 @@ Web e server, sulla 1.7.1 già negli store: le app prendono il web alla riapertu
 5. **Edge in produzione:** `apple-sign-in-token`, `delete-account`, `account-deletion-worker` (da main).
 6. **Web:** `app.uscouple.app` serve `us-rilascio-20261217-114`.
 7. **Staging uguale a main.**
-8. **A mano, Francesco:** chiave «Sign in with Apple» e segreti `APPLE_SIGN_IN_KEY_ID`, `APPLE_SIGN_IN_PRIVATE_KEY` (staging e produzione).
+8. **A mano, Francesco:** chiave «Sign in with Apple» e segreti `APPLE_SIGN_IN_KEY_ID`, `APPLE_SIGN_IN_PRIVATE_KEY`. **Fatto in produzione il 17/12** (segreti controllati per nome). Su staging non sono stati messi, per scelta: non c'è un dispositivo Apple per provarli.
 
 ## Correzione web del 16/12/2026: notifiche Android
 

@@ -1,18 +1,19 @@
 // US — the intro with the avatars (tavola «L'intro di US con gli avatar», approved 13/12/2026).
-// A guided tour on the real Oggi, seven stops and under a minute: your avatar lights the real
-// thing, looks at it and says it in a sentence; the other person's avatar answers with a line.
+// Patch 1.7.2 (tavola «Il primo giorno», approved 22/12/2026): four stops on the real Oggi, the
+// question, the Ti penso, the notifications, where you are. The rest is told by US vi ricorda, one
+// thing a day (us-ricorda.js, «scopri»); the avatar and the colour are asked once, in the setup.
+// Your avatar lights the real thing, looks at it and says it; the other person's answers a line.
 // Once per person on their own phone (everyone again with the 1.7.0); «Salta» always; «Rivedi
 // l'intro» in the Profilo starts it again. It lights and explains, never acts for anyone:
 // nothing is tapped or sent on your behalf. Gioca and Play Us get their own short tour the first
-// time Gioca opens; Noi and the month's pack are told afterwards by US vi ricorda (us-ricorda.js, «scopri»).
-// Before the tour, whoever never made their avatar makes it (27/11/2026).
+// time Gioca opens.
 (() => {
 'use strict';
 if (window.UsIntro) return;
 const d = document, w = window;
 const $ = (id) => d.getElementById(id);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-// v3 (13/12/2026, 1.7.0): the intro redone with the avatars, everyone sees it once more.
+// v3 (13/12/2026, 1.7.0): who has seen the longer one does not see the four stops again.
 // Gioca has a short tour of its own (Play Us, the tokens), the first time you open it.
 const SEEN = (tour = 'oggi') => (tour === 'gioca' ? `us:intro:gioca:v1:${w.usProfile?.id || ''}` : `us:intro:v3:${w.usProfile?.id || ''}`);
 const reduced = () => d.documentElement?.dataset?.usMotion === 'reduced' || Boolean(w.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
@@ -28,65 +29,33 @@ function nameOf(role, fallback) {
 const visible = (el) => { if (!el || el.closest('[hidden]')) return false; const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
 const firstVisible = (selector) => [...d.querySelectorAll(selector)].find(visible) || null;
 
-// Your avatar before the tour (founder, 27/11/2026): whoever never made it first makes it here;
-// the guardaroba stays in the angolo. «Rivedi l'intro» shows it too, with what you have now.
 const profiles = () => { try { return w.UsCoupleContext?.snapshot?.()?.profiles || []; } catch (_) { return []; } };
-const mine = () => profiles().find((p) => p?.id && p.id === w.usProfile?.id) || null;
 const paired = () => ['francesco', 'beatrice'].every((role) => profiles().some((x) => x?.role === role));
-// Gli avatar (11/12/2026): with a server that has them, made means the avatar is built.
-const avatarsOn = () => Boolean(w.UsAvatarEditor && P()?.hasAvatar && mine() && 'character_avatar' in mine());
-const made = () => (avatarsOn() ? P().hasAvatar(me()) : Boolean(mine()?.character_shape || mine()?.person_color || w.usProfile?.character_shape || w.usProfile?.person_color));
-const client = () => (typeof sb !== 'undefined' ? sb : null); // eslint-disable-line no-undef
-const canMake = () => Boolean(client()?.rpc && w.usProfile?.couple_id && P()?.character && P()?.SHAPES?.length);
-
 // What the other person's line can honestly say: the daily question as it stands, their Come stai.
 const ritual = () => $('usDailyRitual')?.dataset?.state || '';
-const theirMood = () => { try { const s = w.UsMemberStatus?.faces?.() || w.UsMemberStatus?.widgetState?.(); return s?.partner?.status || ''; } catch (_) { return ''; } };
-// Trovami (from the Ti penso heart, held) and the gestures are told only where this build has them.
-const trovamiOn = () => Boolean(w.UsTrovami || w.UsToccatevi);
-const tabSwipeOn = () => d.documentElement?.dataset?.usTabSwipe === 'on';
-const pinchOn = () => Boolean(w.UsPinch);
-// The widgets live on the phone, not on the site.
-const nativeApp = () => Boolean(w.Capacitor?.isNativePlatform?.());
-
 // The stops. target: what is lit (none for a stop without one); other: the other person's line;
-// expr/otherExpr: the two faces; maker: the avatar first; hold: the ring of a held heart.
-function steps({ force = false } = {}) {
-  const name = nameOf(me(), ''), theirs = nameOf(other(), 'la tua persona'), two = paired();
-  const maker = canMake() && (force || !made());
-  const gestures = tabSwipeOn() || pinchOn();
+// expr/otherExpr: the two faces.
+// The notifications: only in the first intro after the first access, only while they are off. The
+// position is asked by the distance itself, when you touch it.
+let pushKind = '';
+const pushWanted = () => pushKind === 'inactive';
+function steps({ firstRun = false } = {}) {
+  const name = nameOf(me(), ''), theirs = nameOf(other(), 'la tua persona'), some = theirs === 'la tua persona';
+  const toMake = Boolean(P()?.locked?.(me()));
+  // iPhone (App Review 5.1.1(iv)): «Continua» only, then the system's own question.
+  const plain = w.UsPlatform?.asksPlainly === true;
   return [
     // Whole sentences, with and without the name, so the English dictionary finds each one.
-    ...(maker ? [{ id: 'crea', maker: true, say: name ? `Prima del giro, creami, ${name}: sono il tuo avatar. Componimi come sei e scegli il mio colore. Ti seguo in tutta l’app, anche nei widget.` : 'Prima del giro, creami: sono il tuo avatar. Componimi come sei e scegli il mio colore. Ti seguo in tutta l’app, anche nei widget.', cta: 'Eccomi', expr: 'felice' }] : []),
-    { id: 'ciao', target: () => firstVisible('#usIsola'), optional: true, pill: true, expr: maker ? 'festa' : 'felice',
-      say: two ? (name ? `Ciao ${name}! Sono il tuo avatar, e qui accanto c’è ${theirs}. In un minuto ti faccio vedere US.` : `Ciao! Sono il tuo avatar, e qui accanto c’è ${theirs}. In un minuto ti faccio vedere US.`)
-        : (name ? `Ciao ${name}! Sono il tuo avatar. Quando entra anche ${theirs}, comparirà qui accanto a me. In un minuto ti faccio vedere US.` : `Ciao! Sono il tuo avatar. Quando entra anche ${theirs}, comparirà qui accanto a me. In un minuto ti faccio vedere US.`),
-      other: two ? 'Ciao!' : '', otherExpr: 'felice', cta: 'Andiamo' },
-    { id: 'domanda', target: () => firstVisible('#usDailyRitual'),
-      say: `Ogni giorno qui c’è una domanda per voi due. Rispondi, poi leggi cosa ha scritto ${theirs}.`,
+    { id: 'domanda', target: () => firstVisible('#usDailyRitual'), optional: true, expr: 'felice',
+      say: `${name ? `Ciao ${name}!` : 'Ciao!'} Ogni giorno qui c’è una domanda per voi due. Rispondi, poi leggi cosa ha scritto ${theirs}.`,
       other: () => (ritual() === 'invited' ? 'Io ho già risposto…' : ['waiting', 'ready', 'revealed'].includes(ritual()) ? 'Ora tocca a me.' : 'Comincia tu, dai.'), otherExpr: 'occhiolino' },
     { id: 'tipenso', target: () => firstVisible('#thinkButton'), round: true, expr: 'curioso',
-      say: `Questo è il Ti penso: toccalo e ${theirs} lo riceve. Tanti tocchi di fila, tanti cuori.`,
+      say: `Questo è il Ti penso: toccalo e ${theirs} lo riceve sul telefono. Tanti tocchi, tanti cuori.`,
       other: 'Arrivato ♡', otherExpr: 'innamorato' },
-    ...(trovamiOn() ? [{ id: 'trovami', target: () => firstVisible('#thinkButton'), round: true, hold: true, expr: 'curioso',
-      say: (theirs === 'la tua persona' ? 'Ora tienilo premuto: si apre Trovami. Metti il dito sullo schermo e il telefono della tua persona vibra per 30 secondi, finché non vi trovate.' : `Ora tienilo premuto: si apre Trovami. Metti il dito sullo schermo e il telefono di ${theirs} vibra per 30 secondi, finché non vi trovate.`),
-      other: 'Ti trovo io!', otherExpr: 'sorpreso' }] : []),
-    // Lasciato per te and the widgets: the two things nobody finds alone (founder, 13/12/2026).
-    { id: 'lasciato', target: () => firstVisible('#leftForYouPartnerEntry'), round: true, expr: 'occhiolino',
-      say: `Nella busta qui in alto trovi quello che ti lascia ${theirs}: un messaggio, una foto. Puoi lasciarne uno anche tu, anche da aprire in un giorno preciso.`,
-      other: 'Guarda ogni tanto, eh.', otherExpr: 'occhiolino' },
-    ...(gestures ? [{ id: 'gesti', target: () => firstVisible('#home main, #home'), gestures: true, expr: 'occhiolino',
-      say: tabSwipeOn() && pinchOn() ? 'Scorri di lato per passare a Noi, Ricordi e Gioca. Nelle foto di Ricordi pizzica per vederle tutte, mese per mese.'
-        : tabSwipeOn() ? 'Scorri di lato per passare a Noi, Ricordi e Gioca.' : 'Nelle foto di Ricordi pizzica per vederle tutte, mese per mese.' }] : []),
-    // No line of the other one here (controllo del 14/12/2026): their bubble sat on «Scorri tra le schede».
-    { id: 'comestai', target: () => firstVisible('#usOggiStatus'), pill: true,
-      say: (theirs === 'la tua persona' ? 'Dimmi come stai con un tocco: la mia faccia cambia, anche sul telefono della tua persona. E il logo in alto apre il vostro angolo.' : `Dimmi come stai con un tocco: la mia faccia cambia, anche sul telefono di ${theirs}. E il logo in alto apre il vostro angolo.`),
-      other: () => (theirMood() ? 'Guarda la mia faccia: oggi sto così.' : 'Io te lo dico dopo.') },
-    ...(nativeApp() ? [{ id: 'widget', expr: 'felice',
-      say: 'Mettimi anche sulla schermata del telefono: tieni premuto lo sfondo e aggiungi il widget di US. Così ci vedi senza aprire l’app.',
-      other: 'Così mi vedi sempre.', otherExpr: 'innamorato' }] : []),
+    ...(firstRun ? [{ id: 'notifiche', act: 'push', wanted: pushWanted, expr: 'curioso', ...(plain ? { cta: 'Continua', noSkip: true } : { later: 'Non ora', cta: 'Attiva le notifiche' }),
+      say: plain ? (some ? 'US può dirti quando la tua persona ti pensa, anche da chiusa. Cosa ricevere lo scegli tu.' : `US può dirti quando ${theirs} ti pensa, anche da chiusa. Cosa ricevere lo scegli tu.`) : some ? 'Vuoi sapere quando la tua persona ti pensa, anche a US chiusa? Attiva le notifiche: cosa ricevere lo scegli tu.' : `Vuoi sapere quando ${theirs} ti pensa, anche a US chiusa? Attiva le notifiche: cosa ricevere lo scegli tu.` }] : []),
     { id: 'profilo', target: () => firstVisible('#home [data-us-self], .top [data-us-self]'), round: true, expr: 'bacio', otherExpr: 'bacio', duo: true,
-      say: 'Qui in alto ci sono io: toccami per cambiarmi. Il resto te lo racconto io, una cosa al giorno.', cta: 'Entra in US' }
+      say: toMake ? 'Qui in alto ci sono io, ancora da sbloccare: toccami e creami quando vuoi. Il resto te lo racconto un po’ alla volta, una cosa al giorno.' : 'Qui in alto ci sono io: toccami per cambiarmi. Il resto te lo racconto un po’ alla volta, una cosa al giorno.', cta: 'Entra in US' }
   ];
 }
 
@@ -118,8 +87,6 @@ function settle() {
 const later = (fn, ms) => { const t = setTimeout(fn, ms); timers.push(t); return t; };
 function clearTimers() { timers.forEach(clearTimeout); timers = []; }
 
-const ICON_SWIPE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M3 12h18"/></svg>';
-const ICON_PINCH = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4l6 6M20 20l-6-6M4 9V4h5M20 15v5h-5"/></svg>';
 function build() {
   if (root) return root;
   root = d.createElement('div');
@@ -130,27 +97,21 @@ function build() {
   root.setAttribute('aria-labelledby', 'usIntroSay');
   root.hidden = true;
   root.innerHTML = `<div class="us-intro-hole is-none" data-intro-hole></div>
-    <div class="us-intro-gestures" data-intro-gestures aria-hidden="true" hidden><span data-g="swipe">${ICON_SWIPE}Scorri tra le schede</span><span data-g="pinch">${ICON_PINCH}Pizzica le foto</span></div>
     <div class="us-intro-guide" data-intro-guide aria-hidden="true"></div>
     <div class="us-intro-other" data-intro-other aria-hidden="true"><p class="us-intro-other-say" data-intro-other-say></p><span data-intro-other-char></span></div>
     <div class="us-intro-bubble" data-intro-bubble>
       <p class="us-intro-say" id="usIntroSay" aria-live="polite"></p>
-      <div class="us-intro-maker" data-intro-maker hidden></div>
       <div class="us-intro-foot"><span class="us-intro-dots" data-intro-dots aria-hidden="true"></span><span class="us-intro-btns"><button type="button" class="us-intro-skip" data-intro-skip>Salta</button><button type="button" class="us-intro-next" data-intro-next>Avanti</button></span></div>
     </div>`;
   d.body.appendChild(root);
   root.addEventListener('click', (event) => {
     if (event.target.closest('[data-intro-next]')) { next(); return; }
-    if (event.target.closest('[data-intro-skip]')) { finish(); return; }
-    if (event.target.closest('[data-intro-avatar]')) { w.UsAvatarEditor?.open({ mode: P()?.hasAvatar?.(me()) ? 'edit' : 'first', onClose: () => { if (root) repaintMe(); } }); return; }
-    const shape = event.target.closest('[data-intro-shape]');
-    if (shape) { pickShape(shape.dataset.introShape); return; }
-    const colour = event.target.closest('[data-intro-colour]');
-    if (colour && !colour.disabled) pickColour(colour.dataset.introColour);
+    // «Non ora» on a stop that asks something: only that stop is left.
+    if (event.target.closest('[data-intro-skip]')) { if (list[at]?.later) next({ act: false }); else finish(); return; }
   });
   root.addEventListener('keydown', (event) => {
     if (event.key === 'Escape') { event.preventDefault(); finish(); }
-    // The focus stays inside the intro's buttons (Salta, Avanti and the maker's) while it is open.
+    // The focus stays inside the intro's buttons (Salta, Avanti) while it is open.
     if (event.key === 'Tab') {
       const buttons = [...root.querySelectorAll('button')].filter((b) => !b.hidden && !b.disabled && !b.closest('[hidden]'));
       const i = buttons.indexOf(d.activeElement);
@@ -163,87 +124,9 @@ function build() {
   return root;
 }
 
-// The shape just picked shows at once, before the couple is read again.
-let shapeNow = null, colourNow = null, saving = false;
-const myShape = () => shapeNow || P()?.shapeOf?.(me()) || '';
-// o: { expr, look, size }. An avatar looks where it is told; a shape ignores it.
-function character(role, o = {}, shape) {
-  const s = shape || (role === me() ? shapeNow : null);
-  try { return P()?.character?.(role, { size: o.size || 72, reaction: '', ...(o.expr ? { expr: o.expr } : {}), ...(o.look ? { look: o.look } : {}), ...(s ? { shape: s } : {}) }) || ''; } catch (_) { return ''; }
-}
-
-// The maker: the shapes with your character in each, the eight colours (the other person's is theirs).
-const STAND_IN = '~partner';
-function coupleNow() {
-  const list = profiles().map((p) => ({ ...p }));
-  let self = list.find((p) => p.id === w.usProfile?.id);
-  if (!self && w.usProfile?.id) { self = { id: w.usProfile.id, role: me(), person_color: w.usProfile.person_color || null }; list.push(self); }
-  if (self && colourNow !== null) self.person_color = colourNow;
-  // The other profile not read yet: their usual colour is taken already, as in the setup.
-  if (!list.some((p) => p?.id && p.id !== w.usProfile?.id)) list.push({ id: STAND_IN, role: other(), person_color: null });
-  return list;
-}
-// The couple's colours on the page: only real profiles.
-const realCouple = () => coupleNow().filter((p) => p.id !== STAND_IN);
-function makerMarkup() {
-  const role = me(), names = P()?.SHAPE_NAMES || {}, theirName = nameOf(other(), '');
-  // Whole sentences, so the English dictionary finds them.
-  const takenLabel = (c) => (theirName ? `${c.name}, è di ${theirName}` : `${c.name}, è della tua persona`);
-  const shapes = (P()?.SHAPES || []).map((s) => `<button type="button" class="us-intro-shape" data-intro-shape="${esc(s)}" aria-pressed="${s === myShape()}">${character(role, { size: 40 }, s)}<span>${esc(names[s] || s)}</span></button>`).join('');
-  const colours = (w.UsPersonColors?.choices?.(coupleNow(), w.usProfile?.id) || []).map((c) => `<button type="button" class="us-intro-swatch" data-intro-colour="${esc(c.id)}" aria-pressed="${c.mine}" aria-label="${esc(c.taken ? takenLabel(c) : c.name)}"${c.taken ? ' disabled' : ''}><i style="background:${esc(c.hex)}"></i></button>`).join('');
-  const avatar = avatarsOn() ? `<p class="us-intro-maker-label">Il tuo avatar</p><button type="button" class="us-ob-avatar us-intro-avatar" data-intro-avatar>${character(role, { size: 48 })}<span><b>${P().hasAvatar(role) ? 'Il tuo avatar' : 'Componi il tuo avatar'}</b><small>${P().hasAvatar(role) ? 'Tocca per cambiarlo' : 'Faccia, capelli e colori'}</small></span></button>` : '';
-  return (avatar || `<p class="us-intro-maker-label">La forma</p><div class="us-intro-shapes" role="group" aria-label="La forma">${shapes}</div>`)
-    + (colours ? `<p class="us-intro-maker-label">Il colore</p><div class="us-intro-swatches" role="group" aria-label="Il colore">${colours}</div>` : '')
-    + '<p class="us-intro-maker-note">Gli accessori arrivano dopo: li sbloccate insieme, nel vostro angolo.</p>';
-}
-function paintMaker(step) {
-  const host = root?.querySelector('[data-intro-maker]');
-  if (!host) return;
-  host.hidden = !step?.maker;
-  if (!step?.maker) { host.innerHTML = ''; return; }
-  const focused = d.activeElement && host.contains(d.activeElement) ? (d.activeElement.dataset.introShape ? `[data-intro-shape="${d.activeElement.dataset.introShape}"]` : `[data-intro-colour="${d.activeElement.dataset.introColour}"]`) : '';
-  host.innerHTML = makerMarkup();
-  if (focused) host.querySelector(focused)?.focus({ preventScroll: true });
-}
-function repaintMe() {
-  const step = list[at];
-  paintGuide(step, spot(step));
-  paintMaker(step);
-}
-async function save(rpc, args) {
-  const db = client();
-  if (!db?.rpc) return false;
-  try {
-    const r = await db.rpc(rpc, args);
-    if (r?.error) throw r.error;
-    w.UsFeedback?.selection?.();
-    Promise.resolve(w.UsCoupleContext?.hydrate?.()).catch(() => {});
-    return true;
-  } catch (error) {
-    const m = String(error?.message || '');
-    w.toast?.(/partner color/.test(m) ? `È il colore di ${nameOf(other(), 'la tua persona')}` : /plus required/.test(m) ? 'Il colore si sblocca con US Plus' : 'Non riesco a salvarlo, riprova');
-    return false;
-  }
-}
-async function pickShape(shape) {
-  if (saving || !P()?.SHAPES?.includes(shape) || shape === myShape()) return;
-  const before = shapeNow;
-  saving = true; shapeNow = shape; repaintMe();
-  if (!(await save('set_my_character_shape', { p_shape: shape }))) { shapeNow = before; repaintMe(); }
-  saving = false;
-}
-async function pickColour(colour) {
-  if (saving || !w.UsPersonColors?.PALETTE?.[colour]) return;
-  const before = colourNow;
-  saving = true; colourNow = colour;
-  w.UsPersonColors.applyCoupleColors?.(realCouple());
-  repaintMe();
-  if (!(await save('set_my_color', { p_color: colour }))) {
-    colourNow = before;
-    w.UsPersonColors.applyCoupleColors?.(realCouple());
-    repaintMe();
-  }
-  saving = false;
+// o: { expr, look, size }: an avatar looks where it is told.
+function character(role, o = {}) {
+  try { return P()?.character?.(role, { size: o.size || 72, reaction: '', ...(o.expr ? { expr: o.expr } : {}), ...(o.look ? { look: o.look } : {}) }) || ''; } catch (_) { return ''; }
 }
 
 // Where things go: the light around the target; your avatar next to it, on the side with room,
@@ -282,7 +165,6 @@ function place(step) {
     hole.classList.add('is-none');
     hole.style.cssText = '';
   }
-  hole.classList.toggle('is-hold', Boolean(step.hold));
   guide.style.width = `${g}px`;
   guide.style.transform = `translate(${Math.round(gx)}px,${Math.round(gy)}px)`;
   const tail = Math.min(vw - 64, Math.max(28, gx + g / 2 - 16));
@@ -297,14 +179,6 @@ function place(step) {
   o.classList.toggle('is-duo', Boolean(step.duo));
   if (step.duo) { o.style.setProperty('--us-intro-duo', `${g}px`); o.style.top = `${Math.round(gy)}px`; o.style.left = `${Math.round(vw / 2 + 6)}px`; o.style.right = 'auto'; }
   else { o.style.left = ''; o.style.right = ''; o.style.top = below ? `${Math.round(Math.min(vh - 150, bubbleTop + bh + 24))}px` : `${Math.round(Math.max(90, bubbleTop - 150))}px`; }
-  // The two gestures, drawn over the lit page.
-  const gest = root.querySelector('[data-intro-gestures]');
-  gest.hidden = !step.gestures;
-  if (step.gestures) {
-    gest.querySelector('[data-g="swipe"]').hidden = !tabSwipeOn();
-    gest.querySelector('[data-g="pinch"]').hidden = !pinchOn();
-    gest.style.top = `${Math.round(Math.max(90, r ? r.top + 40 : vh * 0.2))}px`;
-  }
 }
 
 // The thing of a stop in the middle of the screen (founder, 13/12/2026: on Gioca the Play Us card
@@ -337,7 +211,8 @@ function paintFoot() {
   const nextBtn = root.querySelector('[data-intro-next]'), skip = root.querySelector('[data-intro-skip]');
   const last = at === list.length - 1;
   nextBtn.textContent = last ? (forced ? 'Fine' : step.cta || 'Fine') : step.cta || 'Avanti';
-  skip.hidden = last;
+  skip.textContent = step.later || 'Salta';
+  skip.hidden = last || Boolean(step.noSkip);
   root.querySelector('[data-intro-dots]').innerHTML = list.map((_, i) => `<i${i === at ? ' class="is-on"' : ''}></i>`).join('');
 }
 
@@ -345,6 +220,8 @@ function paint() {
   clearTimeout(waitTimer); waitTimer = 0;
   const step = list[at];
   if (!step) return finish();
+  // A question already answered (notifications on) is left out at once.
+  if (step.wanted && !step.wanted()) { list.splice(at, 1); return paint(); }
   if (!ready(step)) {
     if (Date.now() < waitUntil) { waitTimer = setTimeout(paint, 120); return; }
     list.splice(at, 1);
@@ -355,8 +232,6 @@ function paint() {
   paintGuide(step, spot(step));
   if (!reduced()) { guide.classList.remove('is-hop'); void guide.offsetWidth; guide.classList.add('is-hop'); }
   root.querySelector('#usIntroSay').textContent = step.say;
-  root.dataset.maker = step.maker ? 'true' : 'false';
-  paintMaker(step);
   paintFoot();
   root.dataset.step = step.id;
   clearTimers();
@@ -374,10 +249,32 @@ function paint() {
   place(step);
   requestAnimationFrame(() => place(step));
   bringIntoView(step);
+  // The hello never waits: right after the first access the question may still be on its way. Its
+  // light comes on when it does.
+  if (step.optional && !step.target()) {
+    const late = () => {
+      if (!open || list[at] !== step) return;
+      if (!step.target()) { later(late, 150); return; }
+      paintGuide(step, spot(step)); place(step); bringIntoView(step);
+    };
+    later(late, 150);
+  }
 }
 
-function next() {
+// What «Attiva» does: the phone asks; the tour goes on meanwhile and a toast says how it went.
+function act(step) {
+  if (step.act === 'push') {
+    Promise.resolve(w.UsNotifications?.enable?.()).then((r) => {
+      Promise.resolve().then(() => w.refreshWebPushUi?.()).catch(() => {});
+      // No toast when it is on: it covered the two of the last stop, and the phone has just asked.
+      if (r?.ok) pushKind = 'active';
+      else if (r?.kind === 'denied') w.toast?.('Permesso negato: puoi consentirle dalle impostazioni del telefono');
+    }).catch(() => {});
+  }
+}
+function next({ act: doIt = true } = {}) {
   if (waitTimer) return; // the next stop is still being waited for
+  if (doIt && list[at]?.act) act(list[at]);
   if (at >= list.length - 1) return finish();
   at += 1;
   paint();
@@ -404,7 +301,7 @@ function finish() {
 
 // force: «Rivedi l'intro» from the Profilo; otherwise only the first time, on this phone.
 // tour: 'oggi' (the intro) or 'gioca' (its own short tour, on Gioca).
-function start({ force = false, tour: which = 'oggi' } = {}) {
+function start({ force = false, tour: which = 'oggi', firstRun = false } = {}) {
   if (open || !w.usProfile?.id) return false;
   if (!force && store.get(SEEN(which))) return false;
   build();
@@ -412,9 +309,14 @@ function start({ force = false, tour: which = 'oggi' } = {}) {
   const page = which === 'gioca' ? 'quiz' : 'home';
   if (typeof w.go === 'function' && !$(page)?.classList.contains('active')) w.go(page, { nav: true });
   w.closeModal?.();
-  shapeNow = null; colourNow = null; forced = force; tour = which; scrolledFrom = null;
+  forced = force; tour = which; scrolledFrom = null;
   // Every stop: its thing is looked for when it is reached.
-  list = which === 'gioca' ? giocaSteps() : steps({ force });
+  if (firstRun) {
+    pushKind = '';
+    const n = w.UsNotifications;
+    if (n?.supported?.()) Promise.resolve(n.getState?.()).then((x) => { pushKind = x?.kind || ''; }).catch(() => {});
+  }
+  list = which === 'gioca' ? giocaSteps() : steps({ firstRun });
   if (!list.length) return false;
   at = 0;
   open = true;

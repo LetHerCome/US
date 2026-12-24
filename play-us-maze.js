@@ -98,12 +98,14 @@
     const keep = (im, k) => { im.onload = () => { try { const c = document.createElement('canvas'); c.width = Math.round(Z * 2); c.height = Math.round(Z * 0.93 * 2); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); flat[k] = c; } catch (_) { flat[k] = im; } }; };
     keep(img, 'img'); keep(imgLove, 'love');
     if (me) { img.src = asImg(me.normal); imgLove.src = asImg(me.love || me.normal); }
-    let sx = 0, sy = 0, raf = 0, last = 0, stopped = false;
-    const down = (e) => { sx = e.clientX; sy = e.clientY; };
-    const up = (e) => { const dx = e.clientX - sx, dy = e.clientY - sy; if (Math.hypot(dx, dy) < 14) return; if (Math.abs(dx) > Math.abs(dy)) game.setDir(Math.sign(dx), 0); else game.setDir(0, Math.sign(dy)); };
+    let sx = 0, sy = 0, dragging = false, raf = 0, last = 0, stopped = false;
+    const down = (e) => { dragging = true; sx = e.clientX; sy = e.clientY; try { canvas.setPointerCapture?.(e.pointerId); } catch (_) {} };
+    const up = (e) => { if (!dragging) return; dragging = false; const dx = e.clientX - sx, dy = e.clientY - sy; if (Math.hypot(dx, dy) < 14) return; if (Math.abs(dx) > Math.abs(dy)) game.setDir(Math.sign(dx), 0); else game.setDir(0, Math.sign(dy)); };
+    const cancel = () => { dragging = false; };
     const key = (e) => { const m = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[e.key]; if (m) { e.preventDefault(); game.setDir(...m); } };
     canvas.addEventListener('pointerdown', down);
     canvas.addEventListener('pointerup', up);
+    canvas.addEventListener('pointercancel', cancel);
     window.addEventListener('keydown', key);
     const heart = (x, y, s, color) => { ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ctx.fillStyle = color; ctx.beginPath(); ctx.moveTo(0, 8); ctx.bezierCurveTo(-12, -1, -9, -11, 0, -4); ctx.bezierCurveTo(9, -11, 12, -1, 0, 8); ctx.fill(); ctx.restore(); };
     function draw(now) {

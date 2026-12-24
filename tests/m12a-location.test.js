@@ -12,7 +12,7 @@ const html = read('index.html');
 const block = app.slice(app.indexOf('let locationRefreshInFlight=false;'), app.indexOf('function setAvatarSlot('));
 const MIN = 60 * 1000;
 
-function harness({ permission = 'granted', server = null, geo = 'ok', localDev = false, consent = true, hidden = false, coords = { latitude: 41.902783, longitude: 12.496366 } } = {}) {
+function harness({ permission = 'granted', server = null, geo = 'ok', localDev = false, consent = true, hidden = false, native = false, coords = { latitude: 41.902783, longitude: 12.496366 } } = {}) {
   const calls = { geolocation: [], upserts: [], selects: 0, rpc: [], toasts: [] };
   const store = new Map(consent ? [['us:location:consent', 'approximate-v1']] : []);
   const capsule = { hidden: true, dataset: {}, attrs: {}, setAttribute(k, v) { this.attrs[k] = v; } };
@@ -20,7 +20,7 @@ function harness({ permission = 'granted', server = null, geo = 'ok', localDev =
   let currentServer = server;
   const state = { permission, geo, server: () => currentServer, setServer: (s) => { currentServer = s; }, rpcError: null };
   const sandbox = {
-    window: { usProfile: { id: 'me', couple_id: 'c', role: 'francesco' }, __US_LOCAL_DEV__: localDev },
+    window: { usProfile: { id: 'me', couple_id: 'c', role: 'francesco' }, __US_LOCAL_DEV__: localDev, ...(native ? { UsPlatform: { isNative: true } } : {}) },
     document: { hidden, getElementById: (id) => ({ distanceWidget: capsule, distanceValue: value })[id] || null },
     navigator: {
       geolocation: {
@@ -246,6 +246,18 @@ test('the explanation comes before the system dialog; "Non ora" asks nothing', a
   assert.equal(h.calls.geolocation.length, 1, 'only now the system dialog may appear');
 });
 
+test('iPhone (App Review 5.1.1(iv)): no words of ours with «Attiva» / «Non ora», the system asks at once', async () => {
+  const seen = [];
+  const h = harness({ permission: 'prompt', server: null, consent: false });
+  h.sandbox.window.UsPlatform = { platformName: 'ios', asksPlainly: true };
+  h.sandbox.window.UsUiFoundation = { confirm: async (o) => { seen.push(o); return false; } };
+  assert.equal(await h.api.openLocationDisclosure(), true);
+  await tick();
+  assert.equal(seen.length, 0);
+  assert.equal(h.calls.geolocation.length, 1, 'the system dialog');
+  assert.equal(h.api.distanceCapsuleModel({ permission: 'prompt', plain: true }).text, 'Vedi la distanza');
+});
+
 test('"Smetti e cancella" deletes the reading on the server and stops every automatic read', async () => {
   const h = harness({ server: pair(30, 2) });
   h.store.set('usLocationEnabled', '1');
@@ -283,7 +295,8 @@ test('triggers are event driven: launch, foreground and one slow visible-only ch
   // 20/10: just after the page on screen has refreshed (usAfterForeground).
   assert.match(app, /if\(options\.foreground\)usAfterForeground\(\(\)=>maybeAutoRefreshLocation\('resume'\),\d+\)/);
   // Avvio più veloce (27/11/2026): not after only a few seconds away.
-  assert.match(app, /document\.addEventListener\('visibilitychange',\(\)=>\{if\(!document\.hidden&&window\.usProfile&&!usShortAway\(\)\)refreshVisibleState\(\{foreground:true\}\);\}\);/);
+  // Antigravity 18/12/2026: a short trip rereads only if a live change arrived while away.
+  assert.match(app, /document\.addEventListener\('visibilitychange',\(\)=>\{if\(!document\.hidden&&window\.usProfile&&\(!usShortAway\(\)\|\|usRealtimeMissedWhileHidden\)\)\{usRealtimeMissedWhileHidden=false;refreshVisibleState\(\{foreground:true\}\);\}\}\);/);
   assert.match(app, /if\(document\.hidden\|\|!window\.usProfile\)return;\s*maybeAutoRefreshLocation\('check'\)/);
   assert.doesNotMatch(app, /watchPosition/, 'no continuous geolocation watch');
   assert.doesNotMatch(app, /enableHighAccuracy:true|enableHighAccuracy:!silent/, 'never high accuracy');
@@ -352,4 +365,46 @@ test('the distance sheet carries the partner battery line beside a distance', as
   await none.api.hydrateDistance();
   await none.api.openDistanceDetail();
   assert.equal(seen.at(-1).note, undefined, 'no reading: nothing');
+});
+
+// Patch 1.7.2 (17/12/2026): in production the founders' readings stopped on 16/10 and 17/11
+// although US is opened every day.
+test('1.7.2: in the app the WebView always answers «prompt»: after consent the distance still refreshes', async () => {
+  // Android's WebView is granted per request (UsWebChromeClient, retain=false): the
+  // Permissions API never reports the app's real permission there.
+  const h = harness({ permission: 'prompt', native: true, server: pair(90, 5) });
+  const decision = await h.api.maybeAutoRefreshLocation('launch');
+  await tick();
+  assert.equal(decision.refresh, true, decision.why);
+  assert.equal(h.calls.geolocation.length, 1);
+  assert.equal(h.calls.upserts.length, 1);
+  assert.deepEqual(h.calls.toasts, [], 'still silent');
+  // A real refusal still stops everything.
+  const refused = harness({ permission: 'prompt', native: true, geo: 'denied', server: pair(90, 5) });
+  await refused.api.maybeAutoRefreshLocation('launch');
+  await tick();
+  await refused.api.maybeAutoRefreshLocation('resume');
+  await refused.api.maybeAutoRefreshLocation('resume');
+  assert.equal(refused.calls.geolocation.length, 1, 'no endless re-asking');
+  // The website keeps trusting the browser: «prompt» never opens a dialog by itself.
+  const web = harness({ permission: 'prompt', server: pair(90, 5) });
+  await web.api.maybeAutoRefreshLocation('launch');
+  assert.equal(web.calls.geolocation.length, 0);
+});
+
+test('1.7.2: shared from another phone (or the old web app) but never accepted here: the explanation is one tap away', async () => {
+  // Francesco moved from the web app to the Play app on 16/10: the row on the server says
+  // «sharing», this phone never saw the explanation, so nothing ever refreshed.
+  const seen = [];
+  const h = harness({ permission: 'granted', native: true, consent: false, server: pair(60 * 24 * 60, 5) });
+  h.sandbox.window.UsUiFoundation = { notice: async () => assert.fail('not the read-only sheet'), confirm: async (o) => { seen.push(o); return true; } };
+  const decision = await h.api.maybeAutoRefreshLocation('launch');
+  assert.equal(decision.why, 'no-consent', 'never read without the explanation on this phone');
+  assert.equal(h.calls.geolocation.length, 0);
+  await h.api.openDistanceDetail();
+  assert.equal(seen.at(-1).confirmLabel, 'Attiva');
+  await tick();
+  assert.equal(h.store.get('us:location:consent'), 'approximate-v1');
+  assert.equal(h.calls.geolocation.length, 1, 'after «Attiva» this phone refreshes');
+
 });

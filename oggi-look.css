@@ -149,7 +149,7 @@ html[data-us-oggi-theme] #homeHero .us-cd[data-countdown-style="editorial"] .us-
 /* Daily card and the top chrome while Oggi is the page on screen. */
 html[data-us-oggi-theme] #home .us-daily-ritual,.us-look-phone .us-look-card{background:var(--oggi-card-bg)!important;border-color:var(--oggi-card-line)!important;border-radius:var(--oggi-card-radius)!important}
 html[data-us-oggi-theme] #home .us-daily-ritual .us-daily-ritual-kicker{color:var(--oggi-card-kicker)}
-html[data-us-oggi-theme] body:has(#home.page.active) .us-premium-top{box-shadow:inset 0 0 0 999px var(--oggi-chrome-tint)}
+html[data-us-oggi-theme] body:is([data-us-page="home"],#x.x.x) .us-premium-top{box-shadow:inset 0 0 0 999px var(--oggi-chrome-tint)}
 
 /* ---------- background effects ---------- */
 /* Premi di Oggi, fase 1 (25/11/2026): oggi-fx.js draws every effect on one canvas. */

@@ -51,7 +51,7 @@ function when(at,now=Date.now()){
   if(day===today)return 'oggi';
   if(day===romeDay(now-864e5))return 'ieri';
   const sameYear=day.slice(0,4)===today.slice(0,4);
-  try{return new Date(t).toLocaleDateString('it-IT',{day:'numeric',month:'long',...(sameYear?{}:{year:'numeric'}),timeZone:'Europe/Rome'});}catch(_){return day;}
+  try{return new Date(t).toLocaleDateString(globalThis.UsI18n?.tag||'it-IT',{day:'numeric',month:'long',...(sameYear?{}:{year:'numeric'}),timeZone:'Europe/Rome'});}catch(_){return day;}
 }
 const items=n=>Array.isArray(n?.items)?n.items.filter(i=>i&&typeof i.text==='string'):[];
 function isEmpty(n){
@@ -285,15 +285,16 @@ function install(w){
   function markAsked(id){try{w.localStorage?.setItem(ASKED(),JSON.stringify([...askedList().filter(x=>x!==id),id].slice(-60)));}catch(_){}}
   function fattoMarkup(){
     const f=fatto,today=romeDay(Date.now()),yesterday=romeDay(Date.now()-864e5);
-    let label='Ieri';
-    if(f.day!==yesterday){try{label=new Date(`${f.day}T12:00:00Z`).toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long',timeZone:'Europe/Rome'});label=label.charAt(0).toUpperCase()+label.slice(1);}catch(_){label=f.day;}}
+    // In a translate="no" title: already in the app's language (bug hunting 18/12/2026).
+    let label=w.usT?w.usT('Ieri'):'Ieri';
+    if(f.day!==yesterday){try{label=new Date(`${f.day}T12:00:00Z`).toLocaleDateString(globalThis.UsI18n?.tag||'it-IT',{weekday:'long',day:'numeric',month:'long',timeZone:'Europe/Rome'});label=label.charAt(0).toUpperCase()+label.slice(1);}catch(_){label=f.day;}}
     const duo=w.UsPersonaggi?.character?['francesco','beatrice'].map(r=>w.UsPersonaggi.character(r,{size:72,reaction:f.step==='photo'?'cuore':undefined})).join(''):'';
     void today;
     // My yes, the other one still missing: the idea is not done yet (no photo).
     if(f.step==='waiting')return `<li class="us-fatto" data-fatto>
       <span class="us-fatto-grab" aria-hidden="true"></span>
       <div class="us-fatto-duo" aria-hidden="true">${duo}</div>
-      <h2 class="us-fatto-title" translate="no">Ora manca ${esc(partnerName())}</h2>
+      <h2 class="us-fatto-title" translate="no">${esc(w.usT?w.usT('Ora manca {name}',{name:partnerName()}):`Ora manca ${partnerName()}`)}</h2>
       <p class="us-fatto-q">Quando dice di sì anche ${esc(partnerName())}, «${esc(f.title)}» va tra le idee fatte.</p>
       <div class="us-fatto-actions"><button type="button" class="us-fatto-yes" data-focus-close>Va bene</button></div>
     </li>`;
@@ -310,7 +311,7 @@ function install(w){
       <h2 class="us-fatto-title" translate="no">${esc(label)}, ${esc(f.title)}</h2>
       <p class="us-fatto-q">${f.partnerSaid?`L’avete fatto? ${esc(partnerName())} dice di sì.`:'L’avete fatto?'}</p>
       <div class="us-fatto-actions"><button type="button" class="us-fatto-yes" data-fatto-yes>Sì, l’abbiamo fatto</button><button type="button" class="us-fatto-no" data-fatto-later>Non ancora, scegliamo un altro giorno</button></div>
-      <p class="us-fatto-note">${f.partnerSaid?'Con il tuo sì l’idea è fatta e US vi propone una foto in Ricordi.':`Dopo il tuo sì manca quello di ${esc(partnerName())}: con tutti e due l’idea è fatta.`} Ve lo chiede una volta sola.</p>
+      <p class="us-fatto-note">${f.partnerSaid?'Con il tuo sì l’idea è fatta e US vi propone una foto in Ricordi. Ve lo chiede una volta sola.':`Dopo il tuo sì manca quello di ${esc(partnerName())}: con tutti e due l’idea è fatta. Ve lo chiede una volta sola.`}</p>
     </li>`;
   }
   let askTimer=0;
@@ -520,14 +521,30 @@ function install(w){
     if(data){notes=notes.map(v=>v.id===data.id?data:v);if(editing?.id===data.id)editing.revision=data.revision;}
   }
 
-  // Ticked on the post-it, saved at once.
-  async function tick(noteId,itemId,done){
+  // Ticked on the post-it, saved at once. 1.7.2 (B6): the ticks of one post-it
+  // are saved one after the other, each from the note the last save left, so
+  // two quick ticks never overwrite each other.
+  const tickQueues=new Map();
+  function tick(noteId,itemId,done){
+    const n=notes.find(x=>x.id===noteId),item=n&&items(n).find(i=>i.id===itemId);
+    if(item){item.done=done;repaintTile(noteId);}
+    const run=(tickQueues.get(noteId)||Promise.resolve()).then(()=>saveTick(noteId,itemId,done));
+    tickQueues.set(noteId,run);
+    const release=()=>{if(tickQueues.get(noteId)===run)tickQueues.delete(noteId);};
+    run.then(release,release);
+    return run;
+  }
+  async function saveTick(noteId,itemId,done){
     const n=notes.find(x=>x.id===noteId),client=db();
     const item=n&&items(n).find(i=>i.id===itemId);
     if(!item||!client)return;
-    item.done=done;repaintTile(noteId);
+    if(item.done!==done){item.done=done;repaintTile(noteId);}
     const {data,error}=await client.from('couple_notes').update({items:payload(n).items}).eq('id',noteId).select(cols()).maybeSingle();
-    if(error||!data){console.warn('[US Note] tick',error);item.done=!done;repaintTile(noteId);return;}
+    if(error||!data){
+      console.warn('[US Note] tick',error);
+      const now=notes.find(x=>x.id===noteId),back=now&&items(now).find(i=>i.id===itemId);
+      if(back)back.done=!done;repaintTile(noteId);return;
+    }
     notes=notes.map(x=>x.id===data.id?data:x);repaintTile(noteId);
   }
   // A new item written at the foot of a list, saved at once.
@@ -721,7 +738,7 @@ function install(w){
   }
   async function removeNote(id,{ask=true}={}){
     if(ask){
-      const ok=await w.UsUiFoundation?.confirm?.({title:'Staccare il post-it?',body:'Sparisce per voi due.',confirmLabel:'Elimina',tone:'danger'});
+      const ok=await w.UsUiFoundation?.confirm?.({title:'Staccare il post-it?',body:'Sparisce per voi due.',confirmLabel:'Stacca',tone:'danger'});
       if(!ok)return false;
     }
     const client=db();if(!client)return false;

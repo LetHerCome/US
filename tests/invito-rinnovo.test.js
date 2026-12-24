@@ -36,12 +36,16 @@ test('the waiting screen: the code is made again once when it expired, and «Avv
   const ob = read('onboarding.js'), html = read('index.html'), en = read('i18n-en.js');
   assert.ok(ob.includes("if(waiting&&active&&invite?.status==='expired'&&!state.busy&&!autoRenewed){autoRenewed=true;"));
   assert.ok(ob.includes('setTimeout(()=>run(()=>controller.generate()),0);'));
-  assert.ok(ob.includes("let autoRenewed=false,notifyState='';"));
+  assert.ok(ob.includes("let autoRenewed=false,autoCreated=false,todayOpen=false,notifyState='';"));
+  // Patch 1.7.2: the first invite makes itself too, once per opening and account.
+  assert.ok(ob.includes("if(view==='waiting'&&active&&invite?.status==='none'&&!state.busy&&!state.message&&!autoCreated){autoCreated=true;"));
   assert.ok(ob.includes("if(notifyState){button.hidden=notifyState!=='inactive';return;}"), 'shown only while the notifications are off and not refused');
   assert.ok(ob.includes('const result=await notifications.enable();'), 'the OS asks after a tap, never by itself');
-  assert.ok(html.includes('<button type="button" id="mc3Notify" class="us-ob-link us-ob-notify" hidden>Avvisami quando entra</button>'));
-  assert.ok(html.includes('Il codice vale 14 giorni e resta qui finché non chiudi US.'));
-  for (const it of ['Avvisami quando entra', 'Ti avviso quando entra ♡', 'Il codice era scaduto: eccone uno nuovo.', 'Il codice vale 14 giorni e resta qui finché non chiudi US. Uno nuovo annulla il precedente. Condividilo solo con la tua persona.']) {
+  assert.ok(html.includes('<button type="button" id="mc3Notify" class="us-ob-row" hidden>Avvisami quando entra</button>'));
+  // 1.7.2, tavola «Il primo giorno»: one button; the code and what is rarely needed under «Altre opzioni».
+  assert.match(html, /<details[^>]*id="mc3More"[\s\S]*id="mc3CodeArea"[\s\S]*id="mc3Generate"[\s\S]*id="mc3Notify"[\s\S]*<\/details>/);
+  assert.ok(html.includes('Un codice nuovo annulla il precedente. Dallo solo alla tua persona.'));
+  for (const it of ['Avvisami quando entra', 'Ti avviso quando entra ♡', 'Il codice era scaduto: eccone uno nuovo.', 'Un codice nuovo annulla il precedente. Dallo solo alla tua persona.', 'Manda l’invito', 'Altre opzioni', 'Fai un codice nuovo', 'Il suo personaggio si sblocca quando entra.']) {
     assert.ok(en.includes(`'${it}':`), it);
   }
 });
