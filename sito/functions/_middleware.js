@@ -3,6 +3,8 @@
 // /?lingua=xx: the choice is kept in a cookie and wins over the country.
 const LANGS = ['en', 'it'];
 const COOKIE = 'us_lingua';
+// The pages in two languages: the address people share, and its Italian file.
+const ITALIAN = { '/': '/it', '/iphone': '/iphone-it' };
 
 export function pickLanguage(request) {
   const cookie = request.headers.get('Cookie') || '';
@@ -15,14 +17,15 @@ export function pickLanguage(request) {
 export async function onRequest(context) {
   const { request, next, env } = context;
   const url = new URL(request.url);
-  if (url.pathname !== '/' || (request.method !== 'GET' && request.method !== 'HEAD')) return next();
+  const italian = Object.hasOwn(ITALIAN, url.pathname) ? ITALIAN[url.pathname] : '';
+  if (!italian || (request.method !== 'GET' && request.method !== 'HEAD')) return next();
 
   const asked = url.searchParams.get('lingua');
   if (LANGS.includes(asked)) {
     return new Response(null, {
       status: 302,
       headers: {
-        Location: '/',
+        Location: url.pathname,
         'Set-Cookie': `${COOKIE}=${asked}; Path=/; Max-Age=31536000; SameSite=Lax; Secure`,
         'Cache-Control': 'no-store',
       },
@@ -30,7 +33,7 @@ export async function onRequest(context) {
   }
 
   const lang = pickLanguage(request);
-  const page = lang === 'it' ? await env.ASSETS.fetch(new URL('/it', url)) : await next();
+  const page = lang === 'it' ? await env.ASSETS.fetch(new URL(italian, url)) : await next();
   const response = new Response(page.body, page);
   response.headers.set('Content-Language', lang);
   response.headers.set('Vary', 'Cookie');

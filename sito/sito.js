@@ -4,6 +4,8 @@
    newest is sharp and on top, the older ones soften and then fade away. */
 (function () {
   'use strict';
+  // On an iPhone the full button is the iPhone one (sito.css).
+  if (/iPhone|iPod/.test(navigator.userAgent)) document.documentElement.classList.add('ios');
   const hero = document.getElementById('hero');
   if (!hero) return;
   const slots = [...hero.querySelectorAll('.tr')];
