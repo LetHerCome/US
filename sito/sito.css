@@ -76,8 +76,9 @@ h1 em{display:block;font-style:italic}
   .sub{margin-top:16px;font-size:16px}
   .stores{position:absolute;left:16px;right:16px;bottom:max(24px,env(safe-area-inset-bottom));margin:0;gap:10px;z-index:100000}
   .st{flex:1;justify-content:center;gap:10px;min-height:58px;padding:0 12px}
-  .st:first-child{background:var(--on);color:var(--onfg);border-color:transparent}
-  .st:first-child small{color:var(--on2)}
+  /* The full button is the first one that can be tapped. */
+  .st:first-child:not([aria-disabled]),.st[aria-disabled]+.st:not([aria-disabled]){background:var(--on);color:var(--onfg);border-color:transparent}
+  .st:first-child:not([aria-disabled]) small,.st[aria-disabled]+.st:not([aria-disabled]) small{color:var(--on2)}
   .st small{font-size:11px}
   .st b{font-size:16px}
   .hint{bottom:calc(max(24px,env(safe-area-inset-bottom)) + 80px)}

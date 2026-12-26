@@ -1,6 +1,6 @@
 // Il sito vetrina (www.uscouple.app, tavola approvata il 02/12/2026): English
-// for everyone, Italian only from Italy or by choice, store buttons «Coming
-// soon» until both apps are out, our characters, the app nowhere in it.
+// for everyone, Italian only from Italy or by choice, a store button is
+// a link only once that app is out (Google Play since 26/12/2026), our characters, the app nowhere in it.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { execFileSync } = require('node:child_process');
@@ -77,7 +77,7 @@ test('every other address passes through untouched (legal pages, invites later)'
   assert.equal(post.calls.next, 1);
 });
 
-test('the build: two pages, our twelve characters, stores coming soon, no app', () => {
+test('the build: two pages, our twelve characters, Google Play live and App Store coming soon, no app', () => {
   execFileSync(process.execPath, [path.join(ROOT, 'scripts', 'build-sito.mjs')], { cwd: ROOT, stdio: 'pipe' });
   const en = fs.readFileSync(path.join(PUB, 'index.html'), 'utf8');
   const it = fs.readFileSync(path.join(PUB, 'it.html'), 'utf8');
@@ -94,19 +94,21 @@ test('the build: two pages, our twelve characters, stores coming soon, no app', 
     assert.doesNotMatch(page, /\{\{/);
     assert.equal((page.match(/<div class="tr">/g) || []).length, 12);
     assert.match(page, /var\(--rosa\)/);
-    // Coming soon: the buttons are not links yet.
-    assert.equal((page.match(/<a class="st" aria-disabled="true">/g) || []).length, 2);
-    assert.doesNotMatch(page, /<a class="st" href=/);
+    // Google Play is out, the App Store is not a link yet.
+    assert.equal((page.match(/<a class="st" aria-disabled="true">/g) || []).length, 1);
+    assert.deepEqual(page.match(/<a class="st" href="[^"]*"/g), ['<a class="st" href="https://play.google.com/store/apps/details?id=com.usapp.us"']);
     // The app is not on the site: no app shell, no Supabase.
     assert.doesNotMatch(page, /app\.js|supabase|service-worker/);
     assert.match(page, /href="mailto:moonee\.team@gmail\.com"/);
     assert.match(page, /href="https:\/\/www\.uscouple\.app\/elimina-account"/);
     assert.equal((page.match(/data-keep/g) || []).length, 3);
   }
-  assert.match(en, /Coming soon on/);
+  assert.match(en, /Coming soon on<\/small><b>App Store/);
+  assert.match(en, /Get it on<\/small><b>Google Play/);
   assert.match(en, /href="https:\/\/www\.uscouple\.app\/privacy-en"/);
   assert.match(en, /href="\/\?lingua=en"[^>]*aria-current="true"/);
-  assert.match(it, /Presto su/);
+  assert.match(it, /Presto su<\/small><b>App Store/);
+  assert.match(it, /Disponibile su<\/small><b>Google Play/);
   assert.match(it, /href="https:\/\/www\.uscouple\.app\/termini"/);
   assert.match(it, /href="\/\?lingua=it"[^>]*aria-current="true"/);
 });

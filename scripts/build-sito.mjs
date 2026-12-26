@@ -14,9 +14,10 @@ const SRC = path.join(ROOT, 'sito');
 const OUT = path.join(ROOT, 'dist', 'sito');
 const PUB = path.join(OUT, 'public');
 
-// The two store buttons stay «Coming soon» until both apps are published
-// (founder, 02/12/2026): then set STORES_LIVE to true and the App Store link.
-export const STORES_LIVE = false;
+// Each store button is a link only with STORES_LIVE and its own link, otherwise
+// «Coming soon». Google Play since 26/12/2026 (founder: «accendi il pulsante»);
+// for the App Store fill in its link the day it is released.
+export const STORES_LIVE = true;
 export const STORE_LINKS = {
   appStore: '',
   googlePlay: 'https://play.google.com/store/apps/details?id=com.usapp.us',
@@ -201,7 +202,7 @@ async function build() {
     '',
   ].join('\n'));
   await cp(path.join(SRC, 'functions'), path.join(OUT, 'functions'), { recursive: true });
-  console.log(`Sito vetrina -> ${path.relative(ROOT, OUT)} (v ${v}, stores ${STORES_LIVE ? 'live' : 'coming soon'})`);
+  console.log(`Sito vetrina -> ${path.relative(ROOT, OUT)} (v ${v}, live stores: ${STORES_LIVE ? Object.keys(STORE_LINKS).filter((k) => STORE_LINKS[k]).join(', ') || 'none' : 'none'})`);
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await build();
