@@ -1,5 +1,6 @@
 // Builds the site vetrina of US (www.uscouple.app) into dist/sito:
-//   dist/sito/public     the static site (index.html in English, it.html in Italian)
+//   dist/sito/public     the static site (index.html in English, it.html in Italian,
+//                        iphone.html and iphone-it.html: how to install the preview)
 //   dist/sito/functions  the Pages middleware that picks the language
 // Deploy (only with the founder's go): cd dist/sito && npx wrangler pages deploy public --project-name <project>
 // The app is not here: it lives in the stores (and in its own web build).
@@ -22,6 +23,14 @@ export const STORE_LINKS = {
   appStore: '',
   googlePlay: 'https://play.google.com/store/apps/details?id=com.usapp.us',
 };
+// Until the App Store link is there, iPhone gets the preview from TestFlight's
+// public link (founder, 26/12/2026: «sì aprilo»), explained step by step on
+// /iphone. A build lasts 90 days there: 1.7.2 (514524) until 24/03/2027.
+export const IPHONE_PAGE = '/iphone';
+export const TESTFLIGHT = {
+  app: 'https://apps.apple.com/app/testflight/id899247664',
+  join: 'https://testflight.apple.com/join/ssc8SRQH',
+};
 // Shown in the footer only once the accounts exist.
 export const SOCIAL = { tiktok: '', instagram: '' };
 const CONTACT = 'mailto:moonee.team@gmail.com';
@@ -36,6 +45,16 @@ const COPY = {
     hintTouch: 'Tap the screen', afterTouch: 'Again, tap anywhere.',
     contact: 'Contact', privacy: '/privacy-en', privacyLabel: 'Privacy', terms: '/termini-en', termsLabel: 'Terms',
     del: 'Delete your account', langLabel: 'Language',
+    preview: 'Preview for',
+    iphone: {
+      title: 'US on iPhone', h1: 'US on', h1em: 'iPhone.',
+      sub: 'US is coming to the App Store. Until then you can install the preview: it’s free and takes a minute.',
+      s1: 'Get TestFlight', s1text: 'It’s Apple’s free app for trying apps before they reach the App Store.', s1go: 'Get TestFlight',
+      s2: 'Come back here and open US', s2text: 'Tap the button from your iPhone: the US page opens in TestFlight.', s2go: 'Open US in TestFlight',
+      s3: 'Tap Accept, then Install', s3text: 'US appears among your apps. Create your account and invite your person, even if they have Android.',
+      note: 'You need iOS 16 or later. Your memories stay in your account: when US reaches the App Store you’ll find everything there.',
+      android: 'On Android? Get US on',
+    },
   },
   it: {
     title: 'US · Un posto solo per voi due',
@@ -45,6 +64,16 @@ const COPY = {
     hintTouch: 'Tocca lo schermo', afterTouch: 'Ancora, tocca dove vuoi.',
     contact: 'Contatti', privacy: '/privacy', privacyLabel: 'Privacy', terms: '/termini', termsLabel: 'Termini',
     del: 'Elimina l’account', langLabel: 'Lingua',
+    preview: 'In anteprima su',
+    iphone: {
+      title: 'US su iPhone', h1: 'US su', h1em: 'iPhone.',
+      sub: 'US sta arrivando sull’App Store. Intanto puoi installare l’anteprima: è gratis e ci vuole un minuto.',
+      s1: 'Scarica TestFlight', s1text: 'È l’app gratuita di Apple per provare le app prima che arrivino sull’App Store.', s1go: 'Scarica TestFlight',
+      s2: 'Torna qui e apri US', s2text: 'Tocca il pulsante dal tuo iPhone: si apre la pagina di US in TestFlight.', s2go: 'Apri US in TestFlight',
+      s3: 'Tocca Accetta, poi Installa', s3text: 'US compare tra le tue app. Crea il tuo account e invita la tua persona, anche se ha Android.',
+      note: 'Serve iOS 16 o successivo. I vostri ricordi restano nel tuo account: quando US arriva sull’App Store ritrovi tutto.',
+      android: 'Hai Android? Scarica US da',
+    },
   },
 };
 
@@ -105,13 +134,13 @@ const PLAY = '<svg width="22" height="24" viewBox="1 0 22 24" aria-hidden="true"
 
 function storeButton(t, icon, name, href, getLabel) {
   const live = STORES_LIVE && href;
+  if (!live && name === 'App Store') return `<a class="st pre" href="${IPHONE_PAGE}">${icon}<span><small>${esc(t.preview)}</small><b>iPhone</b></span></a>`;
   const attrs = live ? `href="${esc(href)}" rel="noopener"` : 'aria-disabled="true"';
   return `<a class="st" ${attrs}>${icon}<span><small>${esc(live ? getLabel : t.soon)}</small><b>${name}</b></span></a>`;
 }
 
-export function renderPage(template, lang, characters, v) {
-  const t = COPY[lang];
-  const links = [
+function footerLinks(t) {
+  return [
     `<a href="${CONTACT}">${esc(t.contact)}</a>`,
     SOCIAL.tiktok && `<a href="${esc(SOCIAL.tiktok)}" rel="noopener">TikTok</a>`,
     SOCIAL.instagram && `<a href="${esc(SOCIAL.instagram)}" rel="noopener">Instagram</a>`,
@@ -119,7 +148,27 @@ export function renderPage(template, lang, characters, v) {
     `<a href="${LEGAL}${t.terms}">${esc(t.termsLabel)}</a>`,
     `<a href="${LEGAL}/elimina-account">${esc(t.del)}</a>`,
   ].filter(Boolean).join('');
-  const values = {
+}
+
+function fill(template, values) {
+  return template.replace(/\{\{(\w+)\}\}/g, (m, key) => {
+    if (!(key in values)) throw new Error(`build-sito: unknown placeholder ${m}`);
+    return values[key];
+  });
+}
+
+export function renderIphone(template, lang, v) {
+  const t = COPY[lang];
+  const words = Object.fromEntries(Object.entries(t.iphone).map(([key, text]) => [key, esc(text)]));
+  return fill(template, {
+    lang, v, ...words, links: footerLinks(t),
+    testflightApp: esc(TESTFLIGHT.app), testflightJoin: esc(TESTFLIGHT.join), googlePlay: esc(STORE_LINKS.googlePlay),
+  });
+}
+
+export function renderPage(template, lang, characters, v) {
+  const t = COPY[lang];
+  return fill(template, {
     lang, v,
     title: esc(t.title), t1: esc(t.t1), t2: esc(t.t2), sub: esc(t.sub),
     hintMouse: esc(t.hintMouse), hintTouch: esc(t.hintTouch), afterMouse: esc(t.afterMouse), afterTouch: esc(t.afterTouch),
@@ -127,25 +176,22 @@ export function renderPage(template, lang, characters, v) {
     enCurrent: lang === 'en' ? ' aria-current="true"' : '',
     itCurrent: lang === 'it' ? ' aria-current="true"' : '',
     stores: storeButton(t, APPLE, 'App Store', STORE_LINKS.appStore, t.get) + storeButton(t, PLAY, 'Google Play', STORE_LINKS.googlePlay, t.getPlay),
-    links,
+    links: footerLinks(t),
     characters: characters.join(''),
-  };
-  const html = template.replace(/\{\{(\w+)\}\}/g, (m, key) => {
-    if (!(key in values)) throw new Error(`build-sito: unknown placeholder ${m}`);
-    return values[key];
   });
-  return html;
 }
 
 async function build() {
   await rm(OUT, { recursive: true, force: true });
   await mkdir(path.join(PUB, 'fonts'), { recursive: true });
 
-  const [template, css, js] = await Promise.all(['index.html', 'sito.css', 'sito.js'].map((f) => readFile(path.join(SRC, f), 'utf8')));
+  const [template, iphone, css, js] = await Promise.all(['index.html', 'iphone.html', 'sito.css', 'sito.js'].map((f) => readFile(path.join(SRC, f), 'utf8')));
   const v = createHash('sha256').update(css).update(js).digest('hex').slice(0, 10);
   const characters = characterSvgs();
   await writeFile(path.join(PUB, 'index.html'), renderPage(template, 'en', characters, v));
   await writeFile(path.join(PUB, 'it.html'), renderPage(template, 'it', characters, v));
+  await writeFile(path.join(PUB, 'iphone.html'), renderIphone(iphone, 'en', v));
+  await writeFile(path.join(PUB, 'iphone-it.html'), renderIphone(iphone, 'it', v));
   await writeFile(path.join(PUB, 'sito.css'), css);
   await writeFile(path.join(PUB, 'sito.js'), js);
 

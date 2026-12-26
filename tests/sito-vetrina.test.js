@@ -60,8 +60,19 @@ test('the EN/IT switch keeps the choice for a year and goes back home', async ()
   assert.equal(res.status, 302);
   assert.equal(res.headers.get('Location'), '/');
   assert.match(res.headers.get('Set-Cookie'), /^us_lingua=it; Path=\/; Max-Age=31536000; SameSite=Lax; Secure$/);
+  assert.equal((await onRequest(context(request('https://www.uscouple.app/iphone?lingua=en', { country: 'IT' })))).headers.get('Location'), '/iphone');
   const odd = context(request('https://www.uscouple.app/?lingua=xx', { country: 'US' }));
   assert.equal((await onRequest(odd)).status, 200);
+});
+
+test('/iphone is in Italian from Italy, in English elsewhere', async () => {
+  const { onRequest } = await middleware();
+  const it = context(request('https://www.uscouple.app/iphone', { country: 'IT' }));
+  await onRequest(it);
+  assert.deepEqual(it.calls.assets, ['https://www.uscouple.app/iphone-it']);
+  const en = context(request('https://www.uscouple.app/iphone', { country: 'US' }));
+  await onRequest(en);
+  assert.equal(en.calls.next, 1);
 });
 
 test('every other address passes through untouched (legal pages, invites later)', async () => {
@@ -77,7 +88,7 @@ test('every other address passes through untouched (legal pages, invites later)'
   assert.equal(post.calls.next, 1);
 });
 
-test('the build: two pages, our twelve characters, Google Play live and App Store coming soon, no app', () => {
+test('the build: two pages, our twelve characters, Google Play live, iPhone in preview, no app', () => {
   execFileSync(process.execPath, [path.join(ROOT, 'scripts', 'build-sito.mjs')], { cwd: ROOT, stdio: 'pipe' });
   const en = fs.readFileSync(path.join(PUB, 'index.html'), 'utf8');
   const it = fs.readFileSync(path.join(PUB, 'it.html'), 'utf8');
@@ -94,8 +105,9 @@ test('the build: two pages, our twelve characters, Google Play live and App Stor
     assert.doesNotMatch(page, /\{\{/);
     assert.equal((page.match(/<div class="tr">/g) || []).length, 12);
     assert.match(page, /var\(--rosa\)/);
-    // Google Play is out, the App Store is not a link yet.
-    assert.equal((page.match(/<a class="st" aria-disabled="true">/g) || []).length, 1);
+    // Google Play is out; iPhone goes to the preview, never called App Store.
+    assert.equal((page.match(/<a class="st pre" href="\/iphone">/g) || []).length, 1);
+    assert.doesNotMatch(page, /<b>App Store/);
     assert.deepEqual(page.match(/<a class="st" href="[^"]*"/g), ['<a class="st" href="https://play.google.com/store/apps/details?id=com.usapp.us"']);
     // The app is not on the site: no app shell, no Supabase.
     assert.doesNotMatch(page, /app\.js|supabase|service-worker/);
@@ -103,14 +115,26 @@ test('the build: two pages, our twelve characters, Google Play live and App Stor
     assert.match(page, /href="https:\/\/www\.uscouple\.app\/elimina-account"/);
     assert.equal((page.match(/data-keep/g) || []).length, 3);
   }
-  assert.match(en, /Coming soon on<\/small><b>App Store/);
+  assert.match(en, /Preview for<\/small><b>iPhone/);
   assert.match(en, /Get it on<\/small><b>Google Play/);
   assert.match(en, /href="https:\/\/www\.uscouple\.app\/privacy-en"/);
   assert.match(en, /href="\/\?lingua=en"[^>]*aria-current="true"/);
-  assert.match(it, /Presto su<\/small><b>App Store/);
+  assert.match(it, /In anteprima su<\/small><b>iPhone/);
   assert.match(it, /Disponibile su<\/small><b>Google Play/);
   assert.match(it, /href="https:\/\/www\.uscouple\.app\/termini"/);
   assert.match(it, /href="\/\?lingua=it"[^>]*aria-current="true"/);
+});
+
+test('the iPhone page: TestFlight, then US, in both languages', () => {
+  for (const [file, lang, words] of [['iphone.html', 'en', /Tap Accept, then Install/], ['iphone-it.html', 'it', /Tocca Accetta, poi Installa/]]) {
+    const page = fs.readFileSync(path.join(PUB, file), 'utf8');
+    assert.match(page, new RegExp(`<html lang="${lang}">`));
+    assert.match(page, words);
+    assert.doesNotMatch(page, /\{\{/);
+    const steps = [page.indexOf('https://apps.apple.com/app/testflight/id899247664'), page.indexOf('https://testflight.apple.com/join/ssc8SRQH')];
+    assert.ok(steps[0] > 0 && steps[1] > steps[0], file);
+    assert.match(page, /play\.google\.com\/store\/apps\/details\?id=com\.usapp\.us/);
+  }
 });
 
 test('www keeps the invite, the legal pages and the app links; the web app moves to app.uscouple.app', () => {
