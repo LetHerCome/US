@@ -1,0 +1,51 @@
+name: Android Play production
+
+# By hand, from main only, in the environment `play-deploy`: moves a version
+# already in the internal testing track to PRODUCTION on Google Play
+# (scripts/play-production.mjs). Google reviews it, then everybody can
+# download it. prova = true asks Google to validate and saves nothing.
+
+on:
+  workflow_dispatch:
+    inputs:
+      uscita:
+        description: 'File dell uscita (versione, numero, note)'
+        type: string
+        default: 'docs/store/play-release-1-7-2.json'
+      prova:
+        description: 'Solo provare, senza inviare niente'
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-play-production
+  cancel-in-progress: false
+
+jobs:
+  production:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: play-deploy
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Production track
+        env:
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          US_DRY_RUN: ${{ inputs.prova }}
+          US_RELEASE: ${{ inputs.uscita }}
+        run: |
+          set -euo pipefail
+          if [ -z "$PLAY_SERVICE_ACCOUNT_JSON" ]; then echo "::error::Manca il secret PLAY_SERVICE_ACCOUNT_JSON nell'environment play-deploy"; exit 1; fi
+          case "$US_RELEASE" in docs/store/*.json) ;; *) echo "::error::Il file deve stare in docs/store/"; exit 1;; esac
+          node scripts/play-production.mjs "$US_RELEASE"

@@ -372,7 +372,7 @@
     const from = escapeHtml(name);
     const when = escapeHtml(leftWhen(item?.created_at));
     return `<div class="left-for-you-env-stage"><div class="left-for-you-env"><div class="left-for-you-env-back"></div>`
-      + `<div class="left-for-you-env-letter"><small>Da <span translate="no">${from}</span>${when ? ` · ${when}` : ''}</small>${inner}`
+      + `<div class="left-for-you-env-letter"><small>Da <span translate="no">${from}</span>${when ? ` · <span>${when}</span>` : ''}</small>${inner}`
       + `<span class="left-for-you-sign"><span translate="no">${from}</span>${characterOf(role, 26)}</span></div>`
       + '<div class="left-for-you-env-front"></div><div class="left-for-you-env-flap"></div>'
       + `<button type="button" class="left-for-you-env-seal" aria-label="Apri la lettera di ${from}"><span class="left-for-you-env-wax">${characterOf(role, 30) || '<svg viewBox="0 0 30 20" aria-hidden="true"><circle cx="11" cy="10" r="9" fill="var(--us-rosa,#ff8fa3)"/><circle cx="19" cy="10" r="9" fill="var(--us-lilla,#b69cff)" style="mix-blend-mode:screen"/></svg>'}</span></button></div></div>`;

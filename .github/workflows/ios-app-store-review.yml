@@ -13,7 +13,11 @@ on:
       configurazione:
         description: 'File con le scelte per la revisione'
         type: string
-        default: 'docs/store/app-store-review-1-7-1.json'
+        default: 'docs/store/app-store-review-1-7-2.json'
+      build:
+        description: 'Numero della build di TestFlight'
+        type: string
+        required: true
       prova:
         description: 'Solo leggere, senza cambiare niente'
         type: boolean
@@ -41,6 +45,7 @@ jobs:
         env:
           US_DRY_RUN: ${{ inputs.prova }}
           US_CONFIG: ${{ inputs.configurazione }}
+          US_BUILD: ${{ inputs.build }}
           ASC_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
           ASC_KEY_P8_B64: ${{ secrets.APP_STORE_CONNECT_KEY_P8_B64 }}

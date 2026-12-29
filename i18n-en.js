@@ -3286,6 +3286,7 @@
     'e incolla il codice.': 'and paste the code.',
     'Usa US dal browser': 'Use US in the browser',
     'Scarica US da Google Play': 'Get US on Google Play',
+    'Installa US su iPhone': 'Install US on iPhone',
     'Ha creato il vostro spazio privato e ti invita a entrare.': 'They created your private space and invite you in.',
     'Questo invito non è completo. Chiedi alla tua persona di condividerlo di nuovo da US.': 'This invite is incomplete. Ask your person to share it again from US.',
     'Il codice vale solo per te e dura 14 giorni: se è scaduto, chiedine uno nuovo.': 'The code is only for you and lasts 14 days: if it has expired, ask for a new one.',

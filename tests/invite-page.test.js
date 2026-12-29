@@ -22,6 +22,7 @@ test('the invite page reads the code from the fragment of the shared link', () =
 test('the invite page stays standalone: published, outside the app shell, no backend', () => {
   const html = read('invito.html');
   assert.match(html, /<script defer src="\/invito\.js"><\/script>/);
+  assert.match(html, /href="https:\/\/www\.uscouple\.app\/iphone"[^>]*>Installa US su iPhone</, 'who has an iPhone finds the way in');
   assert.doesNotMatch(html, /supabase|app\.js|service-worker/i);
   assert.match(html, /<meta name="referrer" content="no-referrer"\/>/);
   assert.match(html, /id="copyCode">Copia codice</);
