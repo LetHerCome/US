@@ -88,6 +88,16 @@ In inglese da `i18n-en.js`. Compare una volta sola a chi usa già US; chi si isc
 - **Pagina privacy su www:** il link dato ad Apple e Google è `www.uscouple.app/privacy`, progetto `us-sito` pubblicato a mano: va ripubblicata con la versione del 24/12 (Accedi con Apple).
 - Test: `tests/invio-store.test.js`.
 
+## Dopo la 1.7.2 (in raccolta)
+
+### Due ritocchi all'inglese (ramo `claude/correzioni-inglese-1-7-3`, 29/12/2026, Francesco: «correggili e facciamoli rimanere nel prossimo aggiornamento»)
+
+**Stato: solo sul ramo, non in staging e non in produzione.** Solo web: nessuna migrazione, nessuna funzione Edge.
+
+- **Lasciato per te:** nella lettera la data restava in italiano («FROM GIULIA · OGGI ALLE 5:40 PM»). Ora «TODAY AT 5:40 PM», e lo stesso per ieri e per i giorni prima.
+- **Il vostro mese, carta dei numeri:** «Thinking of you» finiva sopra «12 games». Ora va su due righe, nella carta e nell'immagine da condividere. In italiano non cambia niente.
+- Test: `tests/inglese-date-numeri-browser.test.js`.
+
 ## Dopo la 1.7.1 (in raccolta)
 
 Ogni cambio provato su staging si scrive qui, con le migrazioni e le funzioni Edge che porta.

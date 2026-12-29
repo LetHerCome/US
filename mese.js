@@ -917,8 +917,10 @@
     } else if (kind === 'numeri') {
       head();
       const { hero, minis } = numbersOf(card);
-      text(ctx, T(hero[2]), X(16), Y(card.rare ? 104 : 60), serif(27), '#2c2030');
-      text(ctx, T(hero[3]).toUpperCase(), X(16), Y(card.rare ? 120 : 76), ui(8), '#75636b', { spacing: F(1.9) });
+      ctx.font = serif(27);
+      const label = lines(ctx, T(hero[2]), F(104), 2); // «Thinking of you» goes on two lines, clear of the two small numbers
+      label.forEach((ln, i) => text(ctx, ln, X(16), Y(card.rare ? 104 : 60) + i * F(27), serif(27), '#2c2030'));
+      text(ctx, T(hero[3]).toUpperCase(), X(16), Y(card.rare ? 120 : 76) + (label.length - 1) * F(27), ui(8), '#75636b', { spacing: F(1.9) });
       minis.forEach(([v, lab], i) => { text(ctx, String(v), X(210), Y(card.rare ? 108 : 62) + i * F(48), serif(26, false, 600), '#2c2030', { align: 'right' }); text(ctx, T(lab), X(210), Y(card.rare ? 122 : 76) + i * F(48), ui(9.5, 600), '#75636b', { align: 'right' }); });
       text(ctx, String(hero[1]), X(-14), Y(394), serif(fit(String(hero[1]), 236, 2, 120), false, 600), '#b8432f');
       await person(me, 34, 160, 58);
